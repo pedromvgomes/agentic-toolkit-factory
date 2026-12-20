@@ -21,9 +21,10 @@ go.work.sum
 .vscode/
 .DS_Store
 
-# Agentic-toolkit generated outputs — rendered from .agentic-toolkit.yaml (and
-# the stacks it extends) on every toolkit sync. The config and lockfile are
-# committed; these regenerate, so they are never committed. Anchored to the
+# Agentic-toolkit generated outputs — rendered from .agentic-toolkit/manifest.yaml (and
+# the stacks it extends) on every toolkit sync. The manifest is committed and
+# the lockfile is ignored in .agentic-toolkit/.gitignore; these regenerate, so they
+# are never committed. Anchored to the
 # repo root so intentionally tracked CLAUDE.md files in subdirectories are
 # unaffected.
 /.claude/
@@ -32,4 +33,3 @@ go.work.sum
 /.codex/
 /AGENTS.md
 /.agents/
-/.agentic-toolkit.lock.yaml

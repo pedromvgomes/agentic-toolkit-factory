@@ -45,7 +45,9 @@ redefined in this repo.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
 - `.lydite/` — what lydite builds, tests, scans and gates: one component per project.
-- `.memory/` — the repo-resident memory store (see the memory-first exploration instruction).
+- `.agentic-toolkit/` — agentic-toolkit's namespace: `manifest.yaml` (the entry manifest), this
+  file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the
+  repo-resident memory store; see the memory-first exploration instruction).
 
 ## Commands (run from `source/<project>`)
 

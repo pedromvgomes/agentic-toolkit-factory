@@ -106,8 +106,8 @@ flowchart TD
 
 The repo is set up with [gt](https://github.com/pedromvgomes/gt) (bare repo + worktrees,
 governance in [`.gt-repo.yaml`](.gt-repo.yaml)), [agentic-toolkit](https://github.com/pedromvgomes/agentic-toolkit)
-(agent configuration in [`.agentic-toolkit.yaml`](.agentic-toolkit.yaml), rendered by
-`agtk render`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
+(agent configuration in [`.agentic-toolkit/`](.agentic-toolkit/), rendered by
+`agtk sync`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
 gates declared in [`.lydite/`](.lydite/)).
 
 All code lives under `source/`, one Go module per project; the Factory itself is
