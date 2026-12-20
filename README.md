@@ -106,8 +106,8 @@ flowchart TD
 
 The repo is set up with [gt](https://github.com/pedromvgomes/gt) (bare repo + worktrees,
 governance in [`.gt-repo.yaml`](.gt-repo.yaml)), [agentic-toolkit](https://github.com/pedromvgomes/agentic-toolkit)
-(agent configuration in [`.agentic-toolkit.yaml`](.agentic-toolkit.yaml), rendered by
-`agtk render`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
+(agent configuration in [`.agentic-toolkit/`](.agentic-toolkit/), rendered by
+`agtk sync`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
 gates declared in [`.lydite/`](.lydite/)).
 
 All code lives under `source/`, one Go module per project; the Factory itself is
@@ -126,3 +126,14 @@ lydite test --dir .
 ## Licence
 
 [MIT](LICENSE)
+
+## Releases
+
+Releases are plain `vX.Y.Z` tags made by [toleo](https://github.com/pedromvgomes/toleo)
+(configured in [`.toleo.yaml`](.toleo.yaml)): it opens a release pull request from the
+Conventional Commit history, and merging it runs the build stage
+([`toleo-build.yml`](.github/workflows/toleo-build.yml)), which tests and runs GoReleaser
+([`source/factory/.goreleaser.yaml`](source/factory/.goreleaser.yaml)) at the release commit. toleo
+then tags it and publishes a GitHub Release with the `agtk-factory` archives for linux and darwin
+(amd64, arm64) and their `checksums.txt`. Nobody pushes a tag. A pull request title is
+release-note text, because squash merge makes it the commit subject.
