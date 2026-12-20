@@ -7,6 +7,7 @@ coverage.txt
 coverage.html
 /dist/
 /bin/
+/source/factory/dist/
 
 # Go workspace file local to one checkout
 go.work.sum
@@ -33,3 +34,6 @@ go.work.sum
 /.codex/
 /AGENTS.md
 /.agents/
+
+# Go workspace files, written by toleo init
+/go.work

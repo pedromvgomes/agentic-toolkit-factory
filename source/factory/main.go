@@ -9,7 +9,7 @@ import (
 	cli "go.vipengele.org/cli/core"
 	"go.vipengele.org/cli/spec"
 
-	"github.com/pedromvgomes/agentic-toolkit-factory/source/factory/internal/command/run"
+	"github.com/pedromvgomes/agentic-toolkit-factory/internal/command/run"
 )
 
 func main() {

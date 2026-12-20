@@ -1,0 +1,12 @@
+# toleo configuration: the modules of this repository that toleo
+# versions, releases and tags. Each module takes the defaults unless its entry
+# says otherwise. Written by "toleo init", which never rewrites it.
+version: 1
+modules:
+  - path: source/factory
+    language: go
+    # Released as plain vX.Y.Z tags, the only module in the repo.
+    tag_prefix: ""
+    # Shipped as the agtk-factory binaries toleo-build.yml builds with GoReleaser, not resolved
+    # by the go command (the declared module path is the repo, not source/factory).
+    distribution: assets

@@ -30,9 +30,10 @@ redefined in this repo.
 
 ## Layout
 
-- `source/<project>/` — all code. Each project is its own Go module with its own `go.mod`,
-  module path `github.com/pedromvgomes/agentic-toolkit-factory/source/<project>`. Nothing builds
-  at the repo root.
+- `source/<project>/` — all code. Each project is its own Go module with its own `go.mod`.
+  Nothing builds at the repo root. `source/factory` declares the repo path,
+  `github.com/pedromvgomes/agentic-toolkit-factory`, not its directory: it ships as release
+  binaries, never through `go get`, so imports need not repeat `source/factory`.
 - `source/factory/` — the Factory's command, `agtk-factory`, a CLI built on `go.vipengele.org/cli`
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
@@ -44,6 +45,9 @@ redefined in this repo.
 - `docs/adr/` — the decision records.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
+- `.toleo.yaml` — toleo's release configuration; `toleo repo sync` renders `toleo.yml` and the
+  install action from it. `toleo-build.yml` (GoReleaser at the release commit), `toleo-ship.yml`
+  and `toleo-validate.yml` belong to this repo.
 - `.lydite/` — what lydite builds, tests, scans and gates: one component per project.
 - `.agentic-toolkit/` — agentic-toolkit's namespace: `manifest.yaml` (the entry manifest), this
   file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the

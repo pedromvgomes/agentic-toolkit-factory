@@ -1,4 +1,4 @@
-module github.com/pedromvgomes/agentic-toolkit-factory/source/factory
+module github.com/pedromvgomes/agentic-toolkit-factory
 
 go 1.27.4
 
