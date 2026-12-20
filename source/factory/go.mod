@@ -1,6 +1,6 @@
 module github.com/pedromvgomes/agentic-toolkit-factory
 
-go 1.27.4
+go 1.27.5
 
 require (
 	go.vipengele.org/cli/core v0.1.0
