@@ -25,14 +25,39 @@ read as work: comments on it never are.
 _Avoid_: ticket, story, card, job
 
 **Stub**:
-A **Backlog item** whose body holds a goal and nothing to implement yet. Filled by the session
-that lands the **Slice** before it, and never queued while it is a stub.
+A **Backlog item** whose body holds a goal and nothing to implement yet. Carries `agtk:stub`,
+is detailed by `detail-feature` or `detail-backlog-item`, and is never queued while it is a stub.
+An item whose body is detailed but leaves something open carries `agtk:needs-info` instead, and
+is refused the same way until it is detailed again.
 _Avoid_: placeholder, skeleton
 
 **Feature**:
-The issue a plan is made for. Its **Slice**s' **Backlog item**s are its sub-issues; it is never
-one itself — never dispatched, never in a state — and it closes when its last item closes.
+One behaviour of the product, carried by an issue with the `agtk:feature` kind label and a
+sub-issue of an **Initiative**. Its body is detailed for people, not for implementers: what the
+behaviour is, how it is told to be done, and a **Mockup** of every screen it touches. Its
+**Slice**s' **Backlog item**s are its sub-issues; it is never one itself — never dispatched,
+never in a state — and it closes when its last item closes.
 _Avoid_: epic, request issue, parent issue
+
+**Queued Feature**:
+A **Feature** that carries `agtk:feature-queued`, applied by a person with write access, which
+vouches for the bodies of its items as they stood at that moment. Not a state: a Feature still
+has none. No code path of agtk applies the label, as none applies `agtk:queued`.
+_Avoid_: approved feature, released feature
+
+**Initiative**:
+The issue a request is planned under, with the `agtk:initiative` kind label. Its **Feature**s are
+its sub-issues, and a request that plans one Feature still has one. Its body holds the request,
+the decisions that span Features and the order they land in. Like a Feature it is never
+dispatched and never in a state, and it closes when its last Feature closes.
+_Avoid_: epic, project, programme
+
+**Mockup**:
+The picture of one screen a **Feature** touches. Its editable source is a Penpot file, and the
+Feature's body embeds a PNG export of it from the unprotected `mockups` branch, pinned to a commit
+SHA, so the body a run is verified against holds the picture itself and not a link whose target
+can change.
+_Avoid_: wireframe, design, screenshot
 
 **Factory**:
 The loop that starts **Workflow Execution**s from their triggers without a person starting them:
