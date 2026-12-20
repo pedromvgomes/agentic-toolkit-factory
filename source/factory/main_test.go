@@ -21,7 +21,7 @@ func testInfo() buildinfo.Info {
 		Version:   "v1.2.3",
 		Commit:    "0123456789abcdef0123456789abcdef01234567",
 		Date:      "2026-01-02T03:04:05Z",
-		GoVersion: "go1.27.4",
+		GoVersion: "go1.27.5",
 		OS:        "linux",
 		Arch:      "amd64",
 	}
