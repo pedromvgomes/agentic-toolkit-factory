@@ -38,6 +38,8 @@ redefined in this repo.
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
+- `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
+  `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`).
 - `spikes/<name>/` — throwaway experiments, not projects: outside `source/`, outside every lydite
   component, not built by CI.
 - `CONTEXT.md` — the glossary.

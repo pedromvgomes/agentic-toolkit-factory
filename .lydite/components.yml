@@ -18,3 +18,5 @@ components:
 # source.
 excludes:
   - "spikes/**"
+  # The contract's lint rules are part of its check, which `npm test` runs.
+  - "contracts/rest-api/*.js"

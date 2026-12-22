@@ -1,0 +1,132 @@
+# The parts more than one domain uses. openapi.yaml declares each one as a
+# component, and a domain file references it here.
+
+schemas:
+  RepositoryName:
+    type: string
+    description: A repository, as owner/name.
+    pattern: ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$
+    examples:
+      - pedromvgomes/agentic-toolkit
+
+  IssueRef:
+    type: object
+    description: An Initiative, a Feature or a Backlog item.
+    required: [repository, number, url]
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: '#/schemas/RepositoryName'
+      number:
+        type: integer
+        minimum: 1
+      url:
+        type: string
+        format: uri
+        description: The issue on GitHub.
+    examples:
+      - repository: pedromvgomes/agentic-toolkit
+        number: 41
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/41
+
+  # Left open so that each response composes it with allOf, narrows `code` to the
+  # codes it answers, and closes the result with unevaluatedProperties.
+  Problem:
+    type: object
+    description: RFC 9457 problem details.
+    required: [title, status, code]
+    properties:
+      type:
+        type: string
+        format: uri-reference
+      title:
+        type: string
+      status:
+        type: integer
+        minimum: 400
+        maximum: 599
+      detail:
+        type: string
+      instance:
+        type: string
+        format: uri-reference
+      code:
+        type: string
+        description: Stable and machine-readable.
+        pattern: ^[a-z]+(_[a-z]+)*$
+
+parameters:
+  Repository:
+    name: repository
+    in: query
+    required: false
+    description: >-
+      Narrows the answer to these repositories, one per occurrence. Absent means
+      every covered repository. The Worker stores no choice.
+    style: form
+    explode: true
+    schema:
+      type: array
+      items:
+        $ref: '#/schemas/RepositoryName'
+    example:
+      - pedromvgomes/agentic-toolkit
+
+responses:
+  InvalidRequest:
+    description: The request holds something the contract does not define.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [invalid_request]
+          unevaluatedProperties: false
+        examples:
+          invalid_request:
+            value:
+              title: Invalid request
+              status: 400
+              code: invalid_request
+              detail: The query parameter "sort" is not defined for this route.
+
+  Unauthenticated:
+    description: The request carries no valid Google ID token.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [unauthenticated]
+          unevaluatedProperties: false
+        examples:
+          unauthenticated:
+            value:
+              title: Not signed in
+              status: 401
+              code: unauthenticated
+
+  AccountNotAllowed:
+    description: The signed-in account is not allowed to use the Factory.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [account_not_allowed]
+          unevaluatedProperties: false
+        examples:
+          account_not_allowed:
+            value:
+              title: Account not allowed
+              status: 403
+              code: account_not_allowed

@@ -1,0 +1,43 @@
+openapi: 3.1.0
+info:
+  title: Factory REST API
+  version: 1.0.0
+  description: >-
+    What the apps and other clients read from the Worker and ask it to do.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+    description: The Worker. Each path carries its version, /api/v1/.
+security:
+  - googleIdToken: []
+
+# A route's path item lives in its domain's file, domains/<domain>.yaml, and is
+# referenced from here.
+paths: {}
+
+components:
+  securitySchemes:
+    googleIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A Google ID token.
+  parameters:
+    Repository:
+      $ref: ./common.yaml#/parameters/Repository
+  responses:
+    InvalidRequest:
+      $ref: ./common.yaml#/responses/InvalidRequest
+    Unauthenticated:
+      $ref: ./common.yaml#/responses/Unauthenticated
+    AccountNotAllowed:
+      $ref: ./common.yaml#/responses/AccountNotAllowed
+  schemas:
+    Problem:
+      $ref: ./common.yaml#/schemas/Problem
+    RepositoryName:
+      $ref: ./common.yaml#/schemas/RepositoryName
+    IssueRef:
+      $ref: ./common.yaml#/schemas/IssueRef
