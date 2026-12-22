@@ -4,6 +4,9 @@
 # of the repository, and only the default branch can use that environment. Everything the job runs
 # shares one runner with the token, so it runs only what is on main and restores no cache.
 #
+# The job uses no actions: Dependabot bumps action pins, a patch or minor bump merges unread, and
+# that merge would run the new release beside the token.
+#
 # source/image/publish/package-lock.json has no Dependabot entry: a patch or minor bump merges
 # unread, and that merge would run the new wrangler with the token.
 name: image-publish
@@ -41,16 +44,20 @@ jobs:
     env:
       IMAGE: agtk-factory:${{ github.sha }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - name: Check out the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
 
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: source/image/go.mod
-          cache: false
-
+      # The runner's Go fetches the toolchain source/image/go.mod names and verifies its checksum.
       - name: Build the image and smoke test it
+        env:
+          GOTOOLCHAIN: auto
         run: SMOKE_IMAGE="$IMAGE" source/image/smoke.sh
 
       - name: Install wrangler from the lockfile
