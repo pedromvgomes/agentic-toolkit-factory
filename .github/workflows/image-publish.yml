@@ -16,6 +16,7 @@ on:
       - source/image/Dockerfile*
       - source/image/bom.json
       - source/image/*.go
+      - source/image/go.mod
       - source/image/smoke.sh
       - source/image/publish/**
   workflow_dispatch:

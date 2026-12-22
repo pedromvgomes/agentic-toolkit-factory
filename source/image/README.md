@@ -7,8 +7,8 @@ The `linux/amd64` image every Execution's container runs (`docs/adr/0009-*`, `do
 ## Set up publishing
 
 A merge to `main` that changes `source/factory/`, `Dockerfile*`, `bom.json`, a `.go` file of
-`source/image/`, `smoke.sh` or `publish/` publishes the image. Before the first such merge, in the
-repository's settings on GitHub:
+`source/image/`, `go.mod`, `smoke.sh` or `publish/` publishes the image. Before the first such
+merge, in the repository's settings on GitHub:
 
 1. Create the environment `cloudflare`. If a workflow run has created it, edit that one.
 2. Limit its deployment branches to `main`. This is what keeps the token from a run of any other
