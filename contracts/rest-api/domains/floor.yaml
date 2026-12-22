@@ -530,7 +530,7 @@ paths:
                       - {repository: pedromvgomes/agentic-toolkit, needsYou: 13, running: 2}
                       - {repository: pedromvgomes/agentic-toolkit-factory, needsYou: 5, running: 0}
                       - {repository: pedromvgomes/agentic-driver, needsYou: 0, running: 0}
-                    pullRequestsInReview: 1
+                    pullRequestsInReview: 0
                     deferredFindings: 9
                     elsewhere:
                       needsYou: 13
