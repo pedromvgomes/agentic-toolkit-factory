@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	go.vipengele.org/cli/core v0.4.0
-	go.vipengele.org/cli/spec v0.3.0
+	go.vipengele.org/cli/spec v0.3.1
 )
 
 require (
