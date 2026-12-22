@@ -1,0 +1,76 @@
+# Builds the container image and publishes it to Cloudflare's managed registry (docs/adr/0009-*).
+#
+# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are secrets of the environment `cloudflare`, never
+# of the repository, and only the default branch can use that environment. Everything the job runs
+# shares one runner with the token, so it runs only what is on main and restores no cache.
+#
+# source/image/publish/package-lock.json has no Dependabot entry: a patch or minor bump merges
+# unread, and that merge would run the new wrangler with the token.
+name: image-publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - source/factory/**
+      - source/image/Dockerfile*
+      - source/image/bom.json
+      - source/image/publish/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# The ref keeps a dispatch on another branch from replacing a run of main that is waiting.
+concurrency:
+  group: image-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: publish
+    # A dispatch can name any branch. A branch can edit this line out, so the environment's branch
+    # rule is what protects the token; this skips the build that rule would refuse.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: cloudflare
+    env:
+      IMAGE: agtk-factory:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: source/image/go.mod
+          cache: false
+
+      - name: Build the image and smoke test it
+        run: SMOKE_IMAGE="$IMAGE" source/image/smoke.sh
+
+      - name: Install wrangler from the lockfile
+        working-directory: source/image/publish
+        run: npm ci --ignore-scripts
+
+      # wrangler tags the image registry.cloudflare.com/<account id>/<image> and pushes that. The
+      # summary leaves the account id out: the runner would mask it, and wrangler fills it in when
+      # it reads a reference without one.
+      - name: Push the image
+        working-directory: source/image/publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ./node_modules/.bin/wrangler containers push "$IMAGE"
+
+          repository="registry.cloudflare.com/${CLOUDFLARE_ACCOUNT_ID}/${IMAGE%%:*}"
+          digests="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${repository}:${IMAGE#*:}")"
+          digest="$(sed -n "s|^${repository}@||p" <<<"$digests")"
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::the pushed image has no single registry digest"
+            exit 1
+          fi
+          # shellcheck disable=SC2016 # the backticks are Markdown
+          printf 'Published `%s` as `registry.cloudflare.com/%s@%s`\n' "$IMAGE" "${IMAGE%%:*}" "$digest" >>"$GITHUB_STEP_SUMMARY"
