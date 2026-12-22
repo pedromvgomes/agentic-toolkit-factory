@@ -100,7 +100,8 @@ flowchart TD
 - [ADR 0006](docs/adr/0006-one-container-per-execution-supervised-by-a-durable-object.md): one container per Execution, supervised by a Durable Object.
 - [ADR 0007](docs/adr/0007-values-in-agentic-prompts-are-delimited-as-data.md): values in agentic prompts are delimited as data.
 - [ADR 0008](docs/adr/0008-execution-records-live-in-durable-object-sqlite-and-r2.md): Execution records live in Durable Object SQLite and R2.
-- [ADR 0009](docs/adr/0009-the-image-is-rebuilt-when-agtk-or-lydite-releases.md): the image is rebuilt when agtk or lydite releases.
+- [ADR 0009](docs/adr/0009-the-image-is-rebuilt-from-its-bill-of-materials.md): the image is rebuilt from its bill of materials.
+- [ADR 0010](docs/adr/0010-the-image-is-built-on-wolfi-base.md): the image is built on wolfi-base.
 
 ## Develop
 
