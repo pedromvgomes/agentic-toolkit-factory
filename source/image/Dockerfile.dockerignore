@@ -1,0 +1,4 @@
+# The context is source/; the image is built from these alone.
+*
+!factory
+!image/bom.json

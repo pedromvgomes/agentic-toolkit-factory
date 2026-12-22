@@ -7,7 +7,8 @@
 # orchestrator loses the stage.
 #
 # Every Go module under source/ is built in its own directory: tidy
-# cleanliness, gofmt, golangci-lint, go vet and go build.
+# cleanliness, gofmt, golangci-lint, go vet and go build. The container image of source/image is
+# built and smoke tested when a change reaches it.
 name: ci-build
 
 on:
@@ -24,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [factory]
+        project: [factory, image]
     defaults:
       run:
         working-directory: source/${{ matrix.project }}
@@ -54,3 +55,38 @@ jobs:
 
       - run: go vet ./...
       - run: go build ./...
+
+  # The job runs on every change and builds only when one can alter the image, so it reports a
+  # result either way.
+  image:
+    name: image smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # With no base commit to compare against, or one git cannot read, the image is built.
+      - name: Decide whether the change reaches the image
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- source/image source/factory; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "neither source/image nor source/factory changed"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.changes.outputs.build == 'true'
+        with:
+          go-version-file: source/image/go.mod
+          cache-dependency-path: source/image/go.mod
+
+      - name: Build the image and smoke test it
+        if: steps.changes.outputs.build == 'true'
+        run: source/image/smoke.sh

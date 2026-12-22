@@ -1,0 +1,7 @@
+{
+  "name": "agtk-factory-image-publish",
+  "private": true,
+  "dependencies": {
+    "wrangler": "4.173.1"
+  }
+}
