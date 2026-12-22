@@ -73,6 +73,6 @@ value or a union variant stays in `v1`; removing or changing a field needs the n
 - A list that grows without bound takes `../common.yaml#/parameters/Cursor` and answers
   `nextCursor` while there is more.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
-  `../common.yaml#/responses/NotModified`.
+  `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback is the exception.
 - An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
   answers `GitHubNotUsable` and `GitHubUnreachable`.
