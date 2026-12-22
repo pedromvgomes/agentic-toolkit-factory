@@ -93,3 +93,53 @@ Not "gate", which **Approval** already lists as a word to avoid. The two are dif
 that one word for both would be a real loss: a predecessor is a fact about ordering that any
 session can read from GitHub, and approval is a control that no model may reach.
 _Avoid_: gate, dependency, blocker, prerequisite
+
+**Usage row**:
+The stored record of one model request's token use: input, output, cache-creation and cache-read
+counts, the model that produced them, and the **Project**, repo, **Claude account**, **Monitoring
+environment**, **Session id**, parent **Session id**, skill and agent it belongs to. The
+**Project**, repo, **Claude account**, parent **Session id**, skill and agent fields are each null
+when they cannot be determined, never an empty string. Identified by the request's `request_id`, so
+**Ingest** is an upsert and a re-sent row adds nothing. Holds counts and never a dollar amount; cost
+is computed from it at query time against the **Price table**.
+_Avoid_: event, record, entry, cost row
+
+**Session id**:
+The identity of one session of anything that runs `agtk` or a **Harness**, held in `AGTK_SESSION_ID`
+for the processes that session starts. `agtk session init <source> [id]` sets it: for a Claude Code
+session it takes the id from the session itself and writes it where the **Harness** reads
+environment additions, for a GitHub Actions job it is the run's id. It exists only in the
+session's own environment, never in a file of the repository, because several sessions can share
+one clone. A session `agtk` starts takes a new **Session id** of its own and records the one it
+inherited as its parent.
+_Avoid_: run id, correlation id, trace id
+
+**Monitoring environment**:
+Where a session ran: `LOCAL`, `GHA`, `CLAUDE_CLOUD` or `AGENTIC_FACTORY`, from
+`AGTK_MONITORING_ENVIRONMENT`. A dimension of a **Usage row**, so a cloud session and a local one on
+the same repo can be compared.
+_Avoid_: host, platform, runtime
+
+**Active skill**:
+The skill a session's **Usage row**s are tagged with at a moment: it begins when the skill is
+activated, by the Skill tool or a slash command, and ends at the session's next user prompt. The
+**Collector** reads it from the session's own telemetry, so no hook marks it. A skill that finishes
+earlier in the same prompt is still the **Active skill** until the prompt ends.
+_Avoid_: current skill, span
+
+## Terms of this repository
+
+These belong to the Factory and are defined here only.
+
+**Plan limit**:
+A cap that the Claude subscription the **Factory** runs on puts on use within a window of time, such
+as 5 hours or a week, for all models or for one. Which ones exist is Claude's to say: a plan can have
+no 5-hour limit. Each has a share used and a time it resets. Everything that runs on the
+subscription counts toward it, not only the Factory's work. It is not a cost: a **Usage row**
+says what was used, and never how much of a Plan limit is left.
+_Avoid_: quota, rate limit, budget
+
+**Limit reading**:
+The **Plan limit**s as they were at one moment, with that moment. A window that has reset since
+is no longer known to be open, and is never shown as unused.
+_Avoid_: current usage, live usage
