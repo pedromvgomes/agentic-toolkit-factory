@@ -47,8 +47,11 @@ func TestBuildArgsRefusesAMissingOrMalformedEntry(t *testing.T) {
 		edit func(*bom)
 		want string
 	}{
+		"no base image":      {func(b *bom) { b.Base.Image = "" }, "base.image"},
 		"no base digest":     {func(b *bom) { b.Base.Digest = "" }, "base.digest"},
 		"tag as base digest": {func(b *bom) { b.Base.Digest = "latest" }, "base.digest"},
+		"no shim image":      {func(b *bom) { b.Shim.Image = "" }, "shim.image"},
+		"no shim digest":     {func(b *bom) { b.Shim.Digest = "" }, "shim.digest"},
 		"no shim version":    {func(b *bom) { b.Shim.Version = "" }, "shim.version"},
 		"no tool":            {func(b *bom) { delete(b.Tools, "gt") }, "tools.gt.version"},
 		"short checksum":     {func(b *bom) { b.Tools["go"] = tool{"1.0.0", "https://go.dev/x", "abc"} }, "tools.go.sha256"},
@@ -93,7 +96,7 @@ func TestRunRefusesUnreadableInput(t *testing.T) {
 		"no command":      {nil, string(bomJSON)},
 		"unknown command": {[]string{"build"}, string(bomJSON)},
 		"not JSON":        {[]string{"buildargs"}, "{"},
-		"unknown field":   {[]string{"buildargs"}, `{"bases": {}}`},
+		"unknown field":   {[]string{"buildargs"}, strings.Replace(string(bomJSON), "{", `{"extra": 1,`, 1)},
 		"trailing data":   {[]string{"buildargs"}, string(bomJSON) + "{}"},
 	} {
 		t.Run(name, func(t *testing.T) {
