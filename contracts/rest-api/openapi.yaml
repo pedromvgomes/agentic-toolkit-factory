@@ -74,6 +74,28 @@ paths:
     $ref: ./domains/merge.yaml#/paths/hold
   /api/v1/pull-requests/{owner}/{name}/{number}/merge:
     $ref: ./domains/merge.yaml#/paths/mergeOne
+  /api/v1/backlog:
+    $ref: ./domains/backlog.yaml#/paths/tree
+  /api/v1/backlog/{owner}/{name}/{number}:
+    $ref: ./domains/backlog.yaml#/paths/issue
+  /api/v1/backlog/{owner}/{name}/{number}/queue:
+    $ref: ./domains/backlog.yaml#/paths/queue
+  /api/v1/backlog/{owner}/{name}/{number}/detailing:
+    $ref: ./domains/backlog.yaml#/paths/detailing
+  /api/v1/stopped-items:
+    $ref: ./domains/stopped-items.yaml#/paths/list
+  /api/v1/stopped-items/{owner}/{name}/{number}:
+    $ref: ./domains/stopped-items.yaml#/paths/item
+  /api/v1/stopped-items/{owner}/{name}/{number}/queue:
+    $ref: ./domains/stopped-items.yaml#/paths/queue
+  /api/v1/stopped-items/{owner}/{name}/{number}/pull-request:
+    $ref: ./domains/stopped-items.yaml#/paths/pullRequest
+  /api/v1/stopped-items/{owner}/{name}/{number}/closure:
+    $ref: ./domains/stopped-items.yaml#/paths/closure
+  /api/v1/deferred-findings:
+    $ref: ./domains/deferred-findings.yaml#/paths/list
+  /api/v1/deferred-findings/{owner}/{name}/{number}/acceptance:
+    $ref: ./domains/deferred-findings.yaml#/paths/acceptance
 
 components:
   securitySchemes:
@@ -91,6 +113,8 @@ components:
       $ref: ./common.yaml#/parameters/Name
     PullRequestNumber:
       $ref: ./common.yaml#/parameters/PullRequestNumber
+    IssueNumber:
+      $ref: ./common.yaml#/parameters/IssueNumber
     Cursor:
       $ref: ./common.yaml#/parameters/Cursor
     IfNoneMatch:
@@ -124,6 +148,8 @@ components:
       $ref: ./common.yaml#/schemas/PullRequestRef
     CommitSha:
       $ref: ./common.yaml#/schemas/CommitSha
+    BodyHash:
+      $ref: ./common.yaml#/schemas/BodyHash
     GitHubRead:
       $ref: ./common.yaml#/schemas/GitHubRead
     Cursor:

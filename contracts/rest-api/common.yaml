@@ -56,6 +56,15 @@ schemas:
     examples:
       - 9f2c4e7a1b8d3f60a5c2e9d4b7f1a3c6e8d0b254
 
+  BodyHash:
+    type: string
+    description: >-
+      Identifies the text of an issue's body as read. An action on the issue sends
+      it back.
+    pattern: ^sha256:[0-9a-f]{64}$
+    examples:
+      - sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b
+
   GitHubRead:
     type: object
     description: When the data of an answer was read from GitHub, and whether GitHub answers.
@@ -177,6 +186,15 @@ parameters:
       type: integer
       minimum: 1
     example: 465
+  IssueNumber:
+    name: number
+    in: path
+    required: true
+    description: The number of an Initiative, Feature or item in its repository.
+    schema:
+      type: integer
+      minimum: 1
+    example: 391
   Cursor:
     name: cursor
     in: query
