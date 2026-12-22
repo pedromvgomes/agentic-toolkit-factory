@@ -10,7 +10,12 @@ test('the check refuses a document that breaks each rule', () => {
   const at = '#/paths/~1api~1v1~1things/get/responses';
   assert.deepEqual(found.sort(), [
     `contract/answer-has-example ${at}/200/content/application~1json`,
+    `contract/answer-has-example ${at}/201/content/application~1json`,
+    `contract/answer-has-example ${at}/401`,
+    `contract/answer-has-example ${at}/500`,
+    `contract/answer-has-example ${at}/default`,
     `contract/error-code-has-example ${at}/400/content/application~1problem+json`,
+    `contract/error-code-has-example ${at}/403/content/application~1problem+json`,
     `contract/objects-are-closed ${at}/200/content/application~1json/schema`,
     `no-invalid-media-type-examples ${at}/404/content/application~1problem+json/examples/missing/value/extra`,
   ]);

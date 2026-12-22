@@ -47,3 +47,40 @@ paths:
               examples:
                 missing:
                   value: {code: missing, extra: true}
+        '201':
+          description: An answer without a schema.
+          content:
+            application/json:
+              example: made
+        '401':
+          description: A client error that is not a problem.
+          content:
+            application/json:
+              schema:
+                type: string
+              example: refused
+        '403':
+          description: A problem that lists no codes.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+              example: {code: forbidden}
+        '500':
+          description: A server error that is not a problem.
+          content:
+            application/json:
+              schema:
+                type: string
+              example: failed
+        default:
+          description: A default error that is not a problem.
+          content:
+            application/json:
+              schema:
+                type: string
+              example: unknown
