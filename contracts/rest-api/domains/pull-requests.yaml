@@ -1,0 +1,1754 @@
+# Pull requests: what waits for the maintainer, what moves on its own, and settling
+# one of them.
+
+paths:
+  list:
+    get:
+      operationId: listPullRequests
+      summary: The pull requests that need the maintainer, and those moving on their own
+      description: >-
+        A pull request is in needsYou only while its next step is the maintainer's, most blocking first.
+      x-features: [63, 61, 95]
+      parameters:
+        - $ref: ../common.yaml#/parameters/Repository
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The pull requests that need the maintainer, and those moving on their own.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PullRequestList'
+              examples:
+                all_repositories:
+                  summary: Every covered repository.
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    needsYou:
+                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 465, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/465'}
+                        title: Add agtk monitor to start and stop the collector
+                        item: {repository: pedromvgomes/agentic-toolkit, number: 447, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/447'}
+                        headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                        reasons:
+                          - {kind: findings_unanswered, state: waiting, text: 1 finding has no answer}
+                          - {kind: referral, state: waiting, text: Lydite asks for clearance}
+                          - {kind: check_failed, state: stopped, text: Mutation check failed}
+                        holdsUpItems: 3
+                        since: '2026-12-14T08:05:00Z'
+                        actions:
+                          - {kind: settle, label: Settle, confirm: false}
+                      - pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
+                        title: Bump vipengele cli core from 0.1.0 to 0.4.0
+                        openedBy: Dependabot
+                        headCommit: '47c3d847c3d847c3d847c3d847c3d847c3d847c3'
+                        reasons:
+                          - {kind: check_failed, state: stopped, text: 'Build failed: an option was renamed'}
+                        holdsUpItems: 1
+                        since: '2026-12-13T11:02:00Z'
+                        actions:
+                          - {kind: send_for_fixes, label: Send for fixes, confirm: false}
+                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 467, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/467'}
+                        title: A capped phase still finishes its replies
+                        headCommit: '467b1e467b1e467b1e467b1e467b1e467b1e467b'
+                        reasons:
+                          - {kind: answers_to_agree, state: waiting, text: 18 answers to agree with}
+                        holdsUpItems: 0
+                        since: '2026-12-14T06:48:00Z'
+                        actions:
+                          - {kind: settle, label: Settle, confirm: false}
+                    moving:
+                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 466, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/466'}
+                        title: Bump reusable lydite clearance from 2 to 4
+                        openedBy: Dependabot
+                        headCommit: '466c2a466c2a466c2a466c2a466c2a466c2a466c'
+                        state: {kind: checks_running, text: Checks running}
+                        next: Merges itself when green
+                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 461, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/461'}
+                        title: Add the collector's loopback receiver
+                        headCommit: '461d7e461d7e461d7e461d7e461d7e461d7e461d'
+                        state: {kind: review_running, text: Review pass 2 of 5}
+                        next: Comes to you, or goes to Merge
+                narrowed:
+                  summary: repository=pedromvgomes/agentic-toolkit-factory
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    needsYou:
+                      - pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
+                        title: Bump vipengele cli core from 0.1.0 to 0.4.0
+                        openedBy: Dependabot
+                        headCommit: '47c3d847c3d847c3d847c3d847c3d847c3d847c3'
+                        reasons:
+                          - {kind: check_failed, state: stopped, text: 'Build failed: an option was renamed'}
+                        holdsUpItems: 1
+                        since: '2026-12-13T11:02:00Z'
+                        actions:
+                          - {kind: send_for_fixes, label: Send for fixes, confirm: false}
+                    moving: []
+                    elsewhere:
+                      needsYou: 13
+                      mostBlocking:
+                        id: entry-358
+                        type: decision_to_make
+                        typeLabel: Decision to make
+                        state: waiting
+                        screen: detailing
+                        repository: pedromvgomes/agentic-toolkit
+                        issue: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                        title: 'May a Feature be queued while an item is a stub?'
+                        reason: 'session is waiting'
+                        since: '2026-12-14T09:14:00Z'
+                        holdsUpItems: 0
+                        session: {host: mac}
+                        actions:
+                          - {kind: answer, label: Answer, confirm: false}
+                      repositories:
+                        - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
+                        - {repository: pedromvgomes/agentic-driver, needsYou: 0}
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+  pullRequest:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    get:
+      operationId: getPullRequest
+      summary: One pull request
+      description: >-
+        Answers for any pull request of a covered repository, ready, held and merged ones included.
+      x-features: [63, 64, 61, 95]
+      parameters:
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: One pull request.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/PullRequest'
+              examples:
+                to_settle:
+                  summary: A pull request to settle.
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 465, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/465'}
+                    title: Add agtk monitor to start and stop the collector
+                    item: {repository: pedromvgomes/agentic-toolkit, number: 447, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/447'}
+                    headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                    state: needs_you
+                    holdsUpItems: 3
+                    changes: {files: 43, linesAdded: 3342, linesRemoved: 64}
+                    findings: {total: 18, open: 18, toAnswer: 1, toAgree: 17, toAgreeProven: 17}
+                    conditions:
+                      - kind: findings
+                        state: waiting
+                        label: 18 findings open
+                        detail: 1 to answer, 17 to agree with
+                        actions: []
+                      - kind: check
+                        state: stopped
+                        label: Mutation check failed
+                        detail: 2 tests would not notice a change
+                        checkId: check-mutation
+                        actions:
+                          - {kind: fix, label: Fix, confirm: false}
+                      - kind: referral
+                        state: waiting
+                        label: Lydite asks for clearance
+                        detail: A new process is started
+                        actions:
+                          - {kind: clear, label: Clear, confirm: false}
+                      - kind: approval
+                        state: pending
+                        label: Your approval
+                        detail: Opens when the findings are settled
+                        actions: []
+                    checks:
+                      - id: check-build
+                        name: build
+                        state: passed
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/checks?check_run_id=9001
+                      - id: check-mutation
+                        name: mutation
+                        state: failed
+                        summary: 2 tests would not notice a change
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/checks?check_run_id=9002
+                    referral:
+                      by: Lydite
+                      state: waiting
+                      reason: A new process is started
+                    approval:
+                      state: not_available
+                      detail: Opens when the findings are settled
+                    description: |
+                      `agtk monitor start` and `agtk monitor stop` run the collector as a background process.
+                    actions:
+                      - {kind: close, label: Close, confirm: true}
+                release:
+                  summary: A release ready to merge.
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 464, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/464'}
+                    title: Release source/toolkit v0.34.0
+                    openedBy: toleo
+                    headCommit: '464f8a464f8a464f8a464f8a464f8a464f8a464f'
+                    state: ready
+                    holdsUpItems: 0
+                    changes: {files: 3, linesAdded: 41, linesRemoved: 2}
+                    findings: {total: 0, open: 0, toAnswer: 0, toAgree: 0, toAgreeProven: 0}
+                    conditions: []
+                    checks:
+                      - id: check-build
+                        name: build
+                        state: passed
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/464/checks?check_run_id=9101
+                    approval:
+                      state: approved
+                      approvedBy: pedromvgomes
+                      at: '2026-12-14T07:50:00Z'
+                    description: |
+                      Releases source/toolkit v0.34.0.
+                    risk: {level: high, reason: Publishes v0.34.0 to users}
+                    release: {module: source/toolkit, version: v0.34.0}
+                    confirmation: Merging publishes source/toolkit v0.34.0 to users.
+                    actions:
+                      - {kind: merge, label: Merge, confirm: true}
+                      - {kind: hold, label: Hold, confirm: false}
+                      - {kind: close, label: Close, confirm: true}
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          $ref: ../common.yaml#/responses/PullRequestNotFound
+  files:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    get:
+      operationId: listPullRequestFiles
+      summary: The files a pull request changes
+      x-features: [63, 95]
+      parameters:
+        - $ref: ../common.yaml#/parameters/Cursor
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The files a pull request changes.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Files'
+              examples:
+                first_page:
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                    files:
+                      - path: internal/monitor/start.go
+                        status: modified
+                        linesAdded: 6
+                        linesRemoved: 0
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/files
+                        patch: |
+                          @@ -222,0 +223,6 @@
+                          +func (c *Config) launch(cmd *exec.Cmd) error {
+                          +  if err := cmd.Start(); err != nil {
+                          +      return err
+                          +  }
+                          +  return cmd.Process.Release()
+                          +}
+                    nextCursor: eyJwIjoyfQ
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          $ref: ../common.yaml#/responses/PullRequestNotFound
+  findings:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    get:
+      operationId: listPullRequestFindings
+      summary: A pull request's findings and review threads
+      description: >-
+        Those without an answer come first, then those with an answer to agree with, then the resolved.
+      x-features: [63, 95]
+      parameters:
+        - $ref: ../common.yaml#/parameters/Cursor
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: A pull request's findings and review threads.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Findings'
+              examples:
+                first_page:
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                    counts: {total: 18, open: 18, toAnswer: 1, toAgree: 17, toAgreeProven: 17}
+                    findings:
+                      - id: finding-1
+                        severity: amber
+                        state: unanswered
+                        title: A failed start can leave a process that begins serving after a later stop said nothing was running
+                        body: 'Fails when the new process takes more than ten seconds to listen: start gives up and releases the lock, stop finds nothing, and the process then binds and forwards.'
+                        path: internal/monitor/start.go
+                        line: 227
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+                        code:
+                          - {number: 223, change: added, text: 'func (c *Config) launch(cmd *exec.Cmd) error {', marked: false}
+                          - {number: 224, change: added, text: '  if err := cmd.Start(); err != nil {', marked: false}
+                          - {number: 225, change: added, text: '      return err', marked: false}
+                          - {number: 226, change: added, text: '  }', marked: false}
+                          - {number: 227, change: added, text: '  return cmd.Process.Release()', marked: true}
+                          - {number: 228, change: added, text: '}', marked: false}
+                        answers: []
+                        actions:
+                          - {kind: fix, label: Have it fixed, confirm: false}
+                          - {kind: accept_risk, label: Accept the risk, confirm: true}
+                          - {kind: false_positive, label: False positive, confirm: false}
+                          - {kind: reply, label: Reply, confirm: false}
+                      - id: finding-2
+                        severity: amber
+                        state: answered
+                        title: The identity probe followed redirects
+                        body: A redirect could make the probe accept another process as the collector.
+                        path: internal/monitor/probe.go
+                        line: 41
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1002
+                        answers:
+                          - id: answer-2
+                            kind: fixed
+                            author: agentic-toolkit[bot]
+                            body: Fixed.
+                            at: '2026-12-14T07:40:00Z'
+                            url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2002
+                            fixedIn: '39710c3a5e8b1d4f7a2c9e6b0d3f8a1c5e7b9d2f'
+                            provenBy: TestProbeDoesNotFollowARedirect
+                        actions:
+                          - {kind: agree, label: Agree, confirm: false}
+                          - {kind: reply, label: Reply, confirm: false}
+                      - id: finding-3
+                        severity: amber
+                        state: answered
+                        title: Changing the port could orphan a running collector
+                        body: Stop looks on the configured port, not the one the collector listens on.
+                        path: internal/monitor/stop.go
+                        line: 58
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1003
+                        answers:
+                          - id: answer-3
+                            kind: fixed
+                            author: agentic-toolkit[bot]
+                            body: Fixed.
+                            at: '2026-12-14T07:40:00Z'
+                            url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2003
+                            fixedIn: '62492d9b1c4e7a0f3d6b9c2e5a8f1d4b7c0e3a6f'
+                            provenBy: TestStopFindsTheCollectorOnItsRecordedPort
+                        actions:
+                          - {kind: agree, label: Agree, confirm: false}
+                          - {kind: reply, label: Reply, confirm: false}
+                    nextCursor: eyJwIjoyfQ
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          $ref: ../common.yaml#/responses/PullRequestNotFound
+  history:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    get:
+      operationId: listPullRequestHistory
+      summary: A pull request's review history
+      description: >-
+        Newest first.
+      x-features: [63]
+      parameters:
+        - $ref: ../common.yaml#/parameters/Cursor
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: A pull request's review history.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/History'
+              examples:
+                first_page:
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    events:
+                      - id: event-3
+                        kind: referral
+                        at: '2026-12-14T08:05:00Z'
+                        actor: Lydite
+                        summary: 'Asked for clearance: a new process is started'
+                        headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#issuecomment-3
+                      - id: event-2
+                        kind: review_pass
+                        at: '2026-12-14T07:58:00Z'
+                        actor: agentic-toolkit[bot]
+                        summary: Review pass found 1 finding
+                        headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#pullrequestreview-2
+                    nextCursor: eyJwIjoyfQ
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          $ref: ../common.yaml#/responses/PullRequestNotFound
+  reply:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+      - name: findingId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: finding-1
+      - name: replyId
+        in: path
+        required: true
+        description: Chosen by the caller, so that a retry does not post the reply twice.
+        schema:
+          type: string
+          format: uuid
+        example: 6f1d2c3b-4a59-4e68-9d7c-8b0a1f2e3d4c
+    put:
+      operationId: replyToFinding
+      summary: Reply on a finding's thread
+      description: >-
+        The reply is posted on the thread on GitHub as the maintainer. It settles nothing.
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit, body]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+                body:
+                  type: string
+                  minLength: 1
+            examples:
+              reply:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                  body: Does the lock cover the listen as well?
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Finding'
+              examples:
+                finding:
+                  value:
+                    id: finding-1
+                    severity: amber
+                    state: unanswered
+                    title: A failed start can leave a process that begins serving after a later stop said nothing was running
+                    body: 'Fails when the new process takes more than ten seconds to listen: start gives up and releases the lock, stop finds nothing, and the process then binds and forwards.'
+                    path: internal/monitor/start.go
+                    line: 227
+                    url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+                    code:
+                      - {number: 223, change: added, text: 'func (c *Config) launch(cmd *exec.Cmd) error {', marked: false}
+                      - {number: 224, change: added, text: '  if err := cmd.Start(); err != nil {', marked: false}
+                      - {number: 225, change: added, text: '      return err', marked: false}
+                      - {number: 226, change: added, text: '  }', marked: false}
+                      - {number: 227, change: added, text: '  return cmd.Process.Release()', marked: true}
+                      - {number: 228, change: added, text: '}', marked: false}
+                    answers:
+                      - id: answer-9
+                        kind: reply
+                        author: pedromvgomes
+                        body: Does the lock cover the listen as well?
+                        at: '2026-12-14T09:27:00Z'
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
+                    actions:
+                      - {kind: fix, label: Have it fixed, confirm: false}
+                      - {kind: accept_risk, label: Accept the risk, confirm: true}
+                      - {kind: false_positive, label: False positive, confirm: false}
+                      - {kind: reply, label: Reply, confirm: false}
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: No such pull request or finding.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [pull_request_not_found, finding_not_found]
+                unevaluatedProperties: false
+              examples:
+                pull_request_not_found:
+                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                finding_not_found:
+                  value: {title: No such finding, status: 404, code: finding_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  resolution:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+      - name: findingId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: finding-1
+    put:
+      operationId: resolveFinding
+      summary: Agree with a fixed finding and resolve its thread
+      description: >-
+        For a finding answered by a fix, or a thread that is not a finding.
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+            examples:
+              resolution:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Finding'
+              examples:
+                finding:
+                  value:
+                    id: finding-2
+                    severity: amber
+                    state: resolved
+                    title: The identity probe followed redirects
+                    body: A redirect could make the probe accept another process as the collector.
+                    path: internal/monitor/probe.go
+                    line: 41
+                    url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1002
+                    answers:
+                      - id: answer-2
+                        kind: fixed
+                        author: agentic-toolkit[bot]
+                        body: Fixed.
+                        at: '2026-12-14T07:40:00Z'
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2002
+                        fixedIn: '39710c3a5e8b1d4f7a2c9e6b0d3f8a1c5e7b9d2f'
+                        provenBy: TestProbeDoesNotFollowARedirect
+                    actions: []
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: No such pull request or finding.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [pull_request_not_found, finding_not_found]
+                unevaluatedProperties: false
+              examples:
+                pull_request_not_found:
+                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                finding_not_found:
+                  value: {title: No such finding, status: 404, code: finding_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, finding_not_fixed, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                finding_not_fixed:
+                  value: {title: No fix answers this finding, status: 409, code: finding_not_fixed}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  acceptedRisk:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+      - name: findingId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: finding-1
+    put:
+      operationId: acceptFindingRisk
+      summary: Accept a finding's risk
+      description: >-
+        Records the reason on the thread, as the maintainer, and resolves it.
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit, reason]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+                reason:
+                  type: string
+                  minLength: 1
+            examples:
+              acceptedRisk:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                  reason: The window is ten seconds and stop can be run again.
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Finding'
+              examples:
+                finding:
+                  value:
+                    id: finding-1
+                    severity: amber
+                    state: resolved
+                    title: A failed start can leave a process that begins serving after a later stop said nothing was running
+                    body: 'Fails when the new process takes more than ten seconds to listen: start gives up and releases the lock, stop finds nothing, and the process then binds and forwards.'
+                    path: internal/monitor/start.go
+                    line: 227
+                    url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+                    code:
+                      - {number: 223, change: added, text: 'func (c *Config) launch(cmd *exec.Cmd) error {', marked: false}
+                      - {number: 224, change: added, text: '  if err := cmd.Start(); err != nil {', marked: false}
+                      - {number: 225, change: added, text: '      return err', marked: false}
+                      - {number: 226, change: added, text: '  }', marked: false}
+                      - {number: 227, change: added, text: '  return cmd.Process.Release()', marked: true}
+                      - {number: 228, change: added, text: '}', marked: false}
+                    answers:
+                      - id: answer-9
+                        kind: risk_accepted
+                        author: pedromvgomes
+                        body: The window is ten seconds and stop can be run again.
+                        at: '2026-12-14T09:27:00Z'
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
+                    actions: []
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: No such pull request or finding.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [pull_request_not_found, finding_not_found]
+                unevaluatedProperties: false
+              examples:
+                pull_request_not_found:
+                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                finding_not_found:
+                  value: {title: No such finding, status: 404, code: finding_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  falsePositive:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+      - name: findingId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: finding-1
+    put:
+      operationId: markFindingFalsePositive
+      summary: Mark a finding a false positive
+      description: >-
+        Records the reason on the thread, as the maintainer, and resolves it.
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit, reason]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+                reason:
+                  type: string
+                  minLength: 1
+            examples:
+              falsePositive:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                  reason: Start holds the lock until the process listens.
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Finding'
+              examples:
+                finding:
+                  value:
+                    id: finding-1
+                    severity: amber
+                    state: resolved
+                    title: A failed start can leave a process that begins serving after a later stop said nothing was running
+                    body: 'Fails when the new process takes more than ten seconds to listen: start gives up and releases the lock, stop finds nothing, and the process then binds and forwards.'
+                    path: internal/monitor/start.go
+                    line: 227
+                    url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+                    code:
+                      - {number: 223, change: added, text: 'func (c *Config) launch(cmd *exec.Cmd) error {', marked: false}
+                      - {number: 224, change: added, text: '  if err := cmd.Start(); err != nil {', marked: false}
+                      - {number: 225, change: added, text: '      return err', marked: false}
+                      - {number: 226, change: added, text: '  }', marked: false}
+                      - {number: 227, change: added, text: '  return cmd.Process.Release()', marked: true}
+                      - {number: 228, change: added, text: '}', marked: false}
+                    answers:
+                      - id: answer-9
+                        kind: false_positive
+                        author: pedromvgomes
+                        body: Start holds the lock until the process listens.
+                        at: '2026-12-14T09:27:00Z'
+                        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
+                    actions: []
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: No such pull request or finding.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [pull_request_not_found, finding_not_found]
+                unevaluatedProperties: false
+              examples:
+                pull_request_not_found:
+                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                finding_not_found:
+                  value: {title: No such finding, status: 404, code: finding_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  resolutions:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    post:
+      operationId: resolveFixedFindings
+      summary: Agree with fixed findings together
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+                findings:
+                  type: array
+                  description: The findings to agree with. Absent means every one a fix answers.
+                  minItems: 1
+                  items:
+                    type: string
+            examples:
+              every_fixed:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Resolutions'
+              examples:
+                every_fixed:
+                  value:
+                    resolved: [finding-2, finding-3, finding-4, finding-5, finding-6, finding-7, finding-8, finding-9, finding-10, finding-11, finding-12, finding-13, finding-14, finding-15, finding-16, finding-17, finding-18]
+                    counts: {total: 18, open: 1, toAnswer: 1, toAgree: 0, toAgreeProven: 0}
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: No such pull request or finding.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [pull_request_not_found, finding_not_found]
+                unevaluatedProperties: false
+              examples:
+                pull_request_not_found:
+                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                finding_not_found:
+                  value: {title: No such finding, status: 404, code: finding_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, finding_not_fixed, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                finding_not_fixed:
+                  value: {title: No fix answers this finding, status: 409, code: finding_not_fixed}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  fixes:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    post:
+      operationId: sendPullRequestForFixes
+      summary: Send findings and failed checks back for fixes
+      description: >-
+        Starts a run on the same branch, and the pull request moves to those moving on their own. With neither findings nor checks, it sends every unanswered finding, failed check and merge conflict.
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+                findings:
+                  type: array
+                  items:
+                    type: string
+                checks:
+                  type: array
+                  items:
+                    type: string
+            examples:
+              failed_check:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                  checks: [check-mutation]
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/MovingPullRequest'
+              examples:
+                started:
+                  value:
+                    pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 465, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/465'}
+                    title: Add agtk monitor to start and stop the collector
+                    item: {repository: pedromvgomes/agentic-toolkit, number: 447, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/447'}
+                    headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+                    state: {kind: fixing, text: Being fixed}
+                    next: Comes to you, or goes to Merge
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: No such pull request or finding.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [pull_request_not_found, finding_not_found]
+                unevaluatedProperties: false
+              examples:
+                pull_request_not_found:
+                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                finding_not_found:
+                  value: {title: No such finding, status: 404, code: finding_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, nothing_to_fix, fixes_not_available, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                nothing_to_fix:
+                  value: {title: There is nothing to fix, status: 409, code: nothing_to_fix}
+                fixes_not_available:
+                  value: {title: No run can be started in this repository, status: 409, code: fixes_not_available}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  clearance:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    put:
+      operationId: clearReferral
+      summary: Clear a referral
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+                note:
+                  type: string
+                  minLength: 1
+            examples:
+              clear:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Referral'
+              examples:
+                cleared:
+                  value:
+                    by: Lydite
+                    state: cleared
+                    reason: A new process is started
+                    clearedBy: pedromvgomes
+                    clearedAt: '2026-12-14T09:27:00Z'
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          $ref: ../common.yaml#/responses/PullRequestNotFound
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  approval:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    put:
+      operationId: approvePullRequest
+      summary: Approve a pull request
+      x-features: [63, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+            examples:
+              approve:
+                value:
+                  headCommit: '467b1e467b1e467b1e467b1e467b1e467b1e467b'
+      responses:
+        '200':
+          description: Done, or already so.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Approval'
+              examples:
+                approved:
+                  value:
+                    state: approved
+                    approvedBy: pedromvgomes
+                    at: '2026-12-14T09:27:00Z'
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          $ref: ../common.yaml#/responses/PullRequestNotFound
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, findings_open, approval_needs_other, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                findings_open:
+                  value: {title: A finding is still open, status: 409, code: findings_open}
+                approval_needs_other:
+                  value: {title: Someone else has to approve, status: 409, code: approval_needs_other}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+  closure:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+      - $ref: ../common.yaml#/parameters/PullRequestNumber
+    put:
+      operationId: closePullRequest
+      summary: Close a pull request without merging it
+      x-features: [63]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit]
+              additionalProperties: false
+              properties:
+                headCommit:
+                  $ref: ../common.yaml#/schemas/CommitSha
+            examples:
+              close:
+                value:
+                  headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
+      responses:
+        '204':
+          description: Done, or already so.
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          $ref: ../common.yaml#/responses/PullRequestNotFound
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, pull_request_not_open, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                pull_request_not_open:
+                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+
+schemas:
+  Action:
+    type: object
+    required: [kind, label, confirm]
+    additionalProperties: false
+    properties:
+      kind:
+        type: string
+        enum: [settle, send_for_fixes, fix, clear, close, merge, hold, release_hold, accept_risk, false_positive, reply, agree]
+      label:
+        type: string
+      confirm:
+        type: boolean
+        description: The action asks for confirmation before it takes effect.
+
+  PullRequestList:
+    type: object
+    required: [github, needsYou, moving]
+    additionalProperties: false
+    properties:
+      github:
+        $ref: ../common.yaml#/schemas/GitHubRead
+      needsYou:
+        type: array
+        items:
+          $ref: '#/schemas/WaitingPullRequest'
+      moving:
+        type: array
+        description: Those moving on their own.
+        items:
+          $ref: '#/schemas/MovingPullRequest'
+      elsewhere:
+        $ref: ../common.yaml#/schemas/Elsewhere
+
+  WaitingPullRequest:
+    type: object
+    required: [pullRequest, title, headCommit, reasons, holdsUpItems, since, actions]
+    additionalProperties: false
+    properties:
+      pullRequest:
+        $ref: ../common.yaml#/schemas/PullRequestRef
+      title:
+        type: string
+      openedBy:
+        type: string
+        description: Present when the screen names who opened it.
+      item:
+        $ref: ../common.yaml#/schemas/IssueRef
+        description: The Backlog item it is for.
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+      reasons:
+        type: array
+        description: Why the next step is the maintainer's.
+        minItems: 1
+        items:
+          type: object
+          required: [kind, state, text]
+          additionalProperties: false
+          properties:
+            kind:
+              type: string
+              enum: [findings_unanswered, answers_to_agree, referral, check_failed, conflict, approval]
+            state:
+              type: string
+              description: Picks the shape and colour that go with the words.
+              enum: [waiting, stopped]
+            text:
+              type: string
+      holdsUpItems:
+        type: integer
+        minimum: 0
+      since:
+        type: string
+        format: date-time
+      actions:
+        type: array
+        minItems: 1
+        items:
+          $ref: '#/schemas/Action'
+
+  MovingPullRequest:
+    type: object
+    required: [pullRequest, title, headCommit, state, next]
+    additionalProperties: false
+    properties:
+      pullRequest:
+        $ref: ../common.yaml#/schemas/PullRequestRef
+      title:
+        type: string
+      openedBy:
+        type: string
+      item:
+        $ref: ../common.yaml#/schemas/IssueRef
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+      state:
+        type: object
+        required: [kind, text]
+        additionalProperties: false
+        properties:
+          kind:
+            type: string
+            enum: [checks_running, review_running, fixing]
+          text:
+            type: string
+      next:
+        type: string
+        description: What happens next, in words.
+
+  PullRequest:
+    type: object
+    required:
+      [github, pullRequest, title, headCommit, state, holdsUpItems, changes, findings, conditions, checks, approval, description, actions]
+    additionalProperties: false
+    properties:
+      github:
+        $ref: ../common.yaml#/schemas/GitHubRead
+      pullRequest:
+        $ref: ../common.yaml#/schemas/PullRequestRef
+      title:
+        type: string
+      openedBy:
+        type: string
+      item:
+        $ref: ../common.yaml#/schemas/IssueRef
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+        description: What every action on this pull request sends back.
+      state:
+        type: string
+        enum: [needs_you, moving, ready, held, merged, closed]
+      holdsUpItems:
+        type: integer
+        minimum: 0
+        description: How many Backlog items start when it is merged.
+      changes:
+        type: object
+        required: [files, linesAdded, linesRemoved]
+        additionalProperties: false
+        properties:
+          files: {type: integer, minimum: 0}
+          linesAdded: {type: integer, minimum: 0}
+          linesRemoved: {type: integer, minimum: 0}
+      findings:
+        $ref: '#/schemas/FindingCounts'
+      conditions:
+        type: array
+        description: What stands between it and the merge. Empty when nothing does.
+        items:
+          type: object
+          required: [kind, state, label, detail, actions]
+          additionalProperties: false
+          properties:
+            kind:
+              type: string
+              enum: [findings, check, referral, approval, conflict]
+            state:
+              type: string
+              description: pending is one that another condition keeps closed.
+              enum: [waiting, stopped, pending]
+            label:
+              type: string
+            detail:
+              type: string
+            checkId:
+              type: string
+              description: The check, when kind is check.
+            actions:
+              type: array
+              items:
+                $ref: '#/schemas/Action'
+      checks:
+        type: array
+        items:
+          type: object
+          required: [id, name, state, url]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            state:
+              type: string
+              enum: [queued, running, passed, failed, skipped]
+            summary:
+              type: string
+            url:
+              type: string
+              format: uri
+      referral:
+        $ref: '#/schemas/Referral'
+      approval:
+        $ref: '#/schemas/Approval'
+      description:
+        type: string
+        description: In Markdown. Empty when the pull request has none.
+      risk:
+        $ref: ./merge.yaml#/schemas/Risk
+      release:
+        $ref: ./merge.yaml#/schemas/Release
+      hold:
+        $ref: ./merge.yaml#/schemas/Hold
+      confirmation:
+        type: string
+        description: What merging does, to show when the merge asks for confirmation.
+      actions:
+        type: array
+        description: What can be done with the pull request as a whole, apart from its conditions.
+        items:
+          $ref: '#/schemas/Action'
+
+  Referral:
+    type: object
+    description: A check that asks a person to look before it lets the change pass.
+    required: [by, state, reason]
+    additionalProperties: false
+    properties:
+      by:
+        type: string
+      state:
+        type: string
+        enum: [waiting, cleared]
+      reason:
+        type: string
+      clearedBy:
+        type: string
+      clearedAt:
+        type: string
+        format: date-time
+
+  Approval:
+    type: object
+    required: [state]
+    additionalProperties: false
+    properties:
+      state:
+        type: string
+        description: >-
+          not_available while a finding is open. needs_other when GitHub does not let
+          the maintainer approve.
+        enum: [not_available, available, approved, needs_other]
+      detail:
+        type: string
+        description: Why it cannot be given, or who has to give it.
+      approvedBy:
+        type: string
+      at:
+        type: string
+        format: date-time
+
+  Files:
+    type: object
+    required: [github, headCommit, files]
+    additionalProperties: false
+    properties:
+      github:
+        $ref: ../common.yaml#/schemas/GitHubRead
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+      files:
+        type: array
+        items:
+          type: object
+          required: [path, status, linesAdded, linesRemoved, url]
+          additionalProperties: false
+          properties:
+            path:
+              type: string
+            previousPath:
+              type: string
+              description: Present for a renamed file.
+            status:
+              type: string
+              enum: [added, modified, removed, renamed]
+            linesAdded: {type: integer, minimum: 0}
+            linesRemoved: {type: integer, minimum: 0}
+            patch:
+              type: string
+              description: The unified diff. Absent when GitHub gives none, as for a binary file.
+            url:
+              type: string
+              format: uri
+      nextCursor:
+        $ref: ../common.yaml#/schemas/Cursor
+
+  FindingCounts:
+    type: object
+    description: Over every finding, not one page of them.
+    required: [total, open, toAnswer, toAgree, toAgreeProven]
+    additionalProperties: false
+    properties:
+      total: {type: integer, minimum: 0}
+      open: {type: integer, minimum: 0}
+      toAnswer: {type: integer, minimum: 0}
+      toAgree: {type: integer, minimum: 0}
+      toAgreeProven:
+        type: integer
+        minimum: 0
+        description: Those to agree with whose fix a test proves.
+
+  Findings:
+    type: object
+    required: [github, headCommit, counts, findings]
+    additionalProperties: false
+    properties:
+      github:
+        $ref: ../common.yaml#/schemas/GitHubRead
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+      counts:
+        $ref: '#/schemas/FindingCounts'
+      findings:
+        type: array
+        items:
+          $ref: '#/schemas/Finding'
+      nextCursor:
+        $ref: ../common.yaml#/schemas/Cursor
+
+  Finding:
+    type: object
+    description: A review thread on a pull request.
+    required: [id, state, title, body, url, answers, actions]
+    additionalProperties: false
+    properties:
+      id:
+        type: string
+      severity:
+        type: string
+        description: Absent for a thread that is not a finding.
+        enum: [red, amber, green]
+      state:
+        type: string
+        description: answered waits for the maintainer to agree.
+        enum: [unanswered, answered, resolved]
+      title:
+        type: string
+      body:
+        type: string
+      path:
+        type: string
+        description: Absent for a thread on no file.
+      line:
+        type: integer
+        minimum: 1
+      code:
+        type: array
+        description: The lines it is about, with those around them.
+        items:
+          type: object
+          required: [number, change, text, marked]
+          additionalProperties: false
+          properties:
+            number: {type: integer, minimum: 1}
+            change:
+              type: string
+              enum: [added, removed, unchanged]
+            text:
+              type: string
+            marked:
+              type: boolean
+              description: A line the finding points at.
+      url:
+        type: string
+        format: uri
+        description: The thread on GitHub.
+      answers:
+        type: array
+        description: What answered it, oldest first.
+        items:
+          type: object
+          required: [id, kind, author, body, at, url]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+            kind:
+              type: string
+              enum: [fixed, risk_accepted, false_positive, reply]
+            author:
+              type: string
+            body:
+              type: string
+              description: The reply, or the reason given.
+            at:
+              type: string
+              format: date-time
+            url:
+              type: string
+              format: uri
+            fixedIn:
+              $ref: ../common.yaml#/schemas/CommitSha
+            provenBy:
+              type: string
+              description: The test that proves the fix.
+      actions:
+        type: array
+        items:
+          $ref: '#/schemas/Action'
+
+  Resolutions:
+    type: object
+    required: [resolved, counts]
+    additionalProperties: false
+    properties:
+      resolved:
+        type: array
+        items:
+          type: string
+      counts:
+        $ref: '#/schemas/FindingCounts'
+
+  History:
+    type: object
+    required: [github, events]
+    additionalProperties: false
+    properties:
+      github:
+        $ref: ../common.yaml#/schemas/GitHubRead
+      events:
+        type: array
+        items:
+          type: object
+          required: [id, kind, at, actor, summary, url]
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+            kind:
+              type: string
+              enum: [review_pass, commit, answer, check, referral, approval, fixes, comment]
+            at:
+              type: string
+              format: date-time
+            actor:
+              type: string
+            summary:
+              type: string
+            headCommit:
+              $ref: ../common.yaml#/schemas/CommitSha
+            url:
+              type: string
+              format: uri
+      nextCursor:
+        $ref: ../common.yaml#/schemas/Cursor

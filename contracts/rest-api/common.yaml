@@ -1,0 +1,347 @@
+# The parts more than one domain uses. openapi.yaml declares each one as a
+# component, and a domain file references it here.
+
+schemas:
+  RepositoryName:
+    type: string
+    description: A repository, as owner/name.
+    pattern: ^[A-Za-z0-9-]+/(?!\.{1,2}$)[A-Za-z0-9._-]+$
+    examples:
+      - pedromvgomes/agentic-toolkit
+
+  IssueRef:
+    type: object
+    description: An Initiative, a Feature or a Backlog item.
+    required: [repository, number, url]
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: '#/schemas/RepositoryName'
+      number:
+        type: integer
+        minimum: 1
+      url:
+        type: string
+        format: uri
+        description: The issue on GitHub.
+    examples:
+      - repository: pedromvgomes/agentic-toolkit
+        number: 41
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/41
+
+  PullRequestRef:
+    type: object
+    description: A pull request.
+    required: [repository, number, url]
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: '#/schemas/RepositoryName'
+      number:
+        type: integer
+        minimum: 1
+      url:
+        type: string
+        format: uri
+        description: The pull request on GitHub.
+    examples:
+      - repository: pedromvgomes/agentic-toolkit
+        number: 465
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+
+  CommitSha:
+    type: string
+    description: The full SHA of a commit.
+    pattern: ^[0-9a-f]{40}$
+    examples:
+      - 9f2c4e7a1b8d3f60a5c2e9d4b7f1a3c6e8d0b254
+
+  BodyHash:
+    type: string
+    description: >-
+      Identifies the text of an issue's body as read. An action on the issue sends
+      it back.
+    pattern: ^sha256:[0-9a-f]{64}$
+    examples:
+      - sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b
+
+  GitHubRead:
+    type: object
+    description: When the data of an answer was read from GitHub, and whether GitHub answers.
+    required: [readAt, reachable]
+    additionalProperties: false
+    properties:
+      readAt:
+        type: string
+        format: date-time
+      reachable:
+        type: boolean
+        description: >-
+          False while GitHub does not answer. The answer then holds the last known
+          data, and actions on GitHub wait.
+    examples:
+      - readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+
+  Cursor:
+    type: string
+    description: Opaque. Sent back as cursor, it reads the next page.
+    examples:
+      - eyJwIjoyfQ
+
+  Elsewhere:
+    type: object
+    description: >-
+      What needs the maintainer in the repositories the request leaves out. Present
+      when something does.
+    required: [needsYou, mostBlocking, repositories]
+    additionalProperties: false
+    properties:
+      needsYou:
+        type: integer
+        minimum: 1
+      mostBlocking:
+        $ref: ./domains/floor.yaml#/schemas/Entry
+      repositories:
+        type: array
+        description: Each covered repository the request leaves out, with its count.
+        items:
+          type: object
+          required: [repository, needsYou]
+          additionalProperties: false
+          properties:
+            repository:
+              $ref: '#/schemas/RepositoryName'
+            needsYou:
+              type: integer
+              minimum: 0
+
+  # Left open so that each response composes it with allOf, narrows `code` to the
+  # codes it answers, and closes the result with unevaluatedProperties.
+  Problem:
+    type: object
+    description: RFC 9457 problem details.
+    required: [title, status, code]
+    properties:
+      type:
+        type: string
+        format: uri-reference
+      title:
+        type: string
+      status:
+        type: integer
+        minimum: 400
+        maximum: 599
+      detail:
+        type: string
+      instance:
+        type: string
+        format: uri-reference
+      code:
+        type: string
+        description: Stable and machine-readable.
+        pattern: ^[a-z]+(_[a-z]+)*$
+
+parameters:
+  Repository:
+    name: repository
+    in: query
+    required: false
+    description: >-
+      Narrows the answer to these repositories, one per occurrence. Absent means
+      every covered repository. The Worker stores no choice.
+    style: form
+    explode: true
+    schema:
+      type: array
+      items:
+        $ref: '#/schemas/RepositoryName'
+    example:
+      - pedromvgomes/agentic-toolkit
+
+  Owner:
+    name: owner
+    in: path
+    required: true
+    description: The owner part of a repository's name.
+    schema:
+      type: string
+      pattern: ^[A-Za-z0-9-]+$
+    example: pedromvgomes
+  Name:
+    name: name
+    in: path
+    required: true
+    description: The name part of a repository's name.
+    schema:
+      type: string
+      pattern: ^(?!\.{1,2}$)[A-Za-z0-9._-]+$
+    example: agentic-toolkit
+  PullRequestNumber:
+    name: number
+    in: path
+    required: true
+    description: The pull request's number in its repository.
+    schema:
+      type: integer
+      minimum: 1
+    example: 465
+  IssueNumber:
+    name: number
+    in: path
+    required: true
+    description: The number of an Initiative, Feature or item in its repository.
+    schema:
+      type: integer
+      minimum: 1
+    example: 391
+  Cursor:
+    name: cursor
+    in: query
+    required: false
+    description: The nextCursor of the page before. Absent reads the first page.
+    schema:
+      $ref: '#/schemas/Cursor'
+    example: eyJwIjoyfQ
+  IfNoneMatch:
+    name: If-None-Match
+    in: header
+    required: false
+    description: The ETag of the answer the caller holds.
+    schema:
+      type: string
+    example: '"5d1f0c"'
+
+headers:
+  ETag:
+    description: Identifies this answer, for If-None-Match.
+    schema:
+      type: string
+    example: '"5d1f0c"'
+
+responses:
+  NotModified:
+    description: The answer the caller holds is current.
+    headers:
+      ETag:
+        $ref: '#/headers/ETag'
+
+  GitHubNotUsable:
+    description: The Worker holds no GitHub connection it can act with.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [github_not_connected, github_connection_expired]
+          unevaluatedProperties: false
+        examples:
+          github_not_connected:
+            value:
+              title: GitHub is not connected
+              status: 409
+              code: github_not_connected
+          github_connection_expired:
+            value:
+              title: The GitHub connection has expired
+              status: 409
+              code: github_connection_expired
+
+  GitHubUnreachable:
+    description: GitHub does not answer, so nothing was changed.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [github_unreachable]
+          unevaluatedProperties: false
+        examples:
+          github_unreachable:
+            value:
+              title: GitHub is not answering
+              status: 503
+              code: github_unreachable
+
+  PullRequestNotFound:
+    description: No covered repository holds such a pull request.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [pull_request_not_found]
+          unevaluatedProperties: false
+        examples:
+          pull_request_not_found:
+            value:
+              title: No such pull request
+              status: 404
+              code: pull_request_not_found
+
+  InvalidRequest:
+    description: The request holds something the contract does not define.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [invalid_request]
+          unevaluatedProperties: false
+        examples:
+          invalid_request:
+            value:
+              title: Invalid request
+              status: 400
+              code: invalid_request
+              detail: The query parameter "sort" is not defined for this route.
+
+  Unauthenticated:
+    description: The request carries no valid Google ID token.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [unauthenticated]
+          unevaluatedProperties: false
+        examples:
+          unauthenticated:
+            value:
+              title: Not signed in
+              status: 401
+              code: unauthenticated
+
+  AccountNotAllowed:
+    description: The signed-in account is not allowed to use the Factory.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [account_not_allowed]
+          unevaluatedProperties: false
+        examples:
+          account_not_allowed:
+            value:
+              title: Account not allowed
+              status: 403
+              code: account_not_allowed

@@ -1,0 +1,368 @@
+# Deferred findings: the list and accepting one.
+
+paths:
+  list:
+    get:
+      operationId: listDeferredFindings
+      summary: The open deferred findings
+      description: 'Each open one, once. None of them is counted in what needs the maintainer.'
+      x-features: [70, 61]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/Repository'}
+        - name: order
+          in: query
+          required: false
+          description: 'severity is red first; area groups by area, red first within one.'
+          schema:
+            type: string
+            enum: [severity, area]
+            default: severity
+          example: area
+        - {$ref: '../common.yaml#/parameters/Cursor'}
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: The open deferred findings.
+          headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/DeferredList'}
+              examples:
+                all_repositories:
+                  summary: 'Every covered repository, red first.'
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    total: 23
+                    severities: {red: 3, amber: 20, green: 0}
+                    sharedCauses:
+                      - findings:
+                          - issue:
+                              repository: pedromvgomes/agentic-toolkit
+                              number: 379
+                              url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/379'
+                            title: A completed review stays valid after the pull request is retargeted
+                          - issue:
+                              repository: pedromvgomes/agentic-toolkit
+                              number: 382
+                              url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/382'
+                            title: A review is reused after the base changes
+                        cause: The review does not record its base branch
+                    findings:
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 379
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/379'
+                        title: A completed review stays valid after the pull request is retargeted
+                        severity: red
+                        area: Approval integrity
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 372
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/372'
+                        bodyHash: 'sha256:379b379b379b379b379b379b379b379b379b379b379b379b379b379b379b379b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 378
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/378'
+                        title: A pull request can exclude its own files from the review
+                        severity: red
+                        area: Review evasion
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 372
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/372'
+                        bodyHash: 'sha256:378b378b378b378b378b378b378b378b378b378b378b378b378b378b378b378b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 352
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/352'
+                        title: A Codex run can read the usage ingest token
+                        severity: red
+                        area: Credential
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 350
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/350'
+                        bodyHash: 'sha256:352b352b352b352b352b352b352b352b352b352b352b352b352b352b352b352b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 380
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/380'
+                        title: A rejected remote URL is printed with its credentials
+                        severity: amber
+                        area: Credential
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 372
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/372'
+                        bodyHash: 'sha256:380b380b380b380b380b380b380b380b380b380b380b380b380b380b380b380b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 382
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/382'
+                        title: A review is reused after the base changes
+                        severity: amber
+                        area: Review binding
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 372
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/372'
+                        bodyHash: 'sha256:382b382b382b382b382b382b382b382b382b382b382b382b382b382b382b382b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                    nextCursor: eyJwIjoyfQ
+                narrowed:
+                  summary: 'repository=pedromvgomes/agentic-toolkit-factory'
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    total: 9
+                    severities: {red: 0, amber: 9, green: 0}
+                    sharedCauses: []
+                    findings:
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 71
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/issues/71'
+                        title: A retried webhook delivery starts a second Execution
+                        severity: amber
+                        area: Delivery
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 24
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/24'
+                        bodyHash: 'sha256:071b071b071b071b071b071b071b071b071b071b071b071b071b071b071b071b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 72
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/issues/72'
+                        title: The image keeps the package index it installed from
+                        severity: amber
+                        area: Supply chain
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 31
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/31'
+                        bodyHash: 'sha256:072b072b072b072b072b072b072b072b072b072b072b072b072b072b072b072b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 73
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/issues/73'
+                        title: A lease is held after its container stops
+                        severity: amber
+                        area: Slots
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 33
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/33'
+                        bodyHash: 'sha256:073b073b073b073b073b073b073b073b073b073b073b073b073b073b073b073b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 74
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/issues/74'
+                        title: A bill of materials entry without a checksum is accepted
+                        severity: amber
+                        area: Supply chain
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 31
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/31'
+                        bodyHash: 'sha256:074b074b074b074b074b074b074b074b074b074b074b074b074b074b074b074b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                      - issue:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 75
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/issues/75'
+                        title: The sweep reads one page of items
+                        severity: amber
+                        area: Backlog
+                        foundIn:
+                          repository: pedromvgomes/agentic-toolkit-factory
+                          number: 42
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/42'
+                        bodyHash: 'sha256:075b075b075b075b075b075b075b075b075b075b075b075b075b075b075b075b'
+                        actions: [{kind: plan_fix, label: Plan a fix, confirm: false}, {kind: accept, label: Accept, confirm: true}]
+                    nextCursor: eyJwIjoyfQ
+                    elsewhere:
+                      needsYou: 13
+                      mostBlocking:
+                        id: entry-358
+                        type: decision_to_make
+                        typeLabel: Decision to make
+                        state: waiting
+                        screen: detailing
+                        repository: pedromvgomes/agentic-toolkit
+                        issue:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 358
+                          url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'
+                        title: 'May a Feature be queued while an item is a stub?'
+                        reason: session is waiting
+                        since: '2026-12-14T09:14:00Z'
+                        holdsUpItems: 0
+                        session: {host: mac}
+                        actions: [{kind: answer, label: Answer, confirm: false}]
+                      repositories:
+                        - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
+                        - {repository: pedromvgomes/agentic-driver, needsYou: 0}
+        '304': {$ref: '../common.yaml#/responses/NotModified'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+  acceptance:
+    parameters:
+      - {$ref: '../common.yaml#/parameters/Owner'}
+      - {$ref: '../common.yaml#/parameters/Name'}
+      - {$ref: '../common.yaml#/parameters/IssueNumber'}
+    put:
+      operationId: acceptDeferredFinding
+      summary: Accept a deferred finding
+      description: >-
+        Records the reason on the issue as the maintainer and closes it. Succeeds for a finding already accepted.
+      x-features: [70]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, bodyHash]
+              additionalProperties: false
+              properties:
+                reason: {type: string, minLength: 1, description: 'Recorded on the finding''s issue.'}
+                bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
+            examples:
+              accept:
+                value:
+                  reason: The token is scoped to ingest and can read nothing.
+                  bodyHash: 'sha256:352b352b352b352b352b352b352b352b352b352b352b352b352b352b352b352b'
+      responses:
+        '200':
+          description: 'Done, or already so.'
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Acceptance'}
+              examples:
+                accepted:
+                  value:
+                    issue:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 352
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/352'
+                    reason: The token is scoped to ingest and can read nothing.
+                    acceptedAt: '2026-12-14T09:27:00Z'
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '404':
+          description: No covered repository holds it.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - {$ref: '../common.yaml#/schemas/Problem'}
+                  - type: object
+                    properties:
+                      code:
+                        enum: [finding_not_found]
+                unevaluatedProperties: false
+              examples:
+                finding_not_found:
+                  value: {title: No such deferred finding, status: 404, code: finding_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - {$ref: '../common.yaml#/schemas/Problem'}
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_body, finding_closed, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_body:
+                  value: {title: The text has changed since it was read, status: 409, code: stale_body}
+                finding_closed:
+                  value: {title: The issue was closed another way, status: 409, code: finding_closed}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
+
+schemas:
+  DeferredList:
+    type: object
+    required: [github, total, severities, sharedCauses, findings]
+    additionalProperties: false
+    properties:
+      github: {$ref: '../common.yaml#/schemas/GitHubRead'}
+      total: {type: integer, minimum: 0, description: 'Every open one, across every page.'}
+      severities:
+        type: object
+        description: Across every page.
+        required: [red, amber, green]
+        additionalProperties: false
+        properties: {red: {type: integer, minimum: 0}, amber: {type: integer, minimum: 0}, green: {type: integer, minimum: 0}}
+      sharedCauses:
+        type: array
+        description: 'Findings whose issues refer to each other, which one Feature can close. Over every page.'
+        items: {$ref: '#/schemas/SharedCause'}
+      findings: {type: array, items: {$ref: '#/schemas/DeferredFinding'}}
+      nextCursor: {$ref: '../common.yaml#/schemas/Cursor'}
+      elsewhere: {$ref: '../common.yaml#/schemas/Elsewhere'}
+  SharedCause:
+    type: object
+    required: [findings, cause]
+    additionalProperties: false
+    properties:
+      findings:
+        type: array
+        items:
+          type: object
+          required: [issue, title]
+          additionalProperties: false
+          properties: {issue: {$ref: '../common.yaml#/schemas/IssueRef'}, title: {type: string}}
+        minItems: 2
+      cause: {type: string, description: The cause as the issues state it.}
+  DeferredFinding:
+    type: object
+    required: [issue, title, severity, area, foundIn, bodyHash, actions]
+    additionalProperties: false
+    properties:
+      issue: {$ref: '../common.yaml#/schemas/IssueRef'}
+      title: {type: string}
+      severity:
+        type: string
+        enum: [red, amber, green]
+      area: {type: string}
+      foundIn: {$ref: '../common.yaml#/schemas/PullRequestRef', description: The pull request whose review found it.}
+      bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
+      actions:
+        type: array
+        description: 'plan_fix starts a planning session, whose route belongs to the sessions'' contract.'
+        items:
+          type: object
+          required: [kind, label, confirm]
+          additionalProperties: false
+          properties:
+            kind:
+              type: string
+              enum: [plan_fix, accept]
+            label: {type: string}
+            confirm: {type: boolean}
+  Acceptance:
+    type: object
+    required: [issue, reason, acceptedAt]
+    additionalProperties: false
+    properties:
+      issue: {$ref: '../common.yaml#/schemas/IssueRef'}
+      reason: {type: string}
+      acceptedAt: {type: string, format: date-time}

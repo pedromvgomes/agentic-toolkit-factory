@@ -1,0 +1,304 @@
+# Which kinds of entry notify, when they are held, and the phones to push to. The
+# settings are the same on every device, and cover every repository.
+
+paths:
+  settings:
+    get:
+      operationId: getNotificationSettings
+      summary: The kinds that notify and the quiet hours
+      x-features: [66, 95]
+      parameters:
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The settings.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Settings'
+              examples:
+                settings:
+                  value:
+                    kinds:
+                      - {kind: session_questions, label: Questions from a session, enabled: true}
+                      - {kind: stopped_items, label: Items that stopped, enabled: true}
+                      - {kind: pull_requests, label: Pull requests that need me, enabled: true}
+                      - {kind: ready_to_merge, label: Ready to merge, enabled: false}
+                    quietHours: {from: '22:00', to: '08:00', timeZone: Europe/Lisbon}
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+  kind:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+        example: ready_to_merge
+    put:
+      operationId: setNotificationKind
+      summary: Turn a kind of notification on or off
+      description: A kind that is off stays in the list and its count.
+      x-features: [66, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              additionalProperties: false
+              properties:
+                enabled:
+                  type: boolean
+            examples:
+              off:
+                value: {enabled: false}
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Settings'
+              examples:
+                settings:
+                  value:
+                    kinds:
+                      - {kind: session_questions, label: Questions from a session, enabled: true}
+                      - {kind: stopped_items, label: Items that stopped, enabled: true}
+                      - {kind: pull_requests, label: Pull requests that need me, enabled: true}
+                      - {kind: ready_to_merge, label: Ready to merge, enabled: false}
+                    quietHours: {from: '22:00', to: '08:00', timeZone: Europe/Lisbon}
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: There is no such kind.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [unknown_notification_kind]
+                unevaluatedProperties: false
+              examples:
+                unknown_notification_kind:
+                  value:
+                    title: There is no such kind of notification
+                    status: 404
+                    code: unknown_notification_kind
+
+  quietHours:
+    put:
+      operationId: setQuietHours
+      summary: Set the quiet hours
+      description: Nothing is shown between these times, and one summary follows.
+      x-features: [66, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/schemas/QuietHours'
+            examples:
+              night:
+                value: {from: '22:00', to: '08:00', timeZone: Europe/Lisbon}
+      responses:
+        '200':
+          description: The settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Settings'
+              examples:
+                settings:
+                  value:
+                    kinds:
+                      - {kind: session_questions, label: Questions from a session, enabled: true}
+                      - {kind: stopped_items, label: Items that stopped, enabled: true}
+                      - {kind: pull_requests, label: Pull requests that need me, enabled: true}
+                      - {kind: ready_to_merge, label: Ready to merge, enabled: false}
+                    quietHours: {from: '22:00', to: '08:00', timeZone: Europe/Lisbon}
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+    delete:
+      operationId: clearQuietHours
+      summary: Have no quiet hours
+      x-features: [66, 95]
+      responses:
+        '204':
+          description: There are no quiet hours.
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+  device:
+    parameters:
+      - name: deviceId
+        in: path
+        required: true
+        description: Chosen by the device, and kept for as long as it is installed.
+        schema:
+          type: string
+          format: uuid
+        example: 7b0e6c1a-52d4-4f0a-9c3e-1a2b3c4d5e6f
+    put:
+      operationId: registerDevice
+      summary: Register a phone for push, or replace its token
+      x-features: [95, 66]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, pushToken]
+              additionalProperties: false
+              properties:
+                platform:
+                  type: string
+                  enum: [android]
+                pushToken:
+                  type: string
+                  minLength: 1
+                  description: The address the push service gives the app.
+            examples:
+              phone:
+                value: {platform: android, pushToken: fcm-registration-token-example}
+      responses:
+        '200':
+          description: The phone is registered. The token is not echoed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId, platform]
+                additionalProperties: false
+                properties:
+                  deviceId:
+                    type: string
+                    format: uuid
+                  platform:
+                    type: string
+                    enum: [android]
+              examples:
+                phone:
+                  value:
+                    deviceId: 7b0e6c1a-52d4-4f0a-9c3e-1a2b3c4d5e6f
+                    platform: android
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+    delete:
+      operationId: removeDevice
+      summary: Stop pushing to a phone
+      description: Succeeds for a phone that is not registered.
+      x-features: [95, 66]
+      responses:
+        '204':
+          description: The phone is not registered.
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+schemas:
+  Settings:
+    type: object
+    required: [kinds]
+    additionalProperties: false
+    properties:
+      kinds:
+        type: array
+        items:
+          type: object
+          required: [kind, label, enabled]
+          additionalProperties: false
+          properties:
+            kind:
+              type: string
+              description: >-
+                session_questions covers the entries that point at a session,
+                stopped_items those of stopped items, pull_requests PR to settle and
+                ready_to_merge PR to merge. An entry of no kind here always notifies.
+              enum: [session_questions, stopped_items, pull_requests, ready_to_merge]
+            label:
+              type: string
+            enabled:
+              type: boolean
+      quietHours:
+        $ref: '#/schemas/QuietHours'
+        description: Absent when there are none.
+
+  QuietHours:
+    type: object
+    required: [from, to, timeZone]
+    additionalProperties: false
+    properties:
+      from:
+        type: string
+        pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+      to:
+        type: string
+        pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+      timeZone:
+        type: string
+        description: An IANA time zone name, in which from and to are read.
+
+  PushMessage:
+    type: object
+    description: >-
+      What the Worker pushes to a registered phone. new shows one entry, once;
+      settled takes its notification away; summary follows quiet hours.
+    required: [event]
+    additionalProperties: false
+    properties:
+      event:
+        type: string
+        enum: [new, settled, summary]
+      entryId:
+        type: string
+        description: The entry's id on the floor. Present with new and settled.
+      typeLabel:
+        type: string
+        description: Present with new.
+      title:
+        type: string
+        description: The entry's title. Present with new.
+      needsYou:
+        type: integer
+        minimum: 0
+        description: How many things need the maintainer, across every repository.
+    examples:
+      - {event: new, entryId: entry-358, typeLabel: Decision to make, title: 'May a Feature be queued while an item is a stub?', needsYou: 18}
+      - {event: settled, entryId: entry-358, needsYou: 17}
+      - {event: summary, needsYou: 18}

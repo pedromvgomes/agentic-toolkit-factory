@@ -1,0 +1,174 @@
+# The repositories the control room covers, and what the Factory does in each.
+
+paths:
+  repositories:
+    get:
+      operationId: listRepositories
+      summary: The covered repositories and their settings
+      description: Lists every covered repository, whatever the window is narrowed to.
+      x-features: [61]
+      parameters:
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The covered repositories.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [github, repositories]
+                additionalProperties: false
+                properties:
+                  github:
+                    $ref: ../common.yaml#/schemas/GitHubRead
+                  repositories:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Repository'
+              examples:
+                covered:
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    repositories:
+                      - repository: pedromvgomes/agentic-toolkit
+                        url: https://github.com/pedromvgomes/agentic-toolkit
+                        defaultBranch: main
+                        runsQueuedWork: true
+                        starts: [implement-backlog-item]
+                        tokenWrites: [contents, pull_requests]
+                      - repository: pedromvgomes/agentic-toolkit-factory
+                        url: https://github.com/pedromvgomes/agentic-toolkit-factory
+                        defaultBranch: main
+                        runsQueuedWork: true
+                        starts: [implement-backlog-item]
+                        tokenWrites: [contents, pull_requests]
+                      - repository: pedromvgomes/agentic-driver
+                        url: https://github.com/pedromvgomes/agentic-driver
+                        defaultBranch: main
+                        runsQueuedWork: false
+                        starts: []
+                        tokenWrites: []
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+  repository:
+    parameters:
+      - $ref: ../common.yaml#/parameters/Owner
+      - $ref: ../common.yaml#/parameters/Name
+    put:
+      operationId: coverRepository
+      summary: Cover a repository, or change whether queued work runs there
+      x-features: [61]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [runsQueuedWork]
+              additionalProperties: false
+              properties:
+                runsQueuedWork:
+                  type: boolean
+                  description: False lists the repository only, and nothing starts there.
+            examples:
+              lists_only:
+                value: {runsQueuedWork: false}
+      responses:
+        '200':
+          description: The repository is covered with this setting.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Repository'
+              examples:
+                lists_only:
+                  value:
+                    repository: pedromvgomes/agentic-driver
+                    url: https://github.com/pedromvgomes/agentic-driver
+                    defaultBranch: main
+                    runsQueuedWork: false
+                    starts: []
+                    tokenWrites: []
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '404':
+          description: The Factory cannot reach such a repository.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [repository_not_available]
+                unevaluatedProperties: false
+              examples:
+                repository_not_available:
+                  value:
+                    title: The repository is not available to the Factory
+                    status: 404
+                    code: repository_not_available
+        '409':
+          $ref: ../common.yaml#/responses/GitHubNotUsable
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+    delete:
+      operationId: uncoverRepository
+      summary: Stop covering a repository
+      description: Succeeds for a repository that is not covered.
+      x-features: [61]
+      responses:
+        '204':
+          description: The repository is not covered.
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+schemas:
+  Repository:
+    type: object
+    required: [repository, url, defaultBranch, runsQueuedWork, starts, tokenWrites]
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: ../common.yaml#/schemas/RepositoryName
+      url:
+        type: string
+        format: uri
+        description: The repository on GitHub.
+      defaultBranch:
+        type: string
+      runsQueuedWork:
+        type: boolean
+        description: False lists the repository only, and nothing starts there.
+      starts:
+        type: array
+        description: The Workflow Definitions queued work starts.
+        items:
+          type: string
+      tokenWrites:
+        type: array
+        description: >-
+          What an Execution's token may write, as GitHub names the permission. Empty
+          when no token is issued.
+        items:
+          type: string
+          examples: [contents, pull_requests]

@@ -1,0 +1,21 @@
+extends:
+  - recommended-strict
+
+plugins:
+  - ./rules.js
+
+rules:
+  # openapi.yaml declares the shared parts whether or not a route uses them.
+  no-unused-components: off
+  no-invalid-media-type-examples:
+    severity: error
+    allowAdditionalProperties: true
+  no-invalid-parameter-examples:
+    severity: error
+    allowAdditionalProperties: true
+  no-invalid-schema-examples:
+    severity: error
+    allowAdditionalProperties: true
+  contract/answer-has-example: error
+  contract/error-code-has-example: error
+  contract/objects-are-closed: error

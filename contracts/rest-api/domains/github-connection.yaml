@@ -1,0 +1,225 @@
+# The connection through which the Worker acts on GitHub as the maintainer. It
+# stays in the Worker: no answer here carries a token.
+
+paths:
+  connection:
+    get:
+      operationId: getGitHubConnection
+      summary: The state of the GitHub connection
+      x-features: [61]
+      parameters:
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The connection.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Connection'
+              examples:
+                connected:
+                  value:
+                    status: connected
+                    account:
+                      login: pedromvgomes
+                      url: https://github.com/pedromvgomes
+                    unavailable: []
+                expired:
+                  value:
+                    status: expired
+                    account:
+                      login: pedromvgomes
+                      url: https://github.com/pedromvgomes
+                    unavailable: [Queuing, Answering, Approving, Merging]
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+    delete:
+      operationId: endGitHubConnection
+      summary: End the GitHub connection
+      description: >-
+        Every action on GitHub is refused from this answer on. Succeeds when there is
+        no connection.
+      x-features: [61]
+      responses:
+        '200':
+          description: There is no connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Connection'
+              examples:
+                ended:
+                  value:
+                    status: not_connected
+                    unavailable: [Queuing, Answering, Approving, Merging]
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+  authorizations:
+    post:
+      operationId: startGitHubConnection
+      summary: Start connecting or renewing the GitHub connection
+      description: >-
+        Issues a single-use state to the signed-in account and gives the address to
+        open in the browser. A connection that exists stays until the browser
+        returns.
+      x-features: [61]
+      responses:
+        '201':
+          description: The address to open.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorizeUrl, expiresAt]
+                additionalProperties: false
+                properties:
+                  authorizeUrl:
+                    type: string
+                    format: uri
+                    description: GitHub's authorization page, with the state.
+                  expiresAt:
+                    type: string
+                    format: date-time
+                    description: When the state stops being accepted.
+              examples:
+                started:
+                  value:
+                    authorizeUrl: https://github.com/login/oauth/authorize?client_id=Iv1.0123456789abcdef&state=q3J9x0mZtV7cL2bN
+                    expiresAt: '2026-12-14T09:36:00Z'
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+  callback:
+    get:
+      operationId: finishGitHubConnection
+      summary: The browser's return from GitHub
+      description: >-
+        Carries no Google ID token. The state, issued to the signed-in account and
+        accepted once, is what protects it. The app learns the outcome by reading
+        the connection.
+      x-features: [61]
+      security: []
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+          example: q3J9x0mZtV7cL2bN
+        - name: code
+          in: query
+          required: false
+          description: GitHub's authorization code. Absent when GitHub reports an error.
+          schema:
+            type: string
+          example: 4f1c9a27d0b3
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+          example: access_denied
+        - name: error_description
+          in: query
+          required: false
+          schema:
+            type: string
+          example: The user has denied your application access.
+        - name: error_uri
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+          example: https://docs.github.com/apps
+        - name: iss
+          in: query
+          required: false
+          description: The authorization server's identifier (RFC 9207).
+          schema:
+            type: string
+          example: https://github.com/login/oauth
+      responses:
+        '200':
+          description: A page saying the account is connected.
+          content:
+            text/html:
+              schema:
+                type: string
+              examples:
+                connected:
+                  value: <!doctype html><title>Connected</title><p>GitHub is connected. Go back to the app.</p>
+        '400':
+          description: The return connects nothing.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: ../common.yaml#/schemas/Problem
+                  - type: object
+                    properties:
+                      code:
+                        enum: [invalid_request, connection_state_invalid, connection_refused]
+                unevaluatedProperties: false
+              examples:
+                invalid_request:
+                  value:
+                    title: Invalid request
+                    status: 400
+                    code: invalid_request
+                connection_state_invalid:
+                  value:
+                    title: This link was already used or has expired
+                    status: 400
+                    code: connection_state_invalid
+                connection_refused:
+                  value:
+                    title: GitHub did not grant the connection
+                    status: 400
+                    code: connection_refused
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+
+schemas:
+  Connection:
+    type: object
+    required: [status, unavailable]
+    additionalProperties: false
+    properties:
+      status:
+        type: string
+        enum: [connected, expired, not_connected]
+      account:
+        type: object
+        description: The GitHub account. Absent when not connected.
+        required: [login, url]
+        additionalProperties: false
+        properties:
+          login:
+            type: string
+          url:
+            type: string
+            format: uri
+      unavailable:
+        type: array
+        description: What no longer works, in words. Empty while connected.
+        items:
+          type: string

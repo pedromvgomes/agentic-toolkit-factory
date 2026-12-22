@@ -1,0 +1,15 @@
+{
+  "name": "rest-api-contract",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test && redocly bundle openapi.yaml --output dist/openapi.yaml && redocly lint dist/openapi.yaml"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.93.0"
+  }
+}

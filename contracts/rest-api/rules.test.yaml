@@ -1,0 +1,86 @@
+# A document that breaks each rule the check relies on, for rules.test.js.
+openapi: 3.1.0
+info:
+  title: Broken
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+security: []
+paths:
+  /api/v1/things:
+    get:
+      operationId: getThings
+      summary: Get things
+      responses:
+        '200':
+          description: An open object, and no example.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: A code without an example.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    enum: [shown, not_shown]
+              examples:
+                shown:
+                  value: {code: shown}
+        '404':
+          description: An example that does not match its schema.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    enum: [missing]
+              examples:
+                missing:
+                  value: {code: missing, extra: true}
+        '201':
+          description: An answer without a schema.
+          content:
+            application/json:
+              example: made
+        '401':
+          description: A client error that is not a problem.
+          content:
+            application/json:
+              schema:
+                type: string
+              example: refused
+        '403':
+          description: A problem that lists no codes.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    type: string
+              example: {code: forbidden}
+        '500':
+          description: A server error that is not a problem.
+          content:
+            application/json:
+              schema:
+                type: string
+              example: failed
+        default:
+          description: A default error that is not a problem.
+          content:
+            application/json:
+              schema:
+                type: string
+              example: unknown

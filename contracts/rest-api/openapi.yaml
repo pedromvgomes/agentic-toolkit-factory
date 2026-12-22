@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: Factory REST API
+  version: 1.0.0
+  description: >-
+    What the apps and other clients read from the Worker and ask it to do.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+    description: The Worker. Each path carries its version, /api/v1/.
+security:
+  - googleIdToken: []
+
+# A route's path item lives in its domain's file, domains/<domain>.yaml, and is
+# referenced from here.
+paths:
+  /api/v1/floor:
+    $ref: ./domains/floor.yaml#/paths/floor
+  /api/v1/slots:
+    $ref: ./domains/floor.yaml#/paths/slots
+  /api/v1/repositories:
+    $ref: ./domains/repositories.yaml#/paths/repositories
+  /api/v1/repositories/{owner}/{name}:
+    $ref: ./domains/repositories.yaml#/paths/repository
+  /api/v1/github/connection:
+    $ref: ./domains/github-connection.yaml#/paths/connection
+  /api/v1/github/connection/authorizations:
+    $ref: ./domains/github-connection.yaml#/paths/authorizations
+  /api/v1/github/callback:
+    $ref: ./domains/github-connection.yaml#/paths/callback
+  /api/v1/notifications/settings:
+    $ref: ./domains/notifications.yaml#/paths/settings
+  /api/v1/notifications/kinds/{kind}:
+    $ref: ./domains/notifications.yaml#/paths/kind
+  /api/v1/notifications/quiet-hours:
+    $ref: ./domains/notifications.yaml#/paths/quietHours
+  /api/v1/notifications/devices/{deviceId}:
+    $ref: ./domains/notifications.yaml#/paths/device
+  /api/v1/pull-requests:
+    $ref: ./domains/pull-requests.yaml#/paths/list
+  /api/v1/pull-requests/merged:
+    $ref: ./domains/merge.yaml#/paths/merged
+  /api/v1/pull-requests/{owner}/{name}/{number}:
+    $ref: ./domains/pull-requests.yaml#/paths/pullRequest
+  /api/v1/pull-requests/{owner}/{name}/{number}/files:
+    $ref: ./domains/pull-requests.yaml#/paths/files
+  /api/v1/pull-requests/{owner}/{name}/{number}/findings:
+    $ref: ./domains/pull-requests.yaml#/paths/findings
+  /api/v1/pull-requests/{owner}/{name}/{number}/history:
+    $ref: ./domains/pull-requests.yaml#/paths/history
+  /api/v1/pull-requests/{owner}/{name}/{number}/findings/{findingId}/replies/{replyId}:
+    $ref: ./domains/pull-requests.yaml#/paths/reply
+  /api/v1/pull-requests/{owner}/{name}/{number}/findings/{findingId}/resolution:
+    $ref: ./domains/pull-requests.yaml#/paths/resolution
+  /api/v1/pull-requests/{owner}/{name}/{number}/findings/{findingId}/accepted-risk:
+    $ref: ./domains/pull-requests.yaml#/paths/acceptedRisk
+  /api/v1/pull-requests/{owner}/{name}/{number}/findings/{findingId}/false-positive:
+    $ref: ./domains/pull-requests.yaml#/paths/falsePositive
+  /api/v1/pull-requests/{owner}/{name}/{number}/resolutions:
+    $ref: ./domains/pull-requests.yaml#/paths/resolutions
+  /api/v1/pull-requests/{owner}/{name}/{number}/fixes:
+    $ref: ./domains/pull-requests.yaml#/paths/fixes
+  /api/v1/pull-requests/{owner}/{name}/{number}/clearance:
+    $ref: ./domains/pull-requests.yaml#/paths/clearance
+  /api/v1/pull-requests/{owner}/{name}/{number}/approval:
+    $ref: ./domains/pull-requests.yaml#/paths/approval
+  /api/v1/pull-requests/{owner}/{name}/{number}/closure:
+    $ref: ./domains/pull-requests.yaml#/paths/closure
+  /api/v1/merge:
+    $ref: ./domains/merge.yaml#/paths/merge
+  /api/v1/pull-requests/{owner}/{name}/{number}/hold:
+    $ref: ./domains/merge.yaml#/paths/hold
+  /api/v1/pull-requests/{owner}/{name}/{number}/merge:
+    $ref: ./domains/merge.yaml#/paths/mergeOne
+  /api/v1/backlog:
+    $ref: ./domains/backlog.yaml#/paths/tree
+  /api/v1/backlog/{owner}/{name}/{number}:
+    $ref: ./domains/backlog.yaml#/paths/issue
+  /api/v1/backlog/{owner}/{name}/{number}/queue:
+    $ref: ./domains/backlog.yaml#/paths/queue
+  /api/v1/backlog/{owner}/{name}/{number}/detailing:
+    $ref: ./domains/backlog.yaml#/paths/detailing
+  /api/v1/stopped-items:
+    $ref: ./domains/stopped-items.yaml#/paths/list
+  /api/v1/stopped-items/{owner}/{name}/{number}:
+    $ref: ./domains/stopped-items.yaml#/paths/item
+  /api/v1/stopped-items/{owner}/{name}/{number}/queue:
+    $ref: ./domains/stopped-items.yaml#/paths/queue
+  /api/v1/stopped-items/{owner}/{name}/{number}/pull-request:
+    $ref: ./domains/stopped-items.yaml#/paths/pullRequest
+  /api/v1/stopped-items/{owner}/{name}/{number}/closure:
+    $ref: ./domains/stopped-items.yaml#/paths/closure
+  /api/v1/deferred-findings:
+    $ref: ./domains/deferred-findings.yaml#/paths/list
+  /api/v1/deferred-findings/{owner}/{name}/{number}/acceptance:
+    $ref: ./domains/deferred-findings.yaml#/paths/acceptance
+
+components:
+  securitySchemes:
+    googleIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A Google ID token.
+  parameters:
+    Repository:
+      $ref: ./common.yaml#/parameters/Repository
+    Owner:
+      $ref: ./common.yaml#/parameters/Owner
+    Name:
+      $ref: ./common.yaml#/parameters/Name
+    PullRequestNumber:
+      $ref: ./common.yaml#/parameters/PullRequestNumber
+    IssueNumber:
+      $ref: ./common.yaml#/parameters/IssueNumber
+    Cursor:
+      $ref: ./common.yaml#/parameters/Cursor
+    IfNoneMatch:
+      $ref: ./common.yaml#/parameters/IfNoneMatch
+  headers:
+    ETag:
+      $ref: ./common.yaml#/headers/ETag
+  responses:
+    NotModified:
+      $ref: ./common.yaml#/responses/NotModified
+    GitHubNotUsable:
+      $ref: ./common.yaml#/responses/GitHubNotUsable
+    GitHubUnreachable:
+      $ref: ./common.yaml#/responses/GitHubUnreachable
+    PullRequestNotFound:
+      $ref: ./common.yaml#/responses/PullRequestNotFound
+    InvalidRequest:
+      $ref: ./common.yaml#/responses/InvalidRequest
+    Unauthenticated:
+      $ref: ./common.yaml#/responses/Unauthenticated
+    AccountNotAllowed:
+      $ref: ./common.yaml#/responses/AccountNotAllowed
+  schemas:
+    Problem:
+      $ref: ./common.yaml#/schemas/Problem
+    RepositoryName:
+      $ref: ./common.yaml#/schemas/RepositoryName
+    IssueRef:
+      $ref: ./common.yaml#/schemas/IssueRef
+    PullRequestRef:
+      $ref: ./common.yaml#/schemas/PullRequestRef
+    CommitSha:
+      $ref: ./common.yaml#/schemas/CommitSha
+    BodyHash:
+      $ref: ./common.yaml#/schemas/BodyHash
+    GitHubRead:
+      $ref: ./common.yaml#/schemas/GitHubRead
+    Cursor:
+      $ref: ./common.yaml#/schemas/Cursor
+    Elsewhere:
+      $ref: ./common.yaml#/schemas/Elsewhere
+    PushMessage:
+      $ref: ./domains/notifications.yaml#/schemas/PushMessage
