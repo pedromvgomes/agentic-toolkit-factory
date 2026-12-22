@@ -65,7 +65,8 @@ value or a union variant stays in `v1`; removing or changing a field needs the n
 - Every object schema sets `additionalProperties: false`, or `unevaluatedProperties: false` where
   it composes others with `allOf`. A schema composed into others stays open itself.
 - A list or a count takes `../common.yaml#/parameters/Repository`. Narrowed, an answer about what
-  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`.
+  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The floor's `elsewhere` leaves
+  out `repositories`, which the floor answers at its top level.
 - A list that grows without bound takes `../common.yaml#/parameters/Cursor` and answers
   `nextCursor` while there is more.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
