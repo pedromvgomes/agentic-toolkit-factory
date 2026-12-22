@@ -1,0 +1,152 @@
+# What runs now, and the slots it runs in.
+
+paths:
+  runs:
+    get:
+      operationId: listRuns
+      summary: The work running now
+      description: A repository named that is not covered matches nothing.
+      x-features: [62, 61]
+      parameters:
+        - $ref: ../common.yaml#/parameters/Repository
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The runs.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [github, runs]
+                additionalProperties: false
+                properties:
+                  github:
+                    $ref: ../common.yaml#/schemas/GitHubRead
+                  runs:
+                    type: array
+                    items:
+                      $ref: '#/schemas/Run'
+              examples:
+                all_repositories:
+                  summary: Every covered repository.
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    runs:
+                      - item:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 407
+                          url: https://github.com/pedromvgomes/agentic-toolkit/issues/407
+                        title: Compute fan-in for Go declarations
+                        tasks: {done: 2, total: 5}
+                        summary: Task 3 of 5
+                      - item:
+                          repository: pedromvgomes/agentic-toolkit
+                          number: 448
+                          url: https://github.com/pedromvgomes/agentic-toolkit/issues/448
+                        title: Merge settings env per variable
+                        tasks: {done: 4, total: 4}
+                        summary: 'All 4 tasks done, waiting on checks'
+                narrowed:
+                  summary: repository=pedromvgomes/agentic-toolkit-factory
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    runs: []
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+  slots:
+    get:
+      operationId: getSlots
+      summary: The Factory's slots and subscription leases
+      description: Covers every repository, whatever the window is narrowed to.
+      x-features: [62, 61, 95]
+      parameters:
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The slots.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Slots'
+              examples:
+                one_free:
+                  value:
+                    total: 3
+                    free: 1
+                    leases:
+                      - {harness: claude, label: Claude, held: 2, total: 3}
+                      - {harness: codex, label: Codex, held: 0, total: 1}
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+schemas:
+  Run:
+    type: object
+    description: A Backlog item being built.
+    required: [item, title, tasks, summary]
+    additionalProperties: false
+    properties:
+      item:
+        $ref: ../common.yaml#/schemas/IssueRef
+      title:
+        type: string
+      tasks:
+        type: object
+        required: [done, total]
+        additionalProperties: false
+        properties:
+          done: {type: integer, minimum: 0}
+          total: {type: integer, minimum: 0}
+      summary:
+        type: string
+        description: Where the run is, in words.
+
+  Slots:
+    type: object
+    required: [total, free, leases]
+    additionalProperties: false
+    properties:
+      total:
+        type: integer
+        minimum: 0
+        description: How many Workflow Executions run at once.
+      free:
+        type: integer
+        minimum: 0
+      leases:
+        type: array
+        items:
+          type: object
+          required: [harness, label, held, total]
+          additionalProperties: false
+          properties:
+            harness:
+              type: string
+              enum: [claude, codex]
+            label:
+              type: string
+            held:
+              type: integer
+              minimum: 0
+            total:
+              type: integer
+              minimum: 0

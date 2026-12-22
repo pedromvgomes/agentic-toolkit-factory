@@ -4,9 +4,9 @@ paths:
   repositories:
     get:
       operationId: listRepositories
-      summary: The covered repositories and their settings
+      summary: The covered repositories, their settings and what waits and runs in each
       description: Lists every covered repository, whatever the window is narrowed to.
-      x-features: [61]
+      x-features: [61, 95]
       parameters:
         - $ref: ../common.yaml#/parameters/IfNoneMatch
       responses:
@@ -39,18 +39,24 @@ paths:
                         runsQueuedWork: true
                         starts: [implement-backlog-item]
                         tokenWrites: [contents, pull_requests]
+                        needsYou: 13
+                        running: 2
                       - repository: pedromvgomes/agentic-toolkit-factory
                         url: https://github.com/pedromvgomes/agentic-toolkit-factory
                         defaultBranch: main
                         runsQueuedWork: true
                         starts: [implement-backlog-item]
                         tokenWrites: [contents, pull_requests]
+                        needsYou: 5
+                        running: 0
                       - repository: pedromvgomes/agentic-driver
                         url: https://github.com/pedromvgomes/agentic-driver
                         defaultBranch: main
                         runsQueuedWork: false
                         starts: []
                         tokenWrites: []
+                        needsYou: 0
+                        running: 0
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
@@ -99,6 +105,8 @@ paths:
                     runsQueuedWork: false
                     starts: []
                     tokenWrites: []
+                    needsYou: 0
+                    running: 0
         '400':
           $ref: ../common.yaml#/responses/InvalidRequest
         '401':
@@ -145,7 +153,8 @@ paths:
 schemas:
   Repository:
     type: object
-    required: [repository, url, defaultBranch, runsQueuedWork, starts, tokenWrites]
+    required:
+      [repository, url, defaultBranch, runsQueuedWork, starts, tokenWrites, needsYou, running]
     additionalProperties: false
     properties:
       repository:
@@ -172,3 +181,11 @@ schemas:
         items:
           type: string
           examples: [contents, pull_requests]
+      needsYou:
+        type: integer
+        minimum: 0
+        description: How many inbox items the repository has.
+      running:
+        type: integer
+        minimum: 0
+        description: How many of the repository's Backlog items are being built.

@@ -1,22 +1,20 @@
-# The floor: what needs the maintainer, the line it stands on and what runs.
+# The inbox: each thing that needs the maintainer.
 
 paths:
-  floor:
+  inbox:
     get:
-      operationId: getFloor
-      summary: What needs the maintainer, the line's stations and what runs
+      operationId: getInbox
+      summary: What needs the maintainer
       description: >-
-        One answer, so that the counts and the list agree. The Mac's floor and menu
-        bar and the phone's floor read it. An entry settled anywhere, GitHub
-        included, is absent from the next answer. A repository named that is not
-        covered matches nothing.
+        An inbox item settled anywhere, GitHub included, is absent from the next
+        answer. A repository named that is not covered matches nothing.
       x-features: [62, 61, 66, 95]
       parameters:
         - $ref: ../common.yaml#/parameters/Repository
         - name: order
           in: query
           required: false
-          description: The order of entries.
+          description: The order of the inbox items.
           schema:
             type: string
             enum: [most_blocking, oldest]
@@ -25,22 +23,21 @@ paths:
         - $ref: ../common.yaml#/parameters/IfNoneMatch
       responses:
         '200':
-          description: The floor.
+          description: The inbox.
           headers:
             ETag:
               $ref: ../common.yaml#/headers/ETag
           content:
             application/json:
               schema:
-                $ref: '#/schemas/Floor'
+                $ref: '#/schemas/Inbox'
               examples:
                 all_repositories:
                   summary: Every covered repository, most blocking first.
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
-                    needsYou: 18
-                    entries:
-                      - id: entry-358
+                    items:
+                      - id: inbox-358
                         type: decision_to_make
                         typeLabel: Decision to make
                         state: waiting
@@ -58,7 +55,7 @@ paths:
                           host: mac
                         actions:
                           - {kind: answer, label: Answer, confirm: false}
-                      - id: entry-465
+                      - id: inbox-465
                         type: pr_to_settle
                         typeLabel: PR to settle
                         state: waiting
@@ -76,7 +73,7 @@ paths:
                         holdsUpItems: 3
                         actions:
                           - {kind: settle, label: Settle, confirm: false}
-                      - id: entry-389
+                      - id: inbox-389
                         type: stopped_item
                         typeLabel: Stopped item
                         state: stopped
@@ -92,7 +89,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: look, label: Look, confirm: false}
-                      - id: entry-150
+                      - id: inbox-150
                         type: decision_to_make
                         typeLabel: Decision to make
                         state: waiting
@@ -108,7 +105,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: answer, label: Answer, confirm: false}
-                      - id: entry-401
+                      - id: inbox-401
                         type: plan_to_approve
                         typeLabel: Plan to approve
                         state: waiting
@@ -126,7 +123,7 @@ paths:
                           host: factory
                         actions:
                           - {kind: read_plan, label: Read plan, confirm: false}
-                      - id: entry-391
+                      - id: inbox-391
                         type: item_to_queue
                         typeLabel: Item to queue
                         state: waiting
@@ -142,7 +139,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: read, label: Read, confirm: false}
-                      - id: entry-467
+                      - id: inbox-467
                         type: pr_to_settle
                         typeLabel: PR to settle
                         state: waiting
@@ -159,7 +156,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: settle, label: Settle, confirm: false}
-                      - id: entry-planning-start-execution
+                      - id: inbox-planning-start-execution
                         type: mock_to_check
                         typeLabel: Mock to check
                         state: waiting
@@ -173,7 +170,7 @@ paths:
                           host: mac
                         actions:
                           - {kind: check, label: Check, confirm: false}
-                      - id: entry-47
+                      - id: inbox-47
                         type: pr_to_settle
                         typeLabel: PR to settle
                         state: stopped
@@ -192,7 +189,7 @@ paths:
                         actions:
                           - {kind: settle, label: Settle, confirm: false}
                           - {kind: send_for_fixes, label: Have it fixed, confirm: false}
-                      - id: entry-59
+                      - id: inbox-59
                         type: pr_to_merge
                         typeLabel: PR to merge
                         state: ready
@@ -209,7 +206,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: merge, label: Merge, confirm: false}
-                      - id: entry-48
+                      - id: inbox-48
                         type: pr_to_merge
                         typeLabel: PR to merge
                         state: ready
@@ -226,7 +223,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: merge, label: Merge, confirm: false}
-                      - id: entry-37
+                      - id: inbox-37
                         type: pr_to_merge
                         typeLabel: PR to merge
                         state: ready
@@ -243,7 +240,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: merge, label: Merge, confirm: true}
-                      - id: entry-464
+                      - id: inbox-464
                         type: pr_to_merge
                         typeLabel: PR to merge
                         state: ready
@@ -260,7 +257,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: review_release, label: Review release, confirm: true}
-                      - id: entry-324
+                      - id: inbox-324
                         type: feature_to_detail
                         typeLabel: Feature to detail
                         state: waiting
@@ -276,7 +273,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: start_session, label: Start session, confirm: false}
-                      - id: entry-359
+                      - id: inbox-359
                         type: feature_to_detail
                         typeLabel: Feature to detail
                         state: waiting
@@ -292,7 +289,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: start_session, label: Start session, confirm: false}
-                      - id: entry-360
+                      - id: inbox-360
                         type: feature_to_detail
                         typeLabel: Feature to detail
                         state: waiting
@@ -308,7 +305,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: start_session, label: Start session, confirm: false}
-                      - id: entry-392
+                      - id: inbox-392
                         type: item_to_queue
                         typeLabel: Item to queue
                         state: waiting
@@ -324,7 +321,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: read, label: Read, confirm: false}
-                      - id: entry-393
+                      - id: inbox-393
                         type: item_to_queue
                         typeLabel: Item to queue
                         state: waiting
@@ -340,71 +337,12 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: read, label: Read, confirm: false}
-                    stations:
-                      - station: new_work
-                        label: New work
-                        count: 1
-                        crates: {waiting: 1, running: 0, stopped: 0, ready: 0, idle: 0}
-                        summary: 'Mock to check'
-                        note: 'Then an Initiative'
-                      - station: detailing
-                        label: Detailing
-                        count: 5
-                        crates: {waiting: 2, running: 0, stopped: 0, ready: 0, idle: 3}
-                        summary: '1 question, 1 plan to read'
-                        note: '3 can start when you like'
-                      - station: backlog
-                        label: Backlog
-                        count: 3
-                        crates: {waiting: 3, running: 0, stopped: 0, ready: 0, idle: 0}
-                        summary: 'To read and queue'
-                        note: 'You vouch for the text'
-                      - station: build
-                        label: Build
-                        count: 2
-                        crates: {waiting: 0, running: 2, stopped: 2, ready: 0, idle: 0}
-                        summary: 'Running, 1 slot free'
-                        note: '2 items stopped'
-                      - station: review
-                        label: Review
-                        count: 3
-                        crates: {waiting: 2, running: 0, stopped: 1, ready: 0, idle: 0}
-                        summary: 'Need an answer'
-                        note: '1 has a failed build'
-                      - station: merge
-                        label: Merge
-                        count: 4
-                        crates: {waiting: 0, running: 0, stopped: 0, ready: 4, idle: 0}
-                        summary: 'Ready to merge'
-                        note: '1 publishes a release'
-                    running:
-                      - item:
-                          repository: pedromvgomes/agentic-toolkit
-                          number: 407
-                          url: https://github.com/pedromvgomes/agentic-toolkit/issues/407
-                        title: Compute fan-in for Go declarations
-                        tasks: {done: 2, total: 5}
-                        summary: Task 3 of 5
-                      - item:
-                          repository: pedromvgomes/agentic-toolkit
-                          number: 448
-                          url: https://github.com/pedromvgomes/agentic-toolkit/issues/448
-                        title: Merge settings env per variable
-                        tasks: {done: 4, total: 4}
-                        summary: 'All 4 tasks done, waiting on checks'
-                    repositories:
-                      - {repository: pedromvgomes/agentic-toolkit, needsYou: 13, running: 2}
-                      - {repository: pedromvgomes/agentic-toolkit-factory, needsYou: 5, running: 0}
-                      - {repository: pedromvgomes/agentic-driver, needsYou: 0, running: 0}
-                    pullRequestsInReview: 2
-                    deferredFindings: 23
                 narrowed:
                   summary: repository=pedromvgomes/agentic-toolkit-factory
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
-                    needsYou: 5
-                    entries:
-                      - id: entry-planning-start-execution
+                    items:
+                      - id: inbox-planning-start-execution
                         type: mock_to_check
                         typeLabel: Mock to check
                         state: waiting
@@ -418,7 +356,7 @@ paths:
                           host: mac
                         actions:
                           - {kind: check, label: Check, confirm: false}
-                      - id: entry-47
+                      - id: inbox-47
                         type: pr_to_settle
                         typeLabel: PR to settle
                         state: stopped
@@ -437,7 +375,7 @@ paths:
                         actions:
                           - {kind: settle, label: Settle, confirm: false}
                           - {kind: send_for_fixes, label: Have it fixed, confirm: false}
-                      - id: entry-59
+                      - id: inbox-59
                         type: pr_to_merge
                         typeLabel: PR to merge
                         state: ready
@@ -454,7 +392,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: merge, label: Merge, confirm: false}
-                      - id: entry-48
+                      - id: inbox-48
                         type: pr_to_merge
                         typeLabel: PR to merge
                         state: ready
@@ -471,7 +409,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: merge, label: Merge, confirm: false}
-                      - id: entry-37
+                      - id: inbox-37
                         type: pr_to_merge
                         typeLabel: PR to merge
                         state: ready
@@ -488,54 +426,10 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: merge, label: Merge, confirm: true}
-                    stations:
-                      - station: new_work
-                        label: New work
-                        count: 1
-                        crates: {waiting: 1, running: 0, stopped: 0, ready: 0, idle: 0}
-                        summary: 'Mock to check'
-                        note: 'Then an Initiative'
-                      - station: detailing
-                        label: Detailing
-                        count: 0
-                        crates: {waiting: 0, running: 0, stopped: 0, ready: 0, idle: 0}
-                        summary: 'No questions'
-                        note: 'Every Feature is detailed'
-                      - station: backlog
-                        label: Backlog
-                        count: 0
-                        crates: {waiting: 0, running: 0, stopped: 0, ready: 0, idle: 0}
-                        summary: 'Nothing to read'
-                        note: 'Nothing to queue'
-                      - station: build
-                        label: Build
-                        count: 0
-                        crates: {waiting: 0, running: 0, stopped: 0, ready: 0, idle: 0}
-                        summary: 'Nothing running here'
-                        note: '1 slot free'
-                      - station: review
-                        label: Review
-                        count: 1
-                        crates: {waiting: 0, running: 0, stopped: 1, ready: 0, idle: 0}
-                        summary: 'Needs an answer'
-                        note: 'A failed build'
-                      - station: merge
-                        label: Merge
-                        count: 3
-                        crates: {waiting: 0, running: 0, stopped: 0, ready: 3, idle: 0}
-                        summary: 'Ready to merge'
-                        note: '1 is high risk'
-                    running: []
-                    repositories:
-                      - {repository: pedromvgomes/agentic-toolkit, needsYou: 13, running: 2}
-                      - {repository: pedromvgomes/agentic-toolkit-factory, needsYou: 5, running: 0}
-                      - {repository: pedromvgomes/agentic-driver, needsYou: 0, running: 0}
-                    pullRequestsInReview: 0
-                    deferredFindings: 9
                     elsewhere:
                       needsYou: 13
                       mostBlocking:
-                        id: entry-358
+                        id: inbox-358
                         type: decision_to_make
                         typeLabel: Decision to make
                         state: waiting
@@ -553,41 +447,9 @@ paths:
                           host: mac
                         actions:
                           - {kind: answer, label: Answer, confirm: false}
-        '304':
-          $ref: ../common.yaml#/responses/NotModified
-        '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
-        '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
-        '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
-
-  slots:
-    get:
-      operationId: getSlots
-      summary: The Factory's slots and subscription leases
-      description: Covers every repository, whatever the window is narrowed to.
-      x-features: [62, 61, 95]
-      parameters:
-        - $ref: ../common.yaml#/parameters/IfNoneMatch
-      responses:
-        '200':
-          description: The slots.
-          headers:
-            ETag:
-              $ref: ../common.yaml#/headers/ETag
-          content:
-            application/json:
-              schema:
-                $ref: '#/schemas/Slots'
-              examples:
-                one_free:
-                  value:
-                    total: 3
-                    free: 1
-                    leases:
-                      - {harness: claude, label: Claude, held: 2, total: 3}
-                      - {harness: codex, label: Codex, held: 0, total: 1}
+                      repositories:
+                        - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
+                        - {repository: pedromvgomes/agentic-driver, needsYou: 0}
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
@@ -598,78 +460,26 @@ paths:
           $ref: ../common.yaml#/responses/AccountNotAllowed
 
 schemas:
-  Floor:
+  Inbox:
     type: object
-    required:
-      [github, needsYou, entries, stations, running, repositories, pullRequestsInReview, deferredFindings]
+    required: [github, items]
     additionalProperties: false
     properties:
       github:
         $ref: ../common.yaml#/schemas/GitHubRead
-      needsYou:
-        type: integer
-        minimum: 0
-        description: The length of entries.
-      entries:
+      items:
         type: array
         description: Each thing that needs the maintainer, once, in the order asked for.
         items:
-          $ref: '#/schemas/Entry'
-      stations:
-        type: array
-        description: The stations of the line, from new work to merge.
-        items:
-          $ref: '#/schemas/Station'
-      running:
-        type: array
-        description: The Backlog items being built.
-        items:
-          $ref: '#/schemas/RunningItem'
-      repositories:
-        type: array
-        description: >-
-          Every covered repository, including those the request leaves out, for the
-          choice of repositories.
-        items:
-          type: object
-          required: [repository, needsYou, running]
-          additionalProperties: false
-          properties:
-            repository:
-              $ref: ../common.yaml#/schemas/RepositoryName
-            needsYou:
-              type: integer
-              minimum: 0
-            running:
-              type: integer
-              minimum: 0
+          $ref: '#/schemas/InboxItem'
       elsewhere:
-        type: object
-        description: >-
-          Present when something needs the maintainer in a repository the request
-          leaves out.
-        required: [needsYou, mostBlocking]
-        additionalProperties: false
-        properties:
-          needsYou:
-            type: integer
-            minimum: 1
-          mostBlocking:
-            $ref: '#/schemas/Entry'
-      pullRequestsInReview:
-        type: integer
-        minimum: 0
-        description: The pull requests moving on their own.
-      deferredFindings:
-        type: integer
-        minimum: 0
-        description: The findings reviews put aside.
+        $ref: ../common.yaml#/schemas/Elsewhere
 
-  Entry:
+  InboxItem:
     type: object
     description: >-
-      One thing that needs the maintainer. An entry that points at a session names the
-      work it is for.
+      One thing that needs the maintainer. An inbox item that points at a session names
+      the work it is for.
     required:
       [id, type, typeLabel, state, screen, repository, title, reason, since, holdsUpItems, actions]
     additionalProperties: false
@@ -705,14 +515,14 @@ schemas:
         enum: [waiting, stopped, ready]
       screen:
         type: string
-        description: Where the thing is settled. Each screen's count is its entries.
+        description: Where the thing is settled. Each screen's count is its inbox items.
         enum: [new_work, detailing, backlog, stopped_items, pull_requests, merge]
       repository:
         $ref: ../common.yaml#/schemas/RepositoryName
       issue:
         $ref: ../common.yaml#/schemas/IssueRef
         description: >-
-          The work, when it is an Initiative, Feature or item. A planning session has
+          The work, when it is an Initiative, Feature or Backlog item. A planning session has
           none before its Initiative is written.
       pullRequest:
         $ref: ../common.yaml#/schemas/PullRequestRef
@@ -726,8 +536,8 @@ schemas:
       headline:
         type: string
         description: >-
-          The one thing to settle, for a screen that shows an entry whole. Absent
-          when title says it.
+          The one thing to settle, for a screen that shows an inbox item whole.
+          Absent when title says it.
       reason:
         type: string
         description: Why it waits, without what it holds up or how long ago.
@@ -743,7 +553,7 @@ schemas:
           request is narrowed.
       session:
         type: object
-        description: Present when the entry points at a session.
+        description: Present when the inbox item points at a session.
         required: [host]
         additionalProperties: false
         properties:
@@ -784,86 +594,3 @@ schemas:
             confirm:
               type: boolean
               description: The action asks for confirmation before it takes effect.
-
-  Station:
-    type: object
-    required: [station, label, count, crates, summary, note]
-    additionalProperties: false
-    properties:
-      station:
-        type: string
-        enum: [new_work, detailing, backlog, build, review, merge]
-      label:
-        type: string
-      count:
-        type: integer
-        minimum: 0
-        description: The number on the station. Build counts the items running.
-      crates:
-        type: object
-        description: >-
-          One crate for each piece of work, by colour. idle is work that can start
-          when the maintainer likes. A free slot is not work, and comes from the slots.
-        required: [waiting, running, stopped, ready, idle]
-        additionalProperties: false
-        properties:
-          waiting: {type: integer, minimum: 0}
-          running: {type: integer, minimum: 0}
-          stopped: {type: integer, minimum: 0}
-          ready: {type: integer, minimum: 0}
-          idle: {type: integer, minimum: 0}
-      summary:
-        type: string
-      note:
-        type: string
-
-  RunningItem:
-    type: object
-    required: [item, title, tasks, summary]
-    additionalProperties: false
-    properties:
-      item:
-        $ref: ../common.yaml#/schemas/IssueRef
-      title:
-        type: string
-      tasks:
-        type: object
-        required: [done, total]
-        additionalProperties: false
-        properties:
-          done: {type: integer, minimum: 0}
-          total: {type: integer, minimum: 0}
-      summary:
-        type: string
-        description: Where the run is, in words.
-
-  Slots:
-    type: object
-    required: [total, free, leases]
-    additionalProperties: false
-    properties:
-      total:
-        type: integer
-        minimum: 0
-        description: How many Workflow Executions run at once.
-      free:
-        type: integer
-        minimum: 0
-      leases:
-        type: array
-        items:
-          type: object
-          required: [harness, label, held, total]
-          additionalProperties: false
-          properties:
-            harness:
-              type: string
-              enum: [claude, codex]
-            label:
-              type: string
-            held:
-              type: integer
-              minimum: 0
-            total:
-              type: integer
-              minimum: 0
