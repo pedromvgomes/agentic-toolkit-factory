@@ -15,7 +15,29 @@ security:
 
 # A route's path item lives in its domain's file, domains/<domain>.yaml, and is
 # referenced from here.
-paths: {}
+paths:
+  /api/v1/floor:
+    $ref: ./domains/floor.yaml#/paths/floor
+  /api/v1/slots:
+    $ref: ./domains/floor.yaml#/paths/slots
+  /api/v1/repositories:
+    $ref: ./domains/repositories.yaml#/paths/repositories
+  /api/v1/repositories/{owner}/{name}:
+    $ref: ./domains/repositories.yaml#/paths/repository
+  /api/v1/github/connection:
+    $ref: ./domains/github-connection.yaml#/paths/connection
+  /api/v1/github/connection/authorizations:
+    $ref: ./domains/github-connection.yaml#/paths/authorizations
+  /api/v1/github/callback:
+    $ref: ./domains/github-connection.yaml#/paths/callback
+  /api/v1/notifications/settings:
+    $ref: ./domains/notifications.yaml#/paths/settings
+  /api/v1/notifications/kinds/{kind}:
+    $ref: ./domains/notifications.yaml#/paths/kind
+  /api/v1/notifications/quiet-hours:
+    $ref: ./domains/notifications.yaml#/paths/quietHours
+  /api/v1/notifications/devices/{deviceId}:
+    $ref: ./domains/notifications.yaml#/paths/device
 
 components:
   securitySchemes:
@@ -27,7 +49,22 @@ components:
   parameters:
     Repository:
       $ref: ./common.yaml#/parameters/Repository
+    Owner:
+      $ref: ./common.yaml#/parameters/Owner
+    Name:
+      $ref: ./common.yaml#/parameters/Name
+    IfNoneMatch:
+      $ref: ./common.yaml#/parameters/IfNoneMatch
+  headers:
+    ETag:
+      $ref: ./common.yaml#/headers/ETag
   responses:
+    NotModified:
+      $ref: ./common.yaml#/responses/NotModified
+    GitHubNotUsable:
+      $ref: ./common.yaml#/responses/GitHubNotUsable
+    GitHubUnreachable:
+      $ref: ./common.yaml#/responses/GitHubUnreachable
     InvalidRequest:
       $ref: ./common.yaml#/responses/InvalidRequest
     Unauthenticated:
@@ -41,3 +78,11 @@ components:
       $ref: ./common.yaml#/schemas/RepositoryName
     IssueRef:
       $ref: ./common.yaml#/schemas/IssueRef
+    PullRequestRef:
+      $ref: ./common.yaml#/schemas/PullRequestRef
+    CommitSha:
+      $ref: ./common.yaml#/schemas/CommitSha
+    GitHubRead:
+      $ref: ./common.yaml#/schemas/GitHubRead
+    PushMessage:
+      $ref: ./domains/notifications.yaml#/schemas/PushMessage

@@ -29,6 +29,51 @@ schemas:
         number: 41
         url: https://github.com/pedromvgomes/agentic-toolkit/issues/41
 
+  PullRequestRef:
+    type: object
+    description: A pull request.
+    required: [repository, number, url]
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: '#/schemas/RepositoryName'
+      number:
+        type: integer
+        minimum: 1
+      url:
+        type: string
+        format: uri
+        description: The pull request on GitHub.
+    examples:
+      - repository: pedromvgomes/agentic-toolkit
+        number: 465
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+
+  CommitSha:
+    type: string
+    description: The full SHA of a commit.
+    pattern: ^[0-9a-f]{40}$
+    examples:
+      - 9f2c4e7a1b8d3f60a5c2e9d4b7f1a3c6e8d0b254
+
+  GitHubRead:
+    type: object
+    description: When the data of an answer was read from GitHub, and whether GitHub answers.
+    required: [readAt, reachable]
+    additionalProperties: false
+    properties:
+      readAt:
+        type: string
+        format: date-time
+      reachable:
+        type: boolean
+        description: >-
+          False while GitHub does not answer. The answer then holds the last known
+          data, and actions on GitHub wait.
+    examples:
+      - readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+
   # Left open so that each response composes it with allOf, narrows `code` to the
   # codes it answers, and closes the result with unevaluatedProperties.
   Problem:
@@ -72,7 +117,90 @@ parameters:
     example:
       - pedromvgomes/agentic-toolkit
 
+  Owner:
+    name: owner
+    in: path
+    required: true
+    description: The owner part of a repository's name.
+    schema:
+      type: string
+      pattern: ^[A-Za-z0-9-]+$
+    example: pedromvgomes
+  Name:
+    name: name
+    in: path
+    required: true
+    description: The name part of a repository's name.
+    schema:
+      type: string
+      pattern: ^[A-Za-z0-9._-]+$
+    example: agentic-toolkit
+  IfNoneMatch:
+    name: If-None-Match
+    in: header
+    required: false
+    description: The ETag of the answer the caller holds.
+    schema:
+      type: string
+    example: '"5d1f0c"'
+
+headers:
+  ETag:
+    description: Identifies this answer, for If-None-Match.
+    schema:
+      type: string
+    example: '"5d1f0c"'
+
 responses:
+  NotModified:
+    description: The answer the caller holds is current.
+    headers:
+      ETag:
+        $ref: '#/headers/ETag'
+
+  GitHubNotUsable:
+    description: The Worker holds no GitHub connection it can act with.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [github_not_connected, github_connection_expired]
+          unevaluatedProperties: false
+        examples:
+          github_not_connected:
+            value:
+              title: GitHub is not connected
+              status: 409
+              code: github_not_connected
+          github_connection_expired:
+            value:
+              title: The GitHub connection has expired
+              status: 409
+              code: github_connection_expired
+
+  GitHubUnreachable:
+    description: GitHub does not answer, so nothing was changed.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [github_unreachable]
+          unevaluatedProperties: false
+        examples:
+          github_unreachable:
+            value:
+              title: GitHub is not answering
+              status: 503
+              code: github_unreachable
+
   InvalidRequest:
     description: The request holds something the contract does not define.
     content:
