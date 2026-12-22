@@ -23,6 +23,8 @@ dependabot:
     directory: /source/factory
   - ecosystem: npm
     directory: /contracts/rest-api
+  - ecosystem: gomod
+    directory: /source/image
 dependabot_auto_merge:
   enabled: true
 gt_bot_app:
