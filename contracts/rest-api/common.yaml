@@ -101,7 +101,7 @@ schemas:
         type: integer
         minimum: 1
       mostBlocking:
-        $ref: ./domains/floor.yaml#/schemas/Entry
+        $ref: ./domains/inbox.yaml#/schemas/InboxItem
       repositories:
         type: array
         description: Each covered repository the request leaves out, with its count.

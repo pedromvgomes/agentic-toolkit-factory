@@ -1,4 +1,4 @@
-# Which kinds of entry notify, when they are held, and the phones to push to. The
+# Which kinds of inbox item notify, when they are held, and the phones to push to. The
 # settings are the same on every device, and cover every repository.
 
 paths:
@@ -247,9 +247,10 @@ schemas:
             kind:
               type: string
               description: >-
-                session_questions covers the entries that point at a session,
+                session_questions covers the inbox items that point at a session,
                 stopped_items those of stopped items, pull_requests PR to settle and
-                ready_to_merge PR to merge. An entry of no kind here always notifies.
+                ready_to_merge PR to merge. An inbox item of no kind here always
+                notifies.
               enum: [session_questions, stopped_items, pull_requests, ready_to_merge]
             label:
               type: string
@@ -277,7 +278,7 @@ schemas:
   PushMessage:
     type: object
     description: >-
-      What the Worker pushes to a registered phone. new shows one entry, once;
+      What the Worker pushes to a registered phone. new shows one inbox item, once;
       settled takes its notification away; summary follows quiet hours.
     required: [event]
     additionalProperties: false
@@ -285,20 +286,20 @@ schemas:
       event:
         type: string
         enum: [new, settled, summary]
-      entryId:
+      itemId:
         type: string
-        description: The entry's id on the floor. Present with new and settled.
+        description: The inbox item's id. Present with new and settled.
       typeLabel:
         type: string
         description: Present with new.
       title:
         type: string
-        description: The entry's title. Present with new.
+        description: The inbox item's title. Present with new.
       needsYou:
         type: integer
         minimum: 0
         description: How many things need the maintainer, across every repository.
     examples:
-      - {event: new, entryId: entry-358, typeLabel: Decision to make, title: 'May a Feature be queued while an item is a stub?', needsYou: 18}
-      - {event: settled, entryId: entry-358, needsYou: 17}
+      - {event: new, itemId: inbox-358, typeLabel: Decision to make, title: 'May a Feature be queued while an item is a stub?', needsYou: 18}
+      - {event: settled, itemId: inbox-358, needsYou: 17}
       - {event: summary, needsYou: 18}

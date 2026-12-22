@@ -90,7 +90,7 @@ paths:
                     elsewhere:
                       needsYou: 13
                       mostBlocking:
-                        id: entry-358
+                        id: inbox-358
                         type: decision_to_make
                         typeLabel: Decision to make
                         state: waiting

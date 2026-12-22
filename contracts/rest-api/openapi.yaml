@@ -16,10 +16,14 @@ security:
 # A route's path item lives in its domain's file, domains/<domain>.yaml, and is
 # referenced from here.
 paths:
-  /api/v1/floor:
-    $ref: ./domains/floor.yaml#/paths/floor
+  /api/v1/inbox:
+    $ref: ./domains/inbox.yaml#/paths/inbox
+  /api/v1/stages:
+    $ref: ./domains/stages.yaml#/paths/stages
+  /api/v1/runs:
+    $ref: ./domains/runs.yaml#/paths/runs
   /api/v1/slots:
-    $ref: ./domains/floor.yaml#/paths/slots
+    $ref: ./domains/runs.yaml#/paths/slots
   /api/v1/repositories:
     $ref: ./domains/repositories.yaml#/paths/repositories
   /api/v1/repositories/{owner}/{name}:

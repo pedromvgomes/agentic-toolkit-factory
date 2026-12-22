@@ -37,7 +37,8 @@ language: each side checks itself against it.
 
 A change to the contract is a change of its own, and its description names every side it reaches:
 the Worker, the macOS app, the Android app and any other client. Adding a response field, an enum
-value or a union variant stays in `v1`; removing or changing a field needs the next version.
+value or a union variant stays in `v1`; removing or changing a field needs the next version once
+something implements the contract.
 
 ## What a route holds
 
@@ -68,8 +69,8 @@ value or a union variant stays in `v1`; removing or changing a field needs the n
   validates an answer against these schemas, so a model generated from them has to allow unknown
   fields.
 - A list or a count takes `../common.yaml#/parameters/Repository`. Narrowed, an answer about what
-  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The floor's `elsewhere` leaves
-  out `repositories`, which the floor answers at its top level.
+  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The stages and the runs
+  carry none, since the inbox answers it.
 - A list that grows without bound takes `../common.yaml#/parameters/Cursor` and answers
   `nextCursor` while there is more.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
