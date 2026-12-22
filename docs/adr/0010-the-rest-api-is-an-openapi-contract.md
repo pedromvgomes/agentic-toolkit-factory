@@ -12,7 +12,7 @@ of each answer. The contract depends on neither TypeScript nor Kotlin, and each 
 against it in CI.
 
 - Every path starts with `/api/v<N>/`. Adding a response field stays in the same version; removing
-  or changing one needs the next. A new enum value or union variant stays in the same version,
+  or changing one needs the next once something implements the contract. A new enum value or union variant stays in the same version,
   and a client shows one it does not know generically.
 - The Worker is strict both ways: it refuses a request with anything the contract does not define,
   and its CI fails on a response field the contract lacks. Clients ignore response fields they do
