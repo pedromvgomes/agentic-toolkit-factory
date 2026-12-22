@@ -100,6 +100,8 @@ paths:
     $ref: ./domains/deferred-findings.yaml#/paths/list
   /api/v1/deferred-findings/{owner}/{name}/{number}/acceptance:
     $ref: ./domains/deferred-findings.yaml#/paths/acceptance
+  /api/v1/version:
+    $ref: ./domains/version.yaml#/paths/version
 
 components:
   securitySchemes:

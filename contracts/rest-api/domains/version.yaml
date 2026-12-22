@@ -1,0 +1,51 @@
+# Which release of the Worker is answering.
+
+paths:
+  version:
+    get:
+      operationId: getVersion
+      summary: The release and commit of the Worker
+      x-features: [52]
+      parameters:
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The version.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                $ref: '#/schemas/Version'
+              examples:
+                released:
+                  value:
+                    version: 0.1.0
+                    commit: e9077b3c5a1f4d28b6097e3a2c8d5f10b4a69d72
+                not_released:
+                  summary: A Worker that was not released.
+                  value:
+                    version: dev
+                    commit: dev
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+
+schemas:
+  Version:
+    type: object
+    required: [version, commit]
+    additionalProperties: false
+    properties:
+      version:
+        type: string
+        description: The release of the Worker, or dev when it was not released.
+      commit:
+        type: string
+        description: The commit the release was built from, or dev when the Worker was not released.
