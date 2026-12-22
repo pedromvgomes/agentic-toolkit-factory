@@ -63,7 +63,10 @@ value or a union variant stays in `v1`; removing or changing a field needs the n
   ```
 
 - Every object schema sets `additionalProperties: false`, or `unevaluatedProperties: false` where
-  it composes others with `allOf`. A schema composed into others stays open itself.
+  it composes others with `allOf`. A schema composed into others stays open itself. This binds what
+  the Worker sends and accepts. A client ignores a response field it does not know and never
+  validates an answer against these schemas, so a model generated from them has to allow unknown
+  fields.
 - A list or a count takes `../common.yaml#/parameters/Repository`. Narrowed, an answer about what
   needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The floor's `elsewhere` leaves
   out `repositories`, which the floor answers at its top level.
