@@ -15,7 +15,7 @@ import (
 // toolNames and apkNames are what the image is made of: the bill of materials
 // pins exactly these.
 var (
-	toolNames = []string{"agtk", "claude-code", "codex", "gh", "go", "golangci-lint", "gt", "lydite", "node"}
+	toolNames = []string{"agtk", "claude-code", "codex", "codex-code-mode-host", "gh", "go", "golangci-lint", "gt", "lydite", "node"}
 	apkNames  = []string{"bash", "ca-certificates-bundle", "gcc", "git", "glibc-dev", "libstdc++", "ripgrep"}
 )
 
@@ -84,6 +84,10 @@ func (b bom) validate() error {
 		check("tools."+name+".version", t.Version, versionPattern)
 		check("tools."+name+".url", t.URL, urlPattern)
 		check("tools."+name+".sha256", t.SHA256, sha256Pattern)
+	}
+	// Codex speaks to its code-mode host over a protocol private to one release.
+	if host, codex := b.Tools["codex-code-mode-host"].Version, b.Tools["codex"].Version; host != codex {
+		errs = append(errs, fmt.Errorf("tools.codex-code-mode-host.version: %q differs from tools.codex.version %q", host, codex))
 	}
 	for _, name := range apkNames {
 		check("apk."+name, b.APK[name], apkPattern)

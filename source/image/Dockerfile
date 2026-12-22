@@ -13,6 +13,7 @@ FROM ${BASE_IMAGE} AS tools
 ARG AGTK_URL AGTK_SHA256
 ARG CLAUDE_CODE_URL CLAUDE_CODE_SHA256
 ARG CODEX_URL CODEX_SHA256
+ARG CODEX_CODE_MODE_HOST_URL CODEX_CODE_MODE_HOST_SHA256
 ARG GH_URL GH_SHA256
 ARG GO_URL GO_SHA256
 ARG GOLANGCI_LINT_URL GOLANGCI_LINT_SHA256
@@ -23,6 +24,7 @@ ARG NODE_URL NODE_SHA256
 ADD --checksum=sha256:${AGTK_SHA256} ${AGTK_URL} /dl/agtk.tar.gz
 ADD --checksum=sha256:${CLAUDE_CODE_SHA256} ${CLAUDE_CODE_URL} /dl/claude
 ADD --checksum=sha256:${CODEX_SHA256} ${CODEX_URL} /dl/codex.tar.gz
+ADD --checksum=sha256:${CODEX_CODE_MODE_HOST_SHA256} ${CODEX_CODE_MODE_HOST_URL} /dl/codex-code-mode-host.tar.gz
 ADD --checksum=sha256:${GH_SHA256} ${GH_URL} /dl/gh.tar.gz
 ADD --checksum=sha256:${GO_SHA256} ${GO_URL} /dl/go.tar.gz
 ADD --checksum=sha256:${GOLANGCI_LINT_SHA256} ${GOLANGCI_LINT_URL} /dl/golangci-lint.tar.gz
@@ -38,6 +40,8 @@ RUN set -eu; \
 	tar -xzf /dl/gt.tar.gz -C /out/bin gt; \
 	tar -xzf /dl/codex.tar.gz -C /out/bin; \
 	mv /out/bin/codex-x86_64-unknown-linux-musl /out/bin/codex; \
+	tar -xzf /dl/codex-code-mode-host.tar.gz -C /out/bin; \
+	mv /out/bin/codex-code-mode-host-x86_64-unknown-linux-musl /out/bin/codex-code-mode-host; \
 	tar -xzf /dl/gh.tar.gz -C /tmp; \
 	mv /tmp/gh_*/bin/gh /out/bin/gh; \
 	tar -xzf /dl/golangci-lint.tar.gz -C /tmp; \

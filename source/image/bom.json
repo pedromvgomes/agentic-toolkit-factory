@@ -39,6 +39,11 @@
       "url": "https://github.com/openai/codex/releases/download/rust-v{version}/codex-x86_64-unknown-linux-musl.tar.gz",
       "sha256": "8b465d21c85547983e2b4c789f5c05075b746fcff7cd67455b65481c78c93e74"
     },
+    "codex-code-mode-host": {
+      "version": "0.179.0",
+      "url": "https://github.com/openai/codex/releases/download/rust-v{version}/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz",
+      "sha256": "38d6eed0a9bd7c7aad9d038c9a9c3bad36edf669b9523aec4723abef11b3763a"
+    },
     "agtk": {
       "version": "0.34.0",
       "url": "https://github.com/pedromvgomes/agentic-toolkit/releases/download/v{version}/agtk_{version}_linux_amd64.tar.gz",

@@ -63,6 +63,12 @@ reports gt "$(arg GT_VERSION)" gt version
 reports lydite "$(arg LYDITE_VERSION)" lydite version
 reports node "$(arg NODE_VERSION)" node --version
 
+# Codex looks for its code-mode host beside its own executable. The host reports no version.
+run sh -c 'test -x "$(dirname "$(command -v codex)")/codex-code-mode-host"' ||
+	fail "codex-code-mode-host is not beside codex"
+run codex-code-mode-host --help >/dev/null || fail "codex-code-mode-host does not run"
+echo "smoke: codex-code-mode-host"
+
 installed=$(run apk info -v 2>/dev/null)
 read -r -a packages <<<"$(arg APK_PACKAGES)"
 ((${#packages[@]} > 0)) || fail "no pinned apk packages"

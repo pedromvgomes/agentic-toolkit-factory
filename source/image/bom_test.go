@@ -53,10 +53,14 @@ func TestBuildArgsRefusesAMissingOrMalformedEntry(t *testing.T) {
 		"no tool":            {func(b *bom) { delete(b.Tools, "gt") }, "tools.gt.version"},
 		"short checksum":     {func(b *bom) { b.Tools["go"] = tool{"1.0.0", "https://go.dev/x", "abc"} }, "tools.go.sha256"},
 		"plain http":         {func(b *bom) { b.Tools["go"] = tool{"1.0.0", "http://go.dev/x", ""} }, "tools.go.url"},
-		"unknown tool":       {func(b *bom) { b.Tools["jq"] = tool{} }, "tools.jq"},
-		"no package":         {func(b *bom) { delete(b.APK, "git") }, "apk.git"},
-		"unpinned package":   {func(b *bom) { b.APK["git"] = "2.0.0" }, "apk.git"},
-		"unknown package":    {func(b *bom) { b.APK["jq"] = "1.0-r0" }, "apk.jq"},
+		"code-mode host apart from codex": {
+			func(b *bom) { b.Tools["codex"] = tool{"0.0.1", b.Tools["codex"].URL, b.Tools["codex"].SHA256} },
+			"differs from tools.codex.version",
+		},
+		"unknown tool":     {func(b *bom) { b.Tools["jq"] = tool{} }, "tools.jq"},
+		"no package":       {func(b *bom) { delete(b.APK, "git") }, "apk.git"},
+		"unpinned package": {func(b *bom) { b.APK["git"] = "2.0.0" }, "apk.git"},
+		"unknown package":  {func(b *bom) { b.APK["jq"] = "1.0-r0" }, "apk.jq"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
