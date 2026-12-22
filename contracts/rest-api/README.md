@@ -75,5 +75,7 @@ something implements the contract.
   `nextCursor` while there is more.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
   `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback is the exception.
+- Each answer is read on its own, so counts in two answers can disagree until both are read again.
+  A client that shows a count beside the inbox list takes it from that list's items.
 - An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
   answers `GitHubNotUsable` and `GitHubUnreachable`.
