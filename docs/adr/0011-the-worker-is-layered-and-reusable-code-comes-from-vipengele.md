@@ -21,7 +21,7 @@ CI fails on an import that crosses a layer or a domain.
 The Worker uses no web framework: its routes are typed from the generated contract types, so a
 route without a controller does not compile.
 
-Code that another project could use is a library from `vipengele/ts` for TypeScript and
+Code that another project could use is a library from `vipengele/typescript` for TypeScript and
 `vipengele/go` for Go, including the router, the refusal of off-contract requests and the HTTP
 clients and servers. A missing one is built there first.
 
