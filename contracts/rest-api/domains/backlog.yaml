@@ -677,7 +677,7 @@ paths:
       operationId: queueBacklogIssue
       summary: 'Queue an item, or a whole Feature'
       description: >-
-        The label is applied on GitHub as the maintainer, as it is by hand. A Feature is queued only when each of its items can be, and a change to its text, to an item's text or to which items it has is stale_body. Succeeds for what is already queued. For a stopped item, the Worker edits the text and then applies the label as the maintainer, at least a second apart, so the trust check accepts it, and the work continues from what is committed. It succeeds for an item already queued with that answer. answer or passes sent for a Feature, or for an item that is not stopped, is item_not_stopped. The answer says each queued item's new bodyHash and status.
+        The label is applied on GitHub as the maintainer, as it is by hand. A Feature is queued only when each of its items can be, and a change to its text, to an item's text or to which items it has is stale_body. Succeeds for what is already queued. For a stopped item, the Worker edits the text and then applies the label as the maintainer, at least a second apart, so the trust check accepts it, and the work continues from what is committed. A repeat of the request that ended the item's last stop, with the same answer and passes, succeeds and changes nothing, whether the item is now queued, running or in review, and even though the answer changed its bodyHash. Any other answer or passes sent for an item that is not stopped, or any sent for a Feature, is item_not_stopped. The answer says each queued item's new bodyHash and status.
       x-features: [65, 69, 95]
       requestBody:
         required: true
