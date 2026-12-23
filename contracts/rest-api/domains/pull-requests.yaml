@@ -5,16 +5,39 @@ paths:
   list:
     get:
       operationId: listPullRequests
-      summary: The pull requests that need the maintainer, and those moving on their own
+      summary: Pull requests by state
       description: >-
-        A pull request is in needsYou only while its next step is the maintainer's, most blocking first.
-      x-features: [63, 61, 95]
+        One flat list of the unfinished pull requests in the states asked for: those that need the maintainer, most blocking first, then ready, held and moving. A pull request is needs_you only while its next step is the maintainer's. ready holds only those GitHub lets the maintainer merge, without the held ones. merged is asked alone, with since, and answers newest first, in pages; with another state, or without since, it is an invalid request, as are since and cursor without it. A repository named that is not covered matches nothing.
+      x-features: [63, 64, 61, 95]
       parameters:
         - $ref: ../common.yaml#/parameters/Repository
+        - name: state
+          in: query
+          required: false
+          description: >-
+            The states to list, one per occurrence. Absent means needs_you, moving, ready and held.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+              enum: [needs_you, moving, ready, held, merged]
+          example: [ready, held]
+        - name: since
+          in: query
+          required: false
+          description: >-
+            Required with state=merged. Lists what was merged from this moment, such as the start of the caller's day.
+          schema:
+            type: string
+            format: date-time
+          example: '2026-12-14T00:00:00Z'
+        - $ref: ../common.yaml#/parameters/Cursor
         - $ref: ../common.yaml#/parameters/IfNoneMatch
       responses:
         '200':
-          description: The pull requests that need the maintainer, and those moving on their own.
+          description: The pull requests in the states asked for.
           headers:
             ETag:
               $ref: ../common.yaml#/headers/ETag
@@ -27,8 +50,9 @@ paths:
                   summary: Every covered repository.
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
-                    needsYou:
-                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 465, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/465'}
+                    pullRequests:
+                      - state: needs_you
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 465, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/465'}
                         title: Add agtk monitor to start and stop the collector
                         item: {repository: pedromvgomes/agentic-toolkit, number: 447, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/447'}
                         headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
@@ -40,7 +64,8 @@ paths:
                         since: '2026-12-14T08:05:00Z'
                         actions:
                           - {kind: settle, label: Settle, confirm: false}
-                      - pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
+                      - state: needs_you
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
                         title: Bump vipengele cli core from 0.1.0 to 0.4.0
                         openedBy: Dependabot
                         headCommit: '47c3d847c3d847c3d847c3d847c3d847c3d847c3'
@@ -50,7 +75,8 @@ paths:
                         since: '2026-12-13T11:02:00Z'
                         actions:
                           - {kind: send_for_fixes, label: Send for fixes, confirm: false}
-                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 467, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/467'}
+                      - state: needs_you
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 467, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/467'}
                         title: A capped phase still finishes its replies
                         headCommit: '467b1e467b1e467b1e467b1e467b1e467b1e467b'
                         reasons:
@@ -59,24 +85,76 @@ paths:
                         since: '2026-12-14T06:48:00Z'
                         actions:
                           - {kind: settle, label: Settle, confirm: false}
-                    moving:
-                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 466, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/466'}
+                      - state: ready
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 59, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59'}
+                        title: 'Copy the Initiative, Feature and Stub terms'
+                        headCommit: '59e0f259e0f259e0f259e0f259e0f259e0f259e0'
+                        risk: {level: low, reason: Docs only}
+                        selectable: true
+                        actions:
+                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: hold, label: Hold, confirm: false}
+                      - state: ready
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 48, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48'}
+                        title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+                        openedBy: Dependabot
+                        headCommit: '48a7b448a7b448a7b448a7b448a7b448a7b448a7'
+                        risk: {level: low, reason: All checks green}
+                        selectable: true
+                        actions:
+                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: hold, label: Hold, confirm: false}
+                      - state: ready
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 37, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37'}
+                        title: Bump setup-go from 7.0.0 to 7.1.0
+                        openedBy: Dependabot
+                        headCommit: '37d5c137d5c137d5c137d5c137d5c137d5c137d5'
+                        risk: {level: high, reason: Changes a CI workflow}
+                        confirmation: Merging changes a CI workflow on main.
+                        selectable: false
+                        actions:
+                          - {kind: merge, label: Merge, confirm: true}
+                          - {kind: hold, label: Hold, confirm: false}
+                      - state: ready
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 464, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/464'}
+                        title: Release source/toolkit v0.34.0
+                        openedBy: toleo
+                        headCommit: '464f8a464f8a464f8a464f8a464f8a464f8a464f'
+                        risk: {level: high, reason: Publishes v0.34.0 to users}
+                        release: {module: source/toolkit, version: v0.34.0}
+                        confirmation: Merging publishes source/toolkit v0.34.0 to users.
+                        selectable: false
+                        actions:
+                          - {kind: merge, label: Review release, confirm: true}
+                          - {kind: hold, label: Hold, confirm: false}
+                      - state: held
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 434, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/434'}
+                        title: Bump mvdan sh from 3.14.1 to 3.15.0
+                        headCommit: '434ab9434ab9434ab9434ab9434ab9434ab9434a'
+                        risk: {level: low, reason: All checks green}
+                        hold: {reason: until v0.34.0 is out, at: '2026-12-14T07:52:00Z'}
+                        actions:
+                          - {kind: release_hold, label: Release the hold, confirm: false}
+                      - state: moving
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 466, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/466'}
                         title: Bump reusable lydite clearance from 2 to 4
                         openedBy: Dependabot
                         headCommit: '466c2a466c2a466c2a466c2a466c2a466c2a466c'
-                        state: {kind: checks_running, text: Checks running}
+                        activity: {kind: checks_running, text: Checks running}
                         next: Merges itself when green
-                      - pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 461, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/461'}
+                      - state: moving
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 461, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/461'}
                         title: Add the collector's loopback receiver
                         headCommit: '461d7e461d7e461d7e461d7e461d7e461d7e461d'
-                        state: {kind: review_running, text: Review pass 2 of 5}
+                        activity: {kind: review_running, text: Review pass 2 of 5}
                         next: Comes to you, or goes to Merge
                 narrowed:
                   summary: repository=pedromvgomes/agentic-toolkit-factory
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
-                    needsYou:
-                      - pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
+                    pullRequests:
+                      - state: needs_you
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
                         title: Bump vipengele cli core from 0.1.0 to 0.4.0
                         openedBy: Dependabot
                         headCommit: '47c3d847c3d847c3d847c3d847c3d847c3d847c3'
@@ -86,7 +164,36 @@ paths:
                         since: '2026-12-13T11:02:00Z'
                         actions:
                           - {kind: send_for_fixes, label: Send for fixes, confirm: false}
-                    moving: []
+                      - state: ready
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 59, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59'}
+                        title: 'Copy the Initiative, Feature and Stub terms'
+                        headCommit: '59e0f259e0f259e0f259e0f259e0f259e0f259e0'
+                        risk: {level: low, reason: Docs only}
+                        selectable: true
+                        actions:
+                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: hold, label: Hold, confirm: false}
+                      - state: ready
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 48, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48'}
+                        title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+                        openedBy: Dependabot
+                        headCommit: '48a7b448a7b448a7b448a7b448a7b448a7b448a7'
+                        risk: {level: low, reason: All checks green}
+                        selectable: true
+                        actions:
+                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: hold, label: Hold, confirm: false}
+                      - state: ready
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 37, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37'}
+                        title: Bump setup-go from 7.0.0 to 7.1.0
+                        openedBy: Dependabot
+                        headCommit: '37d5c137d5c137d5c137d5c137d5c137d5c137d5'
+                        risk: {level: high, reason: Changes a CI workflow}
+                        confirmation: Merging changes a CI workflow on main.
+                        selectable: false
+                        actions:
+                          - {kind: merge, label: Merge, confirm: true}
+                          - {kind: hold, label: Hold, confirm: false}
                     elsewhere:
                       needsYou: 13
                       mostBlocking:
@@ -107,6 +214,28 @@ paths:
                       repositories:
                         - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
                         - {repository: pedromvgomes/agentic-driver, needsYou: 0}
+                merged:
+                  summary: state=merged&since=2026-12-14T00:00:00Z
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    total: 2
+                    pullRequests:
+                      - state: merged
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 468, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/468'}
+                        title: Review on Claude Opus 5.6 through the opus alias
+                        headCommit: '468e5f468e5f468e5f468e5f468e5f468e5f468e'
+                        risk: {level: low, reason: All checks green}
+                        mergedBy: pedromvgomes
+                        mergedByMaintainer: true
+                        mergedAt: '2026-12-14T08:41:00Z'
+                      - state: merged
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 463, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/463'}
+                        title: Merge and trim the default instructions
+                        headCommit: '463bc4463bc4463bc4463bc4463bc4463bc4463b'
+                        risk: {level: low, reason: All checks green}
+                        mergedBy: pedromvgomes
+                        mergedByMaintainer: true
+                        mergedAt: '2026-12-14T07:15:00Z'
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
@@ -1010,7 +1139,7 @@ paths:
       operationId: sendPullRequestForFixes
       summary: Send findings and failed checks back for fixes
       description: >-
-        Starts a run on the same branch, and the pull request moves to those moving on their own. With neither findings nor checks, it sends every unanswered finding, failed check and merge conflict.
+        Starts a run on the same branch, and the pull request's state becomes moving. With neither findings nor checks, it sends every unanswered finding, failed check and merge conflict.
       x-features: [63, 95]
       requestBody:
         required: true
@@ -1046,11 +1175,12 @@ paths:
               examples:
                 started:
                   value:
+                    state: moving
                     pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 465, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/465'}
                     title: Add agtk monitor to start and stop the collector
                     item: {repository: pedromvgomes/agentic-toolkit, number: 447, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/447'}
                     headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
-                    state: {kind: fixing, text: Being fixed}
+                    activity: {kind: fixing, text: Being fixed}
                     next: Comes to you, or goes to Merge
         '400':
           $ref: ../common.yaml#/responses/InvalidRequest
@@ -1323,28 +1453,50 @@ schemas:
 
   PullRequestList:
     type: object
-    required: [github, needsYou, moving]
+    required: [github, pullRequests]
     additionalProperties: false
     properties:
       github:
         $ref: ../common.yaml#/schemas/GitHubRead
-      needsYou:
+      total:
+        type: integer
+        minimum: 0
+        description: >-
+          Present with state=merged. How many were merged since the moment asked for, across every page.
+      pullRequests:
         type: array
         items:
-          $ref: '#/schemas/WaitingPullRequest'
-      moving:
-        type: array
-        description: Those moving on their own.
-        items:
-          $ref: '#/schemas/MovingPullRequest'
+          $ref: '#/schemas/PullRequestRow'
+      nextCursor:
+        $ref: ../common.yaml#/schemas/Cursor
       elsewhere:
         $ref: ../common.yaml#/schemas/Elsewhere
 
+  PullRequestRow:
+    description: A pull request in a list, shaped by its state.
+    oneOf:
+      - $ref: '#/schemas/WaitingPullRequest'
+      - $ref: '#/schemas/MovingPullRequest'
+      - $ref: '#/schemas/ReadyPullRequest'
+      - $ref: '#/schemas/HeldPullRequest'
+      - $ref: '#/schemas/MergedPullRequest'
+    discriminator:
+      propertyName: state
+      mapping:
+        needs_you: '#/schemas/WaitingPullRequest'
+        moving: '#/schemas/MovingPullRequest'
+        ready: '#/schemas/ReadyPullRequest'
+        held: '#/schemas/HeldPullRequest'
+        merged: '#/schemas/MergedPullRequest'
+
   WaitingPullRequest:
     type: object
-    required: [pullRequest, title, headCommit, reasons, holdsUpItems, since, actions]
+    required: [state, pullRequest, title, headCommit, reasons, holdsUpItems, since, actions]
     additionalProperties: false
     properties:
+      state:
+        type: string
+        const: needs_you
       pullRequest:
         $ref: ../common.yaml#/schemas/PullRequestRef
       title:
@@ -1389,9 +1541,12 @@ schemas:
 
   MovingPullRequest:
     type: object
-    required: [pullRequest, title, headCommit, state, next]
+    required: [state, pullRequest, title, headCommit, activity, next]
     additionalProperties: false
     properties:
+      state:
+        type: string
+        const: moving
       pullRequest:
         $ref: ../common.yaml#/schemas/PullRequestRef
       title:
@@ -1402,7 +1557,7 @@ schemas:
         $ref: ../common.yaml#/schemas/IssueRef
       headCommit:
         $ref: ../common.yaml#/schemas/CommitSha
-      state:
+      activity:
         type: object
         required: [kind, text]
         additionalProperties: false
@@ -1415,6 +1570,92 @@ schemas:
       next:
         type: string
         description: What happens next, in words.
+
+  ReadyPullRequest:
+    type: object
+    required: [state, pullRequest, title, headCommit, risk, selectable, actions]
+    additionalProperties: false
+    properties:
+      state:
+        type: string
+        const: ready
+      pullRequest:
+        $ref: ../common.yaml#/schemas/PullRequestRef
+      title:
+        type: string
+      openedBy:
+        type: string
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+      risk:
+        $ref: ./merge.yaml#/schemas/Risk
+      release:
+        $ref: ./merge.yaml#/schemas/Release
+        description: Present when merging publishes a release.
+      selectable:
+        type: boolean
+        description: False for high risk and for a release, which are merged alone.
+      confirmation:
+        type: string
+        description: What merging does, to show when the merge asks for confirmation.
+      actions:
+        type: array
+        items:
+          $ref: '#/schemas/Action'
+
+  HeldPullRequest:
+    type: object
+    required: [state, pullRequest, title, headCommit, risk, hold, actions]
+    additionalProperties: false
+    properties:
+      state:
+        type: string
+        const: held
+      pullRequest:
+        $ref: ../common.yaml#/schemas/PullRequestRef
+      title:
+        type: string
+      openedBy:
+        type: string
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+      risk:
+        $ref: ./merge.yaml#/schemas/Risk
+      release:
+        $ref: ./merge.yaml#/schemas/Release
+      hold:
+        $ref: ./merge.yaml#/schemas/Hold
+      actions:
+        type: array
+        items:
+          $ref: '#/schemas/Action'
+
+  MergedPullRequest:
+    type: object
+    required: [state, pullRequest, title, headCommit, risk, mergedBy, mergedByMaintainer, mergedAt]
+    additionalProperties: false
+    properties:
+      state:
+        type: string
+        const: merged
+      pullRequest:
+        $ref: ../common.yaml#/schemas/PullRequestRef
+      title:
+        type: string
+      openedBy:
+        type: string
+      headCommit:
+        $ref: ../common.yaml#/schemas/CommitSha
+      risk:
+        $ref: ./merge.yaml#/schemas/Risk
+      mergedBy:
+        type: string
+      mergedByMaintainer:
+        type: boolean
+        description: True is shown as "by you".
+      mergedAt:
+        type: string
+        format: date-time
 
   PullRequest:
     type: object

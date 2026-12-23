@@ -44,8 +44,6 @@ paths:
     $ref: ./domains/notifications.yaml#/paths/device
   /api/v1/pull-requests:
     $ref: ./domains/pull-requests.yaml#/paths/list
-  /api/v1/pull-requests/merged:
-    $ref: ./domains/merge.yaml#/paths/merged
   /api/v1/pull-requests/{owner}/{name}/{number}:
     $ref: ./domains/pull-requests.yaml#/paths/pullRequest
   /api/v1/pull-requests/{owner}/{name}/{number}/files:
@@ -72,8 +70,6 @@ paths:
     $ref: ./domains/pull-requests.yaml#/paths/approval
   /api/v1/pull-requests/{owner}/{name}/{number}/closure:
     $ref: ./domains/pull-requests.yaml#/paths/closure
-  /api/v1/merge:
-    $ref: ./domains/merge.yaml#/paths/merge
   /api/v1/pull-requests/{owner}/{name}/{number}/hold:
     $ref: ./domains/merge.yaml#/paths/hold
   /api/v1/pull-requests/{owner}/{name}/{number}/merge:
