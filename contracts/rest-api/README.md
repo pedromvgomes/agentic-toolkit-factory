@@ -77,6 +77,7 @@ something implements the contract.
   `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback is the exception.
 - Each answer is read on its own, so counts in two answers can disagree until both are read again.
   A client counts what needs the maintainer, by type, from the inbox's items, so that a count
-  agrees with the list beside it.
+  agrees with the list beside it. The
+  summary's totals are not the inbox's count.
 - An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
   answers `GitHubNotUsable` and `GitHubUnreachable`.
