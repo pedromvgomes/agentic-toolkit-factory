@@ -168,3 +168,18 @@ _Avoid_: quota, rate limit, budget
 The **Plan limit**s as they were at one moment, with that moment. A window that has reset since
 is no longer known to be open, and is never shown as unused.
 _Avoid_: current usage, live usage
+
+**Action**:
+One of the predefined kinds of work the **Factory** runs: detail, implement or review.
+_Avoid_: job type, task, workflow
+
+**Execution**:
+One attempt by the **Factory** at an **Action**: what it works on, what started it, its inputs,
+its transcript and its outcome. Retrying makes another Execution. It is kept for a limited time.
+Not a **Workflow Execution**, which is a run of a **Workflow Definition**.
+_Avoid_: run, job, build
+
+**Stopped item**:
+A **Backlog item** left unfinished that waits for a person's decision. It is a state of the item,
+not of an **Execution**: it outlasts the Execution's record.
+_Avoid_: stopped run, failed execution
