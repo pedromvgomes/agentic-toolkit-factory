@@ -18,12 +18,22 @@ security:
 paths:
   /api/v1/inbox:
     $ref: ./domains/inbox.yaml#/paths/inbox
-  /api/v1/stages:
-    $ref: ./domains/stages.yaml#/paths/stages
-  /api/v1/runs:
-    $ref: ./domains/runs.yaml#/paths/runs
-  /api/v1/slots:
-    $ref: ./domains/runs.yaml#/paths/slots
+  /api/v1/summary:
+    $ref: ./domains/summary.yaml#/paths/summary
+  /api/v1/executions:
+    $ref: ./domains/executions.yaml#/paths/list
+  /api/v1/executions/{id}:
+    $ref: ./domains/executions.yaml#/paths/execution
+  /api/v1/executions/{id}/transcript:
+    $ref: ./domains/executions.yaml#/paths/transcript
+  /api/v1/executions/{id}/cancellation:
+    $ref: ./domains/executions.yaml#/paths/cancellation
+  /api/v1/dispatch:
+    $ref: ./domains/dispatch.yaml#/paths/dispatch
+  /api/v1/dispatch/pause:
+    $ref: ./domains/dispatch.yaml#/paths/pause
+  /api/v1/dispatch/harnesses/{harness}/pause:
+    $ref: ./domains/dispatch.yaml#/paths/harnessPause
   /api/v1/repositories:
     $ref: ./domains/repositories.yaml#/paths/repositories
   /api/v1/repositories/{owner}/{name}:
@@ -44,8 +54,6 @@ paths:
     $ref: ./domains/notifications.yaml#/paths/device
   /api/v1/pull-requests:
     $ref: ./domains/pull-requests.yaml#/paths/list
-  /api/v1/pull-requests/merged:
-    $ref: ./domains/merge.yaml#/paths/merged
   /api/v1/pull-requests/{owner}/{name}/{number}:
     $ref: ./domains/pull-requests.yaml#/paths/pullRequest
   /api/v1/pull-requests/{owner}/{name}/{number}/files:
@@ -72,8 +80,6 @@ paths:
     $ref: ./domains/pull-requests.yaml#/paths/approval
   /api/v1/pull-requests/{owner}/{name}/{number}/closure:
     $ref: ./domains/pull-requests.yaml#/paths/closure
-  /api/v1/merge:
-    $ref: ./domains/merge.yaml#/paths/merge
   /api/v1/pull-requests/{owner}/{name}/{number}/hold:
     $ref: ./domains/merge.yaml#/paths/hold
   /api/v1/pull-requests/{owner}/{name}/{number}/merge:
@@ -86,16 +92,10 @@ paths:
     $ref: ./domains/backlog.yaml#/paths/queue
   /api/v1/backlog/{owner}/{name}/{number}/detailing:
     $ref: ./domains/backlog.yaml#/paths/detailing
-  /api/v1/stopped-items:
-    $ref: ./domains/stopped-items.yaml#/paths/list
-  /api/v1/stopped-items/{owner}/{name}/{number}:
-    $ref: ./domains/stopped-items.yaml#/paths/item
-  /api/v1/stopped-items/{owner}/{name}/{number}/queue:
-    $ref: ./domains/stopped-items.yaml#/paths/queue
-  /api/v1/stopped-items/{owner}/{name}/{number}/pull-request:
-    $ref: ./domains/stopped-items.yaml#/paths/pullRequest
-  /api/v1/stopped-items/{owner}/{name}/{number}/closure:
-    $ref: ./domains/stopped-items.yaml#/paths/closure
+  /api/v1/backlog/{owner}/{name}/{number}/pull-request:
+    $ref: ./domains/backlog.yaml#/paths/pullRequest
+  /api/v1/backlog/{owner}/{name}/{number}/closure:
+    $ref: ./domains/backlog.yaml#/paths/closure
   /api/v1/deferred-findings:
     $ref: ./domains/deferred-findings.yaml#/paths/list
   /api/v1/deferred-findings/{owner}/{name}/{number}/acceptance:

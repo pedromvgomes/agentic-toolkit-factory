@@ -1,0 +1,97 @@
+# The summary: current totals, so that every client counts the same way.
+
+paths:
+  summary:
+    get:
+      operationId: getSummary
+      summary: Current totals of items, Executions, pull requests and deferred findings
+      description: >-
+        Numbers only, for every covered repository or those asked for. Executions are
+        counted over the records kept. A repository named that is not covered matches
+        nothing.
+      x-features: [62, 61, 95]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/Repository'}
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: The totals.
+          headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Summary'}
+              examples:
+                all_repositories:
+                  summary: Every covered repository.
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    backlogItems: {read_and_queue: 3, needs_detailing: 4, needs_information: 0, blocked: 3, queued: 1, running: 2, in_review: 1, stopped: 2}
+                    executions: {queued: 1, running: 2, succeeded: 2, failed: 0, blocked: 0, lost: 0, cancelled: 0}
+                    pullRequests: {needs_you: 3, moving: 2, ready: 4, held: 1}
+                    deferredFindings: {red: 3, amber: 20, green: 0}
+                narrowed:
+                  summary: repository=pedromvgomes/agentic-toolkit-factory
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    backlogItems: {read_and_queue: 0, needs_detailing: 0, needs_information: 0, blocked: 2, queued: 0, running: 0, in_review: 0, stopped: 0}
+                    executions: {queued: 0, running: 0, succeeded: 0, failed: 0, blocked: 0, lost: 0, cancelled: 0}
+                    pullRequests: {needs_you: 1, moving: 0, ready: 3, held: 0}
+                    deferredFindings: {red: 0, amber: 9, green: 0}
+        '304': {$ref: '../common.yaml#/responses/NotModified'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+
+schemas:
+  Summary:
+    type: object
+    required: [github, backlogItems, executions, pullRequests, deferredFindings]
+    additionalProperties: false
+    properties:
+      github: {$ref: '../common.yaml#/schemas/GitHubRead'}
+      backlogItems:
+        type: object
+        description: Backlog items per status. Features and Initiatives are not counted.
+        required: [read_and_queue, needs_detailing, needs_information, blocked, queued, running, in_review, stopped]
+        additionalProperties: false
+        properties:
+          read_and_queue: {type: integer, minimum: 0}
+          needs_detailing: {type: integer, minimum: 0}
+          needs_information: {type: integer, minimum: 0}
+          blocked: {type: integer, minimum: 0}
+          queued: {type: integer, minimum: 0}
+          running: {type: integer, minimum: 0}
+          in_review: {type: integer, minimum: 0}
+          stopped: {type: integer, minimum: 0}
+      executions:
+        type: object
+        description: Executions per status, over the records kept.
+        required: [queued, running, succeeded, failed, blocked, lost, cancelled]
+        additionalProperties: false
+        properties:
+          queued: {type: integer, minimum: 0}
+          running: {type: integer, minimum: 0}
+          succeeded: {type: integer, minimum: 0}
+          failed: {type: integer, minimum: 0}
+          blocked: {type: integer, minimum: 0}
+          lost: {type: integer, minimum: 0}
+          cancelled: {type: integer, minimum: 0}
+      pullRequests:
+        type: object
+        description: Unfinished pull requests per state.
+        required: [needs_you, moving, ready, held]
+        additionalProperties: false
+        properties:
+          needs_you: {type: integer, minimum: 0}
+          moving: {type: integer, minimum: 0}
+          ready: {type: integer, minimum: 0}
+          held: {type: integer, minimum: 0}
+      deferredFindings:
+        type: object
+        description: Open deferred findings per severity.
+        required: [red, amber, green]
+        additionalProperties: false
+        properties:
+          red: {type: integer, minimum: 0}
+          amber: {type: integer, minimum: 0}
+          green: {type: integer, minimum: 0}

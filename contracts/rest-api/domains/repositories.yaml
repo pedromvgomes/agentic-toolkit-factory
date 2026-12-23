@@ -1,11 +1,11 @@
-# The repositories the control room covers, and what the Factory does in each.
+# The repositories the Factory covers, and what the Factory does in each.
 
 paths:
   repositories:
     get:
       operationId: listRepositories
       summary: The covered repositories, their settings and what waits and runs in each
-      description: Lists every covered repository, whatever the window is narrowed to.
+      description: Lists every covered repository.
       x-features: [61, 95]
       parameters:
         - $ref: ../common.yaml#/parameters/IfNoneMatch
@@ -37,7 +37,7 @@ paths:
                         url: https://github.com/pedromvgomes/agentic-toolkit
                         defaultBranch: main
                         runsQueuedWork: true
-                        starts: [implement-backlog-item]
+                        starts: [implement]
                         tokenWrites: [contents, pull_requests]
                         needsYou: 13
                         running: 2
@@ -45,7 +45,7 @@ paths:
                         url: https://github.com/pedromvgomes/agentic-toolkit-factory
                         defaultBranch: main
                         runsQueuedWork: true
-                        starts: [implement-backlog-item]
+                        starts: [implement]
                         tokenWrites: [contents, pull_requests]
                         needsYou: 5
                         running: 0
@@ -170,9 +170,9 @@ schemas:
         description: False lists the repository only, and nothing starts there.
       starts:
         type: array
-        description: The Workflow Definitions queued work starts.
+        description: The Actions queued work starts.
         items:
-          type: string
+          $ref: ./executions.yaml#/schemas/ActionKind
       tokenWrites:
         type: array
         description: >-
