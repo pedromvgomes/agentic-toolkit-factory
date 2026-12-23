@@ -884,6 +884,7 @@ paths:
                           - github_connection_expired
                           - item_not_stopped
                           - answer_required
+                          - passes_required
                           - passes_not_applicable
                       items:
                         type: array
@@ -897,6 +898,8 @@ paths:
                   value: {title: The item is not stopped, status: 409, code: item_not_stopped}
                 answer_required:
                   value: {title: The item asks a question, status: 409, code: answer_required}
+                passes_required:
+                  value: {title: The item stopped at the review cap, status: 409, code: passes_required}
                 passes_not_applicable:
                   value: {title: The item did not stop at the review cap, status: 409, code: passes_not_applicable}
                 item_is_stub:
