@@ -94,6 +94,21 @@ Both modes pass through the Worker, so the cost of interception itself is not in
   stops an edited body being acted on is `agtk backlog verify`, not this list.
 - **The token lasts an hour** and has to be re-minted for a longer session (#23).
 
+## The real list refuses what it does not understand (#84)
+
+The spike's policy checks the fields it recognises and lets other shapes through. A review of the
+code found four:
+
+- A GraphQL variable's declared default is applied by GitHub and not read by the check, so a
+  mutation that omits such a variable gets past the label and project checks. This is a hole in
+  the spike's code.
+- `variables` sent as a JSON string hides every value from the check.
+- A method-override header is forwarded, so the method GitHub runs may not be the one checked.
+- A `GET` is allowed unchecked, `/graphql` included.
+
+The last three matter only if GitHub honours such a request, which was not tried. The code here is
+not hardened against any of the four.
+
 ## Not established
 
 - The calls are replayed from the skills' instructions, not recorded from a model running
