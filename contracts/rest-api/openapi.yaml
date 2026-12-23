@@ -18,8 +18,8 @@ security:
 paths:
   /api/v1/inbox:
     $ref: ./domains/inbox.yaml#/paths/inbox
-  /api/v1/stages:
-    $ref: ./domains/stages.yaml#/paths/stages
+  /api/v1/summary:
+    $ref: ./domains/summary.yaml#/paths/summary
   /api/v1/executions:
     $ref: ./domains/executions.yaml#/paths/list
   /api/v1/executions/{id}:

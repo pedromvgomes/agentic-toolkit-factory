@@ -147,7 +147,7 @@ paths:
                         title: Add the collector's loopback receiver
                         headCommit: '461d7e461d7e461d7e461d7e461d7e461d7e461d'
                         activity: {kind: review_running, text: Review pass 2 of 5}
-                        next: Comes to you, or goes to Merge
+                        next: Comes to you, or becomes ready to merge
                 narrowed:
                   summary: repository=pedromvgomes/agentic-toolkit-factory
                   value:
@@ -201,7 +201,6 @@ paths:
                         type: decision_to_make
                         typeLabel: Decision to make
                         state: waiting
-                        screen: detailing
                         repository: pedromvgomes/agentic-toolkit
                         issue: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
                         title: 'May a Feature be queued while an item is a stub?'
@@ -1139,7 +1138,7 @@ paths:
       operationId: sendPullRequestForFixes
       summary: Send findings and failed checks back for fixes
       description: >-
-        Starts a run on the same branch, and the pull request's state becomes moving. With neither findings nor checks, it sends every unanswered finding, failed check and merge conflict.
+        Starts an Execution on the same branch, and the pull request's state becomes moving. With neither findings nor checks, it sends every unanswered finding, failed check and merge conflict.
       x-features: [63, 95]
       requestBody:
         required: true
@@ -1181,7 +1180,7 @@ paths:
                     item: {repository: pedromvgomes/agentic-toolkit, number: 447, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/447'}
                     headCommit: '465a9c465a9c465a9c465a9c465a9c465a9c465a'
                     activity: {kind: fixing, text: Being fixed}
-                    next: Comes to you, or goes to Merge
+                    next: Comes to you, or becomes ready to merge
         '400':
           $ref: ../common.yaml#/responses/InvalidRequest
         '401':
@@ -1225,7 +1224,7 @@ paths:
                 nothing_to_fix:
                   value: {title: There is nothing to fix, status: 409, code: nothing_to_fix}
                 fixes_not_available:
-                  value: {title: No run can be started in this repository, status: 409, code: fixes_not_available}
+                  value: {title: No Execution can be started in this repository, status: 409, code: fixes_not_available}
                 github_not_connected:
                   value: {title: GitHub is not connected, status: 409, code: github_not_connected}
                 github_connection_expired:
@@ -1503,7 +1502,7 @@ schemas:
         type: string
       openedBy:
         type: string
-        description: Present when the screen names who opened it.
+        description: Who opened it, such as Dependabot. Absent where it is not named.
       item:
         $ref: ../common.yaml#/schemas/IssueRef
         description: The Backlog item it is for.

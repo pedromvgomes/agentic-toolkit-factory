@@ -69,13 +69,14 @@ something implements the contract.
   validates an answer against these schemas, so a model generated from them has to allow unknown
   fields.
 - A list or a count takes `../common.yaml#/parameters/Repository`. Narrowed, an answer about what
-  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The stages and the runs
-  carry none, since the inbox answers it.
+  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The summary and the
+  Executions carry none, since the inbox answers it.
 - A list that grows without bound takes `../common.yaml#/parameters/Cursor` and answers
   `nextCursor` while there is more.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
   `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback is the exception.
 - Each answer is read on its own, so counts in two answers can disagree until both are read again.
-  A client that shows a count beside the inbox list takes it from that list's items.
+  A client counts what needs the maintainer, by type, from the inbox's items, so that a count
+  agrees with the list beside it.
 - An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
   answers `GitHubNotUsable` and `GitHubUnreachable`.

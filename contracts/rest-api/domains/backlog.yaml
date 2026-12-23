@@ -402,7 +402,6 @@ paths:
                         type: decision_to_make
                         typeLabel: Decision to make
                         state: waiting
-                        screen: detailing
                         repository: pedromvgomes/agentic-toolkit
                         issue:
                           repository: pedromvgomes/agentic-toolkit

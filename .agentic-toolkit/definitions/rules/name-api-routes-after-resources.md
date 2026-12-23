@@ -13,5 +13,5 @@ Paths, domain files and schema names under `contracts/rest-api/`.
 
 ## Example
 
-`GET /api/v1/inbox`, `/stages` and `/runs` each answer one resource. A `GET /api/v1/overview` or
+`GET /api/v1/inbox`, `/executions` and `/dispatch` each answer one resource. A `GET /api/v1/overview` or
 `/floor` that returns all of them for one screen does not.

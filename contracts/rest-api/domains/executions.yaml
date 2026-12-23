@@ -7,7 +7,7 @@ paths:
       summary: Executions, newest first
       description: >-
         Every Execution whose record is kept, the latest queuedAt first, in pages. The filters combine. A repository named that is not covered matches nothing.
-      x-features: [57]
+      x-features: [57, 61, 62]
       parameters:
         - {$ref: '../common.yaml#/parameters/Repository'}
         - name: issue

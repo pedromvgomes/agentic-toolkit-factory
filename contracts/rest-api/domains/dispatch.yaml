@@ -5,7 +5,7 @@ paths:
     get:
       operationId: getDispatch
       summary: The Factory's slots, subscription leases and pauses
-      description: Covers every repository, whatever the window is narrowed to.
+      description: Covers every repository.
       x-features: [57, 61, 62, 95]
       parameters:
         - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
