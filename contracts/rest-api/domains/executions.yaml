@@ -326,9 +326,7 @@ schemas:
       harnesses:
         type: array
         description: The providers it uses.
-        items:
-          type: string
-          enum: [claude, codex]
+        items: {$ref: ./dispatch.yaml#/schemas/Harness}
       queuedAt: {type: string, format: date-time, description: When the Factory accepted it.}
       startedAt: {type: string, format: date-time, description: Absent until it starts.}
       endedAt: {type: string, format: date-time, description: Absent until it ends.}
@@ -367,7 +365,7 @@ schemas:
                 value: {type: string}
           sessionIds:
             type: array
-            description: 'Every Claude session it started, resumed and replaced ones included.'
+            description: 'Every model session it started, resumed and replaced ones included.'
             items: {type: string}
           outcome:
             type: object
