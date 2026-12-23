@@ -1,0 +1,402 @@
+# The Executions: each attempt at an Action, its transcript and its cancellation.
+
+paths:
+  list:
+    get:
+      operationId: listExecutions
+      summary: Executions, newest first
+      description: >-
+        Every Execution whose record is kept, the latest queuedAt first, in pages. The filters combine. A repository named that is not covered matches nothing.
+      x-features: [57]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/Repository'}
+        - name: issue
+          in: query
+          required: false
+          description: >-
+            Keeps the Executions that work on this Backlog item or Feature, as owner/name#number. A Feature also matches those of its items.
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9-]+/(?!\.{1,2}#)[A-Za-z0-9._-]+#[1-9][0-9]*$
+          example: pedromvgomes/agentic-toolkit#389
+        - name: status
+          in: query
+          required: false
+          description: The statuses to list, one per occurrence. Absent means every status.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items: {$ref: '#/schemas/ExecutionStatus'}
+          example: [queued, running]
+        - name: action
+          in: query
+          required: false
+          description: The Actions to list, one per occurrence. Absent means every Action.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items: {$ref: '#/schemas/ActionKind'}
+          example: [implement]
+        - name: from
+          in: query
+          required: false
+          description: Keeps the Executions queued at this moment or after.
+          schema: {type: string, format: date-time}
+          example: '2026-12-13T00:00:00Z'
+        - name: to
+          in: query
+          required: false
+          description: Keeps the Executions queued before this moment.
+          schema: {type: string, format: date-time}
+          example: '2026-12-15T00:00:00Z'
+        - {$ref: '../common.yaml#/parameters/Cursor'}
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: The Executions.
+          headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [executions]
+                additionalProperties: false
+                properties:
+                  executions:
+                    type: array
+                    items: {$ref: '#/schemas/Execution'}
+                  nextCursor: {$ref: '../common.yaml#/schemas/Cursor'}
+              examples:
+                all_repositories:
+                  summary: Every covered repository.
+                  value:
+                    executions:
+                      - id: exec-408
+                        action: implement
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Keep the graph in a cache
+                        item: {repository: pedromvgomes/agentic-toolkit, number: 408, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/408'}
+                        feature: {repository: pedromvgomes/agentic-toolkit, number: 402, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/402'}
+                        startedBy: label
+                        status: queued
+                        harnesses: [codex]
+                        queuedAt: '2026-12-14T09:20:00Z'
+                      - id: exec-407
+                        action: implement
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Compute fan-in for Go declarations
+                        item: {repository: pedromvgomes/agentic-toolkit, number: 407, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/407'}
+                        feature: {repository: pedromvgomes/agentic-toolkit, number: 402, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/402'}
+                        startedBy: label
+                        status: running
+                        harnesses: [claude]
+                        queuedAt: '2026-12-14T08:31:00Z'
+                        startedAt: '2026-12-14T08:32:00Z'
+                        progress: {tasks: {done: 2, total: 5}, summary: Task 3 of 5}
+                      - id: exec-448
+                        action: implement
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Merge settings env per variable
+                        item: {repository: pedromvgomes/agentic-toolkit, number: 448, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/448'}
+                        feature: {repository: pedromvgomes/agentic-toolkit, number: 445, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/445'}
+                        startedBy: label
+                        status: running
+                        harnesses: [claude]
+                        queuedAt: '2026-12-14T08:10:00Z'
+                        startedAt: '2026-12-14T08:11:00Z'
+                        progress: {tasks: {done: 4, total: 4}, summary: 'All 4 tasks done, waiting on checks'}
+                      - id: exec-389
+                        action: implement
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Let any manifest node say inherit
+                        item: {repository: pedromvgomes/agentic-toolkit, number: 389, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/389'}
+                        feature: {repository: pedromvgomes/agentic-toolkit, number: 388, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/388'}
+                        startedBy: label
+                        status: succeeded
+                        harnesses: [claude, codex]
+                        queuedAt: '2026-12-14T05:40:00Z'
+                        startedAt: '2026-12-14T05:41:00Z'
+                        endedAt: '2026-12-14T07:26:00Z'
+                      - id: exec-150
+                        action: implement
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Collect from onboarded repos with an opt-in stack
+                        item: {repository: pedromvgomes/agentic-toolkit, number: 150, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/150'}
+                        feature: {repository: pedromvgomes/agentic-toolkit, number: 148, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/148'}
+                        startedBy: label
+                        status: succeeded
+                        harnesses: [claude]
+                        queuedAt: '2026-12-13T16:30:00Z'
+                        startedAt: '2026-12-13T16:31:00Z'
+                        endedAt: '2026-12-13T16:40:00Z'
+                narrowed:
+                  summary: repository=pedromvgomes/agentic-toolkit-factory
+                  value:
+                    executions: []
+        '304': {$ref: '../common.yaml#/responses/NotModified'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+  execution:
+    parameters:
+      - {$ref: '#/parameters/ExecutionId'}
+    get:
+      operationId: getExecution
+      summary: One Execution
+      x-features: [57]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: The Execution.
+          headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/ExecutionDetail'}
+              examples:
+                ended:
+                  value:
+                    id: exec-389
+                    action: implement
+                    repository: pedromvgomes/agentic-toolkit
+                    title: Let any manifest node say inherit
+                    item: {repository: pedromvgomes/agentic-toolkit, number: 389, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/389'}
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 388, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/388'}
+                    startedBy: label
+                    status: succeeded
+                    harnesses: [claude, codex]
+                    queuedAt: '2026-12-14T05:40:00Z'
+                    startedAt: '2026-12-14T05:41:00Z'
+                    endedAt: '2026-12-14T07:26:00Z'
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '389'}
+                    sessionIds:
+                      - 3f8a2c1e-5b7d-4e09-9a46-1c2d8e7f0b35
+                      - b61d4a90-2e3c-4f58-8d17-a5c09f4e6b21
+                    outcome:
+                      summary: 'The review loop reached its cap of 5 passes, so no pull request was opened.'
+        '304': {$ref: '../common.yaml#/responses/NotModified'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '404': {$ref: '#/responses/ExecutionNotFound'}
+  transcript:
+    parameters:
+      - {$ref: '#/parameters/ExecutionId'}
+    get:
+      operationId: getExecutionTranscript
+      summary: What an Execution's sessions said and did
+      description: >-
+        The entries of every session, oldest first, in pages, readable while the Execution runs. The last page of a running Execution grows, so reading it again brings what was added.
+      x-features: [57]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/Cursor'}
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: A page of the transcript.
+          headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Transcript'}
+              examples:
+                first_page:
+                  value:
+                    entries:
+                      - {sessionId: 3f8a2c1e-5b7d-4e09-9a46-1c2d8e7f0b35, at: '2026-12-14T05:41:10Z', role: user, text: Implement the Backlog item pedromvgomes/agentic-toolkit 389.}
+                      - {sessionId: 3f8a2c1e-5b7d-4e09-9a46-1c2d8e7f0b35, at: '2026-12-14T05:41:25Z', role: assistant, text: I read the manifest parser first.}
+                      - {sessionId: 3f8a2c1e-5b7d-4e09-9a46-1c2d8e7f0b35, at: '2026-12-14T05:41:30Z', role: tool, text: go test ./internal/manifest/...}
+                    truncated: false
+                    nextCursor: eyJwIjoyfQ
+        '304': {$ref: '../common.yaml#/responses/NotModified'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '404': {$ref: '#/responses/ExecutionNotFound'}
+  cancellation:
+    parameters:
+      - {$ref: '#/parameters/ExecutionId'}
+    put:
+      operationId: cancelExecution
+      summary: Cancel a queued or running Execution
+      description: >-
+        Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again.
+      x-features: [57]
+      responses:
+        '200':
+          description: 'Done, or already so.'
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/ExecutionDetail'}
+              examples:
+                cancelled_while_queued:
+                  value:
+                    id: exec-408
+                    action: implement
+                    repository: pedromvgomes/agentic-toolkit
+                    title: Keep the graph in a cache
+                    item: {repository: pedromvgomes/agentic-toolkit, number: 408, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/408'}
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 402, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/402'}
+                    startedBy: label
+                    status: cancelled
+                    harnesses: [codex]
+                    queuedAt: '2026-12-14T09:20:00Z'
+                    endedAt: '2026-12-14T09:26:00Z'
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '408'}
+                    sessionIds: []
+                    outcome:
+                      summary: Cancelled before it started.
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '404': {$ref: '#/responses/ExecutionNotFound'}
+        '409':
+          description: The Execution already ended and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - {$ref: '../common.yaml#/schemas/Problem'}
+                  - type: object
+                    properties:
+                      code:
+                        enum: [execution_finished]
+                unevaluatedProperties: false
+              examples:
+                execution_finished:
+                  value: {title: The Execution has already ended, status: 409, code: execution_finished}
+
+parameters:
+  ExecutionId:
+    name: id
+    in: path
+    required: true
+    description: The Execution's id.
+    schema: {type: string}
+    example: exec-389
+
+responses:
+  ExecutionNotFound:
+    description: No record of such an Execution is kept.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - {$ref: '../common.yaml#/schemas/Problem'}
+            - type: object
+              properties:
+                code:
+                  enum: [execution_not_found]
+          unevaluatedProperties: false
+        examples:
+          execution_not_found:
+            value: {title: No such Execution, status: 404, code: execution_not_found}
+
+schemas:
+  ActionKind:
+    type: string
+    enum: [detail, implement, review]
+  ExecutionStatus:
+    type: string
+    enum: [queued, running, succeeded, failed, blocked, lost, cancelled]
+  # Left open so that a list's row and ExecutionDetail each compose it and close the result.
+  ExecutionFields:
+    type: object
+    required: [id, action, repository, title, startedBy, status, harnesses, queuedAt]
+    properties:
+      id: {type: string}
+      action: {$ref: '#/schemas/ActionKind'}
+      repository: {$ref: '../common.yaml#/schemas/RepositoryName'}
+      title: {type: string}
+      item:
+        $ref: '../common.yaml#/schemas/IssueRef'
+        description: The Backlog item it works on, where it has one.
+      feature:
+        $ref: '../common.yaml#/schemas/IssueRef'
+        description: 'The Feature it works on, or the Feature of its item, where it has one.'
+      startedBy:
+        type: string
+        enum: [label, person]
+      status: {$ref: '#/schemas/ExecutionStatus'}
+      harnesses:
+        type: array
+        description: The providers it uses.
+        items:
+          type: string
+          enum: [claude, codex]
+      queuedAt: {type: string, format: date-time, description: When the Factory accepted it.}
+      startedAt: {type: string, format: date-time, description: Absent until it starts.}
+      endedAt: {type: string, format: date-time, description: Absent until it ends.}
+      progress:
+        type: object
+        description: Present while it runs.
+        required: [tasks, summary]
+        additionalProperties: false
+        properties:
+          tasks:
+            type: object
+            required: [done, total]
+            additionalProperties: false
+            properties:
+              done: {type: integer, minimum: 0}
+              total: {type: integer, minimum: 0}
+          summary: {type: string, description: 'Where it is, in words.'}
+  Execution:
+    description: An Execution as a list shows it.
+    allOf: [{$ref: '#/schemas/ExecutionFields'}]
+    unevaluatedProperties: false
+  ExecutionDetail:
+    allOf:
+      - {$ref: '#/schemas/ExecutionFields'}
+      - type: object
+        required: [inputs, sessionIds]
+        properties:
+          inputs:
+            type: array
+            items:
+              type: object
+              required: [name, value]
+              additionalProperties: false
+              properties:
+                name: {type: string}
+                value: {type: string}
+          sessionIds:
+            type: array
+            description: 'Every Claude session it started, resumed and replaced ones included.'
+            items: {type: string}
+          outcome:
+            type: object
+            description: Present once it has ended.
+            required: [summary]
+            additionalProperties: false
+            properties:
+              summary: {type: string, description: 'How it ended, in words.'}
+              pullRequest:
+                $ref: '../common.yaml#/schemas/PullRequestRef'
+                description: Present when one was opened.
+    unevaluatedProperties: false
+  Transcript:
+    type: object
+    required: [entries, truncated]
+    additionalProperties: false
+    properties:
+      entries:
+        type: array
+        items:
+          type: object
+          required: [sessionId, at, role, text]
+          additionalProperties: false
+          properties:
+            sessionId: {type: string}
+            at: {type: string, format: date-time}
+            role:
+              type: string
+              enum: [user, assistant, tool]
+            text: {type: string, description: 'Plain text, never markup.'}
+      truncated: {type: boolean, description: True when the transcript hit the store's size cap.}
+      nextCursor: {$ref: '../common.yaml#/schemas/Cursor'}

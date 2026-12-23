@@ -20,10 +20,20 @@ paths:
     $ref: ./domains/inbox.yaml#/paths/inbox
   /api/v1/stages:
     $ref: ./domains/stages.yaml#/paths/stages
-  /api/v1/runs:
-    $ref: ./domains/runs.yaml#/paths/runs
-  /api/v1/slots:
-    $ref: ./domains/runs.yaml#/paths/slots
+  /api/v1/executions:
+    $ref: ./domains/executions.yaml#/paths/list
+  /api/v1/executions/{id}:
+    $ref: ./domains/executions.yaml#/paths/execution
+  /api/v1/executions/{id}/transcript:
+    $ref: ./domains/executions.yaml#/paths/transcript
+  /api/v1/executions/{id}/cancellation:
+    $ref: ./domains/executions.yaml#/paths/cancellation
+  /api/v1/dispatch:
+    $ref: ./domains/dispatch.yaml#/paths/dispatch
+  /api/v1/dispatch/pause:
+    $ref: ./domains/dispatch.yaml#/paths/pause
+  /api/v1/dispatch/harnesses/{harness}/pause:
+    $ref: ./domains/dispatch.yaml#/paths/harnessPause
   /api/v1/repositories:
     $ref: ./domains/repositories.yaml#/paths/repositories
   /api/v1/repositories/{owner}/{name}:

@@ -1,0 +1,193 @@
+# Dispatch: the slots Executions run in, the subscription leases and the pauses.
+
+paths:
+  dispatch:
+    get:
+      operationId: getDispatch
+      summary: The Factory's slots, subscription leases and pauses
+      description: Covers every repository, whatever the window is narrowed to.
+      x-features: [57, 61, 62, 95]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: The state of dispatch.
+          headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Dispatch'}
+              examples:
+                one_paused_by_policy:
+                  value:
+                    slots: {total: 3, free: 1}
+                    harnesses:
+                      - {harness: claude, label: Claude, leases: {held: 2, total: 3}}
+                      - harness: codex
+                        label: Codex
+                        leases: {held: 0, total: 1}
+                        pause: {by: policy, reason: The weekly usage limit is nearly reached, since: '2026-12-14T08:40:00Z', until: '2026-12-15T00:00:00Z'}
+        '304': {$ref: '../common.yaml#/responses/NotModified'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+  pause:
+    put:
+      operationId: pauseDispatch
+      summary: Pause every new start
+      description: >-
+        No Execution starts while it lasts, and running ones go on. Succeeds when the maintainer already paused it.
+      x-features: [57, 61, 62, 95]
+      responses:
+        '200':
+          description: 'Done, or already so.'
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Dispatch'}
+              examples:
+                paused:
+                  value:
+                    slots: {total: 3, free: 1}
+                    pause: {by: person, reason: Paused by you, since: '2026-12-14T09:26:00Z'}
+                    harnesses:
+                      - {harness: claude, label: Claude, leases: {held: 2, total: 3}}
+                      - harness: codex
+                        label: Codex
+                        leases: {held: 0, total: 1}
+                        pause: {by: policy, reason: The weekly usage limit is nearly reached, since: '2026-12-14T08:40:00Z', until: '2026-12-15T00:00:00Z'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+    delete:
+      operationId: resumeDispatch
+      summary: Lift the global pause
+      description: >-
+        The pauses of the harnesses stay. Succeeds when nothing is paused.
+      x-features: [57, 61, 62, 95]
+      responses:
+        '200':
+          description: 'Done, or already so.'
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Dispatch'}
+              examples:
+                resumed:
+                  value:
+                    slots: {total: 3, free: 1}
+                    harnesses:
+                      - {harness: claude, label: Claude, leases: {held: 2, total: 3}}
+                      - harness: codex
+                        label: Codex
+                        leases: {held: 0, total: 1}
+                        pause: {by: policy, reason: The weekly usage limit is nearly reached, since: '2026-12-14T08:40:00Z', until: '2026-12-15T00:00:00Z'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+  harnessPause:
+    parameters:
+      - name: harness
+        in: path
+        required: true
+        description: The provider.
+        schema: {$ref: '#/schemas/Harness'}
+        example: codex
+    put:
+      operationId: pauseHarness
+      summary: Pause new starts that use one harness
+      description: >-
+        Running Executions go on. Over a pause by the policy, it makes the pause the maintainer's, with no until. Succeeds when the maintainer already paused it.
+      x-features: [57, 61, 62, 95]
+      responses:
+        '200':
+          description: 'Done, or already so.'
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Dispatch'}
+              examples:
+                paused:
+                  value:
+                    slots: {total: 3, free: 1}
+                    harnesses:
+                      - {harness: claude, label: Claude, leases: {held: 2, total: 3}}
+                      - harness: codex
+                        label: Codex
+                        leases: {held: 0, total: 1}
+                        pause: {by: person, reason: Paused by you, since: '2026-12-14T09:26:00Z'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+    delete:
+      operationId: resumeHarness
+      summary: Lift one harness's pause
+      description: >-
+        Lifts it whoever made it, and the policy may pause again. The global pause stays. Succeeds when the harness is not paused.
+      x-features: [57, 61, 62, 95]
+      responses:
+        '200':
+          description: 'Done, or already so.'
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/Dispatch'}
+              examples:
+                resumed:
+                  value:
+                    slots: {total: 3, free: 1}
+                    harnesses:
+                      - {harness: claude, label: Claude, leases: {held: 2, total: 3}}
+                      - harness: codex
+                        label: Codex
+                        leases: {held: 0, total: 1}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+
+schemas:
+  Harness:
+    type: string
+    enum: [claude, codex]
+  Pause:
+    type: object
+    description: Stops new starts only.
+    required: [by, reason, since]
+    additionalProperties: false
+    properties:
+      by:
+        type: string
+        enum: [person, policy]
+      reason: {type: string, description: 'Why, in words.'}
+      since: {type: string, format: date-time}
+      until: {type: string, format: date-time, description: Absent when it is not known.}
+  Dispatch:
+    type: object
+    required: [slots, harnesses]
+    additionalProperties: false
+    properties:
+      slots:
+        type: object
+        required: [total, free]
+        additionalProperties: false
+        properties:
+          total: {type: integer, minimum: 0, description: How many Executions run at once.}
+          free: {type: integer, minimum: 0}
+      pause:
+        $ref: '#/schemas/Pause'
+        description: The global pause, which only a person makes. Absent when there is none.
+      harnesses:
+        type: array
+        items:
+          type: object
+          required: [harness, label, leases]
+          additionalProperties: false
+          properties:
+            harness: {$ref: '#/schemas/Harness'}
+            label: {type: string}
+            leases:
+              type: object
+              description: The subscription leases.
+              required: [held, total]
+              additionalProperties: false
+              properties:
+                held: {type: integer, minimum: 0}
+                total: {type: integer, minimum: 0}
+            pause:
+              $ref: '#/schemas/Pause'
+              description: Absent when the harness is not paused.
