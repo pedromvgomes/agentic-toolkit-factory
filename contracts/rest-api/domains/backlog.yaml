@@ -1,4 +1,5 @@
-# The backlog: the tree, the text of one entry, queuing it and sending it back.
+# The backlog: the tree, the text of one entry, queuing it, sending it back and
+# what can be done with a stopped item.
 
 paths:
   tree:
@@ -7,8 +8,21 @@ paths:
       summary: 'The tree of open Initiatives, Features and items'
       description: >-
         Holds what is open, in the order GitHub has it. An Initiative with work in any repository asked for is shown whole, with its items in the others.
-      x-features: [65, 61]
-      parameters: [{$ref: '../common.yaml#/parameters/Repository'}, {$ref: '../common.yaml#/parameters/IfNoneMatch'}]
+      x-features: [65, 61, 69, 95]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/Repository'}
+        - name: status
+          in: query
+          required: false
+          description: >-
+            Keeps the items with one of these statuses, one per occurrence, and the Features and Initiatives above them. It matches items only. progress, needsYou and a Feature's status are still computed over the whole tree. Absent means every status.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items: {$ref: '#/schemas/StatusKind'}
+          example: [stopped]
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
       responses:
         '200':
           description: 'The tree of open Initiatives, Features and items.'
@@ -83,6 +97,7 @@ paths:
                                 title: Let any manifest node say inherit
                                 status: {kind: stopped, label: Stopped}
                                 needsYou: false
+                                stop: {reason: {kind: review_cap, label: Review cap reached}, state: stopped, since: '2026-12-14T07:26:00Z', executionId: exec-389}
                       - issue:
                           repository: pedromvgomes/agentic-toolkit
                           number: 399
@@ -180,6 +195,7 @@ paths:
                                 title: Collect from onboarded repos with an opt-in stack
                                 status: {kind: stopped, label: Stopped}
                                 needsYou: false
+                                stop: {reason: {kind: question, label: Asks you a question}, state: waiting, since: '2026-12-13T16:40:00Z', executionId: exec-150}
                               - issue:
                                   repository: pedromvgomes/agentic-toolkit
                                   number: 447
@@ -329,6 +345,7 @@ paths:
                                 title: Collect from onboarded repos with an opt-in stack
                                 status: {kind: stopped, label: Stopped}
                                 needsYou: false
+                                stop: {reason: {kind: question, label: Asks you a question}, state: waiting, since: '2026-12-13T16:40:00Z', executionId: exec-150}
                               - issue:
                                   repository: pedromvgomes/agentic-toolkit
                                   number: 447
@@ -413,7 +430,7 @@ paths:
       operationId: getBacklogIssue
       summary: 'One Initiative''s, Feature''s or item''s text'
       description: 'The text is the body as GitHub has it, and bodyHash is what an action on it sends back.'
-      x-features: [65, 95]
+      x-features: [65, 69, 95]
       parameters: [{$ref: '../common.yaml#/parameters/IfNoneMatch'}]
       responses:
         '200':
@@ -548,6 +565,91 @@ paths:
                       The review spends most on the files where a mistake costs most.
                     bodyHash: 'sha256:386b386b386b386b386b386b386b386b386b386b386b386b386b386b386b386b'
                     actions: []
+                review_cap:
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    kind: item
+                    issue:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 389
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/389'
+                    title: Let any manifest node say inherit
+                    parent:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 388
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/388'
+                    body: |
+                      ## Summary
+
+                      Any node of the manifest can say inherit, and takes the built-in node's value.
+                    bodyHash: 'sha256:389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b'
+                    status: {kind: stopped, label: Stopped}
+                    stop:
+                      reason: {kind: review_cap, label: Review cap reached}
+                      state: stopped
+                      since: '2026-12-14T07:26:00Z'
+                      executionId: exec-389
+                      explanation: >-
+                        The review loop reached its cap of 5 passes. The last fix changed how a missing node is reported, and no review has read that fix.
+                      left:
+                        branch: agtk/389-inherit
+                        headCommit: '389c0f389c0f389c0f389c0f389c0f389c0f389c'
+                        tasks: {done: 4, total: 4}
+                        tests: passing
+                        commits:
+                          - {sha: '381c0f381c0f381c0f381c0f381c0f381c0f381c', subject: 'feat(manifest): parse inherit on any node'}
+                          - {sha: '382c0f382c0f382c0f382c0f382c0f382c0f382c', subject: 'feat(manifest): resolve an inherited node'}
+                          - {sha: '383c0f383c0f383c0f383c0f383c0f383c0f383c', subject: 'test(manifest): cover inherited panels'}
+                          - {sha: '389c0f389c0f389c0f389c0f389c0f389c0f389c', subject: 'fix(manifest): report a missing node by name'}
+                      findings:
+                        - title: A typo in a node name is read as inherit
+                          severity: amber
+                          state: {kind: fixed_unreviewed, label: 'Fixed, nobody reviewed it'}
+                        - title: 'An inherited panel ignores the repo''s cap'
+                          severity: amber
+                          state: {kind: fixed_reviewed, label: Fixed and reviewed}
+                      waitedOnBy: []
+                    actions:
+                      - {kind: allow_passes, label: Allow 2 more passes and queue, confirm: false, passes: 2}
+                      - {kind: open_pull_request, label: Open the pull request as it is, confirm: false}
+                      - {kind: send_back, label: Send back to detailing, confirm: false}
+                      - {kind: close, label: Close item, confirm: true}
+                question:
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    kind: item
+                    issue:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 150
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/150'
+                    title: Collect from onboarded repos with an opt-in stack
+                    parent:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 148
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/148'
+                    body: |
+                      ## Summary
+
+                      An onboarded repo opts in to collecting usage by extending a stack.
+                    bodyHash: 'sha256:150b150b150b150b150b150b150b150b150b150b150b150b150b150b150b150b'
+                    status: {kind: stopped, label: Stopped}
+                    stop:
+                      reason: {kind: question, label: Asks you a question}
+                      state: waiting
+                      since: '2026-12-13T16:40:00Z'
+                      executionId: exec-150
+                      explanation: The Execution stopped to ask before it changed any code.
+                      question: 'Should the usage stack extend lean or default?'
+                      left:
+                        tasks: {done: 0, total: 3}
+                        tests: not_run
+                        commits: []
+                      findings: []
+                      waitedOnBy: []
+                    actions:
+                      - {kind: answer, label: Answer and queue, confirm: false}
+                      - {kind: send_back, label: Send back to detailing, confirm: false}
+                      - {kind: close, label: Close item, confirm: true}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
         '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
         '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
@@ -576,8 +678,8 @@ paths:
       operationId: queueBacklogIssue
       summary: 'Queue an item, or a whole Feature'
       description: >-
-        The label is applied on GitHub as the maintainer, as it is by hand. A Feature is queued only when each of its items can be, and a change to its text, to an item's text or to which items it has is stale_body. Succeeds for what is already queued.
-      x-features: [65, 95]
+        The label is applied on GitHub as the maintainer, as it is by hand. A Feature is queued only when each of its items can be, and a change to its text, to an item's text or to which items it has is stale_body. Succeeds for what is already queued. For a stopped item, the Worker edits the text and then applies the label as the maintainer, at least a second apart, so the trust check accepts it, and the work continues from what is committed. It succeeds for an item already queued with that answer. answer or passes sent for a Feature, or for an item that is not stopped, is item_not_stopped. The answer says each queued item's new bodyHash and status.
+      x-features: [65, 69, 95]
       requestBody:
         required: true
         content:
@@ -599,6 +701,11 @@ paths:
                       repository: {$ref: '../common.yaml#/schemas/RepositoryName'}
                       number: {type: integer, minimum: 1}
                       bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
+                answer:
+                  type: string
+                  minLength: 1
+                  description: 'For a stopped item. Added to the item''s text as the maintainer, because an Execution reads no comments.'
+                passes: {type: integer, minimum: 1, description: 'For a stopped item. Review passes to allow beyond the cap.'}
             examples:
               item:
                 value: {bodyHash: 'sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b'}
@@ -615,6 +722,13 @@ paths:
                     - repository: pedromvgomes/agentic-toolkit
                       number: 393
                       bodyHash: 'sha256:393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b'
+              allow_passes:
+                value:
+                  bodyHash: 'sha256:389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b'
+                  answer: 'Review the last fix, then open the pull request.'
+                  passes: 2
+              answer:
+                value: {bodyHash: 'sha256:150b150b150b150b150b150b150b150b150b150b150b150b150b150b150b150b', answer: Extend lean.}
       responses:
         '200':
           description: 'Done, or already so.'
@@ -707,6 +821,31 @@ paths:
                         status: {kind: queued, label: Queued}
                         bodyHash: 'sha256:393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b'
                     actions: []
+                stopped_item:
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    kind: item
+                    issue:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 389
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/389'
+                    title: Let any manifest node say inherit
+                    parent:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 388
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/388'
+                    body: |
+                      ## Summary
+
+                      Any node of the manifest can say inherit, and takes the built-in node's value.
+
+                      ## Answer
+
+                      Review the last fix, then open the pull request.
+                    bodyHash: 'sha256:389e389e389e389e389e389e389e389e389e389e389e389e389e389e389e389e'
+                    status: {kind: queued, label: Queued}
+                    actions:
+                      - {kind: send_back, label: Send back to detailing, confirm: false}
         '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
         '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
         '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
@@ -744,6 +883,9 @@ paths:
                           - issue_closed
                           - github_not_connected
                           - github_connection_expired
+                          - item_not_stopped
+                          - answer_required
+                          - passes_not_applicable
                       items:
                         type: array
                         description: 'With items_not_queueable, the items that cannot be queued.'
@@ -752,6 +894,12 @@ paths:
               examples:
                 stale_body:
                   value: {title: The text has changed since it was read, status: 409, code: stale_body}
+                item_not_stopped:
+                  value: {title: The item is not stopped, status: 409, code: item_not_stopped}
+                answer_required:
+                  value: {title: The item asks a question, status: 409, code: answer_required}
+                passes_not_applicable:
+                  value: {title: The item did not stop at the review cap, status: 409, code: passes_not_applicable}
                 item_is_stub:
                   value:
                     title: The item is a stub
@@ -790,7 +938,7 @@ paths:
       operationId: sendBackToDetailing
       summary: Send an item back to detailing
       description: >-
-        Marks the item as needing information and takes it out of the queue or the stopped items. Succeeds for an item already sent back with that note.
+        Marks the item as needing information and takes it out of the queue, or ends its stop. Succeeds for an item already sent back with that note.
       x-features: [65, 69, 95]
       requestBody:
         required: true
@@ -896,11 +1044,155 @@ paths:
                 stale_body:
                   value: {title: The text has changed since it was read, status: 409, code: stale_body}
                 item_running:
-                  value: {title: A run is working on the item, status: 409, code: item_running}
+                  value: {title: An Execution is working on the item, status: 409, code: item_running}
                 issue_closed:
                   value: {title: The issue is closed, status: 409, code: issue_closed}
                 not_an_item:
                   value: {title: Only an item is sent back, status: 409, code: not_an_item}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
+  pullRequest:
+    parameters:
+      - {$ref: '../common.yaml#/parameters/Owner'}
+      - {$ref: '../common.yaml#/parameters/Name'}
+      - {$ref: '../common.yaml#/parameters/IssueNumber'}
+    put:
+      operationId: openStoppedItemPullRequest
+      summary: Open the pull request with what is committed
+      description: 'Succeeds, with the same pull request, when it is already open.'
+      x-features: [69, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [headCommit]
+              additionalProperties: false
+              properties: {headCommit: {$ref: '../common.yaml#/schemas/CommitSha'}}
+            examples:
+              open: {value: {headCommit: '389c0f389c0f389c0f389c0f389c0f389c0f389c'}}
+      responses:
+        '200':
+          description: 'Done, or already so.'
+          content:
+            application/json:
+              schema: {$ref: '#/schemas/OpenedPullRequest'}
+              examples:
+                opened:
+                  value:
+                    item:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 389
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/389'
+                    pullRequest:
+                      repository: pedromvgomes/agentic-toolkit
+                      number: 470
+                      url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/470'
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '404':
+          description: No covered repository holds it.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - {$ref: '../common.yaml#/schemas/Problem'}
+                  - type: object
+                    properties:
+                      code:
+                        enum: [issue_not_found]
+                unevaluatedProperties: false
+              examples:
+                issue_not_found:
+                  value: {title: 'No such Initiative, Feature or item', status: 404, code: issue_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - {$ref: '../common.yaml#/schemas/Problem'}
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_head, item_not_stopped, nothing_committed, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_head:
+                  value: {title: The branch has new commits, status: 409, code: stale_head}
+                item_not_stopped:
+                  value: {title: The item is not stopped, status: 409, code: item_not_stopped}
+                nothing_committed:
+                  value: {title: The Execution committed nothing, status: 409, code: nothing_committed}
+                github_not_connected:
+                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                github_connection_expired:
+                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+        '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
+  closure:
+    parameters:
+      - {$ref: '../common.yaml#/parameters/Owner'}
+      - {$ref: '../common.yaml#/parameters/Name'}
+      - {$ref: '../common.yaml#/parameters/IssueNumber'}
+    put:
+      operationId: closeStoppedItem
+      summary: Close a stopped item without finishing it
+      description: 'Closed as not planned, so nothing waiting for it is released.'
+      x-features: [69, 95]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bodyHash]
+              additionalProperties: false
+              properties: {bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}}
+            examples:
+              close:
+                value: {bodyHash: 'sha256:389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b'}
+      responses:
+        '204': {description: 'Done, or already so.'}
+        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
+        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '404':
+          description: No covered repository holds it.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - {$ref: '../common.yaml#/schemas/Problem'}
+                  - type: object
+                    properties:
+                      code:
+                        enum: [issue_not_found]
+                unevaluatedProperties: false
+              examples:
+                issue_not_found:
+                  value: {title: 'No such Initiative, Feature or item', status: 404, code: issue_not_found}
+        '409':
+          description: The action is refused and nothing changes.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - {$ref: '../common.yaml#/schemas/Problem'}
+                  - type: object
+                    properties:
+                      code:
+                        enum: [stale_body, item_not_stopped, github_not_connected, github_connection_expired]
+                unevaluatedProperties: false
+              examples:
+                stale_body:
+                  value: {title: The text has changed since it was read, status: 409, code: stale_body}
+                item_not_stopped:
+                  value: {title: The item is not stopped, status: 409, code: item_not_stopped}
                 github_not_connected:
                   value: {title: GitHub is not connected, status: 409, code: github_not_connected}
                 github_connection_expired:
@@ -918,6 +1210,9 @@ schemas:
       initiatives: {type: array, items: {$ref: '#/schemas/InitiativeNode'}}
       unparented: {type: array, description: Open items under no Feature., items: {$ref: '#/schemas/ItemNode'}}
       elsewhere: {$ref: '../common.yaml#/schemas/Elsewhere'}
+  StatusKind:
+    type: string
+    enum: [read_and_queue, needs_detailing, needs_information, blocked, queued, running, in_review, stopped]
   Status:
     type: object
     description: >-
@@ -925,9 +1220,7 @@ schemas:
     required: [kind, label]
     additionalProperties: false
     properties:
-      kind:
-        type: string
-        enum: [read_and_queue, needs_detailing, needs_information, blocked, queued, running, in_review, stopped]
+      kind: {$ref: '#/schemas/StatusKind'}
       label: {type: string, description: The words shown for kind.}
   InitiativeNode:
     type: object
@@ -967,6 +1260,10 @@ schemas:
         type: array
         description: Its Predecessors that are still open.
         items: {$ref: '../common.yaml#/schemas/IssueRef'}
+      stop:
+        description: Present on a stopped item.
+        allOf: [{$ref: '#/schemas/StopFields'}]
+        unevaluatedProperties: false
   QueueRefusal:
     type: object
     required: [code, reason]
@@ -1002,6 +1299,10 @@ schemas:
       bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
       status: {$ref: '#/schemas/Status', description: Absent for an Initiative.}
       queueRefusal: {$ref: '#/schemas/QueueRefusal', description: Present on an item that cannot be queued.}
+      stop:
+        description: Present on a stopped item.
+        allOf: [{$ref: '#/schemas/StopDetail'}]
+        unevaluatedProperties: false
       items:
         type: array
         description: 'A Feature''s open items, in order.'
@@ -1025,6 +1326,96 @@ schemas:
           properties:
             kind:
               type: string
-              enum: [queue, queue_feature, send_back]
+              enum: [queue, queue_feature, send_back, answer, allow_passes, open_pull_request, close]
             label: {type: string}
             confirm: {type: boolean}
+            passes: {type: integer, minimum: 1, description: 'With allow_passes, how many it allows.'}
+  StopReason:
+    type: object
+    required: [kind, label]
+    additionalProperties: false
+    properties:
+      kind:
+        type: string
+        description: 'failed is a failed Execution, or one lost and not resumed.'
+        enum: [review_cap, question, failed, cancelled]
+      label: {type: string, description: The reason in plain words.}
+  # Left open so that a node's stop and StopDetail each compose it and close the result.
+  StopFields:
+    type: object
+    required: [reason, state, since]
+    properties:
+      reason: {$ref: '#/schemas/StopReason'}
+      state:
+        type: string
+        enum: [waiting, stopped]
+        description: Picks the shape and colour that go with the words.
+      since: {type: string, format: date-time, description: When it stopped.}
+      executionId: {type: string, description: 'The last Execution. Absent once its record is gone.'}
+  StopDetail:
+    allOf:
+      - {$ref: '#/schemas/StopFields'}
+      - type: object
+        required: [explanation, left, findings, waitedOnBy]
+        properties:
+          explanation: {type: string, description: Why it stopped.}
+          question: {type: string, description: Present when the item asks one.}
+          left:
+            type: object
+            required: [tasks, tests, commits]
+            additionalProperties: false
+            properties:
+              branch: {type: string, description: Absent when nothing is committed.}
+              headCommit: {$ref: '../common.yaml#/schemas/CommitSha'}
+              tasks:
+                type: object
+                required: [done, total]
+                additionalProperties: false
+                properties: {done: {type: integer, minimum: 0}, total: {type: integer, minimum: 0}}
+              tests:
+                type: string
+                enum: [passing, failing, not_run]
+              commits:
+                type: array
+                items:
+                  type: object
+                  required: [sha, subject]
+                  additionalProperties: false
+                  properties: {sha: {$ref: '../common.yaml#/schemas/CommitSha'}, subject: {type: string}}
+              pullRequest: {$ref: '../common.yaml#/schemas/PullRequestRef', description: Absent when none was opened.}
+          findings:
+            type: array
+            description: 'The last review pass''s findings.'
+            items:
+              type: object
+              required: [title, severity, state]
+              additionalProperties: false
+              properties:
+                title: {type: string}
+                severity:
+                  type: string
+                  enum: [red, amber, green]
+                state:
+                  type: object
+                  required: [kind, label]
+                  additionalProperties: false
+                  properties:
+                    kind:
+                      type: string
+                      enum: [open, fixed_unreviewed, fixed_reviewed]
+                    label: {type: string}
+          waitedOnBy:
+            type: array
+            description: 'What waits for it, to show before it is closed.'
+            items:
+              type: object
+              required: [item, title]
+              additionalProperties: false
+              properties: {item: {$ref: '../common.yaml#/schemas/IssueRef'}, title: {type: string}}
+  OpenedPullRequest:
+    type: object
+    required: [item, pullRequest]
+    additionalProperties: false
+    properties:
+      item: {$ref: '../common.yaml#/schemas/IssueRef'}
+      pullRequest: {$ref: '../common.yaml#/schemas/PullRequestRef'}

@@ -86,16 +86,10 @@ paths:
     $ref: ./domains/backlog.yaml#/paths/queue
   /api/v1/backlog/{owner}/{name}/{number}/detailing:
     $ref: ./domains/backlog.yaml#/paths/detailing
-  /api/v1/stopped-items:
-    $ref: ./domains/stopped-items.yaml#/paths/list
-  /api/v1/stopped-items/{owner}/{name}/{number}:
-    $ref: ./domains/stopped-items.yaml#/paths/item
-  /api/v1/stopped-items/{owner}/{name}/{number}/queue:
-    $ref: ./domains/stopped-items.yaml#/paths/queue
-  /api/v1/stopped-items/{owner}/{name}/{number}/pull-request:
-    $ref: ./domains/stopped-items.yaml#/paths/pullRequest
-  /api/v1/stopped-items/{owner}/{name}/{number}/closure:
-    $ref: ./domains/stopped-items.yaml#/paths/closure
+  /api/v1/backlog/{owner}/{name}/{number}/pull-request:
+    $ref: ./domains/backlog.yaml#/paths/pullRequest
+  /api/v1/backlog/{owner}/{name}/{number}/closure:
+    $ref: ./domains/backlog.yaml#/paths/closure
   /api/v1/deferred-findings:
     $ref: ./domains/deferred-findings.yaml#/paths/list
   /api/v1/deferred-findings/{owner}/{name}/{number}/acceptance:
