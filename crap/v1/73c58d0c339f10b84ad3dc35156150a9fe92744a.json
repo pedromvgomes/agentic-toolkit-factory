@@ -1,0 +1,12 @@
+{
+  "factory": {
+    "above": 0,
+    "worst": 2,
+    "producer": "go 1.27.5"
+  },
+  "image": {
+    "above": 0,
+    "worst": 9,
+    "producer": "go 1.27.5"
+  }
+}
