@@ -26,6 +26,10 @@ The Factory uses two GitHub Apps.
   An installation token lasts an hour, so the Worker mints a new one before the hour ends for an
   Execution that is still running.
 
+The most the code App holds is contents, pull requests and issues write, and checks and actions
+read. Issues write is there because a planning session both creates issues and pushes, and it does
+so with one token.
+
 The permission ceiling belongs to the registration, not to the Workflow Definition file. A
 definition cannot raise its own permissions: the most it can do is ask for less than the ceiling.
 
@@ -52,9 +56,12 @@ more, and the review of that pull request would become the only control.
 
 - What a misbehaving Execution can do is bounded by one repository and one registration's
   ceiling, for at most an hour per token, through the Worker only.
-- A git push from the container carries a placeholder credential and relies on the Outbound
-  Worker to swap it. The spike covered the Anthropic and ChatGPT hosts, not GitHub, so this is
-  confirmed when the Outbound Worker is built.
+- `git` and `gh` in the container work with a placeholder credential that the Outbound Worker
+  swaps, and the Worker can tell one push and one API call from another
+  (`spikes/github-writes/RESULT.md`).
+- A token with issues write can apply any label, the queue labels included, so the Outbound Worker
+  refuses every write it does not name. The permission ceiling alone does not stop an Execution
+  queuing an item.
 - The Factory App's boundary, issue permissions and no access to code, is a property of its
   registration on GitHub, not of a convention in this code.
 - Branch protection with CODEOWNERS on `workflows/` is a precondition for hosting Workflows. A

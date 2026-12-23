@@ -1,0 +1,20 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "github-writes-spike",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-17",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": { "enabled": true },
+	// GITHUB_TOKEN is a GitHub App installation token for the repository named by REPO (mint-token.mjs).
+	"secrets": { "required": ["RUNNER_TOKEN", "GITHUB_TOKEN"] },
+	"vars": { "REPO": "pedromvgomes/github-writes-scratch" },
+	"containers": [
+		{
+			"class_name": "Sandbox",
+			"scheduling_policy": "durable_object",
+			"images": { "agent": { "dockerfile": "./Dockerfile" } },
+		},
+	],
+	"durable_objects": { "bindings": [{ "class_name": "Sandbox", "name": "SANDBOX" }] },
+	"exports": { "Sandbox": { "type": "durable-object", "storage": "sqlite" } },
+}
