@@ -8,7 +8,7 @@
 #
 # Every Go module under source/ is built in its own directory: tidy
 # cleanliness, gofmt, golangci-lint, go vet and go build. The container image of source/image is
-# built and smoke tested when a change reaches it.
+# built and smoke tested when a change reaches it. The npm package source/brand is type checked.
 name: ci-build
 
 on:
@@ -55,6 +55,26 @@ jobs:
 
       - run: go vet ./...
       - run: go build ./...
+
+  brand:
+    name: build (brand)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: source/brand
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: source/brand/package-lock.json
+
+      - run: npm ci
+      - run: npx tsc --noEmit
 
   # The job runs on every change and builds only when one can alter the image, so it reports a
   # result either way.
