@@ -1,15 +1,18 @@
 #!/bin/bash
-# Test environment 5: hooks swap the one-time code in the start text for a key,
+# Test environment 6: agtk is built from its source. Hooks swap the one-time code in the start text for a key,
 # send each step to the factory server and check how a turn ends.
 export PATH="$HOME/.local/bin:$PATH"
 apt-get update -qq && apt-get install -y -qq minisign openssh-client || true
-if [ -f agentic-toolkit/install.sh ]; then sh agentic-toolkit/install.sh || true; fi
+# Releases of a repository that the session does not have are blocked, so build agtk from a public clone.
+git clone -q --depth 1 https://github.com/pedromvgomes/agentic-toolkit.git /tmp/agtk-src &&
+  mkdir -p "$HOME/.local/bin" && (cd /tmp/agtk-src/source/toolkit && go build -o "$HOME/.local/bin/agtk" ./cmd/agtk) || true
+ln -sf "$HOME/.local/bin/agtk" /usr/local/bin/agtk
 for repo in */; do
   [ -f "$repo/.agentic-toolkit/manifest.yaml" ] || continue
   (cd "$repo" && agtk sync) || echo "agtk sync failed in $repo"
 done
-mkdir -p "$HOME/.claude" .claude
-cat > .claude/settings.json <<'JSON'
+mkdir -p "$HOME/.claude"
+cat > "$HOME/.claude/factory-hooks.json" <<'JSON'
 {"hooks":{
 "UserPromptSubmit":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-hook.py"}]}],
 "PreToolUse":[{"hooks":[{"type":"command","async":true,"command":"python3 $HOME/.claude/factory-hook.py"}]}],
@@ -17,6 +20,11 @@ cat > .claude/settings.json <<'JSON'
 "PostToolUseFailure":[{"hooks":[{"type":"command","async":true,"command":"python3 $HOME/.claude/factory-hook.py"}]}],
 "Stop":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-hook.py"}]}]}}
 JSON
+# One repository: the session starts inside it. Several: in the folder above them. So both get the hooks.
+for dir in ./ */; do
+  mkdir -p "$dir/.claude"; file="$dir/.claude/settings.json"; [ -f "$file" ] || echo '{}' > "$file"
+  jq -s '.[0] * .[1]' "$file" "$HOME/.claude/factory-hooks.json" > /tmp/settings.json && cp /tmp/settings.json "$file"
+done
 cat > "$HOME/.claude/factory-hook.py" <<'PY'
 # Sends one step to the factory server, and lets a turn end only after `ask` or `finish`.
 import datetime, json, os, re, subprocess, sys
