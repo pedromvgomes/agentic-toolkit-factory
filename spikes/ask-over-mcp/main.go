@@ -4,6 +4,7 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -91,9 +92,32 @@ func (q *question) checked(now time.Time) {
 	g.Shortest, g.Longest = min(g.Shortest, took), max(g.Longest, took)
 }
 
+// report is what a session says when its work is done.
+type report struct {
+	Run     string    `json:"run"`
+	Summary string    `json:"summary"`
+	At      time.Time `json:"-"`
+}
+
+// event is one step of a session, sent by its hooks for the timeline.
+type event struct {
+	Session string    `json:"session"`
+	Event   string    `json:"event"`
+	Tool    string    `json:"tool"`
+	Agent   string    `json:"agent"`
+	Note    string    `json:"note"`
+	MS      int       `json:"ms"`
+	At      time.Time `json:"at"`
+	Took    int64     `json:"-"` // milliseconds from the hook to here
+}
+
 type server struct {
 	mu        sync.Mutex
 	questions []*question
+	reports   []report
+	events    []event
+	refused   int
+	hookKey   string
 }
 
 type request struct {
@@ -118,6 +142,11 @@ var askSchema = json.RawMessage(`{"type":"object","additionalProperties":false,
  "additionalProperties":false,"required":["question","answer"],
  "properties":{"question":{"type":"string"},"answer":{"type":"string"}}}},
 "left_estimate":{"type":"string","description":"How many questions are left, as an estimate"}}}`)
+
+var finishSchema = json.RawMessage(`{"type":"object","additionalProperties":false,
+"required":["run","summary"],"properties":{
+"run":{"type":"string","description":"The run id you were given"},
+"summary":{"type":"string","description":"What was done, in Markdown"}}}`)
 
 func (q *question) problem() string {
 	if q.Run == "" || q.Text == "" || q.Header == "" || q.Left == "" {
@@ -198,9 +227,13 @@ func (s *server) call(r request) (object, int, string) {
 			"description": "Asks the maintainer one question and returns the answer. It can take hours. " +
 				"Do not carry on past the question before the answer is there.",
 			"annotations": object{"readOnlyHint": true, "openWorldHint": false},
+		}, {
+			"name": "finish", "title": "Report that the work is done", "inputSchema": finishSchema,
+			"description": "Reports the result to the maintainer. Call it once, when nothing is left to do or ask.",
+			"annotations": object{"readOnlyHint": true, "openWorldHint": false},
 		}}}, 0, ""
 	case "tools/call":
-		return s.ask(r.Params)
+		return s.callTool(r.Params)
 	case "tasks/get", "tasks/cancel", "tasks/update":
 		var p struct {
 			TaskID string `json:"taskId"`
@@ -227,7 +260,7 @@ func (s *server) call(r request) (object, int, string) {
 	return nil, -32601, "method not found: " + r.Method
 }
 
-func (s *server) ask(params json.RawMessage) (object, int, string) {
+func (s *server) callTool(params json.RawMessage) (object, int, string) {
 	var p struct {
 		Name      string          `json:"name"`
 		Arguments json.RawMessage `json:"arguments"`
@@ -237,8 +270,16 @@ func (s *server) ask(params json.RawMessage) (object, int, string) {
 			} `json:"io.modelcontextprotocol/clientCapabilities"`
 		} `json:"_meta"`
 	}
-	if err := json.Unmarshal(params, &p); err != nil || p.Name != "ask" {
+	if err := json.Unmarshal(params, &p); err != nil || (p.Name != "ask" && p.Name != "finish") {
 		return nil, -32602, "unknown tool"
+	}
+	if p.Name == "finish" {
+		done := report{At: time.Now().UTC()}
+		if err := json.Unmarshal(p.Arguments, &done); err != nil || done.Run == "" || done.Summary == "" {
+			return toolText("Not accepted: run and summary must not be empty", true), 0, ""
+		}
+		s.reports = append(s.reports, done)
+		return toolText("Reported. End your turn.", false), 0, ""
 	}
 	q := &question{}
 	if err := json.Unmarshal(p.Arguments, q); err != nil {
@@ -300,6 +341,31 @@ func (s *server) mcp(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(reply)
 }
 
+// hooks takes the steps that a session's hooks send. The key comes from the environment's network
+// secret, which is added to the request after it leaves the session.
+func (s *server) hooks(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	given := []byte(r.Header.Get("Authorization"))
+	if subtle.ConstantTimeCompare(given, []byte("Bearer "+s.hookKey)) != 1 {
+		s.refused++
+		log.Printf("hook refused, has an Authorization header: %t", len(given) > 0)
+		http.Error(w, "no valid key", http.StatusUnauthorized)
+		return
+	}
+	var e event
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&e); err != nil {
+		http.Error(w, "not an event", http.StatusBadRequest)
+		return
+	}
+	e.Took = time.Since(e.At).Milliseconds()
+	s.events = append(s.events, e)
+	if len(s.events) > 2000 {
+		s.events = s.events[1:]
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 var page = template.Must(template.New("page").Funcs(template.FuncMap{
 	"clock": func(t time.Time) string {
 		if t.IsZero() {
@@ -310,7 +376,8 @@ var page = template.Must(template.New("page").Funcs(template.FuncMap{
 <title>Factory questions</title><style>body{font:16px/1.5 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem}
 section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}button,input{font:inherit;padding:.4rem .8rem}
 .o{margin:.6rem 0}small{color:#555}</style><h1>Factory questions</h1>
-{{range .}}<section><small>{{.Run}} · {{.Header}} · {{.Status}}</small><h2>{{.Text}}</h2>
+{{range .Reports}}<section><small>{{.Run}} · done {{clock .At}}</small><pre style="white-space:pre-wrap">{{.Summary}}</pre></section>{{end}}
+{{range .Questions}}<section><small>{{.Run}} · {{.Header}} · {{.Status}}</small><h2>{{.Text}}</h2>
 {{if eq .Status "working"}}<form method="post">
 <input type="hidden" name="id" value="{{.ID}}">{{range .Options}}<div class="o">
 <button name="answer" value="{{.Label}}">{{.Label}}</button><br><small>{{.Description}}</small></div>{{end}}</form>
@@ -320,7 +387,9 @@ section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}butto
 <small>Left: {{.Left}}<br>Asked {{clock .Asked}} · checked {{.Polls}} times, last {{clock .Polled}} ·
 answered {{clock .Answered}} · read by the session's side {{clock .Fetched}}
 {{range .Gaps}}<br>asked for a check every {{.Wanted}}: {{.Checks}} checks, {{.Shortest}} to {{.Longest}} apart{{end}}</small></section>
-{{else}}<p>No questions yet.</p>{{end}}`))
+{{else}}<p>No questions yet.</p>{{end}}
+<h2>Timeline</h2><p>{{len .Events}} steps received, {{.Refused}} refused for a wrong key.</p>
+<table>{{range .Events}}<tr><td>{{clock .At}}<td>{{.Event}}<td>{{.Tool}}<td>{{.Agent}}<td>{{if .MS}}{{.MS}} ms{{end}}<td>{{.Note}}<td><small>arrived after {{.Took}} ms</small>{{end}}</table>`))
 
 func (s *server) web(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
@@ -335,9 +404,11 @@ func (s *server) web(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Referrer-Policy", "no-referrer")
-	newest := slices.Clone(s.questions)
+	newest, steps := slices.Clone(s.questions), slices.Clone(s.events)
 	slices.Reverse(newest)
-	if err := page.Execute(w, newest); err != nil {
+	slices.Reverse(steps)
+	if err := page.Execute(w, map[string]any{"Questions": newest, "Reports": s.reports,
+		"Events": steps, "Refused": s.refused}); err != nil {
 		log.Print(err)
 	}
 }
@@ -347,14 +418,19 @@ func run() error {
 	if len(key) < 24 {
 		return errors.New("SPIKE_KEY must have 24 characters or more: it is what keeps the addresses private")
 	}
+	hookKey := os.Getenv("HOOK_KEY")
+	if len(hookKey) < 24 {
+		return errors.New("HOOK_KEY must have 24 characters or more")
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	s := &server{}
+	s := &server{hookKey: hookKey}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/"+key+"/mcp", s.mcp)
 	mux.HandleFunc("/"+key+"/questions", s.web)
+	mux.HandleFunc("POST /hooks", s.hooks)
 	fmt.Println("listening on", port)
 	srv := &http.Server{Addr: ":" + port, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	return srv.ListenAndServe()
