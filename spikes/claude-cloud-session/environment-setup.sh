@@ -8,9 +8,26 @@ for repo in */; do
   (cd "$repo" && agtk sync) || echo "agtk sync failed in $repo"
 done
 mkdir -p "$HOME/.claude"
-cat > "$HOME/.claude/settings.json" <<'JSON'
-{"hooks":{"Stop":[{"hooks":[{"type":"command","timeout":3600,"command":"python3 $HOME/.claude/factory-turn.py"}]}]}}
+# A cloud session reads hooks from its repository's settings, not from ~/.claude/settings.json.
+cat > "$HOME/.claude/factory-hooks.json" <<'JSON'
+{"PreToolUse":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-step.py"}]}],
+"PostToolUse":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-step.py"}]}],
+"Stop":[{"hooks":[{"type":"command","timeout":3600,"command":"python3 $HOME/.claude/factory-turn.py"}]}]}
 JSON
+for repo in */; do
+  file="$repo/.claude/settings.json"
+  mkdir -p "$repo/.claude"; [ -f "$file" ] || echo '{}' > "$file"
+  jq --slurpfile add "$HOME/.claude/factory-hooks.json" '.hooks = reduce ($add[0] | to_entries[]) as $e
+    (.hooks // {}; .[$e.key] += $e.value)' "$file" > /tmp/settings.json && cp /tmp/settings.json "$file"
+done
+cat > "$HOME/.claude/factory-step.py" <<'PY'
+# Runs before and after each tool call: notes the step for the run screen's timeline.
+import json, os, sys, time
+e = json.load(sys.stdin)
+row = {"at": time.strftime("%H:%M:%S", time.gmtime()), "event": e["hook_event_name"], "tool": e.get("tool_name")}
+row.update(agent=e.get("agent_type"), ms=e.get("duration_ms"), size=len(json.dumps(e.get("tool_response"))))
+open(os.path.expanduser("~/.claude/factory-steps.log"), "a").write(json.dumps(row) + "\n")
+PY
 cat > "$HOME/.claude/factory-turn.py" <<'PY'
 # Runs when Claude ends a turn: checks the JSON, then waits for the maintainer's answer on a branch.
 import glob, json, os, subprocess, sys, time
