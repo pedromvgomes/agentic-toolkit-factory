@@ -1,5 +1,5 @@
 #!/bin/bash
-# Test environment: run a factory detailing session and get its answers as checked JSON.
+# Test environment 3: a session with several repositories, started by a web request.
 export PATH="$HOME/.local/bin:$PATH"
 apt-get update -qq && apt-get install -y -qq minisign openssh-client || true
 if [ -f agentic-toolkit/install.sh ]; then sh agentic-toolkit/install.sh || true; fi
@@ -8,35 +8,38 @@ for repo in */; do
   (cd "$repo" && agtk sync) || echo "agtk sync failed in $repo"
 done
 mkdir -p "$HOME/.claude"
-# A cloud session reads hooks from its repository's settings, not from ~/.claude/settings.json.
+# Hooks go in each repository and in the folder above them; FROM shows which place loads.
+pwd > "$HOME/.claude/factory-root"
 cat > "$HOME/.claude/factory-hooks.json" <<'JSON'
-{"PreToolUse":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-step.py"}]}],
-"PostToolUse":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-step.py"}]}],
-"Stop":[{"hooks":[{"type":"command","timeout":3600,"command":"python3 $HOME/.claude/factory-turn.py"}]}]}
+{"PreToolUse":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-step.py FROM"}]}],
+"PostToolUse":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-step.py FROM"}]}],
+"PostToolUseFailure":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-step.py FROM"}]}],
+"Stop":[{"hooks":[{"type":"command","timeout":3600,"command":"python3 $HOME/.claude/factory-turn.py FROM"}]}]}
 JSON
-for repo in */; do
+for repo in ./ */; do
   file="$repo/.claude/settings.json"
   mkdir -p "$repo/.claude"; [ -f "$file" ] || echo '{}' > "$file"
-  jq --slurpfile add "$HOME/.claude/factory-hooks.json" '.hooks = reduce ($add[0] | to_entries[]) as $e
+  sed "s#FROM#from:$repo#" "$HOME/.claude/factory-hooks.json" > /tmp/hooks.json
+  jq --slurpfile add /tmp/hooks.json '.hooks = reduce ($add[0] | to_entries[]) as $e
     (.hooks // {}; .[$e.key] += $e.value)' "$file" > /tmp/settings.json && cp /tmp/settings.json "$file"
 done
 cat > "$HOME/.claude/factory-step.py" <<'PY'
 # Runs before and after each tool call: notes the step for the run screen's timeline.
 import json, os, sys, time
 e = json.load(sys.stdin)
-row = {"at": time.strftime("%H:%M:%S", time.gmtime()), "event": e["hook_event_name"], "tool": e.get("tool_name")}
+row = {"at": time.strftime("%H:%M:%S", time.gmtime()), "from": sys.argv[1], "event": e["hook_event_name"], "tool": e.get("tool_name")}
 row.update(agent=e.get("agent_type"), ms=e.get("duration_ms"), size=len(json.dumps(e.get("tool_response"))))
 open(os.path.expanduser("~/.claude/factory-steps.log"), "a").write(json.dumps(row) + "\n")
 PY
 cat > "$HOME/.claude/factory-turn.py" <<'PY'
 # Runs when Claude ends a turn: checks the JSON, then waits for the maintainer's answer on a branch.
-import glob, json, os, subprocess, sys, time
+import hashlib, json, os, subprocess, sys, time
 BRANCH = "claude/project-thread-kc5aeb"
-DIR = "spikes/claude-cloud-session/answers"
+DIR = "spikes/claude-cloud-session/answers3"
 home = os.path.expanduser("~/.claude")
 turn = json.load(sys.stdin)
 def log(kind, **more):
-    line = {"at": time.strftime("%H:%M:%S", time.gmtime()), "kind": kind, **more}
+    line = {"at": time.strftime("%H:%M:%S", time.gmtime()), "from": sys.argv[1], "kind": kind, **more}
     open(home + "/factory-turn.log", "a").write(json.dumps(line) + "\n")
 def block(reason):
     print(json.dumps({"decision": "block", "reason": reason}))
@@ -57,6 +60,10 @@ def problem(text):
             return "every option needs a label and a description"
     if out["status"] == "plan" and not out.get("plan"): return "plan is empty"
 text = turn.get("last_assistant_message") or ""
+# When two places load this hook, only the first one handles a turn (a new turn is 5 s or more later).
+mark = home + "/factory-" + hashlib.sha1(text.encode()).hexdigest() + str(int(time.time() / 5))
+try: os.close(os.open(mark, os.O_CREAT | os.O_EXCL))
+except FileExistsError: log("second hook, skipped"); sys.exit()
 bad = problem(text)
 if bad:
     log("refused", why=bad, start=text[:80])
@@ -64,22 +71,24 @@ if bad:
 out = json.loads(text)
 log("accepted", status=out["status"], resumed=turn.get("stop_hook_active"))
 if out["status"] == "done": sys.exit()
-count = home + "/factory-turn.count"
-n = int(open(count).read()) + 1 if os.path.exists(count) else 1
-open(count, "w").write(str(n))
-found = glob.glob(turn["cwd"] + "/agentic-toolkit-factory/.git") + glob.glob(turn["cwd"] + "/.git")
-if not found: log("no clone", cwd=turn["cwd"]); sys.exit()
-repo, start = os.path.dirname(found[0]), time.time()
-while time.time() - start < 3300:
+state = home + "/factory-turn.json"
+st = json.load(open(state)) if os.path.exists(state) else {"n": 0, "asked": ""}
+asked = json.dumps(out.get("question") or out.get("plan"))
+if asked != st["asked"]: st = {"n": st["n"] + 1, "asked": asked, "since": time.time()}
+json.dump(st, open(state, "w"))
+n, start = st["n"], time.time()
+repo = open(home + "/factory-root").read().strip() + "/agentic-toolkit"
+while time.time() - start < 900:
     ref = "+refs/heads/" + BRANCH + ":refs/factory/answers"
     got = subprocess.run(["git", "-C", repo, "fetch", "-q", "origin", ref], capture_output=True, text=True)
     show = ["git", "-C", repo, "show", "refs/factory/answers:%s/%d.txt" % (DIR, n)]
     answer = subprocess.run(show, capture_output=True, text=True)
     if answer.returncode == 0:
-        log("answered", n=n, waited=int(time.time() - start))
+        log("answered", n=n, waited=int(time.time() - st["since"]))
         if answer.stdout.strip() == "END TURN": sys.exit()
         block("The maintainer answered: " + answer.stdout.strip())
     if got.returncode: log("fetch failed", why=got.stderr[:120])
     time.sleep(20)
-log("gave up", n=n)
+log("still waiting", n=n, waited=int(time.time() - st["since"]))
+block("No answer yet. Run the command `true`, then end the turn again with exactly the same JSON.")
 PY
