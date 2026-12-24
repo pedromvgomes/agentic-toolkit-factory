@@ -1,4 +1,4 @@
-This is a trial run of a detailing session, driven by a program and not by a person at a terminal. The routine-fire-payload block of this message names a backlog item, its repository and a run id: act on it.
+This is a trial run of a detailing session, driven by a program and not by a person at a terminal. The routine-fire-payload block of this message names a backlog item with its repository, and a run id: act on it. Its run code is for a program and already used, so ignore it.
 
 If the item's repository is not checked out in the working folder, add it to this session with the `add_repo` tool, check it out next to the others, and run `agtk sync` in it. Then use the detail-backlog-item skill on that item, working in that repository, and interview as the skill says.
 

@@ -1,5 +1,6 @@
 #!/bin/bash
-# Test environment 4: hooks send each step to the factory server and check how a turn ends.
+# Test environment 5: hooks swap the one-time code in the start text for a key,
+# send each step to the factory server and check how a turn ends.
 export PATH="$HOME/.local/bin:$PATH"
 apt-get update -qq && apt-get install -y -qq minisign openssh-client || true
 if [ -f agentic-toolkit/install.sh ]; then sh agentic-toolkit/install.sh || true; fi
@@ -18,13 +19,27 @@ cat > .claude/settings.json <<'JSON'
 JSON
 cat > "$HOME/.claude/factory-hook.py" <<'PY'
 # Sends one step to the factory server, and lets a turn end only after `ask` or `finish`.
-import datetime, json, os, subprocess, sys
-URL = os.environ.get("FACTORY_HOOKS_URL", "https://factory-ask-533044414213.europe-west1.run.app/hooks")
+import datetime, json, os, re, subprocess, sys
+URL = os.environ.get("FACTORY_URL", "https://factory-ask-533044414213.europe-west1.run.app")
 home = os.path.expanduser("~/.claude")
-flag = home + "/factory-may-end"
+flag, keyfile = home + "/factory-may-end", home + "/factory-run-key"
 e = json.load(sys.stdin)
 name, tool, note = e["hook_event_name"], e.get("tool_name") or "", ""
+session = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or e["session_id"]
 if name == "UserPromptSubmit" and os.path.exists(flag): os.remove(flag)
+if name in ("UserPromptSubmit", "PostToolUse") and not os.path.exists(keyfile):
+    code = r"Run code: ([0-9a-f]{48})"
+    found, note = re.search(code, e.get("prompt") or ""), "code in the prompt"
+    if not found and os.path.exists(e.get("transcript_path") or ""):
+        found, note = re.search(code, open(e["transcript_path"]).read()), "code in the transcript"
+    if not found: note = "no code"
+    if found:
+        body = json.dumps({"code": found[1], "session": session})
+        got = subprocess.run(["curl", "-sSf", "-m", "20", "-d", body, URL + "/exchange"], capture_output=True, text=True)
+        note += ", exchanged" if got.returncode == 0 else ", exchange failed: " + got.stderr.strip()[:80]
+        if got.returncode == 0:
+            with open(os.open(keyfile, os.O_CREAT | os.O_WRONLY, 0o600), "w") as f: f.write(got.stdout)
+    with open(home + "/factory-send.log", "a") as log: log.write(note + "\n")
 if name == "PostToolUse" and tool.startswith("mcp__") and tool.endswith(("__ask", "__finish")):
     if "Not accepted" not in json.dumps(e.get("tool_response")): open(flag, "w").close()
 if name == "Stop":
@@ -32,12 +47,13 @@ if name == "Stop":
     if note == "sent back":
         print(json.dumps({"decision": "block", "reason": "The maintainer has no message from this turn. "
             "Call the factory connector's `ask` tool with a question, or `finish` when the work is done."}))
-step = {"session": os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or e["session_id"], "event": name, "tool": tool,
+step = {"session": session, "event": name, "tool": tool,
         "agent": e.get("agent_type") or "", "ms": int(e.get("duration_ms") or 0), "note": note,
         "at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
 # curl runs on its own, so that sending never holds Claude up; its HTTP status goes to a log.
-send = 'curl -sS -m 20 -o /dev/null -w "%{http_code}\\n" -H "content-type: application/json" -d "$1" "$2"'
+send = ('curl -sS -m 20 -o /dev/null -w "%{http_code}\\n" -H "Authorization: Bearer $(cat "$3")" '
+        '-H "content-type: application/json" -d "$1" "$2/hooks"')
 with open(home + "/factory-send.log", "a") as log:
-    subprocess.Popen(["sh", "-c", send, "sh", json.dumps(step), URL], stdin=subprocess.DEVNULL,
+    subprocess.Popen(["sh", "-c", send, "sh", json.dumps(step), URL, keyfile], stdin=subprocess.DEVNULL,
                      stdout=log, stderr=log, start_new_session=True)
 PY

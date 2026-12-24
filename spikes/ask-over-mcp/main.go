@@ -3,8 +3,9 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"crypto/rand"
-	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -14,7 +15,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -101,6 +104,7 @@ type report struct {
 
 // event is one step of a session, sent by its hooks for the timeline.
 type event struct {
+	Run     string    `json:"-"`
 	Session string    `json:"session"`
 	Event   string    `json:"event"`
 	Tool    string    `json:"tool"`
@@ -117,7 +121,27 @@ type server struct {
 	reports   []report
 	events    []event
 	refused   int
-	hookKey   string
+	codes     map[string]*run // unused one-time codes
+	keys      map[string]*run // keys that a code was exchanged for
+	fireURL   string
+	fireToken string
+}
+
+// run is one start of a session. Its code is in the text that starts it, works once and for 15 minutes,
+// and is exchanged for the key that the session's hooks send with each step.
+type run struct {
+	Name    string
+	Made    time.Time
+	Session string // set when the code is used
+	Ended   bool
+}
+
+var itemForm = regexp.MustCompile(`^[\w.-]+/[\w.-]+#\d+$`)
+
+func secret() string {
+	b := make([]byte, 24)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
 
 type request struct {
@@ -279,6 +303,9 @@ func (s *server) callTool(params json.RawMessage) (object, int, string) {
 			return toolText("Not accepted: run and summary must not be empty", true), 0, ""
 		}
 		s.reports = append(s.reports, done)
+		for _, k := range s.keys {
+			k.Ended = k.Ended || k.Name == done.Run
+		}
 		return toolText("Reported. End your turn.", false), 0, ""
 	}
 	q := &question{}
@@ -341,15 +368,69 @@ func (s *server) mcp(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(reply)
 }
 
-// hooks takes the steps that a session's hooks send. The key comes from the environment's network
-// secret, which is added to the request after it leaves the session.
+// start makes a run with its one-time code and starts a session for it through the routine.
+func (s *server) start(w http.ResponseWriter, r *http.Request) {
+	item, code := r.FormValue("item"), secret()
+	if !itemForm.MatchString(item) {
+		http.Error(w, "the item must look like owner/repository#1", http.StatusBadRequest)
+		return
+	}
+	name := "run-" + time.Now().UTC().Format("150405")
+	s.mu.Lock()
+	s.codes[code] = &run{Name: name, Made: time.Now().UTC()}
+	s.mu.Unlock()
+	body, _ := json.Marshal(object{"text": fmt.Sprintf("Item: %s\nRun id: %s\nRun code: %s\n", item, name, code)})
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.fireURL, bytes.NewReader(body))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	req.Header.Set("Authorization", "Bearer "+s.fireToken)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("anthropic-version", "2023-06-01")
+	req.Header.Set("anthropic-beta", "experimental-cc-routine-2026-04-01")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		http.Error(w, "could not start the session: "+err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer res.Body.Close()
+	answer, _ := io.ReadAll(io.LimitReader(res.Body, 1<<16))
+	log.Printf("start of %s for %s: %s", name, item, res.Status)
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	fmt.Fprintf(w, "%s for %s\nClaude answered %s\n%s\n", name, item, res.Status, answer)
+}
+
+// exchange gives the key of a run for its code, once.
+func (s *server) exchange(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var p struct{ Code, Session string }
+	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&p)
+	found := s.codes[p.Code]
+	delete(s.codes, p.Code)
+	if found == nil || time.Since(found.Made) > 15*time.Minute {
+		s.refused++
+		log.Printf("code refused for session %q", p.Session)
+		http.Error(w, "this code does not exist, is used or is too old", http.StatusUnauthorized)
+		return
+	}
+	found.Session = p.Session
+	key := secret()
+	s.keys[key] = found
+	log.Printf("code of run %q exchanged by session %q", found.Name, p.Session)
+	fmt.Fprint(w, key)
+}
+
+// hooks takes the steps that a session's hooks send, with the key of the run.
 func (s *server) hooks(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	given := []byte(r.Header.Get("Authorization"))
-	if subtle.ConstantTimeCompare(given, []byte("Bearer "+s.hookKey)) != 1 {
+	of := s.keys[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")]
+	if of == nil {
 		s.refused++
-		log.Printf("hook refused, has an Authorization header: %t", len(given) > 0)
 		http.Error(w, "no valid key", http.StatusUnauthorized)
 		return
 	}
@@ -357,6 +438,10 @@ func (s *server) hooks(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&e); err != nil {
 		http.Error(w, "not an event", http.StatusBadRequest)
 		return
+	}
+	e.Run = of.Name
+	if of.Ended {
+		e.Note += " (after the run ended)"
 	}
 	e.Took = time.Since(e.At).Milliseconds()
 	s.events = append(s.events, e)
@@ -376,6 +461,7 @@ var page = template.Must(template.New("page").Funcs(template.FuncMap{
 <title>Factory questions</title><style>body{font:16px/1.5 system-ui;max-width:42rem;margin:2rem auto;padding:0 1rem}
 section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}button,input{font:inherit;padding:.4rem .8rem}
 .o{margin:.6rem 0}small{color:#555}</style><h1>Factory questions</h1>
+<form method="post" action="runs"><input name="item" size="45" value="pedromvgomes/agentic-toolkit-factory#131"> <button>Start a session</button></form>
 {{range .Reports}}<section><small>{{.Run}} · done {{clock .At}}</small><pre style="white-space:pre-wrap">{{.Summary}}</pre></section>{{end}}
 {{range .Questions}}<section><small>{{.Run}} · {{.Header}} · {{.Status}}</small><h2>{{.Text}}</h2>
 {{if eq .Status "working"}}<form method="post">
@@ -388,8 +474,8 @@ section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}butto
 answered {{clock .Answered}} · read by the session's side {{clock .Fetched}}
 {{range .Gaps}}<br>asked for a check every {{.Wanted}}: {{.Checks}} checks, {{.Shortest}} to {{.Longest}} apart{{end}}</small></section>
 {{else}}<p>No questions yet.</p>{{end}}
-<h2>Timeline</h2><p>{{len .Events}} steps received, {{.Refused}} refused for a wrong key.</p>
-<table>{{range .Events}}<tr><td>{{clock .At}}<td>{{.Event}}<td>{{.Tool}}<td>{{.Agent}}<td>{{if .MS}}{{.MS}} ms{{end}}<td>{{.Note}}<td><small>arrived after {{.Took}} ms</small>{{end}}</table>`))
+<h2>Timeline</h2><p>{{len .Events}} steps received, {{.Refused}} refused.</p>
+<table>{{range .Events}}<tr><td>{{clock .At}}<td>{{.Run}}<td>{{.Event}}<td>{{.Tool}}<td>{{.Agent}}<td>{{if .MS}}{{.MS}} ms{{end}}<td>{{.Note}}<td><small>arrived after {{.Took}} ms</small>{{end}}</table>`))
 
 func (s *server) web(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
@@ -413,23 +499,25 @@ func (s *server) web(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func run() error {
+func serve() error {
 	key := os.Getenv("SPIKE_KEY")
 	if len(key) < 24 {
 		return errors.New("SPIKE_KEY must have 24 characters or more: it is what keeps the addresses private")
 	}
-	hookKey := os.Getenv("HOOK_KEY")
-	if len(hookKey) < 24 {
-		return errors.New("HOOK_KEY must have 24 characters or more")
+	fireURL, fireToken := os.Getenv("FIRE_URL"), os.Getenv("FIRE_TOKEN")
+	if fireURL == "" || fireToken == "" {
+		return errors.New("FIRE_URL and FIRE_TOKEN must hold the routine's address and token")
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
-	s := &server{hookKey: hookKey}
+	s := &server{codes: map[string]*run{}, keys: map[string]*run{}, fireURL: fireURL, fireToken: fireToken}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/"+key+"/mcp", s.mcp)
 	mux.HandleFunc("/"+key+"/questions", s.web)
+	mux.HandleFunc("POST /"+key+"/runs", s.start)
+	mux.HandleFunc("POST /exchange", s.exchange)
 	mux.HandleFunc("POST /hooks", s.hooks)
 	fmt.Println("listening on", port)
 	srv := &http.Server{Addr: ":" + port, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
@@ -437,7 +525,7 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
+	if err := serve(); err != nil {
 		log.Fatal(err)
 	}
 }
