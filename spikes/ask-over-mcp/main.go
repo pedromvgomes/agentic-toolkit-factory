@@ -248,12 +248,18 @@ func (s *server) call(r request) (object, int, string) {
 	case "tools/list":
 		return object{"resultType": "complete", "ttlMs": 0, "cacheScope": "private", "tools": []object{{
 			"name": "ask", "title": "Ask the maintainer", "inputSchema": askSchema,
-			"description": "Asks the maintainer one question and returns the answer. It can take hours. " +
-				"Do not carry on past the question before the answer is there.",
+			"description": "For a session whose first message says it is a Factory run; do not use it in any other. " +
+				"Asks the maintainer, who is not in the session, one question, or shows them a plan, and returns " +
+				"the answer. Use it in place of any other question tool and of a question in text. The answer is the " +
+				"maintainer's own and can take hours: the call goes to the background, so end the turn with the one " +
+				"line \"Waiting for the answer\" and carry on when the result comes.",
 			"annotations": object{"readOnlyHint": true, "openWorldHint": false},
 		}, {
 			"name": "finish", "title": "Report that the work is done", "inputSchema": finishSchema,
-			"description": "Reports the result to the maintainer. Call it once, when nothing is left to do or ask.",
+			"description": "For a session whose first message says it is a Factory run; do not use it in any other. " +
+				"Reports the result to the maintainer. Call it once, when the skill has ended, finished or stopped, " +
+				"and not while something it waits for still runs. Give the report the skill asks for, links to what " +
+				"was made, and what kept you from following a step as written. Then end the turn.",
 			"annotations": object{"readOnlyHint": true, "openWorldHint": false},
 		}}}, 0, ""
 	case "tools/call":

@@ -5,11 +5,11 @@ Carry the item out by following the skill `implement-backlog-item`, with `--unat
 This message adds only what the skill can't know about this place:
 
 - If the item's repository is not checked out in the working folder, add it with the `add_repo` tool, with push access, check it out next to the others, and run `agtk sync` in it. If its skills and agents don't load by themselves after that, read the skill's file, and the files it refers to, in that repository's `.claude/skills/`, and give each subagent the text of its agent file in `.claude/agents/`.
-- The maintainer is not in this session. When the skill has you ask a person, use the `ask` tool of the factory connector, with kind "implementation", one question at a time, and never another question tool or plain text. The answer comes later as the call's result. After you call `ask`, end your turn with the one line "Waiting for the answer", and carry on when the result comes.
-- When the skill has you wait for a background command, end your turn as it says. If a hook then tells you to call `ask` or `finish`, end the turn again.
-- When the skill has ended, whether it finished or stopped, call `finish` with the report the skill asks for, the pull request's link, and anything in this environment that kept you from following a step as written. Then end your turn.
+- This session is a Factory run. Questions and plans go through `ask` and the result through `finish`, the tools of the factory connector, with the run id from the block and kind "implementation".
 
-Until agentic-toolkit#488 and #489 are released, two steps can't run here as written. Delete this part once they are:
+These lines are temporary. Delete each one once what it names is done:
 
-- In place of `agtk backlog verify`, run `gh api repos/OWNER/REPO/issues/N --jq .body | sha256sum` and compare it with the hash in the block. If it differs or the block has none, change nothing, call `finish` and stop.
-- GitHub's GraphQL is refused, so where the skill uses `gh issue` or `gh pr`, make the same read or write through `gh api`.
+- Until agentic-toolkit#488 is released: in place of `agtk backlog verify`, run `gh api repos/OWNER/REPO/issues/N --jq .body | sha256sum` and compare it with the hash in the block. If it differs or the block has none, change nothing, call `finish` and stop.
+- Until agentic-toolkit#489 is released: GitHub's GraphQL is refused, so where the skill uses `gh issue` or `gh pr`, make the same read or write through `gh api`.
+- Until agentic-toolkit#475 is done: where the skill would stop because only a person can decide, ask instead, and go on with the answer.
+- Until agentic-toolkit-factory#22 is done: a hook may tell you to call `ask` or `finish` while a background command that the skill waits for still runs. End the turn again.
