@@ -9,4 +9,7 @@ Addresses: `/<SPIKE_KEY>/mcp` for the connector, `/<SPIKE_KEY>/questions` for th
 Checked with Claude Code 2.1.358 in a terminal and a scripted stand-in model: the answer reached the
 idle session 5 seconds after it was given, without a message from a person. Claude Code labels it as an
 automated event that is not the user's approval, so the prompt has to say what an answer counts for.
-Not checked: a cloud session, and an answer after hours.
+In a cloud session started by a routine, an idle session picked up an answer after about a minute.
+
+The longer a question is open, the less often the server asks to be checked: see `interval`. The page shows
+how far apart the checks really were. Not checked: an answer after hours, and intervals over 30 seconds.

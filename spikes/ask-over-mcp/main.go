@@ -21,7 +21,6 @@ import (
 const (
 	tasksExtension = "io.modelcontextprotocol/tasks"
 	modern         = "2026-07-28"
-	pollEvery      = 10000 // milliseconds
 	keepFor        = 7 * 24 * time.Hour
 )
 
@@ -35,6 +34,7 @@ type option struct {
 type question struct {
 	ID       string    `json:"-"`
 	Run      string    `json:"run"`
+	Kind     string    `json:"kind"`
 	Text     string    `json:"text"`
 	Header   string    `json:"header"`
 	Options  []option  `json:"options"`
@@ -44,6 +44,7 @@ type question struct {
 	Answered time.Time `json:"-"`
 	Polled   time.Time `json:"-"`
 	Polls    int       `json:"-"`
+	Gaps     []gap     `json:"-"`
 	Fetched  time.Time `json:"-"` // when the session's side first read the answer
 	Answer   string    `json:"-"`
 	Status   string    `json:"-"`
@@ -52,6 +53,42 @@ type question struct {
 type settled struct {
 	Question string `json:"question"`
 	Answer   string `json:"answer"`
+}
+
+// gap counts the status checks made while one interval was asked for, and the time between them.
+type gap struct {
+	Wanted, Shortest, Longest time.Duration
+	Checks                    int
+}
+
+// interval is how long the client is asked to wait between two checks: the longer a question stays
+// open, the less often. A question in a detailing session starts faster, since the maintainer is there.
+func interval(kind string, open time.Duration) time.Duration {
+	switch {
+	case open >= time.Hour:
+		return 5 * time.Minute
+	case kind != "detailing" || open >= 10*time.Minute:
+		return time.Minute
+	case open >= 2*time.Minute:
+		return 30 * time.Second
+	}
+	return 10 * time.Second
+}
+
+// checked records one status check.
+func (q *question) checked(now time.Time) {
+	previous := q.Polled
+	q.Polls, q.Polled = q.Polls+1, now
+	if previous.IsZero() {
+		return
+	}
+	wanted, took := interval(q.Kind, previous.Sub(q.Asked)), now.Sub(previous).Round(time.Second)
+	if n := len(q.Gaps); n == 0 || q.Gaps[n-1].Wanted != wanted {
+		q.Gaps = append(q.Gaps, gap{Wanted: wanted, Shortest: took})
+	}
+	g := &q.Gaps[len(q.Gaps)-1]
+	g.Checks++
+	g.Shortest, g.Longest = min(g.Shortest, took), max(g.Longest, took)
 }
 
 type server struct {
@@ -68,8 +105,9 @@ type request struct {
 type object = map[string]any
 
 var askSchema = json.RawMessage(`{"type":"object","additionalProperties":false,
-"required":["run","text","header","options","settled","left_estimate"],"properties":{
+"required":["run","kind","text","header","options","settled","left_estimate"],"properties":{
 "run":{"type":"string","description":"The run id you were given"},
+"kind":{"type":"string","enum":["detailing","implementation"],"description":"The kind of session"},
 "text":{"type":"string","description":"The question"},
 "header":{"type":"string","description":"The question in a few words"},
 "options":{"type":"array","minItems":2,"maxItems":4,"items":{"type":"object","additionalProperties":false,
@@ -84,6 +122,9 @@ var askSchema = json.RawMessage(`{"type":"object","additionalProperties":false,
 func (q *question) problem() string {
 	if q.Run == "" || q.Text == "" || q.Header == "" || q.Left == "" {
 		return "run, text, header and left_estimate must not be empty"
+	}
+	if q.Kind != "detailing" && q.Kind != "implementation" {
+		return "kind must be detailing or implementation"
 	}
 	if len(q.Options) < 2 || len(q.Options) > 4 {
 		return "give two to four options"
@@ -108,7 +149,7 @@ func (q *question) task(resultType string) object {
 	}
 	t := object{"resultType": resultType, "taskId": q.ID, "status": q.Status,
 		"createdAt": q.Asked.Format(time.RFC3339), "lastUpdatedAt": updated.Format(time.RFC3339),
-		"ttlMs": keepFor.Milliseconds(), "pollIntervalMs": pollEvery}
+		"ttlMs": keepFor.Milliseconds(), "pollIntervalMs": interval(q.Kind, time.Since(q.Asked)).Milliseconds()}
 	switch q.Status {
 	case "working":
 		t["statusMessage"] = "Waiting for the maintainer's answer"
@@ -176,7 +217,7 @@ func (s *server) call(r request) (object, int, string) {
 		if r.Method != "tasks/get" {
 			return object{"resultType": "complete"}, 0, ""
 		}
-		q.Polls, q.Polled = q.Polls+1, time.Now().UTC()
+		q.checked(time.Now().UTC())
 		if q.Status == "completed" && q.Fetched.IsZero() {
 			q.Fetched = q.Polled
 			log.Printf("answer to %s read, %s after it was given", q.ID, q.Fetched.Sub(q.Answered).Round(time.Second))
@@ -277,7 +318,8 @@ section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}butto
 <input name="answer" placeholder="Or write your own answer" required> <button>Send</button></form>
 {{else}}<p>Answer: {{.Answer}}</p>{{end}}
 <small>Left: {{.Left}}<br>Asked {{clock .Asked}} · checked {{.Polls}} times, last {{clock .Polled}} ·
-answered {{clock .Answered}} · read by the session's side {{clock .Fetched}}</small></section>
+answered {{clock .Answered}} · read by the session's side {{clock .Fetched}}
+{{range .Gaps}}<br>asked for a check every {{.Wanted}}: {{.Checks}} checks, {{.Shortest}} to {{.Longest}} apart{{end}}</small></section>
 {{else}}<p>No questions yet.</p>{{end}}`))
 
 func (s *server) web(w http.ResponseWriter, r *http.Request) {
