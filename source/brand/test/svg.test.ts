@@ -28,8 +28,12 @@ describe('svg/', () => {
 
 const root = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
 const wrap = (body: string) => `${root}${body}</svg>`
-const path = '<path d="M0 0h10v10H0z" fill="#1f282d"/>'
+const ink = '#1f282d'
+const path = `<path d="M0 0h10v10H0z" fill="${ink}"/>`
 const minimal = wrap(`<title>w</title>${path}`)
+const offPalette = '#123456'
+const noBreakSpace = '\u00a0'
+const cdata = (text: string) => `<![CDATA[${text}]]>`
 
 describe('svgViolations', () => {
   it('accepts a minimal svg, self-closed or not, with whitespace between elements', () => {
@@ -45,21 +49,21 @@ describe('svgViolations', () => {
     ['an href', '<g href="x.svg"/>', 'attribute href on g is not allowed'],
     ['a style', '<g style="color:red"/>', 'attribute style on g is not allowed'],
     ['url() in a fill', '<g fill="url(#a)"/>', 'attribute fill on g holds a function or escape'],
-    ['an escape', '<g transform="\\75rl"/>', 'attribute transform on g holds a function or escape'],
+    ['an escape', String.raw`<g transform="\75rl"/>`, 'attribute transform on g holds a function or escape'],
     ['a repeated attribute', '<g d="M0" d="M1"/>', 'g repeats attribute d'],
     ['a path without a fill', '<path d="M0 0"/>', 'path has no fill'],
     ['a rect without a fill', '<rect width="1" height="1"/>', 'rect has no fill'],
-    ['a shape whose fill is only inherited', '<g fill="#1f282d"><rect/></g>', 'rect has no fill'],
-    ['a fill outside the palette', '<rect fill="#123456"/>', 'fill on rect is not a palette colour'],
+    ['a shape whose fill is only inherited', `<g fill="${ink}"><rect/></g>`, 'rect has no fill'],
+    ['a fill outside the palette', `<rect fill="${offPalette}"/>`, 'fill on rect is not a palette colour'],
     ['a none fill on a group', '<g fill="none"/>', 'fill on g is not a palette colour'],
     ['a nested xmlns', '<g xmlns="x"/>', 'xmlns on nested g'],
     ['a mismatched closing tag', '<g></title>', 'unbalanced </title>'],
     ['a comment', '<!-- c -->', 'unparsed markup'],
-    ['CDATA', '<![CDATA[c]]>', 'unparsed markup'],
+    ['CDATA', cdata('c'), 'unparsed markup'],
     ['an entity', '&amp;', 'unparsed markup'],
     ['a single-quoted value', "<g fill='#1f282d'/>", 'unparsed markup'],
     ['a namespace prefix', '<g xlink:href="x"/>', 'unparsed markup'],
-    ['non-XML whitespace', '<g\u00a0d="M0"/>', 'unparsed markup'],
+    ['non-XML whitespace', `<g${noBreakSpace}d="M0"/>`, 'unparsed markup'],
     ['an unterminated tag', '<g', 'unparsed markup'],
   ])('refuses %s', (_, body, problem) => {
     expect(svgViolations(wrap(body))).toContainEqual(expect.stringContaining(problem))

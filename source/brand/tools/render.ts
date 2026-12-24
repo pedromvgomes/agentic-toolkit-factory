@@ -18,6 +18,8 @@ import {
 // biome-ignore lint/correctness/noNodejsModules: a build tool run by node, never shipped to a browser
 import { dirname, join } from 'node:path'
 // biome-ignore lint/correctness/noNodejsModules: a build tool run by node, never shipped to a browser
+import { pid } from 'node:process'
+// biome-ignore lint/correctness/noNodejsModules: a build tool run by node, never shipped to a browser
 import { fileURLToPath } from 'node:url'
 import { Resvg } from '@resvg/resvg-js'
 import { svgViolations } from './svg-allowlist.ts'
@@ -70,7 +72,7 @@ function writeAll(files: Map<string, Buffer | string>) {
   try {
     for (const [path, bytes] of files) {
       mkdirSync(dirname(path), { recursive: true })
-      const temporary = `${path}.${process.pid}.tmp`
+      const temporary = `${path}.${pid}.tmp`
       staged.push([temporary, path])
       writeFileSync(temporary, bytes)
     }
