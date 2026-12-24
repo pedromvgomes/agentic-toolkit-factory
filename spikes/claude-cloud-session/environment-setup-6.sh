@@ -1,16 +1,36 @@
 #!/bin/bash
-# Test environment 6: agtk is built from its source. Hooks swap the one-time code in the start text for a key,
-# send each step to the factory server and check how a turn ends.
+# Pedro's setup script, then the hooks of the factory test.
+set -e
+export GIT_CONFIG_GLOBAL="${GIT_CONFIG_GLOBAL:-/root/.agtk-gitconfig}"
 export PATH="$HOME/.local/bin:$PATH"
-apt-get update -qq && apt-get install -y -qq minisign openssh-client || true
-# Releases of a repository that the session does not have are blocked, so build agtk from a public clone.
-git clone -q --depth 1 https://github.com/pedromvgomes/agentic-toolkit.git /tmp/agtk-src &&
-  mkdir -p "$HOME/.local/bin" && (cd /tmp/agtk-src/source/toolkit && go build -o "$HOME/.local/bin/agtk" ./cmd/agtk) || true
-ln -sf "$HOME/.local/bin/agtk" /usr/local/bin/agtk
-for repo in */; do
-  [ -f "$repo/.agentic-toolkit/manifest.yaml" ] || continue
-  (cd "$repo" && agtk sync) || echo "agtk sync failed in $repo"
+LOG=/root/agtk-setup.log
+: > "$LOG"
+log() { echo "$*" | tee -a "$LOG" >&2; }
+command -v ssh-keygen >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq openssh-client; } \
+  || log "openssh-client install failed (commits will be unsigned)"
+command -v minisign >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq minisign; } \
+  || log "minisign install failed (the agtk install will refuse to run)"
+# The page that names the latest release answers 403 in sessions, the download redirect does not.
+latest() { curl -fsSI -o /dev/null -w '%{redirect_url}' "https://github.com/$1" | sed -n 's|.*/download/v\([^/]*\)/.*|\1|p'; }
+if command -v agtk >/dev/null 2>&1; then
+  agtk update --yes --no-completion || log "agtk update failed (continuing with $(agtk version))"
+else
+  curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit/main/install.sh |
+    AGTK_VERSION="$(latest pedromvgomes/agentic-toolkit/releases/latest/download/checksums.txt)" sh
+fi
+if command -v lydite >/dev/null 2>&1; then
+  lydite update || log "lydite update failed (continuing with $(lydite version))"
+else
+  curl -fsSL https://github.com/lydite/lydite/releases/latest/download/install.sh |
+    LYDITE_VERSION="$(latest lydite/lydite/releases/latest/download/install.sh)" sh \
+    || log "lydite install failed (continuing without it)"
+fi
+for repo in /home/user/*; do
+  [ -f "$repo/.agentic-toolkit/manifest.yaml" ] || [ -f "$repo/.agentic-toolkit.yaml" ] || continue
+  log "agtk sync in $repo"
+  (cd "$repo" && agtk sync) || log "agtk sync failed in $repo (continuing)"
 done
+# The factory's hooks, added to the ones that agtk rendered.
 mkdir -p "$HOME/.claude"
 cat > "$HOME/.claude/factory-hooks.json" <<'JSON'
 {"hooks":{
@@ -21,9 +41,10 @@ cat > "$HOME/.claude/factory-hooks.json" <<'JSON'
 "Stop":[{"hooks":[{"type":"command","command":"python3 $HOME/.claude/factory-hook.py"}]}]}}
 JSON
 # One repository: the session starts inside it. Several: in the folder above them. So both get the hooks.
-for dir in ./ */; do
+for dir in /home/user /home/user/*/; do
   mkdir -p "$dir/.claude"; file="$dir/.claude/settings.json"; [ -f "$file" ] || echo '{}' > "$file"
-  jq -s '.[0] * .[1]' "$file" "$HOME/.claude/factory-hooks.json" > /tmp/settings.json && cp /tmp/settings.json "$file"
+  jq --slurpfile add "$HOME/.claude/factory-hooks.json" '.hooks = reduce ($add[0].hooks | to_entries[]) as $e
+    (.hooks // {}; .[$e.key] += $e.value)' "$file" > /tmp/settings.json && cp /tmp/settings.json "$file"
 done
 cat > "$HOME/.claude/factory-hook.py" <<'PY'
 # Sends one step to the factory server, and lets a turn end only after `ask` or `finish`.
