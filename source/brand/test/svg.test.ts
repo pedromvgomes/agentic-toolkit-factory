@@ -83,6 +83,11 @@ describe('svgViolations', () => {
     expect(svgViolations(source)).toContainEqual(expect.stringContaining(problem))
   })
 
+  it('quotes unparsed markup from where the parse fails, cut to 40 characters', () => {
+    const problems = svgViolations(wrap(`&${'x'.repeat(50)}`))
+    expect(problems).toContain(`unparsed markup at ${root.length}: "&${'x'.repeat(39)}"`)
+  })
+
   it('quotes a value it reports, so the value cannot add a line', () => {
     const problems = svgViolations(wrap('<path fill="a\nforged"/>'))
     expect(problems).toEqual([`fill on path is not a palette colour: ${JSON.stringify('a\nforged')}`])

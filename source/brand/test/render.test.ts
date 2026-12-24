@@ -78,6 +78,17 @@ describe('render', () => {
     expect(stale()).toEqual([])
   })
 
+  it('lists the last of two entries sharing an output path, whose picture it writes', () => {
+    setRenders(a, { ...b, out: a.out })
+    run()
+    expect(pngSize(readFileSync(at(a.out)))).toEqual([b.size, b.size])
+    expect(list()[a.out]).toEqual({
+      svg: b.svg,
+      sha256: hash(inPkg('svg/b.svg')),
+      pngSha256: hash(at(a.out)),
+    })
+  })
+
   it.each([
     ['departs from the allowlist', '<svg/>', 'departs from the SVG allowlist'],
     ['starts with a byte-order mark', `\ufeff${svg('#1f282d')}`, 'departs from the SVG allowlist'],
