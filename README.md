@@ -111,7 +111,8 @@ governance in [`.gt-repo.yaml`](.gt-repo.yaml)), [agentic-toolkit](https://githu
 `agtk sync`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
 gates declared in [`.lydite/`](.lydite/)).
 
-All code lives under `source/`, one Go module per project; the Factory itself is
+All code lives under `source/`, one directory per project: Go modules, and the npm package
+[`source/brand`](source/brand/README.md), which holds the Factory's icon. The Factory itself is
 [`source/factory`](source/factory), which builds `agtk-factory`, a CLI on
 `go.vipengele.org/cli`. Its `run <definition>` command takes a Workflow Definition and returns
 an error because the Factory has no engine to execute one; `version` (`--json`) comes from the

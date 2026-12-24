@@ -1,6 +1,8 @@
 licence:
   policy:
-    allow: [Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, Unicode-3.0]
+    # MPL-2.0 is the licence of @resvg/resvg-js and lightningcss (which vitest
+    # pulls in through vite), dev-only tools of source/brand that ship in no app.
+    allow: [Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, MPL-2.0, Unicode-3.0]
 
 go:
   enabled: true

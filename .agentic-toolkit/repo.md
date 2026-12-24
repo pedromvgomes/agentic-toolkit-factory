@@ -30,14 +30,18 @@ redefined in this repo.
 
 ## Layout
 
-- `source/<project>/` — all code. Each project is its own Go module with its own `go.mod`.
-  Nothing builds at the repo root. `source/factory` declares the repo path,
-  `github.com/pedromvgomes/agentic-toolkit-factory`, not its directory: it ships as release
-  binaries, never through `go get`, so imports need not repeat `source/factory`.
+- `source/<project>/` — all code. Each project is its own Go module with its own `go.mod`, or its
+  own npm package with its own `package-lock.json`. Nothing builds at the repo root.
+  `source/factory` declares the repo path, `github.com/pedromvgomes/agentic-toolkit-factory`, not
+  its directory: it ships as release binaries, never through `go get`, so imports need not repeat
+  `source/factory`.
 - `source/factory/` — the Factory's command, `agtk-factory`, a CLI built on `go.vipengele.org/cli`
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
+- `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
+  which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
+  which drawing is for what.
 - `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
   `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`).
 - `source/image/` — the container image every Execution runs: `bom.json` pins its contents,
@@ -61,6 +65,8 @@ redefined in this repo.
 
 ## Commands (run from `source/<project>`)
 
+In a Go module:
+
 ```bash
 go build ./...
 go vet ./...
@@ -70,8 +76,18 @@ golangci-lint run     # v2, the version pinned in .github/workflows/ci-build.yml
 go mod tidy           # CI fails when this changes go.mod or go.sum
 ```
 
+In `source/brand`:
+
+```bash
+npm ci
+npm test
+npx tsc --noEmit
+npm run render        # draws the PNGs named in renders.json
+```
+
 ## Adding a project
 
-A new project under `source/` needs a component in `.lydite/components.yml`, a `gomod` entry in
-`.gt-repo.yaml` followed by `gt repo sync`, and its name in the `matrix.project` lists of
-`ci-build.yml` and `ci-test.yml`.
+A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
+`.gt-repo.yaml` (`gomod` or `npm`) followed by `gt repo sync`. In `ci-build.yml` and
+`ci-test.yml`, a Go module goes in the `matrix.project` lists and an npm package gets a job of
+its own.

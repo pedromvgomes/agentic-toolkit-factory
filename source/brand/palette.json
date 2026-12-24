@@ -1,0 +1,47 @@
+{
+  "orange": {
+    "meaning": "needs the maintainer, and nothing else",
+    "light": "#c0430f",
+    "dark": "#ff8a57"
+  },
+  "graphite": {
+    "meaning": "text, links, running work, progress and usage bars, notices",
+    "light": "#1f282d",
+    "dark": "#f3f5f6"
+  },
+  "green": {
+    "meaning": "ready or done",
+    "light": "#1b7a4b",
+    "dark": "#8fd3ae"
+  },
+  "red": {
+    "meaning": "stopped or failed",
+    "light": "#8a1038",
+    "dark": "#ff8fa3"
+  },
+  "redCrate": {
+    "meaning": "stopped or failed, on crates",
+    "light": "#8a1038",
+    "dark": "#e8486c"
+  },
+  "greyText": {
+    "meaning": "quiet text",
+    "light": "#4d5a61"
+  },
+  "greyBorder": {
+    "meaning": "borders",
+    "light": "#82909a"
+  },
+  "greyLine": {
+    "meaning": "lines",
+    "light": "#cfd7db"
+  },
+  "greySidebar": {
+    "meaning": "sidebar",
+    "light": "#dfe4e7"
+  },
+  "template": {
+    "meaning": "the one-colour mark",
+    "light": "#000000"
+  }
+}

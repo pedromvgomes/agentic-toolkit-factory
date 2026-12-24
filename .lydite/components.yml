@@ -1,9 +1,9 @@
 # What lydite builds, tests, scans and gates in agentic-toolkit-factory.
 #
-# All code lives under source/, one Go module per project. A component is the
-# unit its build tool treats as a whole, and for Go that is one module: each
-# project is a `go-test` component rooted at its directory, run with the race
-# detector.
+# All code lives under source/, one directory per project. A component is the
+# unit its build tool treats as a whole, rooted at the project's directory: a Go
+# module is a `go-test` component, run with the race detector, and an npm package
+# is a `vitest` component.
 #
 # Components are declared rather than discovered, so source that no component
 # reaches is not scanned. A new project under source/ needs a component here.
@@ -12,6 +12,9 @@ components:
     dir: source/factory
     runner: go-test
     args: ["-race", "./..."]
+  - name: brand
+    dir: source/brand
+    runner: vitest
   - name: image
     dir: source/image
     runner: go-test
