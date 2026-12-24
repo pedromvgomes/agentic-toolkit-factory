@@ -1,0 +1,68 @@
+#!/bin/bash
+# Test environment: run a factory detailing session and get its answers as checked JSON.
+export PATH="$HOME/.local/bin:$PATH"
+apt-get update -qq && apt-get install -y -qq minisign openssh-client || true
+if [ -f agentic-toolkit/install.sh ]; then sh agentic-toolkit/install.sh || true; fi
+for repo in */; do
+  [ -f "$repo/.agentic-toolkit/manifest.yaml" ] || continue
+  (cd "$repo" && agtk sync) || echo "agtk sync failed in $repo"
+done
+mkdir -p "$HOME/.claude"
+cat > "$HOME/.claude/settings.json" <<'JSON'
+{"hooks":{"Stop":[{"hooks":[{"type":"command","timeout":3600,"command":"python3 $HOME/.claude/factory-turn.py"}]}]}}
+JSON
+cat > "$HOME/.claude/factory-turn.py" <<'PY'
+# Runs when Claude ends a turn: checks the JSON, then waits for the maintainer's answer on a branch.
+import glob, json, os, subprocess, sys, time
+BRANCH = "claude/project-thread-kc5aeb"
+DIR = "spikes/claude-cloud-session/answers"
+home = os.path.expanduser("~/.claude")
+turn = json.load(sys.stdin)
+def log(kind, **more):
+    line = {"at": time.strftime("%H:%M:%S", time.gmtime()), "kind": kind, **more}
+    open(home + "/factory-turn.log", "a").write(json.dumps(line) + "\n")
+def block(reason):
+    print(json.dumps({"decision": "block", "reason": reason}))
+    sys.exit()
+def problem(text):
+    try: out = json.loads(text)
+    except ValueError: return "the last message is not JSON on its own"
+    if not isinstance(out, dict) or out.get("status") not in ("question", "plan", "done"):
+        return "status must be question, plan or done"
+    p = out.get("progress")
+    if not isinstance(p, dict) or not {"step", "settled", "left_estimate"} <= set(p):
+        return "progress needs step, settled and left_estimate"
+    q = out.get("question")
+    if out["status"] == "question":
+        if not isinstance(q, dict) or not q.get("text") or not isinstance(q.get("options"), list):
+            return "question needs text and options"
+        if not all(isinstance(o, dict) and o.get("label") and o.get("description") for o in q["options"]):
+            return "every option needs a label and a description"
+    if out["status"] == "plan" and not out.get("plan"): return "plan is empty"
+text = turn.get("last_assistant_message") or ""
+bad = problem(text)
+if bad:
+    log("refused", why=bad, start=text[:80])
+    block("Not accepted: " + bad + ". End the turn with only the JSON object, no other text.")
+out = json.loads(text)
+log("accepted", status=out["status"], resumed=turn.get("stop_hook_active"))
+if out["status"] == "done": sys.exit()
+count = home + "/factory-turn.count"
+n = int(open(count).read()) + 1 if os.path.exists(count) else 1
+open(count, "w").write(str(n))
+found = glob.glob(turn["cwd"] + "/agentic-toolkit-factory/.git") + glob.glob(turn["cwd"] + "/.git")
+if not found: log("no clone", cwd=turn["cwd"]); sys.exit()
+repo, start = os.path.dirname(found[0]), time.time()
+while time.time() - start < 3300:
+    ref = "+refs/heads/" + BRANCH + ":refs/factory/answers"
+    got = subprocess.run(["git", "-C", repo, "fetch", "-q", "origin", ref], capture_output=True, text=True)
+    show = ["git", "-C", repo, "show", "refs/factory/answers:%s/%d.txt" % (DIR, n)]
+    answer = subprocess.run(show, capture_output=True, text=True)
+    if answer.returncode == 0:
+        log("answered", n=n, waited=int(time.time() - start))
+        if answer.stdout.strip() == "END TURN": sys.exit()
+        block("The maintainer answered: " + answer.stdout.strip())
+    if got.returncode: log("fetch failed", why=got.stderr[:120])
+    time.sleep(20)
+log("gave up", n=n)
+PY
