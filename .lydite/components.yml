@@ -27,3 +27,5 @@ excludes:
   - "spikes/**"
   # The contract's lint rules are part of its check, which `npm test` runs.
   - "contracts/rest-api/*.js"
+  # The session tools' schema tests are the whole check, which `npm test` runs.
+  - "contracts/session-tools/*.js"

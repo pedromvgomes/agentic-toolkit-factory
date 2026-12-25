@@ -44,6 +44,8 @@ redefined in this repo.
   which drawing is for what.
 - `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
   `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`).
+- `contracts/session-tools/` — the JSON Schema of what a session sends through `ask` and `finish`,
+  with examples, checked by `npm ci && npm test` there.
 - `source/image/` — the container image every Execution runs: `bom.json` pins its contents,
   `Dockerfile` builds it, `smoke.sh` builds and checks it, and `go run . buildargs` turns the bill
   of materials into build arguments. `publish/` holds the pinned `wrangler` with which
