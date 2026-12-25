@@ -1,0 +1,30 @@
+{
+  "run": "exec-358",
+  "kind": "plan",
+  "progress": {
+    "step": "The revised plan is ready to read",
+    "settled": [
+      {
+        "question": "Which items go with the Feature",
+        "answer": "Every open item under it, in the order their Predecessors give."
+      },
+      {
+        "question": "May a Feature be queued while an item is a stub?",
+        "answer": "No. The whole Feature is refused and the stubs are named."
+      },
+      {
+        "question": "What happens to an item added after the Feature was queued",
+        "answer": "It is not queued until the Feature is queued again."
+      },
+      {
+        "question": "How the work is split",
+        "answer": "The refusal is one item and the labelling of the items is another."
+      }
+    ],
+    "left": 0
+  },
+  "plan": {
+    "title": "Plan for queuing a Feature as a whole",
+    "body": "## Items under #358\n\n1. **Refuse a Queued Feature that holds a stub.** The refusal names every stub.\n2. **Queue every item of a Queued Feature.** After item 1. Each open item is queued in the order\n   their Predecessors give. An item added later waits for the Feature to be queued again."
+  }
+}

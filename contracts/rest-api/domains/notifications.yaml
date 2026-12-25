@@ -247,7 +247,7 @@ schemas:
             kind:
               type: string
               description: >-
-                session_questions covers the inbox items that point at a session,
+                session_questions covers the inbox items that carry an executionId,
                 stopped_items those of stopped items, pull_requests PR to settle and
                 ready_to_merge PR to merge. An inbox item of no kind here always
                 notifies.

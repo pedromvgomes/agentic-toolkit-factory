@@ -1,11 +1,11 @@
 # agentic-toolkit-factory
 
 The **Factory** for agentic-toolkit runs agentic-toolkit's Workflow Definitions as Workflow
-Executions: one container per Execution, supervised by a Durable Object, with a fixed number
-running at once. Its first Workflow, "implement backlog item", takes a **Backlog item** from
-`agtk:queued` to an open pull request without a person starting it. Around the Executions the
-Factory keeps the **Backlog** moving: it unblocks items whose **Predecessor**s are done and
-sweeps stalled items back to the queue.
+Executions: one container per Execution, supervised by a Durable Object, with a fixed number of
+slots for what starts from the queue. Its first Workflow, "implement backlog item", takes a
+**Backlog item** from `agtk:queued` to an open pull request without a person starting it. Around the
+Executions the Factory keeps the **Backlog** moving: it unblocks items whose **Predecessor**s are
+done and sweeps stalled items back to the queue.
 
 Read `CONTEXT.md` before naming anything. Its terms (Backlog, Backlog item, Stub, Feature,
 Factory, Dispatcher, Factory App, Predecessor) are copied from agentic-toolkit's `CONTEXT.md`,
@@ -44,6 +44,8 @@ redefined in this repo.
   which drawing is for what.
 - `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
   `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`).
+- `contracts/session-tools/` — the JSON Schema of what a session sends through `ask` and `finish`,
+  with examples, checked by `npm ci && npm test` there.
 - `source/image/` — the container image every Execution runs: `bom.json` pins its contents,
   `Dockerfile` builds it, `smoke.sh` builds and checks it, and `go run . buildargs` turns the bill
   of materials into build arguments. `publish/` holds the pinned `wrangler` with which

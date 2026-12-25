@@ -28,6 +28,12 @@ paths:
     $ref: ./domains/executions.yaml#/paths/transcript
   /api/v1/executions/{id}/cancellation:
     $ref: ./domains/executions.yaml#/paths/cancellation
+  /api/v1/executions/{id}/questions/{questionId}/answer:
+    $ref: ./domains/executions.yaml#/paths/answer
+  /api/v1/executions/{id}/questions/{questionId}/mock:
+    $ref: ./domains/executions.yaml#/paths/mock
+  /api/v1/executions/{id}/continuation:
+    $ref: ./domains/executions.yaml#/paths/continuation
   /api/v1/dispatch:
     $ref: ./domains/dispatch.yaml#/paths/dispatch
   /api/v1/dispatch/pause:
@@ -156,6 +162,8 @@ components:
       $ref: ./common.yaml#/schemas/CommitSha
     BodyHash:
       $ref: ./common.yaml#/schemas/BodyHash
+    Markdown:
+      $ref: ./common.yaml#/schemas/Markdown
     GitHubRead:
       $ref: ./common.yaml#/schemas/GitHubRead
     Cursor:

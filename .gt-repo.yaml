@@ -23,6 +23,8 @@ dependabot:
     directory: /source/factory
   - ecosystem: npm
     directory: /contracts/rest-api
+  - ecosystem: npm
+    directory: /contracts/session-tools
   - ecosystem: gomod
     directory: /source/image
   - ecosystem: npm

@@ -8,9 +8,10 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
 executes nothing; a container image, which no running service uses (`source/image`); the REST API
-contract between the Factory's server and its clients (`contracts/rest-api`); and the Factory's icon
-(`source/brand`). Outside `spikes/`, which holds throwaway experiments, no code here listens on a
-network or serves the API, and credentials are used only in GitHub Actions.
+contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
+session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
+Outside `spikes/`, which holds throwaway experiments, no code here listens on a network or serves the
+API, and credentials are used only in GitHub Actions.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008 and 0014 is paused and not built, so this document
 does not cover it.
@@ -30,6 +31,9 @@ does not cover it.
 - **The maintainers of this repository**, with what they merge, release and configure.
 - **The operator who runs or configures the software**, with its settings and everything their account
   can already do.
+- **People with write access to a covered repository**, with the text of its issues and what a
+  session does with it. Whoever opened an issue can edit it without write access, so an issue is
+  trusted only when everybody who wrote or edited it has write access.
 - **One Google account**, the one on the API's allowlist, with every route of the API
   ([ADR 0005](adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md)).
 
@@ -41,6 +45,7 @@ wrote it.
 | Input | Enters at | Before it is used |
 |---|---|---|
 | The content of a pull request, forks included | `.github/workflows` | never runs where a stored secret is in reach (see [Secrets and releases](#secrets-and-releases)) |
+| Issue text and comments that somebody without write access to a covered repository wrote or edited | the GitHub issues a session reads | a session reads them only through the Factory, which checks who wrote and edited them at every read and withholds these (`startExecution` in `contracts/rest-api/domains/executions.yaml`) |
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | Files downloaded into the image | `source/image/Dockerfile` | verified against the SHA-256 in `source/image/bom.json`; the base image and the sandbox shim are pinned by digest |
 | Any other tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
@@ -90,6 +95,7 @@ The contract defines them, and code that serves them keeps these rules:
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | Such an update to `source/factory` also publishes a new image with nobody reading it | nothing runs the image | no running service uses the image |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
+| A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 
 ## Out of scope
 

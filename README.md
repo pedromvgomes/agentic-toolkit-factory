@@ -2,8 +2,8 @@
 
 The **Factory** runs [agentic-toolkit](https://github.com/pedromvgomes/agentic-toolkit)
 **Workflow Definition**s as **Workflow Execution**s: one container per Execution, supervised by a
-Durable Object, with a fixed number running at once. It acts as the **Factory App**, with issue
-permissions and no access to code. Code-capable work uses a per-Execution token of a second
+Durable Object, with a fixed number of slots for what starts from the queue. It acts as the **Factory App**,
+with issue permissions and no access to code. Code-capable work uses a per-Execution token of a second
 GitHub App, narrowed to one repository and never placed in the container
 ([ADR 0003](docs/adr/0003-code-access-comes-from-a-per-execution-token-of-a-second-app.md)).
 

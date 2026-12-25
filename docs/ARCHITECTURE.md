@@ -8,8 +8,8 @@ are in [CONTEXT.md](../CONTEXT.md), the decisions in [`docs/adr/`](adr/), and wh
 
 The Factory is meant to run agentic-toolkit's work without a person starting it. The repository holds
 independent projects that meet in files, not in imports: a command, the image it is built into, the
-API contract and the icon. The command has no engine, so `run` returns an error for every argument.
-There is no server or app code.
+API contract, the schemas of a session's tools and the icon. The command has no engine, so `run`
+returns an error for every argument. There is no server or app code.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008 and 0014 is paused and not built.
 
@@ -20,6 +20,7 @@ The Cloudflare design in ADRs 0002, 0003, 0006, 0008 and 0014 is paused and not 
 | `source/factory` | `agtk-factory`, a CLI. `main.go` builds the app, `internal/command/run` is the `run` command. The framework provides `version` | `go.vipengele.org/cli` |
 | `source/image` | A `linux/amd64` image for running Executions, which no running service uses. `bom.json` pins its contents, `bom.go` validates them and prints the build arguments, `Dockerfile` builds, `smoke.sh` checks, `publish/` holds the pinned `wrangler` | the source of `source/factory`, which the `Dockerfile` compiles |
 | `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules | nothing in the repository |
+| `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
 | `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
 | `spikes/` | Throwaway experiments with their results. No component, not built by CI | nothing in the repository |
 
@@ -63,8 +64,8 @@ The contract, held by `npm test` in `contracts/rest-api` where a rule can be che
 
 ## Cross-cutting concerns
 
-- **Checks:** `.lydite/` declares what is scanned, tested and gated. `contracts/rest-api` is not a
-  component, so its own `npm test` is what checks it.
+- **Checks:** `.lydite/` declares what is scanned, tested and gated. Neither `contracts/rest-api` nor
+  `contracts/session-tools` is a component, so the `npm test` of each is what checks it.
 - **Generated files:** `.github/dependabot.yml`, `toleo.yml` and the `gt` workflows are rendered. The
   change goes in their source.
 

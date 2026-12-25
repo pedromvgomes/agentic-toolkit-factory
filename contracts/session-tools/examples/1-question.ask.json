@@ -1,0 +1,29 @@
+{
+  "run": "exec-358",
+  "kind": "question",
+  "progress": {
+    "step": "Settling what a Queued Feature takes with it",
+    "settled": [
+      {
+        "question": "Which items go with the Feature",
+        "answer": "Every open item under it, in the order their Predecessors give."
+      }
+    ],
+    "left": 3
+  },
+  "question": {
+    "text": "May a Feature be queued while an item is a stub?",
+    "background": "A **Stub** is never queued. A **Queued Feature** vouches for the bodies of its items as they\nstand when the label is applied.",
+    "options": [
+      {
+        "label": "No, refuse the whole Feature",
+        "description": "Nothing is queued, and the refusal names the stubs."
+      },
+      {
+        "label": "Yes, queue the others",
+        "description": "The stubs stay as they are and are queued by hand once detailed."
+      }
+    ],
+    "recommended": 0
+  }
+}

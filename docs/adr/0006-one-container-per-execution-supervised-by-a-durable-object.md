@@ -13,9 +13,12 @@ Each Execution runs in its own container with the hatua engine inside it. Determ
 in the engine's process. Only agentic steps start a model CLI.
 
 A Durable Object supervises the Executions. It queues them, starts them, cancels them, caps the
-number running at once at 3, and stops an Execution when its outcome is reached. The engine in
-the container reports to it through a reserved internal host, which the Outbound Worker
-intercepts; the container has no other path to the Durable Object.
+number running at once at 3, and stops an Execution when its outcome is reached. Only a queued
+Execution waits for that cap. A session that waits for the maintainer or is paused holds no slot
+and no provider lease, and goes on, after an answer or a pause, without waiting for either, so more
+than the total of each can be in use for a time. The engine in the container reports to it through
+a reserved internal host, which the Outbound Worker intercepts; the container has no other path to
+the Durable Object.
 
 The model session shares the container with the engine and reads untrusted text, so it can reach
 the reserved host too. The Outbound Worker therefore binds each container to its own Execution ID
@@ -25,8 +28,9 @@ a lease. No route on the reserved host returns or changes a credential or token,
 another Execution.
 
 - **Provider leases.** An agentic step holds a lease on its provider while it runs: claude has 3
-  and openai has 1. A lease has a TTL and is kept alive while the step runs, so a lease held by a
-  container that died expires instead of blocking the provider.
+  and openai has 1. A session that goes on after an answer or a pause does not wait for one. A lease
+  has a TTL and is kept alive while the step runs, so a lease held by a container that died expires
+  instead of blocking the provider.
 - **Checkpoints.** The Durable Object records a checkpoint after every step.
 - **Resume.** An interrupted Execution resumes from its last successful step. A step can run
   more than once, so semantics are at-least-once.
