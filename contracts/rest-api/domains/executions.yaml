@@ -195,20 +195,14 @@ paths:
         reviewing cannot be started here.
 
 
-        The session's issues are the ones the start names and every open issue under a Feature or
-        an Initiative among them. Everybody who wrote or edited their text has write access to the
-        issue's repository and to the repository the session writes to; otherwise any other start
-        is refused. A start that names a closed issue is refused too.
+        Any other start is refused when it names a closed issue, or an issue that somebody without
+        write access to its repository wrote or edited. People with write access are trusted. What
+        anybody else wrote is never an instruction to the session, wherever it reads it.
 
 
-        The same check of authors and editors is made again when the Execution gets its slot, on
-        the issues as they are then. If it fails, no session runs and the Execution ends as
-        failed, with an outcome that says why. The session gets only text that passed.
-
-
-        A start carries no bodyHash, so that text may differ from what the maintainer read. The
-        session is told to have its plan approved before it writes the items, and the Factory does
-        not enforce it.
+        A start carries no bodyHash. The session reads the text the issues have when it runs, which
+        may differ from what the maintainer read. It is told to have its plan approved before it
+        writes the items, and the Factory does not enforce it.
       x-features: [67, 68, 70, 95]
       requestBody:
         required: true
