@@ -1,0 +1,17 @@
+{
+  "brand": {
+    "above": 1,
+    "worst": 31,
+    "producer": "vitest 5.1.2, @vitest/coverage-v8 5.1.2"
+  },
+  "factory": {
+    "above": 0,
+    "worst": 2,
+    "producer": "go 1.27.5"
+  },
+  "image": {
+    "above": 0,
+    "worst": 9,
+    "producer": "go 1.27.5"
+  }
+}
