@@ -16,6 +16,9 @@ is the `inputSchema` of its tool, and Claude reads the descriptions in it.
 `question.recommended` is the position of an option that exists. The schema bounds it to the four
 positions there can be, so the receiver of `ask` checks it against the length of `options`.
 
+`run` in `ask` and `finish` is a string the model sends. The receiver knows the Execution from the
+session's own connection and refuses a call whose `run` names another.
+
 No schema has `allOf`, `anyOf` or `oneOf` at the top level, which the API refuses. `if`/`then`/`else`
 ties `kind` to its object.
 
