@@ -85,7 +85,9 @@ paths:
               properties:
                 runsQueuedWork:
                   type: boolean
-                  description: False lists the repository only, and nothing starts there.
+                  description: >-
+                    False means no queued work starts there. A person can still start a
+                    detailing or a planning session.
             examples:
               lists_only:
                 value: {runsQueuedWork: false}
@@ -167,7 +169,9 @@ schemas:
         type: string
       runsQueuedWork:
         type: boolean
-        description: False lists the repository only, and nothing starts there.
+        description: >-
+          False means no queued work starts there. A person can still start a detailing or
+          a planning session.
       starts:
         type: array
         description: >-
@@ -178,8 +182,8 @@ schemas:
       tokenWrites:
         type: array
         description: >-
-          What an Execution's token may write, as GitHub names the permission. Empty
-          when no token is issued.
+          What the token of an Execution of queued work may write, as GitHub names the
+          permission. Empty when no queued work runs there.
         items:
           type: string
           examples: [contents, pull_requests]
