@@ -60,7 +60,7 @@ schemas:
     type: string
     description: >-
       Identifies the text of an issue's body as read. An action on the issue sends
-      it back.
+      it back. Starting a session does not.
     pattern: ^sha256:[0-9a-f]{64}$
     examples:
       - sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b
