@@ -1,0 +1,75 @@
+# Architecture
+
+Read this before changing a module boundary, a dependency between modules or a component. The terms
+are in [CONTEXT.md](../CONTEXT.md), the decisions in [`docs/adr/`](adr/), and what is trusted in the
+[threat model](THREAT_MODEL.md).
+
+## Overview
+
+The Factory is meant to run agentic-toolkit's work without a person starting it. The repository holds
+independent projects that meet in files, not in imports: a command, the image it is built into, the
+API contract and the icon. The command has no engine, so `run` returns an error for every argument.
+There is no server or app code.
+
+The Cloudflare design in ADRs 0002, 0003, 0006, 0008 and 0014 is paused and not built.
+
+## Code map
+
+| Path | Purpose | Depends on |
+|---|---|---|
+| `source/factory` | `agtk-factory`, a CLI. `main.go` builds the app, `internal/command/run` is the `run` command. The framework provides `version` | `go.vipengele.org/cli` |
+| `source/image` | A `linux/amd64` image for running Executions, which no running service uses. `bom.json` pins its contents, `bom.go` validates them and prints the build arguments, `Dockerfile` builds, `smoke.sh` checks, `publish/` holds the pinned `wrangler` | the source of `source/factory`, which the `Dockerfile` compiles |
+| `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules | nothing in the repository |
+| `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
+| `spikes/` | Throwaway experiments with their results. No component, not built by CI | nothing in the repository |
+
+## Invariants
+
+The code:
+
+- **Invariant:** nothing builds at the repository root; each project under `source/` has its own
+  module or package and a component in `.lydite/components.yml` (`.agentic-toolkit/repo.md`).
+- **Invariant:** `agtk-factory` adds no `version` command of its own, because the framework owns it
+  and a second one makes the command tree invalid (`source/factory/main.go`).
+- **Invariant:** every tool, package and base image in the container image is pinned in `bom.json`,
+  and nothing is installed when a container starts
+  ([ADR 0009](adr/0009-the-image-is-rebuilt-from-its-bill-of-materials.md)). `bom.go` refuses a
+  missing, malformed or unknown entry.
+- **Invariant:** an SVG is the source of every PNG of the icon, and no PNG is edited by hand
+  (`source/brand/test/render.test.ts`).
+
+The contract, held by `npm test` in `contracts/rest-api` where a rule can be checked:
+
+- **Invariant:** the contract depends on no implementation language and on no side that uses it
+  ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)).
+- **Invariant:** a route names a resource, never a screen, and a thing has one resource; state is a
+  field or a filter of it ([ADR 0015](adr/0015-the-rest-api-is-shaped-by-resources.md)). The inbox and
+  the summary are the two answers that span resources.
+- **Invariant:** every path starts with `/api/v<N>/`. Once something implements the contract, removing
+  or changing a response field needs the next version (ADR 0010).
+- **Invariant:** every object schema refuses properties it does not define, and every answer and error
+  code has an example (`rules.js`).
+
+## Boundaries
+
+- **GitHub Actions** builds, tests and publishes. `ci-*.yml`, `image-publish.yml` and the
+  `toleo-build`, `toleo-ship` and `toleo-validate` workflows belong to this repository; `gt` renders
+  the rest from `.gt-repo.yaml` and `toleo` from `.toleo.yaml`.
+- **Cloudflare's managed registry** receives the image from `image-publish.yml`.
+- **GitHub Releases** carries the `agtk-factory` archives. A release is the merge of the pull request
+  `toleo` opens; nobody pushes a tag, and no tag triggers a release.
+- **agentic-toolkit** owns the vocabulary and the skills. A shared term changes in its `CONTEXT.md`
+  first and is copied here.
+
+## Cross-cutting concerns
+
+- **Checks:** `.lydite/` declares what is scanned, tested and gated. `contracts/rest-api` is not a
+  component, so its own `npm test` is what checks it.
+- **Generated files:** `.github/dependabot.yml`, `toleo.yml` and the `gt` workflows are rendered. The
+  change goes in their source.
+
+## What this is not
+
+- Not a second orchestrator over agentic-toolkit's skills
+  ([ADR 0013](adr/0013-the-first-version-runs-skills-not-workflow-definitions.md)).
+- Not the home of agent definitions, which are agentic-toolkit's.
