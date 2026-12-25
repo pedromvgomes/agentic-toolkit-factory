@@ -201,7 +201,7 @@ paths:
 
 
         When an issue the start names has closed by the time the Execution gets its slot, no session
-        runs and the Execution ends as cancelled.
+        runs and the Execution ends as cancelled, with an outcome that names the issue.
 
 
         A start carries no bodyHash. The session reads the text the issues have when it runs, which
