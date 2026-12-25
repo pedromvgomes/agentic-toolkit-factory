@@ -1478,23 +1478,68 @@ schemas:
     additionalProperties: false
     properties:
       notes: {type: string, minLength: 1}
+  KeptAnswer:
+    description: The maintainer's answer as it is kept.
+    oneOf:
+      - $ref: '#/schemas/ChosenOptionAnswer'
+      - $ref: '#/schemas/TextAnswer'
+      - $ref: '#/schemas/ApprovedAnswer'
+      - $ref: '#/schemas/NotesAnswer'
   AnsweredQuestion:
+    description: What was asked and answered, shaped by its kind.
+    oneOf:
+      - $ref: '#/schemas/AnsweredChoiceQuestion'
+      - $ref: '#/schemas/AnsweredPlanQuestion'
+      - $ref: '#/schemas/AnsweredMockQuestion'
+      - $ref: '#/schemas/AnsweredMessageQuestion'
+    discriminator:
+      propertyName: kind
+      mapping:
+        question: '#/schemas/AnsweredChoiceQuestion'
+        plan: '#/schemas/AnsweredPlanQuestion'
+        mock: '#/schemas/AnsweredMockQuestion'
+        message: '#/schemas/AnsweredMessageQuestion'
+  AnsweredChoiceQuestion:
     type: object
     required: [id, kind, answer, answeredAt]
     additionalProperties: false
     properties:
       id: {type: string, description: The id of what was asked.}
-      kind: {$ref: '#/schemas/QuestionKind'}
+      kind: {type: string, const: question}
+      text: {type: string, description: What was asked.}
+      answer: {$ref: '#/schemas/KeptAnswer'}
+      answeredAt: {type: string, format: date-time}
+  AnsweredPlanQuestion:
+    type: object
+    required: [id, kind, answer, answeredAt]
+    additionalProperties: false
+    properties:
+      id: {type: string, description: The id of what was asked.}
+      kind: {type: string, const: plan}
+      title: {type: string, description: The title of the plan.}
+      answer: {$ref: '#/schemas/KeptAnswer'}
+      answeredAt: {type: string, format: date-time}
+  AnsweredMockQuestion:
+    type: object
+    required: [id, kind, answer, answeredAt]
+    additionalProperties: false
+    properties:
+      id: {type: string, description: The id of what was asked.}
+      kind: {type: string, const: mock}
+      title: {type: string, description: The title of the mock.}
+      answer: {$ref: '#/schemas/KeptAnswer'}
+      answeredAt: {type: string, format: date-time}
+  AnsweredMessageQuestion:
+    type: object
+    required: [id, kind, answer, answeredAt]
+    additionalProperties: false
+    properties:
+      id: {type: string, description: The id of what was asked.}
+      kind: {type: string, const: message}
       text:
         $ref: '../common.yaml#/schemas/Markdown'
-        description: 'What a message said, in Markdown, or what a question asked, in plain text.'
-      title: {type: string, description: 'The title of a plan or a mock.'}
-      answer:
-        oneOf:
-          - $ref: '#/schemas/ChosenOptionAnswer'
-          - $ref: '#/schemas/TextAnswer'
-          - $ref: '#/schemas/ApprovedAnswer'
-          - $ref: '#/schemas/NotesAnswer'
+        description: What the session said outside ask.
+      answer: {$ref: '#/schemas/KeptAnswer'}
       answeredAt: {type: string, format: date-time}
   Transcript:
     type: object
