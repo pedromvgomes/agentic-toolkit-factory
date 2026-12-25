@@ -204,7 +204,7 @@ paths:
                         reason: session is waiting
                         since: '2026-12-14T09:14:00Z'
                         holdsUpItems: 0
-                        session: {host: mac}
+                        executionId: exec-358
                         actions: [{kind: answer, label: Answer, confirm: false}]
                       repositories:
                         - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
@@ -346,7 +346,9 @@ schemas:
       bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
       actions:
         type: array
-        description: 'plan_fix starts a planning session, whose route belongs to the sessions'' contract.'
+        description: >-
+          plan_fix starts a planning session with POST /api/v1/executions, which takes the
+          finding's issue in issues, together with those of any others with the same cause.
         items:
           type: object
           required: [kind, label, confirm]

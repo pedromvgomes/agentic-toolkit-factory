@@ -170,7 +170,9 @@ schemas:
         description: False lists the repository only, and nothing starts there.
       starts:
         type: array
-        description: The Actions queued work starts.
+        description: >-
+          The Actions queued work starts. It never holds plan or detail, which a person
+          starts.
         items:
           $ref: ./executions.yaml#/schemas/ActionKind
       tokenWrites:

@@ -207,7 +207,7 @@ paths:
                         reason: 'session is waiting'
                         since: '2026-12-14T09:14:00Z'
                         holdsUpItems: 0
-                        session: {host: mac}
+                        executionId: exec-358
                         actions:
                           - {kind: answer, label: Answer, confirm: false}
                       repositories:

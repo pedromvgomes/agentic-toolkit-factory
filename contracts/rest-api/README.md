@@ -68,6 +68,13 @@ something implements the contract.
   the Worker sends and accepts. A client ignores a response field it does not know and never
   validates an answer against these schemas, so a model generated from them has to allow unknown
   fields.
+- A session is an Execution that can wait for the maintainer and pause at the subscription's
+  limit. It is started, read, answered and cancelled under `/api/v1/executions`.
+- A caller-chosen id makes a request that creates something safe to repeat, so a retry after a
+  lost answer creates nothing more. A planning session starts with a `startId`: one used before
+  answers with the Execution it queued, whatever else the body says. A reply to a review finding
+  carries a `replyId` in its path, and is posted once. A detailing session needs no id, since a
+  Feature has at most one detailing Execution that has not ended.
 - A list or a count takes `../common.yaml#/parameters/Repository`. Narrowed, an answer about what
   needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The summary and the
   Executions carry none, since the inbox answers it.

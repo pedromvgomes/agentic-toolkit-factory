@@ -221,6 +221,10 @@ paths:
                             title: The Factory sends its usage
                             status: {kind: blocked, label: Blocked}
                             needsYou: false
+                            waitsFor:
+                              - repository: pedromvgomes/agentic-toolkit
+                                number: 148
+                                url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/148'
                             items:
                               - issue:
                                   repository: pedromvgomes/agentic-toolkit-factory
@@ -371,6 +375,10 @@ paths:
                             title: The Factory sends its usage
                             status: {kind: blocked, label: Blocked}
                             needsYou: false
+                            waitsFor:
+                              - repository: pedromvgomes/agentic-toolkit
+                                number: 148
+                                url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/148'
                             items:
                               - issue:
                                   repository: pedromvgomes/agentic-toolkit-factory
@@ -411,7 +419,7 @@ paths:
                         reason: session is waiting
                         since: '2026-12-14T09:14:00Z'
                         holdsUpItems: 0
-                        session: {host: mac}
+                        executionId: exec-358
                         actions: [{kind: answer, label: Answer, confirm: false}]
                       repositories:
                         - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
@@ -1248,6 +1256,10 @@ schemas:
       title: {type: string}
       status: {$ref: '#/schemas/Status'}
       needsYou: {type: boolean, description: 'It, or something under it, needs the maintainer.'}
+      waitsFor:
+        type: array
+        description: The other open Features whose items its own items wait for.
+        items: {$ref: '../common.yaml#/schemas/IssueRef'}
       items: {type: array, items: {$ref: '#/schemas/ItemNode'}}
   ItemNode:
     type: object

@@ -7,7 +7,8 @@ paths:
       summary: What needs the maintainer
       description: >-
         An inbox item settled anywhere, GitHub included, is absent from the next
-        answer. A repository named that is not covered matches nothing.
+        answer. A paused Execution has no inbox item, since the maintainer has
+        nothing to do. A repository named that is not covered matches nothing.
       x-features: [62, 61, 66, 95]
       parameters:
         - $ref: ../common.yaml#/parameters/Repository
@@ -50,8 +51,7 @@ paths:
                         reason: 'session is waiting'
                         since: '2026-12-14T09:14:00Z'
                         holdsUpItems: 0
-                        session:
-                          host: mac
+                        executionId: exec-358
                         actions:
                           - {kind: answer, label: Answer, confirm: false}
                       - id: inbox-465
@@ -114,8 +114,7 @@ paths:
                         reason: '3 items'
                         since: '2026-12-14T08:52:00Z'
                         holdsUpItems: 0
-                        session:
-                          host: factory
+                        executionId: exec-401
                         actions:
                           - {kind: read_plan, label: Read plan, confirm: false}
                       - id: inbox-391
@@ -158,8 +157,7 @@ paths:
                         reason: 'planning session is waiting'
                         since: '2026-12-14T09:18:00Z'
                         holdsUpItems: 0
-                        session:
-                          host: mac
+                        executionId: exec-plan-start
                         actions:
                           - {kind: check, label: Check, confirm: false}
                       - id: inbox-47
@@ -333,8 +331,7 @@ paths:
                         reason: 'planning session is waiting'
                         since: '2026-12-14T09:18:00Z'
                         holdsUpItems: 0
-                        session:
-                          host: mac
+                        executionId: exec-plan-start
                         actions:
                           - {kind: check, label: Check, confirm: false}
                       - id: inbox-47
@@ -419,8 +416,7 @@ paths:
                         reason: 'session is waiting'
                         since: '2026-12-14T09:14:00Z'
                         holdsUpItems: 0
-                        session:
-                          host: mac
+                        executionId: exec-358
                         actions:
                           - {kind: answer, label: Answer, confirm: false}
                       repositories:
@@ -454,8 +450,8 @@ schemas:
   InboxItem:
     type: object
     description: >-
-      One thing that needs the maintainer. An inbox item that points at a session names
-      the work it is for.
+      One thing that needs the maintainer. An inbox item with an executionId names the
+      work its Execution is for.
     required:
       [id, type, typeLabel, state, repository, title, reason, since, holdsUpItems, actions]
     additionalProperties: false
@@ -472,7 +468,7 @@ schemas:
           plan_to_approve "Plan to approve", mock_to_check "Mock to check",
           item_to_queue "Item to queue", feature_to_detail "Feature to detail",
           pr_to_settle "PR to settle", pr_to_merge "PR to merge" and stopped_item
-          "Stopped item".
+          "Stopped item". A message from a session is a decision_to_make.
         enum:
           - decision_to_make
           - plan_to_approve
@@ -523,20 +519,11 @@ schemas:
         description: >-
           How many Backlog items wait on it, counted in every repository however the
           request is narrowed.
-      session:
-        type: object
-        description: Present when the inbox item points at a session.
-        required: [host]
-        additionalProperties: false
-        properties:
-          host:
-            type: string
-            description: A session on the Mac is answered there.
-            enum: [mac, factory]
-          openUntil:
-            type: string
-            format: date-time
-            description: When the session stops waiting and is saved.
+      executionId:
+        type: string
+        description: >-
+          The Execution that waits for the maintainer. Present when the inbox item is
+          something a session put to them.
       actions:
         type: array
         description: >-
@@ -550,6 +537,9 @@ schemas:
           properties:
             kind:
               type: string
+              description: >-
+                start_session starts a detailing session on the Feature, with
+                POST /api/v1/executions.
               enum:
                 - answer
                 - settle
