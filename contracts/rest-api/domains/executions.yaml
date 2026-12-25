@@ -191,7 +191,9 @@ paths:
       description: >-
         Queues an Execution that details a Feature or plans work. Starting is safe to repeat: a
         Feature with a detailing Execution that has not ended answers with that one, and so does a
-        startId that was used before, whatever the rest of the body says. Implementing and
+        startId that was used before, whatever the rest of the body says. Every issue named carries
+        the bodyHash of the text the maintainer read, checked only when something would be queued,
+        so a start that an existing Execution already answers gets its 200. Implementing and
         reviewing cannot be started here.
       x-features: [67, 68, 70, 95]
       requestBody:
@@ -204,7 +206,10 @@ paths:
                 summary: Detail a Feature.
                 value:
                   action: detail
-                  issue: {repository: pedromvgomes/agentic-toolkit, number: 358}
+                  issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 358
+                    bodyHash: 'sha256:358b358b358b358b358b358b358b358b358b358b358b358b358b358b358b358b'
               plan:
                 summary: Plan what the maintainer wrote.
                 value:
@@ -221,8 +226,12 @@ paths:
                   startId: e05d9a73-1c4b-4f8e-a26d-7b3c0f95d218
                   repository: pedromvgomes/agentic-toolkit
                   issues:
-                    - {repository: pedromvgomes/agentic-toolkit, number: 431}
-                    - {repository: pedromvgomes/agentic-toolkit, number: 437}
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 379
+                      bodyHash: 'sha256:379b379b379b379b379b379b379b379b379b379b379b379b379b379b379b379b'
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 382
+                      bodyHash: 'sha256:382b382b382b382b382b382b382b382b382b382b382b382b382b382b382b382b'
       responses:
         '201':
           description: The Execution is queued.
@@ -314,9 +323,11 @@ paths:
                   - type: object
                     properties:
                       code:
-                        enum: [not_a_feature, nothing_to_detail, github_not_connected, github_connection_expired]
+                        enum: [stale_body, not_a_feature, nothing_to_detail, github_not_connected, github_connection_expired]
                 unevaluatedProperties: false
               examples:
+                stale_body:
+                  value: {title: The text has changed since it was read, status: 409, code: stale_body}
                 not_a_feature:
                   value: {title: The issue is not a Feature, status: 409, code: not_a_feature}
                 nothing_to_detail:
@@ -1357,12 +1368,13 @@ schemas:
       text: {type: string, description: What the session said outside ask.}
   IssueNumberRef:
     type: object
-    description: An issue as a caller names it.
-    required: [repository, number]
+    description: An issue as a caller names it, with the hash of the text read.
+    required: [repository, number, bodyHash]
     additionalProperties: false
     properties:
       repository: {$ref: '../common.yaml#/schemas/RepositoryName'}
       number: {type: integer, minimum: 1}
+      bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
   ExecutionStart:
     description: What to start, shaped by its action.
     oneOf:
