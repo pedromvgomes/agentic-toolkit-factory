@@ -193,8 +193,9 @@ paths:
         Feature with a detailing Execution that has not ended answers with that one, and so does a
         startId that was used before, whatever the rest of the body says. A start carries no
         bodyHash. The session reads the text the issues have when it runs, which may differ from
-        what the maintainer read. The maintainer approves its plan before it writes the items.
-        Implementing and reviewing cannot be started here.
+        what the maintainer read. The session is told to have its plan approved before it writes
+        the items, and the Factory does not enforce it. Implementing and reviewing cannot be
+        started here.
       x-features: [67, 68, 70, 95]
       requestBody:
         required: true
@@ -1137,7 +1138,8 @@ schemas:
     description: >-
       waiting means that something the session put to the maintainer is open. paused means that
       the subscription's limit stopped it. Neither holds a slot or a lease. Only a queued Execution
-      waits for them: a session that goes on, after an answer or a pause, waits for neither.
+      waits for a slot. A session that goes on, after an answer or a pause, waits for neither a slot
+      nor a lease.
     enum: [queued, running, waiting, paused, succeeded, failed, blocked, lost, cancelled]
   # Left open so that a list's row and ExecutionDetail each compose it and close the result.
   ExecutionFields:
