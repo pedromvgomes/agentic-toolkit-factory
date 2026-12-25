@@ -851,7 +851,7 @@ paths:
       description: >-
         Stores the answer. A question takes option or text, a plan and a mock take approved or
         notes, and a message takes text. Only the plain approval approves, so it carries no
-        notes. The same answer again succeeds.
+        notes. The same answer again succeeds, also after a later question or the Execution's end.
       x-features: [67, 68, 70, 95]
       requestBody:
         required: true
@@ -951,7 +951,7 @@ paths:
                 question_not_found:
                   value: {title: The Execution has no such question, status: 404, code: question_not_found}
         '409':
-          description: The answer is refused and nothing changes. question_not_open covers a different answer given already, a later question and an ended Execution.
+          description: The answer is refused and nothing changes. question_not_open covers a different answer to an answered question, and a first answer to a question that a later one or the Execution's end has closed.
           content:
             application/problem+json:
               schema:
