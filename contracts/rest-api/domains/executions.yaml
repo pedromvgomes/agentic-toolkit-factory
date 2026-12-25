@@ -412,7 +412,7 @@ paths:
                     harnesses: [claude]
                     queuedAt: '2026-12-14T09:05:00Z'
                     startedAt: '2026-12-14T09:06:00Z'
-                    progress: {summary: Settling when the items are queued, decisions: {settled: 2, left: 2}}
+                    progress: {summary: Settling what a Queued Feature takes with it, decisions: {settled: 1, left: 3}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit}
                       - {name: issue, value: '358'}
@@ -427,8 +427,6 @@ paths:
                     settledDecisions:
                       - question: Which items go with the Feature
                         answer: Every open item under it, in the order their Predecessors give.
-                      - question: May a Feature be queued while an item is a stub?
-                        answer: No. The whole Feature is refused and the stubs are named.
                 message:
                   summary: The session said something outside ask.
                   value:
@@ -443,7 +441,7 @@ paths:
                     queuedAt: '2026-12-14T09:05:00Z'
                     startedAt: '2026-12-14T09:06:00Z'
                     waitingFor: {kind: message, since: '2026-12-14T09:40:00Z'}
-                    progress: {summary: Settling when the items are queued, decisions: {settled: 2, left: 2}}
+                    progress: {summary: Settling what a Queued Feature takes with it, decisions: {settled: 1, left: 3}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit}
                       - {name: issue, value: '358'}
@@ -463,8 +461,6 @@ paths:
                     settledDecisions:
                       - question: Which items go with the Feature
                         answer: Every open item under it, in the order their Predecessors give.
-                      - question: May a Feature be queued while an item is a stub?
-                        answer: No. The whole Feature is refused and the stubs are named.
                 paused:
                   summary: The message is answered while the subscription's limit is reached.
                   value:
@@ -479,7 +475,7 @@ paths:
                     queuedAt: '2026-12-14T09:05:00Z'
                     startedAt: '2026-12-14T09:06:00Z'
                     pause: {since: '2026-12-14T09:48:00Z', resetsAt: '2026-12-14T11:00:00Z', automatic: true}
-                    progress: {summary: Settling when the items are queued, decisions: {settled: 2, left: 2}}
+                    progress: {summary: Settling what a Queued Feature takes with it, decisions: {settled: 1, left: 3}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit}
                       - {name: issue, value: '358'}
@@ -499,8 +495,6 @@ paths:
                     settledDecisions:
                       - question: Which items go with the Feature
                         answer: Every open item under it, in the order their Predecessors give.
-                      - question: May a Feature be queued while an item is a stub?
-                        answer: No. The whole Feature is refused and the stubs are named.
                 plan:
                   summary: A plan is open.
                   value:
@@ -562,7 +556,7 @@ paths:
                     harnesses: [claude]
                     queuedAt: '2026-12-14T09:05:00Z'
                     startedAt: '2026-12-14T09:06:00Z'
-                    progress: {summary: Rewriting the plan from the notes, decisions: {settled: 3, left: 0}}
+                    progress: {summary: The plan is ready to read, decisions: {settled: 3, left: 0}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit}
                       - {name: issue, value: '358'}
@@ -876,7 +870,7 @@ paths:
                     harnesses: [claude]
                     queuedAt: '2026-12-14T09:05:00Z'
                     startedAt: '2026-12-14T09:06:00Z'
-                    progress: {summary: Writing the items, decisions: {settled: 4, left: 0}}
+                    progress: {summary: The revised plan is ready to read, decisions: {settled: 4, left: 0}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit}
                       - {name: issue, value: '358'}
@@ -1060,7 +1054,7 @@ paths:
                     queuedAt: '2026-12-14T09:05:00Z'
                     startedAt: '2026-12-14T09:06:00Z'
                     pause: {since: '2026-12-14T09:48:00Z', resetsAt: '2026-12-14T11:00:00Z', automatic: false}
-                    progress: {summary: Settling when the items are queued, decisions: {settled: 2, left: 2}}
+                    progress: {summary: Settling what a Queued Feature takes with it, decisions: {settled: 1, left: 3}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit}
                       - {name: issue, value: '358'}
@@ -1080,8 +1074,6 @@ paths:
                     settledDecisions:
                       - question: Which items go with the Feature
                         answer: Every open item under it, in the order their Predecessors give.
-                      - question: May a Feature be queued while an item is a stub?
-                        answer: No. The whole Feature is refused and the stubs are named.
                 go_on: {$ref: '#/paths/execution/get/responses/200/content/application~1json/examples/paused'}
         '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
         '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
@@ -1197,7 +1189,7 @@ schemas:
         type: object
         description: >-
           Present from the first report until the Execution ends, also while it waits or is
-          paused.
+          paused. Outside an implementing Execution, it is as of the session's latest ask.
         required: [summary]
         additionalProperties: false
         properties:
@@ -1263,8 +1255,9 @@ schemas:
           settledDecisions:
             type: array
             description: >-
-              The session's own latest list of what is settled. It also holds choices the
-              session made itself, and a later list may hold fewer than an earlier one.
+              The session's own list of what is settled, as of its latest ask. It also holds
+              choices the session made itself, and a later list may hold fewer than an earlier
+              one.
             items:
               type: object
               required: [question, answer]
@@ -1441,7 +1434,7 @@ schemas:
     required: [text]
     additionalProperties: false
     properties:
-      text: {type: string}
+      text: {type: string, minLength: 1}
   ApprovedAnswer:
     type: object
     description: The plain approval of a plan or a mock.
@@ -1455,7 +1448,7 @@ schemas:
     required: [notes]
     additionalProperties: false
     properties:
-      notes: {type: string}
+      notes: {type: string, minLength: 1}
   AnsweredQuestion:
     type: object
     required: [id, kind, answer, answeredAt]
