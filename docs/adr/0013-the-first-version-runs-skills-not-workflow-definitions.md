@@ -2,14 +2,14 @@
 
 ## Context
 
-agentic-toolkit's skills already carry the order of work for detailing, implementing and reviewing:
-tasks, verification, review and the pull request. A Workflow Definition around them would be a
-second orchestrator over the first.
+agentic-toolkit's skills already carry the order of work for detailing, planning, implementing and
+reviewing: tasks, verification, review and the pull request. A Workflow Definition around them would
+be a second orchestrator over the first.
 
 ## Decision
 
-The Factory's unit of work is a predefined action: detail, implement or review. Each action is the
-corresponding agentic-toolkit skill run as a session, with the GitHub permissions and providers
+The Factory's unit of work is a predefined action: detail, plan, implement or review. Each action is
+the corresponding agentic-toolkit skill run as a session, with the GitHub permissions and providers
 fixed for that action. `agtk-factory` is the process in the container: it runs the session, relays
 its questions and commands, and saves the session's files when it ends a turn. The Factory adds no
 gate of its own around a skill.
