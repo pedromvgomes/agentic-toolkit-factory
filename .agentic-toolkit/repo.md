@@ -52,7 +52,8 @@ redefined in this repo.
   component, not built by CI.
 - `CONTEXT.md` — the glossary.
 - `README.md` — the architecture: components and one Workflow Execution, as diagrams.
-- `docs/adr/` — the decision records.
+- `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
+  `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
 - `.toleo.yaml` — toleo's release configuration; `toleo repo sync` renders `toleo.yml` and the
