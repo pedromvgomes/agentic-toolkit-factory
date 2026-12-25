@@ -1027,7 +1027,8 @@ paths:
       summary: Say whether a paused session goes on by itself
       description: >-
         false keeps a paused session paused after the limit resets. true lets it go on at the
-        reset, or at once when the reset has passed.
+        reset, or at once when the reset has passed. true also succeeds, changing nothing, for an
+        Execution that has not ended and is not paused, since it already goes on.
       x-features: [67, 68, 70, 95]
       requestBody:
         required: true
@@ -1091,7 +1092,7 @@ paths:
         '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
         '404': {$ref: '#/responses/ExecutionNotFound'}
         '409':
-          description: The Execution is not paused and nothing changes.
+          description: 'The Execution has ended, or false is sent to one that is not paused. Nothing changes.'
           content:
             application/problem+json:
               schema:
