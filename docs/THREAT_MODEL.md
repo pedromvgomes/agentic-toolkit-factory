@@ -31,9 +31,9 @@ does not cover it.
 - **The maintainers of this repository**, with what they merge, release and configure.
 - **The operator who runs or configures the software**, with its settings and everything their account
   can already do.
-- **People with write access to a covered repository**, with the text of its issues. They alone can
-  edit an issue that one of them opened; whoever opened an issue can edit it too, with or without
-  write access.
+- **People with write access to a covered repository**, with the text of its issues, for sessions
+  that write to a repository they can write to. They alone can edit an issue that one of them
+  opened; whoever opened an issue can edit it too, with or without write access.
 - **One Google account**, the one on the API's allowlist, with every route of the API
   ([ADR 0005](adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md)).
 
@@ -45,7 +45,7 @@ wrote it.
 | Input | Enters at | Before it is used |
 |---|---|---|
 | The content of a pull request, forks included | `.github/workflows` | never runs where a stored secret is in reach (see [Secrets and releases](#secrets-and-releases)) |
-| The text of an issue that somebody without write access wrote or edited | `startExecution` in `contracts/rest-api/domains/executions.yaml` | a session is not started from it |
+| The text of an issue that somebody wrote or edited without write access to the issue's repository and to the one the session writes to | `startExecution` in `contracts/rest-api/domains/executions.yaml` | a session does not get it: it is checked at the start and again when the Execution gets its slot |
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | Files downloaded into the image | `source/image/Dockerfile` | verified against the SHA-256 in `source/image/bom.json`; the base image and the sandbox shim are pinned by digest |
 | Any other tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
@@ -95,7 +95,7 @@ The contract defines them, and code that serves them keeps these rules:
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | Such an update to `source/factory` also publishes a new image with nobody reading it | nothing runs the image | no running service uses the image |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
-| A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved, since a start carries no hash of the text and nothing enforces the approval | only people with write access can have changed the text | a start is refused when an author or editor of the text has no write access |
+| A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved, since a start carries no hash of the text and nothing enforces the approval | only people with write access can have changed the text | a session gets only text whose authors and editors all have write access to the issue's repository and to the one it writes to, checked at the start and again when it gets its slot |
 
 ## Out of scope
 

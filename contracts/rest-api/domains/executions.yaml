@@ -191,13 +191,24 @@ paths:
       description: >-
         Queues an Execution that details a Feature or plans work. Starting is safe to repeat: a
         Feature with a detailing Execution that has not ended answers with that one, and so does a
-        startId that was used before, whatever the rest of the body says. Any other start is refused
-        when an author or editor of the text of an issue it names, or of an open item of the
-        Feature it details, has no write access to that issue's repository. A start carries no
-        bodyHash. The session reads the text the issues have when it runs, which may differ from
-        what the maintainer read. The session is told to have its plan approved before it writes
-        the items, and the Factory does not enforce it. Implementing and reviewing cannot be
-        started here.
+        startId that was used before, whatever the rest of the body says. Implementing and
+        reviewing cannot be started here.
+
+
+        The session's issues are the ones the start names and every open issue under a Feature or
+        an Initiative among them. Everybody who wrote or edited their text has write access to the
+        issue's repository and to the repository the session writes to; otherwise any other start
+        is refused. A start that names a closed issue is refused too.
+
+
+        The same check of authors and editors is made again when the Execution gets its slot, on
+        the issues as they are then. If it fails, no session runs and the Execution ends as
+        failed, with an outcome that says why. The session gets only text that passed.
+
+
+        A start carries no bodyHash, so that text may differ from what the maintainer read. The
+        session is told to have its plan approved before it writes the items, and the Factory does
+        not enforce it.
       x-features: [67, 68, 70, 95]
       requestBody:
         required: true
@@ -323,13 +334,15 @@ paths:
                   - type: object
                     properties:
                       code:
-                        enum: [not_a_feature, nothing_to_detail, untrusted_author, github_not_connected, github_connection_expired]
+                        enum: [not_a_feature, nothing_to_detail, issue_closed, untrusted_author, github_not_connected, github_connection_expired]
                 unevaluatedProperties: false
               examples:
                 not_a_feature:
                   value: {title: The issue is not a Feature, status: 409, code: not_a_feature}
                 nothing_to_detail:
                   value: {title: The Feature has nothing to detail, status: 409, code: nothing_to_detail}
+                issue_closed:
+                  value: {title: The issue is closed, status: 409, code: issue_closed}
                 untrusted_author:
                   value: {title: Somebody without write access wrote or edited the text, status: 409, code: untrusted_author}
                 github_not_connected:
