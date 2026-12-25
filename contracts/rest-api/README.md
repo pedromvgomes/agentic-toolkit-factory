@@ -88,3 +88,6 @@ something implements the contract.
   summary's totals are not the inbox's count.
 - An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
   answers `GitHubNotUsable` and `GitHubUnreachable`.
+- A model or somebody outside may have written any Markdown an answer holds, so a client that
+  renders it loads no remote content from it, an image among them, renders no raw HTML, and opens
+  only its `http` and `https` links, and each only when the person follows it.
