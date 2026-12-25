@@ -10,6 +10,6 @@
     "test": "node --test && redocly bundle openapi.yaml --output dist/openapi.yaml && redocly lint dist/openapi.yaml"
   },
   "devDependencies": {
-    "@redocly/cli": "2.93.0"
+    "@redocly/cli": "2.95.0"
   }
 }
