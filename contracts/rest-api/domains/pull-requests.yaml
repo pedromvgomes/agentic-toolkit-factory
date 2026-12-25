@@ -1742,8 +1742,8 @@ schemas:
       approval:
         $ref: '#/schemas/Approval'
       description:
-        type: string
-        description: In Markdown. Empty when the pull request has none.
+        $ref: ../common.yaml#/schemas/Markdown
+        description: Empty when the pull request has none.
       risk:
         $ref: ./merge.yaml#/schemas/Risk
       release:
@@ -1885,7 +1885,8 @@ schemas:
       title:
         type: string
       body:
-        type: string
+        $ref: ../common.yaml#/schemas/Markdown
+        description: As GitHub has it.
       path:
         type: string
         description: Absent for a thread on no file.
@@ -1929,7 +1930,7 @@ schemas:
             author:
               type: string
             body:
-              type: string
+              $ref: ../common.yaml#/schemas/Markdown
               description: The reply, or the reason given.
             at:
               type: string

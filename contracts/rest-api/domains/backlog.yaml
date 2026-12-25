@@ -1309,7 +1309,7 @@ schemas:
       parent:
         $ref: '../common.yaml#/schemas/IssueRef'
         description: 'The Feature of an item, or the Initiative of a Feature.'
-      body: {type: string, description: 'Markdown, as GitHub has it.'}
+      body: {$ref: '../common.yaml#/schemas/Markdown', description: As GitHub has it.}
       bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
       status: {$ref: '#/schemas/Status', description: Absent for an Initiative.}
       queueRefusal: {$ref: '#/schemas/QueueRefusal', description: Present on an item that cannot be queued.}

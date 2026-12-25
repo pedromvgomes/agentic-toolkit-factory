@@ -162,6 +162,8 @@ components:
       $ref: ./common.yaml#/schemas/CommitSha
     BodyHash:
       $ref: ./common.yaml#/schemas/BodyHash
+    Markdown:
+      $ref: ./common.yaml#/schemas/Markdown
     GitHubRead:
       $ref: ./common.yaml#/schemas/GitHubRead
     Cursor:

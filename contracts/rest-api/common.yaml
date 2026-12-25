@@ -65,6 +65,14 @@ schemas:
     examples:
       - sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b
 
+  Markdown:
+    type: string
+    description: >-
+      Markdown, or GitHub comment text. A model or somebody outside may have written it, so a
+      client that renders it loads no remote content from it, an image among them, renders no raw
+      HTML, and opens only its http and https links, and each only when the person follows it.
+      Where a client leaves an image out, it shows a link to it with the image's alternative text.
+
   GitHubRead:
     type: object
     description: When the data of an answer was read from GitHub, and whether GitHub answers.

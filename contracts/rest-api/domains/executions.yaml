@@ -1279,11 +1279,9 @@ schemas:
             additionalProperties: false
             properties:
               summary:
-                type: string
+                $ref: '../common.yaml#/schemas/Markdown'
                 description: >-
-                  In Markdown: the report of the session's finish, or how the Execution ended
-                  without one. A model may have written it, so a client loads no remote content
-                  from it.
+                  The report of the session's finish, or how the Execution ended without one.
               pullRequest:
                 $ref: '../common.yaml#/schemas/PullRequestRef'
                 description: Present when one was opened.
@@ -1315,10 +1313,8 @@ schemas:
       since: {type: string, format: date-time}
       text: {type: string}
       background:
-        type: string
-        description: >-
-          In Markdown. Absent when there is none. A model wrote it, so a client loads no remote
-          content from it.
+        $ref: '../common.yaml#/schemas/Markdown'
+        description: Absent when there is none.
       options:
         type: array
         minItems: 2
@@ -1345,10 +1341,8 @@ schemas:
       since: {type: string, format: date-time}
       title: {type: string}
       body:
-        type: string
-        description: >-
-          In Markdown: everything the session will write to GitHub. A model wrote it, so a client
-          loads no remote content from it.
+        $ref: '../common.yaml#/schemas/Markdown'
+        description: Everything the session will write to GitHub.
   MockQuestion:
     type: object
     description: A mock to look at. Its picture is not part of it.
