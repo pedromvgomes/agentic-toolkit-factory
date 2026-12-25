@@ -1136,8 +1136,8 @@ schemas:
     type: string
     description: >-
       waiting means that something the session put to the maintainer is open. paused means that
-      the subscription's limit stopped it. Neither holds a slot, and going on after an answer
-      waits for none.
+      the subscription's limit stopped it. Neither holds a slot or a lease. Only a queued Execution
+      waits for them: a session that goes on, after an answer or a pause, waits for neither.
     enum: [queued, running, waiting, paused, succeeded, failed, blocked, lost, cancelled]
   # Left open so that a list's row and ExecutionDetail each compose it and close the result.
   ExecutionFields:

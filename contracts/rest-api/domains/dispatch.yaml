@@ -170,8 +170,8 @@ schemas:
             type: integer
             minimum: 0
             description: >-
-              How many slots there are. A queued Execution waits for one. A session that goes on
-              after an answer waits for none, so more than total can run.
+              How many slots there are. A queued Execution waits for one. A session that goes on,
+              after an answer or a pause, does not, so more than total can run.
           free: {type: integer, minimum: 0, description: 'Slots not in use. 0 while more than total run.'}
       pause:
         $ref: '#/schemas/Pause'
@@ -187,7 +187,9 @@ schemas:
             label: {type: string}
             leases:
               type: object
-              description: The subscription leases.
+              description: >-
+                The subscription leases. A session that goes on, after an answer or a pause, waits
+                for none, so held can be more than total.
               required: [held, total]
               additionalProperties: false
               properties:

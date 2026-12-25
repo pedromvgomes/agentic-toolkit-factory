@@ -2,7 +2,8 @@
 
 The **Factory** for agentic-toolkit runs agentic-toolkit's Workflow Definitions as Workflow
 Executions: one container per Execution, supervised by a Durable Object, with a fixed number
-running at once. Its first Workflow, "implement backlog item", takes a **Backlog item** from
+of slots for what starts from the queue. Its first Workflow, "implement backlog item", takes a
+**Backlog item** from
 `agtk:queued` to an open pull request without a person starting it. Around the Executions the
 Factory keeps the **Backlog** moving: it unblocks items whose **Predecessor**s are done and
 sweeps stalled items back to the queue.
