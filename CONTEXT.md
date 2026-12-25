@@ -170,7 +170,7 @@ is no longer known to be open, and is never shown as unused.
 _Avoid_: current usage, live usage
 
 **Action**:
-One of the predefined kinds of work the **Factory** runs: detail, implement or review.
+One of the predefined kinds of work the **Factory** runs: plan, detail, implement or review.
 _Avoid_: job type, task, workflow
 
 **Execution**:
