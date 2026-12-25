@@ -45,9 +45,9 @@
       "sha256": "38d6eed0a9bd7c7aad9d038c9a9c3bad36edf669b9523aec4723abef11b3763a"
     },
     "agtk": {
-      "version": "0.34.0",
+      "version": "0.35.0",
       "url": "https://github.com/pedromvgomes/agentic-toolkit/releases/download/v{version}/agtk_{version}_linux_amd64.tar.gz",
-      "sha256": "4032e9260713acc324483e9ab0e7689e39112ee9755c1ac3e5a777e795ed30fc"
+      "sha256": "d8aecb0249ecb7adaa4e58c71efcbedf7e304c25b8a6c07a4a89d2abe9f3e108"
     },
     "gt": {
       "version": "5.2.0",
