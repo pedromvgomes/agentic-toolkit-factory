@@ -89,6 +89,7 @@ The contract defines them, and code that serves them keeps these rules:
 | The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned |
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | Such an update to `source/factory` also publishes a new image with nobody reading it | nothing runs the image | no running service uses the image |
+| Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 
 ## Out of scope
 
