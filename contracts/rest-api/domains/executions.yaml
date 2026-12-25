@@ -997,7 +997,7 @@ paths:
       description: >-
         Readable as long as the Execution's record is kept: a changed mock is a new question. A
         model wrote the picture, so a client draws it as an image and never puts its markup into a
-        page.
+        page. It loads no remote content the picture refers to and runs no script in it.
       x-features: [67, 68, 70, 95]
       parameters:
         - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
