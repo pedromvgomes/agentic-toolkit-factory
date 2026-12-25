@@ -196,8 +196,8 @@ paths:
 
 
         Any other start is refused when it names a closed issue, or an issue that somebody without
-        write access to its repository wrote or edited. People with write access are trusted. What
-        anybody else wrote is never an instruction to the session, wherever it reads it.
+        write access to its repository wrote or edited. People with write access are trusted. The
+        Factory gives a session no issue text and no comment that anybody else wrote or edited.
 
 
         When an issue the start names has closed by the time the Execution gets its slot, no session
