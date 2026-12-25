@@ -1,0 +1,18 @@
+{
+  "branch": "claude/kind-cori-m8c1p8",
+  "created": "2026-12-25T16:02:41Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "9d5938f1c202e908d5186a4dbffed33a09269344",
+    "opened_by": "run",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-25T16:02:42Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
