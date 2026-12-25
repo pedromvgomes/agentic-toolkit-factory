@@ -19,6 +19,9 @@ positions there can be, so the receiver of `ask` checks it against the length of
 `run` in `ask` and `finish` is a string the model sends. The receiver knows the Execution from the
 session's own connection and refuses a call whose `run` names another.
 
+`mock.file` is a path the model chooses. The receiver reads it with no more access than the session
+has.
+
 No schema has `allOf`, `anyOf` or `oneOf` at the top level, which the API refuses. `if`/`then`/`else`
 ties `kind` to its object.
 
