@@ -83,6 +83,29 @@ paths:
                         status: queued
                         harnesses: [codex]
                         queuedAt: '2026-12-14T09:20:00Z'
+                      - id: exec-358
+                        action: detail
+                        repository: pedromvgomes/agentic-toolkit
+                        title: A Feature is queued as a whole
+                        feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                        startedBy: person
+                        status: waiting
+                        harnesses: [claude]
+                        queuedAt: '2026-12-14T09:05:00Z'
+                        startedAt: '2026-12-14T09:06:00Z'
+                        waitingFor: {kind: question, since: '2026-12-14T09:14:00Z'}
+                        progress: {summary: Settling what a Queued Feature takes with it, decisions: {settled: 1, left: 3}}
+                      - id: exec-plan-start
+                        action: plan
+                        repository: pedromvgomes/agentic-toolkit-factory
+                        title: Start an Execution from the apps
+                        startedBy: person
+                        status: waiting
+                        harnesses: [claude]
+                        queuedAt: '2026-12-14T08:48:00Z'
+                        startedAt: '2026-12-14T08:49:00Z'
+                        waitingFor: {kind: mock, since: '2026-12-14T09:18:00Z'}
+                        progress: {summary: Checking the screen that starts an Execution, decisions: {settled: 5, left: 0}}
                       - id: exec-407
                         action: implement
                         repository: pedromvgomes/agentic-toolkit
@@ -95,6 +118,18 @@ paths:
                         queuedAt: '2026-12-14T08:31:00Z'
                         startedAt: '2026-12-14T08:32:00Z'
                         progress: {tasks: {done: 2, total: 5}, summary: Task 3 of 5}
+                      - id: exec-401
+                        action: detail
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Fan-in of Go declarations across modules
+                        feature: {repository: pedromvgomes/agentic-toolkit, number: 401, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/401'}
+                        startedBy: person
+                        status: waiting
+                        harnesses: [claude]
+                        queuedAt: '2026-12-14T08:20:00Z'
+                        startedAt: '2026-12-14T08:21:00Z'
+                        waitingFor: {kind: plan, since: '2026-12-14T08:52:00Z'}
+                        progress: {summary: The plan is ready to read, decisions: {settled: 4, left: 0}}
                       - id: exec-448
                         action: implement
                         repository: pedromvgomes/agentic-toolkit
@@ -134,7 +169,18 @@ paths:
                 narrowed:
                   summary: repository=pedromvgomes/agentic-toolkit-factory
                   value:
-                    executions: []
+                    executions:
+                      - id: exec-plan-start
+                        action: plan
+                        repository: pedromvgomes/agentic-toolkit-factory
+                        title: Start an Execution from the apps
+                        startedBy: person
+                        status: waiting
+                        harnesses: [claude]
+                        queuedAt: '2026-12-14T08:48:00Z'
+                        startedAt: '2026-12-14T08:49:00Z'
+                        waitingFor: {kind: mock, since: '2026-12-14T09:18:00Z'}
+                        progress: {summary: Checking the screen that starts an Execution, decisions: {settled: 5, left: 0}}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
         '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
         '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
@@ -156,7 +202,367 @@ paths:
             application/json:
               schema: {$ref: '#/schemas/ExecutionDetail'}
               examples:
+                queued:
+                  summary: The session waits for a slot.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: queued
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds: []
+                question:
+                  summary: A question is open.
+                  description: >-
+                    The dataset's moment, 09:26 on 14 December 2026. The list and the inbox show the
+                    Execution as it is here.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: waiting
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    waitingFor: {kind: question, since: '2026-12-14T09:14:00Z'}
+                    progress: {summary: Settling what a Queued Feature takes with it, decisions: {settled: 1, left: 3}}
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    question:
+                      id: q-358-1
+                      kind: question
+                      since: '2026-12-14T09:14:00Z'
+                      text: May a Feature be queued while an item is a stub?
+                      background: |-
+                        A **Stub** is never queued. A **Queued Feature** vouches for the bodies of its items as they
+                        stand when the label is applied.
+                      options:
+                        - label: No, refuse the whole Feature
+                          description: Nothing is queued, and the refusal names the stubs.
+                        - label: Yes, queue the others
+                          description: The stubs stay as they are and are queued by hand once detailed.
+                      recommended: 0
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                answered:
+                  summary: The question is answered and the session goes on.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: running
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    progress: {summary: Settling when the items are queued, decisions: {settled: 2, left: 2}}
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    answers:
+                      - id: q-358-1
+                        kind: question
+                        text: May a Feature be queued while an item is a stub?
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        answeredAt: '2026-12-14T09:31:00Z'
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                      - question: May a Feature be queued while an item is a stub?
+                        answer: No. The whole Feature is refused and the stubs are named.
+                message:
+                  summary: The session said something outside ask.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: waiting
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    waitingFor: {kind: message, since: '2026-12-14T09:40:00Z'}
+                    progress: {summary: Settling when the items are queued, decisions: {settled: 2, left: 2}}
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    question:
+                      id: q-358-2
+                      kind: message
+                      since: '2026-12-14T09:40:00Z'
+                      text: 'One thing before the plan: `agtk backlog verify` trusts an item by who edited its body. Say how a Queued Feature should treat an item added after the label.'
+                    answers:
+                      - id: q-358-1
+                        kind: question
+                        text: May a Feature be queued while an item is a stub?
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        answeredAt: '2026-12-14T09:31:00Z'
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                      - question: May a Feature be queued while an item is a stub?
+                        answer: No. The whole Feature is refused and the stubs are named.
+                paused:
+                  summary: The message is answered while the subscription's limit is reached.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: paused
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    pause: {since: '2026-12-14T09:48:00Z', resetsAt: '2026-12-14T11:00:00Z', automatic: true}
+                    progress: {summary: Settling when the items are queued, decisions: {settled: 2, left: 2}}
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    answers:
+                      - id: q-358-1
+                        kind: question
+                        text: May a Feature be queued while an item is a stub?
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        answeredAt: '2026-12-14T09:31:00Z'
+                      - id: q-358-2
+                        kind: message
+                        text: 'One thing before the plan: `agtk backlog verify` trusts an item by who edited its body. Say how a Queued Feature should treat an item added after the label.'
+                        answer: {text: It is not queued. Someone has to queue the Feature again.}
+                        answeredAt: '2026-12-14T09:48:00Z'
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                      - question: May a Feature be queued while an item is a stub?
+                        answer: No. The whole Feature is refused and the stubs are named.
+                plan:
+                  summary: A plan is open.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: waiting
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    waitingFor: {kind: plan, since: '2026-12-14T11:12:00Z'}
+                    progress: {summary: The plan is ready to read, decisions: {settled: 3, left: 0}}
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    question:
+                      id: q-358-3
+                      kind: plan
+                      since: '2026-12-14T11:12:00Z'
+                      title: Plan for queuing a Feature as a whole
+                      body: |-
+                        ## Items under #358
+
+                        1. **Queue every item of a Queued Feature.** `agtk:feature-queued` queues each open item in the
+                           order their Predecessors give, and refuses the whole Feature while one is a stub.
+                    answers:
+                      - id: q-358-1
+                        kind: question
+                        text: May a Feature be queued while an item is a stub?
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        answeredAt: '2026-12-14T09:31:00Z'
+                      - id: q-358-2
+                        kind: message
+                        text: 'One thing before the plan: `agtk backlog verify` trusts an item by who edited its body. Say how a Queued Feature should treat an item added after the label.'
+                        answer: {text: It is not queued. Someone has to queue the Feature again.}
+                        answeredAt: '2026-12-14T09:48:00Z'
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                      - question: May a Feature be queued while an item is a stub?
+                        answer: No. The whole Feature is refused and the stubs are named.
+                      - question: What happens to an item added after the Feature was queued
+                        answer: It is not queued until the Feature is queued again.
+                plan_sent_back:
+                  summary: The plan is sent back with notes.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: running
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    progress: {summary: Rewriting the plan from the notes, decisions: {settled: 3, left: 0}}
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    answers:
+                      - id: q-358-1
+                        kind: question
+                        text: May a Feature be queued while an item is a stub?
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        answeredAt: '2026-12-14T09:31:00Z'
+                      - id: q-358-2
+                        kind: message
+                        text: 'One thing before the plan: `agtk backlog verify` trusts an item by who edited its body. Say how a Queued Feature should treat an item added after the label.'
+                        answer: {text: It is not queued. Someone has to queue the Feature again.}
+                        answeredAt: '2026-12-14T09:48:00Z'
+                      - id: q-358-3
+                        kind: plan
+                        title: Plan for queuing a Feature as a whole
+                        answer: {notes: Keep the refusal and the labelling in separate items.}
+                        answeredAt: '2026-12-14T11:20:00Z'
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                      - question: May a Feature be queued while an item is a stub?
+                        answer: No. The whole Feature is refused and the stubs are named.
+                      - question: What happens to an item added after the Feature was queued
+                        answer: It is not queued until the Feature is queued again.
+                plan_revised:
+                  summary: The revised plan is open.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: waiting
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    waitingFor: {kind: plan, since: '2026-12-14T11:27:00Z'}
+                    progress: {summary: The revised plan is ready to read, decisions: {settled: 4, left: 0}}
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    question:
+                      id: q-358-4
+                      kind: plan
+                      since: '2026-12-14T11:27:00Z'
+                      title: Plan for queuing a Feature as a whole
+                      body: |-
+                        ## Items under #358
+
+                        1. **Refuse a Queued Feature that holds a stub.** The refusal names every stub.
+                        2. **Queue every item of a Queued Feature.** After item 1. Each open item is queued in the order
+                           their Predecessors give. An item added later waits for the Feature to be queued again.
+                    answers:
+                      - id: q-358-1
+                        kind: question
+                        text: May a Feature be queued while an item is a stub?
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        answeredAt: '2026-12-14T09:31:00Z'
+                      - id: q-358-2
+                        kind: message
+                        text: 'One thing before the plan: `agtk backlog verify` trusts an item by who edited its body. Say how a Queued Feature should treat an item added after the label.'
+                        answer: {text: It is not queued. Someone has to queue the Feature again.}
+                        answeredAt: '2026-12-14T09:48:00Z'
+                      - id: q-358-3
+                        kind: plan
+                        title: Plan for queuing a Feature as a whole
+                        answer: {notes: Keep the refusal and the labelling in separate items.}
+                        answeredAt: '2026-12-14T11:20:00Z'
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                      - question: May a Feature be queued while an item is a stub?
+                        answer: No. The whole Feature is refused and the stubs are named.
+                      - question: What happens to an item added after the Feature was queued
+                        answer: It is not queued until the Feature is queued again.
+                      - question: How the work is split
+                        answer: The refusal is one item and the labelling of the items is another.
+                finished:
+                  summary: The session ended with its report.
+                  value:
+                    id: exec-358
+                    action: detail
+                    repository: pedromvgomes/agentic-toolkit
+                    title: A Feature is queued as a whole
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    startedBy: person
+                    status: succeeded
+                    harnesses: [claude]
+                    queuedAt: '2026-12-14T09:05:00Z'
+                    startedAt: '2026-12-14T09:06:00Z'
+                    endedAt: '2026-12-14T11:41:00Z'
+                    inputs:
+                      - {name: repository, value: pedromvgomes/agentic-toolkit}
+                      - {name: issue, value: '358'}
+                    sessionIds:
+                      - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+                    answers:
+                      - id: q-358-1
+                        kind: question
+                        text: May a Feature be queued while an item is a stub?
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        answeredAt: '2026-12-14T09:31:00Z'
+                      - id: q-358-2
+                        kind: message
+                        text: 'One thing before the plan: `agtk backlog verify` trusts an item by who edited its body. Say how a Queued Feature should treat an item added after the label.'
+                        answer: {text: It is not queued. Someone has to queue the Feature again.}
+                        answeredAt: '2026-12-14T09:48:00Z'
+                      - id: q-358-3
+                        kind: plan
+                        title: Plan for queuing a Feature as a whole
+                        answer: {notes: Keep the refusal and the labelling in separate items.}
+                        answeredAt: '2026-12-14T11:20:00Z'
+                      - id: q-358-4
+                        kind: plan
+                        title: Plan for queuing a Feature as a whole
+                        answer: {approved: true}
+                        answeredAt: '2026-12-14T11:35:00Z'
+                    settledDecisions:
+                      - question: Which items go with the Feature
+                        answer: Every open item under it, in the order their Predecessors give.
+                      - question: May a Feature be queued while an item is a stub?
+                        answer: No. The whole Feature is refused and the stubs are named.
+                      - question: What happens to an item added after the Feature was queued
+                        answer: It is not queued until the Feature is queued again.
+                      - question: How the work is split
+                        answer: The refusal is one item and the labelling of the items is another.
+                    outcome:
+                      summary: |-
+                        Wrote 2 items under #358:
+
+                        - [#471](https://github.com/pedromvgomes/agentic-toolkit/issues/471) Refuse a Queued Feature that holds a stub
+                        - [#472](https://github.com/pedromvgomes/agentic-toolkit/issues/472) Queue every item of a Queued Feature
                 ended:
+                  summary: An implementing Execution that opened no pull request.
                   value:
                     id: exec-389
                     action: implement
@@ -300,10 +706,14 @@ responses:
 schemas:
   ActionKind:
     type: string
-    enum: [detail, implement, review]
+    enum: [detail, plan, implement, review]
   ExecutionStatus:
     type: string
-    enum: [queued, running, succeeded, failed, blocked, lost, cancelled]
+    description: >-
+      waiting means that something the session put to the maintainer is open. paused means that
+      the subscription's limit stopped it. Neither holds a slot, and going on after an answer
+      waits for none.
+    enum: [queued, running, waiting, paused, succeeded, failed, blocked, lost, cancelled]
   # Left open so that a list's row and ExecutionDetail each compose it and close the result.
   ExecutionFields:
     type: object
@@ -312,7 +722,10 @@ schemas:
       id: {type: string}
       action: {$ref: '#/schemas/ActionKind'}
       repository: {$ref: '../common.yaml#/schemas/RepositoryName'}
-      title: {type: string}
+      title:
+        type: string
+        description: >-
+          For plan, the first line of its request, or the title of the first issue it plans from.
       item:
         $ref: '../common.yaml#/schemas/IssueRef'
         description: The Backlog item it works on, where it has one.
@@ -330,20 +743,54 @@ schemas:
       queuedAt: {type: string, format: date-time, description: When the Factory accepted it.}
       startedAt: {type: string, format: date-time, description: Absent until it starts.}
       endedAt: {type: string, format: date-time, description: Absent until it ends.}
+      initiative:
+        $ref: '../common.yaml#/schemas/IssueRef'
+        description: The Initiative that a planning session wrote, once it has.
+      waitingFor:
+        type: object
+        description: Present while it waits.
+        required: [kind, since]
+        additionalProperties: false
+        properties:
+          kind: {$ref: '#/schemas/QuestionKind'}
+          since: {type: string, format: date-time}
+      pause:
+        type: object
+        description: Present while it is paused.
+        required: [since, automatic]
+        additionalProperties: false
+        properties:
+          since: {type: string, format: date-time}
+          resetsAt: {type: string, format: date-time, description: When the limit resets. Absent when it is not known.}
+          automatic:
+            type: boolean
+            description: >-
+              Whether it goes on by itself at the reset. True unless the maintainer says
+              otherwise.
       progress:
         type: object
-        description: Present while it runs.
-        required: [tasks, summary]
+        description: >-
+          Present from the first report until the Execution ends, also while it waits or is
+          paused.
+        required: [summary]
         additionalProperties: false
         properties:
           tasks:
             type: object
+            description: For an implementing Execution.
             required: [done, total]
             additionalProperties: false
             properties:
               done: {type: integer, minimum: 0}
               total: {type: integer, minimum: 0}
-          summary: {type: string, description: 'Where it is, in words.'}
+          summary: {type: string, description: 'The step it is at, in the words of its session.'}
+          decisions:
+            type: object
+            required: [settled, left]
+            additionalProperties: false
+            properties:
+              settled: {type: integer, minimum: 0, description: How many decisions are settled.}
+              left: {type: integer, minimum: 0, description: 'About how many are left, an estimate.'}
   Execution:
     description: An Execution as a list shows it.
     allOf: [{$ref: '#/schemas/ExecutionFields'}]
@@ -367,17 +814,179 @@ schemas:
             type: array
             description: 'Every model session it started, resumed and replaced ones included.'
             items: {type: string}
+          request:
+            type: object
+            description: 'What a planning Execution was asked to plan.'
+            minProperties: 1
+            additionalProperties: false
+            properties:
+              text: {type: string, description: What the maintainer wrote.}
+              issues:
+                type: array
+                description: The issues it plans from.
+                minItems: 1
+                items: {$ref: '../common.yaml#/schemas/IssueRef'}
+          question:
+            $ref: '#/schemas/Question'
+            description: What is open now. Present while it waits.
+          answers:
+            type: array
+            description: >-
+              Everything the maintainer has answered, oldest first, kept by the Factory.
+            items: {$ref: '#/schemas/AnsweredQuestion'}
+          settledDecisions:
+            type: array
+            description: >-
+              The session's own latest list of what is settled. It also holds choices the
+              session made itself, and a later list may hold fewer than an earlier one.
+            items:
+              type: object
+              required: [question, answer]
+              additionalProperties: false
+              properties:
+                question: {type: string}
+                answer: {type: string}
           outcome:
             type: object
             description: Present once it has ended.
             required: [summary]
             additionalProperties: false
             properties:
-              summary: {type: string, description: 'How it ended, in words.'}
+              summary:
+                type: string
+                description: >-
+                  In Markdown: the report of the session's finish, or how the Execution ended
+                  without one.
               pullRequest:
                 $ref: '../common.yaml#/schemas/PullRequestRef'
                 description: Present when one was opened.
     unevaluatedProperties: false
+  QuestionKind:
+    type: string
+    enum: [question, plan, mock, message]
+  Question:
+    description: What a session asks, shaped by its kind.
+    oneOf:
+      - $ref: '#/schemas/ChoiceQuestion'
+      - $ref: '#/schemas/PlanQuestion'
+      - $ref: '#/schemas/MockQuestion'
+      - $ref: '#/schemas/MessageQuestion'
+    discriminator:
+      propertyName: kind
+      mapping:
+        question: '#/schemas/ChoiceQuestion'
+        plan: '#/schemas/PlanQuestion'
+        mock: '#/schemas/MockQuestion'
+        message: '#/schemas/MessageQuestion'
+  ChoiceQuestion:
+    type: object
+    required: [id, kind, since, text, options, recommended]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: question}
+      since: {type: string, format: date-time}
+      text: {type: string}
+      background: {type: string, description: In Markdown. Absent when there is none.}
+      options:
+        type: array
+        minItems: 2
+        maxItems: 4
+        items:
+          type: object
+          required: [label, description]
+          additionalProperties: false
+          properties:
+            label: {type: string}
+            description: {type: string}
+      recommended:
+        type: integer
+        minimum: 0
+        maximum: 3
+        description: The position in options of the recommended one, from 0.
+  PlanQuestion:
+    type: object
+    required: [id, kind, since, title, body]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: plan}
+      since: {type: string, format: date-time}
+      title: {type: string}
+      body:
+        type: string
+        description: 'In Markdown: everything the session will write to GitHub.'
+  MockQuestion:
+    type: object
+    description: A mock to look at. Its picture is not part of it.
+    required: [id, kind, since, title]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: mock}
+      since: {type: string, format: date-time}
+      title: {type: string}
+      note: {type: string, description: What the session says about it.}
+  MessageQuestion:
+    type: object
+    required: [id, kind, since, text]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: message}
+      since: {type: string, format: date-time}
+      text: {type: string, description: What the session said outside ask.}
+  OptionAnswer:
+    type: object
+    required: [option]
+    additionalProperties: false
+    properties:
+      option: {type: integer, minimum: 0, description: 'The position of the option, from 0.'}
+  ChosenOptionAnswer:
+    type: object
+    description: An OptionAnswer as it is kept, readable without the question.
+    required: [option, label]
+    additionalProperties: false
+    properties:
+      option: {type: integer, minimum: 0, description: 'The position of the option, from 0.'}
+      label: {type: string, description: The label of that option.}
+  TextAnswer:
+    type: object
+    description: The maintainer's own words.
+    required: [text]
+    additionalProperties: false
+    properties:
+      text: {type: string}
+  ApprovedAnswer:
+    type: object
+    description: The plain approval of a plan or a mock.
+    required: [approved]
+    additionalProperties: false
+    properties:
+      approved: {type: boolean, const: true}
+  NotesAnswer:
+    type: object
+    description: Sends a plan or a mock back.
+    required: [notes]
+    additionalProperties: false
+    properties:
+      notes: {type: string}
+  AnsweredQuestion:
+    type: object
+    required: [id, kind, answer, answeredAt]
+    additionalProperties: false
+    properties:
+      id: {type: string, description: The id of what was asked.}
+      kind: {$ref: '#/schemas/QuestionKind'}
+      text: {type: string, description: 'What a question or a message said.'}
+      title: {type: string, description: 'The title of a plan or a mock.'}
+      answer:
+        oneOf:
+          - $ref: '#/schemas/ChosenOptionAnswer'
+          - $ref: '#/schemas/TextAnswer'
+          - $ref: '#/schemas/ApprovedAnswer'
+          - $ref: '#/schemas/NotesAnswer'
+      answeredAt: {type: string, format: date-time}
   Transcript:
     type: object
     required: [entries, truncated]
