@@ -195,18 +195,19 @@ paths:
         reviewing cannot be started here.
 
 
-        Any other start is refused when it names a closed issue, or an issue that somebody without
-        write access to its repository wrote or edited. People with write access are trusted. The
-        Factory gives a session no issue text and no comment that anybody else wrote or edited.
+        A session reads issues and comments only through the Factory. At every read, the Factory
+        withholds text unless it can tell that everybody who wrote or edited it has write access to
+        a covered repository. Any other start is refused when it names an issue whose text it
+        would withhold, or a closed issue.
 
 
-        When an issue the start names has closed by the time the Execution gets its slot, no session
-        runs and the Execution ends as cancelled, with an outcome that names the issue.
+        Closing an issue the start names cancels the Execution while it is queued, with an outcome
+        that names the issue.
 
 
-        A start carries no bodyHash. The session reads the text the issues have when it runs, which
-        may differ from what the maintainer read. It is told to have its plan approved before it
-        writes the items, and the Factory does not enforce it.
+        A start carries no bodyHash, so the text a session reads may differ from what the maintainer
+        read. The session is told to have its plan approved before it writes the items, and the
+        Factory does not enforce it.
       x-features: [67, 68, 70, 95]
       requestBody:
         required: true

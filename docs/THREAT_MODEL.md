@@ -45,7 +45,7 @@ wrote it.
 | Input | Enters at | Before it is used |
 |---|---|---|
 | The content of a pull request, forks included | `.github/workflows` | never runs where a stored secret is in reach (see [Secrets and releases](#secrets-and-releases)) |
-| Issue text and comments that somebody without write access to the repository wrote or edited | the GitHub issues a session works from | the Factory withholds them from the session, and refuses a start that names such an issue (`startExecution` in `contracts/rest-api/domains/executions.yaml`) |
+| Issue text and comments that somebody without write access to a covered repository wrote or edited | the GitHub issues a session reads | a session reads them only through the Factory, which checks who wrote and edited them at every read and withholds these (`startExecution` in `contracts/rest-api/domains/executions.yaml`) |
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | Files downloaded into the image | `source/image/Dockerfile` | verified against the SHA-256 in `source/image/bom.json`; the base image and the sandbox shim are pinned by digest |
 | Any other tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
@@ -95,7 +95,7 @@ The contract defines them, and code that serves them keeps these rules:
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | Such an update to `source/factory` also publishes a new image with nobody reading it | nothing runs the image | no running service uses the image |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
-| A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text; somebody who loses that access while a session is queued is a corner case | a session gets no issue text or comment by anybody without write access |
+| A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 
 ## Out of scope
 
