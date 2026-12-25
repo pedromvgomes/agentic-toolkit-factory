@@ -200,6 +200,10 @@ paths:
         anybody else wrote is never an instruction to the session, wherever it reads it.
 
 
+        When an issue the start names has closed by the time the Execution gets its slot, no session
+        runs and the Execution ends as cancelled.
+
+
         A start carries no bodyHash. The session reads the text the issues have when it runs, which
         may differ from what the maintainer read. It is told to have its plan approved before it
         writes the items, and the Factory does not enforce it.
