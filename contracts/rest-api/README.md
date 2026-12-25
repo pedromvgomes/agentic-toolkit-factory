@@ -89,4 +89,5 @@ something implements the contract.
 - An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
   answers `GitHubNotUsable` and `GitHubUnreachable`.
 - A field that holds Markdown or GitHub comment text is a `../common.yaml#/schemas/Markdown`,
-  which says how a client renders it.
+  which says how a client renders it. Any other string is plain text and is never rendered as
+  markup.

@@ -1362,7 +1362,9 @@ schemas:
       id: {type: string}
       kind: {type: string, const: message}
       since: {type: string, format: date-time}
-      text: {type: string, description: What the session said outside ask.}
+      text:
+        $ref: '../common.yaml#/schemas/Markdown'
+        description: What the session said outside ask.
   IssueNumberRef:
     type: object
     description: An issue as a caller names it.
@@ -1464,7 +1466,9 @@ schemas:
     properties:
       id: {type: string, description: The id of what was asked.}
       kind: {$ref: '#/schemas/QuestionKind'}
-      text: {type: string, description: 'What a question or a message said.'}
+      text:
+        $ref: '../common.yaml#/schemas/Markdown'
+        description: 'What a message said, in Markdown, or what a question asked, in plain text.'
       title: {type: string, description: 'The title of a plan or a mock.'}
       answer:
         oneOf:
