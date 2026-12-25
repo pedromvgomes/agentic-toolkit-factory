@@ -13,9 +13,11 @@ Each Execution runs in its own container with the hatua engine inside it. Determ
 in the engine's process. Only agentic steps start a model CLI.
 
 A Durable Object supervises the Executions. It queues them, starts them, cancels them, caps the
-number running at once at 3, and stops an Execution when its outcome is reached. The engine in
-the container reports to it through a reserved internal host, which the Outbound Worker
-intercepts; the container has no other path to the Durable Object.
+number running at once at 3, and stops an Execution when its outcome is reached. A session that
+waits for the maintainer holds no slot under that cap, and goes on after an answer without waiting
+for one, so more than 3 can run for a time. The engine in the container reports to it through a
+reserved internal host, which the Outbound Worker intercepts; the container has no other path to
+the Durable Object.
 
 The model session shares the container with the engine and reads untrusted text, so it can reach
 the reserved host too. The Outbound Worker therefore binds each container to its own Execution ID
