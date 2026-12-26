@@ -1,34 +1,106 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'vitest'
 import { App } from './app.tsx'
-import { browserHost, type HostState } from './host/index.ts'
+import { browserHost } from './host/index.ts'
 
-afterEach(() => localStorage.clear())
-
-const hostIn = (state: Partial<HostState>) => ({
-  ...browserHost(),
-  readState: async () => ({ mockData: false, signedIn: false, appearance: 'system' as const, ...state }),
+afterEach(() => {
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
 })
+
+/** The browser host, where loading the window again is mounting the app again. */
+function renderApp(stored: Record<string, string> = {}) {
+  for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value)
+  const host = browserHost(() => {
+    view.unmount()
+    view = render(<App host={host} />)
+  })
+  let view = render(<App host={host} />)
+}
+
+const onMockData = { 'factory.mockData': 'true' }
+const signedIn = { 'factory.signedIn': 'true' }
+
+const signInButton = () => screen.findByRole('button', { name: 'Sign in with Google' })
 
 test('the real Factory with nobody signed in shows the sign-in screen', async () => {
-  render(<App host={browserHost()} />)
+  renderApp()
 
-  expect(await screen.findByRole('heading', { level: 1, name: 'Agentic Toolkit Factory' })).toBeDefined()
+  expect(await signInButton()).toBeDefined()
+  expect(screen.queryByRole('navigation')).toBeNull()
 })
 
-test.each([{ mockData: true }, { signedIn: true }, { mockData: true, signedIn: true }])(
-  'there is no sign-in screen with %o',
-  async (state) => {
-    const { container } = render(<App host={hostIn(state)} />)
+test.each([
+  { name: 'nobody signed in', stored: onMockData },
+  { name: 'somebody signed in', stored: { ...onMockData, ...signedIn } },
+])('mock data with $name shows the app with the label', async ({ stored }) => {
+  renderApp(stored)
 
-    await expect.poll(() => container.firstChild).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'Sign in with Google' })).toBeNull()
-  },
-)
+  expect(await screen.findByRole('button', { name: 'Mock data' })).toBeDefined()
+  expect(screen.getByRole('navigation', { name: 'Main' })).toBeDefined()
+  expect(screen.getByText('GitHub, Claude and the Factory are not used')).toBeDefined()
+  expect(screen.queryByRole('button', { name: 'Sign in with Google' })).toBeNull()
+})
 
-test('the page has the appearance the host keeps', async () => {
-  const { container } = render(<App host={hostIn({ appearance: 'dark' })} />)
+test('the real Factory with somebody signed in shows the app without the label', async () => {
+  renderApp(signedIn)
 
-  await screen.findByRole('main')
-  expect(container.querySelector('.factory-root')?.getAttribute('data-vpg-mode')).toBe('dark')
+  expect(await screen.findByRole('navigation', { name: 'Main' })).toBeDefined()
+  expect(screen.queryByRole('button', { name: 'Mock data' })).toBeNull()
+  expect(screen.queryByText('GitHub, Claude and the Factory are not used')).toBeNull()
+})
+
+test('the app opens on Floor', async () => {
+  renderApp(signedIn)
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Floor' })).toBeDefined()
+  expect(window.location.hash).toBe('#/floor')
+})
+
+test('switching mock data off in Settings leads to the sign-in screen', async () => {
+  window.location.hash = '#/settings'
+  renderApp(onMockData)
+
+  await userEvent.click(await screen.findByRole('switch', { name: 'Use mock data' }))
+
+  expect(await signInButton()).toBeDefined()
+})
+
+test('the label opens a panel by keyboard, which Escape closes, returning focus', async () => {
+  renderApp(onMockData)
+  const label = await screen.findByRole('button', { name: 'Mock data' })
+
+  label.focus()
+  await userEvent.keyboard('{Enter}')
+  expect(await screen.findByRole('dialog', { name: 'Mock data' })).toBeDefined()
+  expect(label.getAttribute('aria-expanded')).toBe('true')
+
+  await userEvent.keyboard('{Escape}')
+  await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
+  await expect.poll(() => document.activeElement).toBe(label)
+})
+
+test('switching mock data off in the panel of the label leads to the sign-in screen', async () => {
+  renderApp(onMockData)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Mock data' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Use the real Factory' }))
+
+  expect(await signInButton()).toBeDefined()
+})
+
+test('the appearance chosen in Settings is kept and applied to the page', async () => {
+  window.location.hash = '#/settings'
+  renderApp(signedIn)
+  const same = await screen.findByRole<HTMLInputElement>('radio', { name: 'Same as the Mac' })
+  expect(same.checked).toBe(true)
+  expect(screen.getByRole('radiogroup', { name: 'Light or dark' })).toBeDefined()
+
+  await userEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+
+  await expect.poll(() => document.querySelector('.factory-root')?.getAttribute('data-vpg-mode')).toBe('dark')
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Dark' }).checked).toBe(true)
+  expect(localStorage.getItem('factory.appearance')).toBe('dark')
+  expect(screen.getByRole('radio', { name: 'Light' })).toBeDefined()
 })

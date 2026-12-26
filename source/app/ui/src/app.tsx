@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { HashRouter } from 'react-router'
 import type { Host, HostState } from './host/index.ts'
 import { SignIn } from './screens/sign-in/sign-in.tsx'
 import { Theme } from './theme/index.ts'
+import { AppWindow } from './window/app-window.tsx'
 
 export function App({ host }: { host: Host }) {
   const [state, setState] = useState<HostState>()
@@ -15,7 +17,13 @@ export function App({ host }: { host: Host }) {
 
   return (
     <Theme appearance={state.appearance}>
-      {!state.mockData && !state.signedIn && <SignIn host={host} onSignedIn={readState} />}
+      {state.mockData || state.signedIn ? (
+        <HashRouter>
+          <AppWindow host={host} state={state} onStateChange={readState} />
+        </HashRouter>
+      ) : (
+        <SignIn host={host} onSignedIn={readState} />
+      )}
     </Theme>
   )
 }
