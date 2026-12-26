@@ -7,11 +7,15 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 ## What this is and where it runs
 
 The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
-executes nothing; a container image, which no running service uses (`source/image`); the REST API
-contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
-session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
-Outside `spikes/`, which holds throwaway experiments, no code here listens on a network or serves the
-API, and credentials are used only in GitHub Actions.
+executes nothing; the Mac app's daemon (`source/app/daemon`); a container image, which no running
+service uses (`source/image`); the REST API contract between the Factory's server and its clients
+(`contracts/rest-api`); the JSON Schemas of a session's `ask` and `finish`
+(`contracts/session-tools`); and the Factory's icon (`source/brand`).
+
+Outside `spikes/`, which holds throwaway experiments, the daemon is the only code that listens on a
+network or serves the API. Its one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
+built into the binary. It stores nothing, holds no credential and connects to nothing. Credentials are
+used only in GitHub Actions.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008 and 0014 is paused and not built, so this document
 does not cover it.
@@ -50,6 +54,7 @@ wrote it.
 | Files downloaded into the image | `source/image/Dockerfile` | verified against the SHA-256 in `source/image/bom.json`; the base image and the sandbox shim are pinned by digest |
 | Any other tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | A request to the API | `contracts/rest-api` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) |
+| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, and when it carries an `Origin` that `--allow-origin` does not list |
 
 ## Entry points of the API
 
@@ -57,8 +62,12 @@ The contract defines them, and code that serves them keeps these rules:
 
 - Every route needs a Google ID token whose audience is one of the Factory's own client IDs and whose
   account is on the allowlist (ADR 0005).
-- `GET /api/v1/github/callback` is the one exception. A single-use state, issued to the signed-in
+- `GET /api/v1/github/callback` is an exception. A single-use state, issued to the signed-in
   account, protects it (`contracts/rest-api/domains/github-connection.yaml`).
+- The daemon's mock mode is the other, and serves every route without a sign-in. It holds only while
+  the server is started with `serve --mock`, listens on `127.0.0.1`, answers only from the cases built
+  into the binary, stores nothing, holds no credential and connects to nothing. A mode that serves real
+  data or acts for the maintainer is not covered by it.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
 
