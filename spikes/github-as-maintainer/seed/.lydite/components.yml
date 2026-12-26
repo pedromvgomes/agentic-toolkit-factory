@@ -1,0 +1,7 @@
+components:
+  - name: add
+    dir: .
+    runner: go-test
+    args: ["./..."]
+excludes:
+  - "probe.mjs"

@@ -1,0 +1,14 @@
+# Starts where the real release pipeline does: on the release pull request and on its merge.
+name: release
+on:
+  pull_request:
+    paths: ['.toleo/release.yaml']
+  push:
+    branches: [main]
+    paths: ['.toleo/release.yaml']
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "started by ${{ github.event_name }}, actor ${{ github.actor }}, triggered by ${{ github.triggering_actor }}"

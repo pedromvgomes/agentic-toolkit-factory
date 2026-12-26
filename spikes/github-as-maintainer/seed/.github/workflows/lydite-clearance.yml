@@ -1,0 +1,14 @@
+name: lydite clearance
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+jobs:
+  clearance:
+    uses: pedromvgomes/gt/.github/workflows/reusable-lydite-clearance.yml@v5
+    permissions:
+      contents: read
+      statuses: write
+      pull-requests: write
+      id-token: write

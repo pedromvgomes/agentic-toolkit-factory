@@ -1,0 +1,36 @@
+# Runs one phase of probe.mjs, named by the branch: run/login, run/setup, run/trust, ...
+name: probe
+on:
+  push:
+    branches: ['run/**']
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  statuses: write
+  actions: read
+concurrency:
+  group: probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install agtk
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit/main/install.sh -o install.sh
+          AGTK_NO_COMPLETION=1 AGTK_ALLOW_UNSIGNED=1 sh install.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: node probe.mjs "${GITHUB_REF_NAME#run/}"
+        env:
+          CLIENT_ID: ${{ vars.APP_CLIENT_ID || 'CLIENT_ID_HERE' }}
+          CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+          APP_TOKENS: ${{ secrets.APP_TOKENS }}
+          BOT_TOKEN: ${{ github.token }}

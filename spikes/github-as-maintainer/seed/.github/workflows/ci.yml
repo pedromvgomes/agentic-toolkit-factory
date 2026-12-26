@@ -1,0 +1,25 @@
+# The two checks the real repositories require, on the smallest pipeline that reports them.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lydite:
+    if: github.event_name == 'pull_request'
+    uses: pedromvgomes/gt/.github/workflows/reusable-lydite.yml@v5
+    permissions:
+      contents: read
+      statuses: write
+      id-token: write
+      pull-requests: write
+    with:
+      coverage: false
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: go test ./...
