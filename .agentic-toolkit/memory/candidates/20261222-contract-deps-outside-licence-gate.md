@@ -3,7 +3,8 @@ about: "lydite's licence gate does not look at the contract's npm dependencies"
 saw: [".lydite/components.yml"]
 ---
 
-`contracts/rest-api/` is not a lydite component, and its JS files are excluded in
-`.lydite/components.yml` for the orphan gate, so the licence gate never reads
-`contracts/rest-api/package.json`. `.lydite/exemptions.yml` still lists its lockfile for
+The only lydite component in `contracts/rest-api/` is `rest-api-contract`, a `go-test` one for the Go
+package, and the folder's JS files are excluded in `.lydite/components.yml` for the orphan gate. No
+npm component covers `contracts/rest-api/package.json`, so the licence gate does not check its
+packages. `.lydite/exemptions.yml` still lists its lockfile for
 unread patch and minor bumps.
