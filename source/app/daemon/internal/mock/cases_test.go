@@ -67,6 +67,41 @@ func TestCasesNarrowToOneRepository(t *testing.T) {
 	}
 }
 
+func TestCasesAnswerAMergedQueryWithMergedRows(t *testing.T) {
+	const factory = "pedromvgomes/agentic-toolkit-factory"
+	const merged = "/api/v1/pull-requests?state=merged&since=2001-02-03T04%3A05%3A06Z"
+	server := serve(t, Cases)
+	for _, path := range []string{merged, merged + "&repository=pedromvgomes%2Fagentic-toolkit-factory"} {
+		response, body := call(t, server, http.MethodGet, path, "")
+		var answer struct {
+			Total        *int `json:"total"`
+			PullRequests []struct {
+				State       string `json:"state"`
+				PullRequest struct {
+					Repository string `json:"repository"`
+				} `json:"pullRequest"`
+			} `json:"pullRequests"`
+		}
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &answer) != nil {
+			t.Fatalf("%s: %d %s", path, response.StatusCode, body)
+		}
+		if answer.Total == nil || *answer.Total != len(answer.PullRequests) {
+			t.Errorf("%s: total is not the number of rows: %s", path, body)
+		}
+		for _, row := range answer.PullRequests {
+			if row.State != "merged" {
+				t.Errorf("%s: holds a %s row", path, row.State)
+			}
+			if path != merged && row.PullRequest.Repository != factory {
+				t.Errorf("%s: holds a row of %s", path, row.PullRequest.Repository)
+			}
+		}
+		if path != merged && (answer.Total == nil || *answer.Total != 0) {
+			t.Errorf("%s: total is not 0: %s", path, body)
+		}
+	}
+}
+
 // repositories returns every value of a member named repository, at any depth.
 func repositories(value any) []string {
 	var found []string

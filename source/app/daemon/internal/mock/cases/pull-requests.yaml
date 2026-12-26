@@ -302,6 +302,86 @@
           - repository: pedromvgomes/agentic-driver
             needsYou: 0
 
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - merged
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      total: 2
+      pullRequests:
+        - state: merged
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 468
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/468
+          title: Review on Claude Opus 5.6 through the opus alias
+          headCommit: 468e5f468e5f468e5f468e5f468e5f468e5f468e
+          risk:
+            level: low
+            reason: All checks green
+          mergedBy: pedromvgomes
+          mergedByMaintainer: true
+          mergedAt: '2026-12-14T08:41:00Z'
+        - state: merged
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 463
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/463
+          title: Merge and trim the default instructions
+          headCommit: 463bc4463bc4463bc4463bc4463bc4463bc4463b
+          risk:
+            level: low
+            reason: All checks green
+          mergedBy: pedromvgomes
+          mergedByMaintainer: true
+          mergedAt: '2026-12-14T07:15:00Z'
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - merged
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      total: 0
+      pullRequests: []
+      elsewhere:
+        needsYou: 13
+        mostBlocking:
+          id: inbox-358
+          type: decision_to_make
+          typeLabel: Decision to make
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 358
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+          title: May a Feature be queued while an item is a stub?
+          reason: session is waiting
+          since: '2026-12-14T09:14:00Z'
+          holdsUpItems: 0
+          executionId: exec-358
+          actions:
+            - kind: answer
+              label: Answer
+              confirm: false
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit
+            needsYou: 13
+          - repository: pedromvgomes/agentic-driver
+            needsYou: 0
+
 - operation: getPullRequest
   response:
     body:
@@ -344,7 +424,7 @@
       actions:
         - kind: merge
           label: Merge
-          confirm: true
+          confirm: false
         - kind: hold
           label: Hold
           confirm: false
