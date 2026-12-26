@@ -3,7 +3,10 @@ package mock
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	restapi "github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api"
@@ -67,26 +70,78 @@ func TestCasesNarrowToOneRepository(t *testing.T) {
 	}
 }
 
+type pullRequestRow struct {
+	State       string `json:"state"`
+	PullRequest struct {
+		Repository string `json:"repository"`
+		Number     int    `json:"number"`
+	} `json:"pullRequest"`
+}
+
+type pullRequestList struct {
+	Total        *int             `json:"total"`
+	PullRequests []pullRequestRow `json:"pullRequests"`
+	Elsewhere    any              `json:"elsewhere"`
+}
+
+func listPullRequests(t *testing.T, server *httptest.Server, path string) pullRequestList {
+	t.Helper()
+	response, body := call(t, server, http.MethodGet, path, "")
+	var answer pullRequestList
+	if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &answer) != nil {
+		t.Fatalf("%s: %d %s", path, response.StatusCode, body)
+	}
+	return answer
+}
+
+func TestCasesAnswerAStateQueryWithRowsOfThoseStates(t *testing.T) {
+	const factory = "pedromvgomes/agentic-toolkit-factory"
+	const list = "/api/v1/pull-requests?"
+	const narrowed = "repository=pedromvgomes%2Fagentic-toolkit-factory"
+	server := serve(t, Cases)
+	for _, repository := range []string{"", narrowed} {
+		all := listPullRequests(t, server, list+repository)
+		for _, states := range [][]string{{"needs_you"}, {"moving"}, {"ready"}, {"held"}, {"ready", "held"}} {
+			path := list + "state=" + strings.Join(states, "&state=")
+			if repository != "" {
+				path += "&" + repository
+			}
+			answer := listPullRequests(t, server, path)
+			var want []pullRequestRow
+			for _, row := range all.PullRequests {
+				if slices.Contains(states, row.State) {
+					want = append(want, row)
+				}
+			}
+			if !slices.Equal(answer.PullRequests, want) {
+				t.Errorf("%s: holds %v, want %v", path, answer.PullRequests, want)
+			}
+			if repository == "" && len(answer.PullRequests) == 0 {
+				t.Errorf("%s: holds no row", path)
+			}
+			for _, row := range answer.PullRequests {
+				if repository != "" && row.PullRequest.Repository != factory {
+					t.Errorf("%s: holds a row of %s", path, row.PullRequest.Repository)
+				}
+			}
+			if answer.Total != nil || !reflect.DeepEqual(answer.Elsewhere, all.Elsewhere) {
+				t.Errorf("%s: total or elsewhere differs from the answer without state", path)
+			}
+		}
+	}
+}
+
 func TestCasesAnswerAMergedQueryWithMergedRows(t *testing.T) {
 	const factory = "pedromvgomes/agentic-toolkit-factory"
 	const merged = "/api/v1/pull-requests?state=merged&since=2001-02-03T04%3A05%3A06Z"
 	server := serve(t, Cases)
 	for _, path := range []string{merged, merged + "&repository=pedromvgomes%2Fagentic-toolkit-factory"} {
-		response, body := call(t, server, http.MethodGet, path, "")
-		var answer struct {
-			Total        *int `json:"total"`
-			PullRequests []struct {
-				State       string `json:"state"`
-				PullRequest struct {
-					Repository string `json:"repository"`
-				} `json:"pullRequest"`
-			} `json:"pullRequests"`
-		}
-		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &answer) != nil {
-			t.Fatalf("%s: %d %s", path, response.StatusCode, body)
-		}
+		answer := listPullRequests(t, server, path)
 		if answer.Total == nil || *answer.Total != len(answer.PullRequests) {
-			t.Errorf("%s: total is not the number of rows: %s", path, body)
+			t.Errorf("%s: total is not the number of rows", path)
+		}
+		if path == merged && len(answer.PullRequests) == 0 {
+			t.Errorf("%s: holds no row", path)
 		}
 		for _, row := range answer.PullRequests {
 			if row.State != "merged" {
@@ -97,7 +152,7 @@ func TestCasesAnswerAMergedQueryWithMergedRows(t *testing.T) {
 			}
 		}
 		if path != merged && (answer.Total == nil || *answer.Total != 0) {
-			t.Errorf("%s: total is not 0: %s", path, body)
+			t.Errorf("%s: total is not 0", path)
 		}
 	}
 }

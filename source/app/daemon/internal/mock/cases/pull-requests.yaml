@@ -1,3 +1,4 @@
+# A list of states with no case of its own is answered as the same request without state.
 # The general answer of getPullRequest is pull request 59: it has no case of its own.
 - operation: listPullRequests
   response:
@@ -6,7 +7,8 @@
         readAt: '2026-12-14T09:26:00Z'
         reachable: true
       pullRequests:
-        - state: needs_you
+        - &pr465
+          state: needs_you
           pullRequest:
             repository: pedromvgomes/agentic-toolkit
             number: 465
@@ -33,7 +35,8 @@
             - kind: settle
               label: Settle
               confirm: false
-        - state: needs_you
+        - &pr47
+          state: needs_you
           pullRequest:
             repository: pedromvgomes/agentic-toolkit-factory
             number: 47
@@ -51,7 +54,8 @@
             - kind: send_for_fixes
               label: Send for fixes
               confirm: false
-        - state: needs_you
+        - &pr467
+          state: needs_you
           pullRequest:
             repository: pedromvgomes/agentic-toolkit
             number: 467
@@ -68,7 +72,8 @@
             - kind: settle
               label: Settle
               confirm: false
-        - state: ready
+        - &pr59
+          state: ready
           pullRequest:
             repository: pedromvgomes/agentic-toolkit-factory
             number: 59
@@ -86,7 +91,8 @@
             - kind: hold
               label: Hold
               confirm: false
-        - state: ready
+        - &pr48
+          state: ready
           pullRequest:
             repository: pedromvgomes/agentic-toolkit-factory
             number: 48
@@ -105,7 +111,8 @@
             - kind: hold
               label: Hold
               confirm: false
-        - state: ready
+        - &pr37
+          state: ready
           pullRequest:
             repository: pedromvgomes/agentic-toolkit-factory
             number: 37
@@ -125,7 +132,8 @@
             - kind: hold
               label: Hold
               confirm: false
-        - state: ready
+        - &pr464
+          state: ready
           pullRequest:
             repository: pedromvgomes/agentic-toolkit
             number: 464
@@ -148,7 +156,8 @@
             - kind: hold
               label: Hold
               confirm: false
-        - state: held
+        - &pr434
+          state: held
           pullRequest:
             repository: pedromvgomes/agentic-toolkit
             number: 434
@@ -165,7 +174,8 @@
             - kind: release_hold
               label: Release the hold
               confirm: false
-        - state: moving
+        - &pr466
+          state: moving
           pullRequest:
             repository: pedromvgomes/agentic-toolkit
             number: 466
@@ -177,7 +187,8 @@
             kind: checks_running
             text: Checks running
           next: Merges itself when green
-        - state: moving
+        - &pr461
+          state: moving
           pullRequest:
             repository: pedromvgomes/agentic-toolkit
             number: 461
@@ -200,82 +211,11 @@
         readAt: '2026-12-14T09:26:00Z'
         reachable: true
       pullRequests:
-        - state: needs_you
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 47
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
-          title: Bump vipengele cli core from 0.1.0 to 0.4.0
-          openedBy: Dependabot
-          headCommit: 47c3d847c3d847c3d847c3d847c3d847c3d847c3
-          reasons:
-            - kind: check_failed
-              state: stopped
-              text: 'Build failed: an option was renamed'
-          holdsUpItems: 1
-          since: '2026-12-13T11:02:00Z'
-          actions:
-            - kind: send_for_fixes
-              label: Send for fixes
-              confirm: false
-        - state: ready
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 59
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
-          title: Copy the Initiative, Feature and Stub terms
-          headCommit: 59e0f259e0f259e0f259e0f259e0f259e0f259e0
-          risk:
-            level: low
-            reason: Docs only
-          selectable: true
-          actions:
-            - kind: merge
-              label: Merge
-              confirm: false
-            - kind: hold
-              label: Hold
-              confirm: false
-        - state: ready
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 48
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
-          title: Bump vipengele cli spec from 0.1.0 to 0.3.1
-          openedBy: Dependabot
-          headCommit: 48a7b448a7b448a7b448a7b448a7b448a7b448a7
-          risk:
-            level: low
-            reason: All checks green
-          selectable: true
-          actions:
-            - kind: merge
-              label: Merge
-              confirm: false
-            - kind: hold
-              label: Hold
-              confirm: false
-        - state: ready
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 37
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
-          title: Bump setup-go from 7.0.0 to 7.1.0
-          openedBy: Dependabot
-          headCommit: 37d5c137d5c137d5c137d5c137d5c137d5c137d5
-          risk:
-            level: high
-            reason: Changes a CI workflow
-          confirmation: Merging changes a CI workflow on main.
-          selectable: false
-          actions:
-            - kind: merge
-              label: Merge
-              confirm: true
-            - kind: hold
-              label: Hold
-              confirm: false
-      elsewhere:
+        - *pr47
+        - *pr59
+        - *pr48
+        - *pr37
+      elsewhere: &elsewhere
         needsYou: 13
         mostBlocking:
           id: inbox-358
@@ -301,6 +241,165 @@
             needsYou: 13
           - repository: pedromvgomes/agentic-driver
             needsYou: 0
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - needs_you
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr465
+        - *pr47
+        - *pr467
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - moving
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr466
+        - *pr461
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+        - *pr464
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - held
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr434
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+        - held
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+        - *pr464
+        - *pr434
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - needs_you
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr47
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - moving
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests: []
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - held
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests: []
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+        - held
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+      elsewhere: *elsewhere
 
 - operation: listPullRequests
   request:
@@ -355,32 +454,7 @@
         reachable: true
       total: 0
       pullRequests: []
-      elsewhere:
-        needsYou: 13
-        mostBlocking:
-          id: inbox-358
-          type: decision_to_make
-          typeLabel: Decision to make
-          state: waiting
-          repository: pedromvgomes/agentic-toolkit
-          issue:
-            repository: pedromvgomes/agentic-toolkit
-            number: 358
-            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
-          title: May a Feature be queued while an item is a stub?
-          reason: session is waiting
-          since: '2026-12-14T09:14:00Z'
-          holdsUpItems: 0
-          executionId: exec-358
-          actions:
-            - kind: answer
-              label: Answer
-              confirm: false
-        repositories:
-          - repository: pedromvgomes/agentic-toolkit
-            needsYou: 13
-          - repository: pedromvgomes/agentic-driver
-            needsYou: 0
+      elsewhere: *elsewhere
 
 - operation: getPullRequest
   response:
