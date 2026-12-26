@@ -7,15 +7,22 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 ## What this is and where it runs
 
 The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
-executes nothing; the Mac app's daemon (`source/app/daemon`); a container image, which no running
+executes nothing; the Mac app's daemon (`source/app/daemon`) and web UI (`source/app/ui`); a container image, which no running
 service uses (`source/image`); the REST API contract between the Factory's server and its clients
 (`contracts/rest-api`); the JSON Schemas of a session's `ask` and `finish`
 (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, the daemon is the only code that listens on a
-network or serves the API. Its one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
+Outside `spikes/`, which holds throwaway experiments, two things listen on a network: the daemon, the
+only code that serves the API, and, while a developer runs `npm run dev` in `source/app/ui`, Vite's
+development server on `localhost`, which serves the files of that project and of `source/brand`. The
+daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing, holds no credential and connects to nothing. Credentials are
 used only in GitHub Actions.
+
+The web UI is a page that runs in a browser and reads no data from the Factory. What it reaches
+outside itself, in a browser, is a stand-in that keeps three things in the browser's `localStorage`:
+whether mock data is on, the appearance, and whether somebody is signed in, which nothing in the page
+writes. None of them is a secret.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008 and 0014 is paused and not built, so this document
 does not cover it.

@@ -44,6 +44,9 @@ redefined in this repo.
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
   `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. `version` (`--json`)
   comes from the framework.
+- `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
+  components, built with Vite. It takes its colours from `source/brand/palette.json`. `README.md` says
+  how to run it.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
@@ -93,6 +96,16 @@ npm ci
 npm test
 npx tsc --noEmit
 npm run render        # draws the PNGs named in renders.json
+```
+
+In `source/app/ui`:
+
+```bash
+npm ci
+npm run dev           # serves the page
+npm test
+npx tsc --noEmit
+npm run build         # writes dist/
 ```
 
 ## Adding a project

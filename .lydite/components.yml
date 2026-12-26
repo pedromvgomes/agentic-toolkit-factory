@@ -18,6 +18,9 @@ components:
     dir: source/app/daemon
     runner: go-test
     args: ["-race", "./..."]
+  - name: app-ui
+    dir: source/app/ui
+    runner: vitest
   - name: brand
     dir: source/brand
     runner: vitest
