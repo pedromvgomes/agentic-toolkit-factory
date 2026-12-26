@@ -152,14 +152,14 @@ const objectsAreClosed = rule((root, report) => {
   }
 });
 
-// Go's regexp package is RE2, which has no lookahead or lookbehind. The test reads the pattern's
-// text, so an escaped paren before `?=`, as in `\(?=`, is refused too.
-const patternsCompileInGo = () => ({
+// Not every side's regex engine has lookahead or lookbehind: RE2, behind Go's regexp, has neither.
+// The test reads the pattern's text, so an escaped paren before `?=`, as in `\(?=`, is refused too.
+const patternsArePortable = () => ({
   Schema: {
     enter(schema, ctx) {
       if (/\(\?<?[=!]/.test(schema.pattern)) {
         ctx.report({
-          message: 'Go cannot compile a pattern with a lookahead or lookbehind.',
+          message: "A pattern has no lookahead or lookbehind: not every side's regex engine compiles one.",
           location: ctx.location.child('pattern'),
         });
       }
@@ -175,7 +175,7 @@ export default function contractPlugin() {
         'answer-has-example': answerHasExample,
         'error-code-has-example': errorCodeHasExample,
         'objects-are-closed': objectsAreClosed,
-        'patterns-compile-in-go': patternsCompileInGo,
+        'patterns-are-portable': patternsArePortable,
       },
     },
   };

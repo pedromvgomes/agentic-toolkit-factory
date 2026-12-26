@@ -2,8 +2,8 @@
 
 The OpenAPI 3.1 document for everything the apps and other clients read from the Worker and ask it
 to do (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`). It depends on no implementation
-language: each side checks itself against it. The folder is also a Go module that embeds the
-document, for a side written in Go.
+language: each side checks itself against it, and its patterns are ones every side compiles. The
+folder is also a Go module that embeds the document, for a side written in Go.
 
 ## Files
 
@@ -51,7 +51,8 @@ something implements the contract.
 
 - Its path starts with `/api/v1/`, and each operation names the Feature it answers to in
   `x-features`.
-- A schema `pattern` has no lookahead or lookbehind, which Go's `regexp` cannot compile.
+- A schema `pattern` has no lookahead or lookbehind: not every side's regex engine compiles one.
+  Go's `regexp` is one that does not.
 - Every answer has a schema and an example: one for each success answer and one for each error
   code. The examples form one dataset, so a detail route answers for what a list shows.
 - An error is `application/problem+json`. Its schema composes `Problem` with the codes the route

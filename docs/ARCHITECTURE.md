@@ -43,8 +43,10 @@ The code:
 
 The contract, held by `npm test` in `contracts/rest-api` where a rule can be checked:
 
-- **Invariant:** the contract depends on no implementation language and on no side that uses it
-  ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)).
+- **Invariant:** the contract depends on no implementation language and on no side that uses it, so
+  a schema `pattern` stays in the subset of regular expressions that every side's engine compiles,
+  without lookahead or lookbehind (`rules.js`,
+  [ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)).
 - **Invariant:** a route names a resource, never a screen, and a thing has one resource; state is a
   field or a filter of it ([ADR 0015](adr/0015-the-rest-api-is-shaped-by-resources.md)). The inbox and
   the summary are the two answers that span resources.

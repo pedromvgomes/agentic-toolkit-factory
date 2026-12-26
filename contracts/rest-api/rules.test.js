@@ -18,7 +18,7 @@ test('the check refuses a document that breaks each rule', () => {
     `contract/error-code-has-example ${at}/400/content/application~1problem+json`,
     `contract/error-code-has-example ${at}/403/content/application~1problem+json`,
     `contract/objects-are-closed ${at}/200/content/application~1json/schema`,
-    ...[0, 1, 2, 3].map((i) => `contract/patterns-compile-in-go ${parameters}/${i}/schema/pattern`),
+    ...[0, 1, 2, 3].map((i) => `contract/patterns-are-portable ${parameters}/${i}/schema/pattern`),
     `no-invalid-media-type-examples ${at}/404/content/application~1problem+json/examples/missing/value/extra`,
   ]);
 });
