@@ -28,7 +28,7 @@ require (
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect
-	golang.org/x/text v0.14.0 // indirect
+	golang.org/x/text v0.41.0 // indirect
 )
 
 replace github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api => ../../../contracts/rest-api
