@@ -2,6 +2,7 @@ package mock
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -179,6 +180,60 @@ func TestCasesRefuseAQueryThatBreaksTheMergedRules(t *testing.T) {
 				json.Unmarshal([]byte(body), &problem) != nil || problem.Code != "invalid_request") {
 			t.Errorf("%s: %s %s", query, response.Header.Get("Content-Type"), body)
 		}
+	}
+}
+
+// The patches hold no context lines, so a hunk header counts exactly its `-` and `+` lines.
+func TestCasesCountTheLinesTheirPatchesHold(t *testing.T) {
+	const pullRequest = "/api/v1/pull-requests/pedromvgomes/agentic-toolkit/465"
+	server := serve(t, Cases)
+	type lines struct {
+		LinesAdded   int `json:"linesAdded"`
+		LinesRemoved int `json:"linesRemoved"`
+	}
+	var files struct {
+		Files []struct {
+			lines
+			Path  string `json:"path"`
+			Patch string `json:"patch"`
+		} `json:"files"`
+	}
+	var detail struct {
+		Changes lines `json:"changes"`
+	}
+	for path, answer := range map[string]any{pullRequest + "/files": &files, pullRequest: &detail} {
+		response, body := call(t, server, http.MethodGet, path, "")
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), answer) != nil {
+			t.Fatalf("%s: %d %s", path, response.StatusCode, body)
+		}
+	}
+	var sum lines
+	for _, file := range files.Files {
+		var patched, headed lines
+		for line := range strings.Lines(file.Patch) {
+			switch line[0] {
+			case '+':
+				patched.LinesAdded++
+			case '-':
+				patched.LinesRemoved++
+			case '@':
+				var from, removed, to, added int
+				if _, err := fmt.Sscanf(line, "@@ -%d,%d +%d,%d @@", &from, &removed, &to, &added); err != nil {
+					t.Fatalf("%s: %q: %v", file.Path, line, err)
+				}
+				headed.LinesAdded += added
+				headed.LinesRemoved += removed
+			}
+		}
+		if patched != file.lines || headed != file.lines {
+			t.Errorf("%s: states %+v, the patch holds %+v and its headers count %+v",
+				file.Path, file.lines, patched, headed)
+		}
+		sum.LinesAdded += file.LinesAdded
+		sum.LinesRemoved += file.LinesRemoved
+	}
+	if len(files.Files) == 0 || sum != detail.Changes {
+		t.Errorf("the files sum to %+v, the pull request states %+v", sum, detail.Changes)
 	}
 }
 

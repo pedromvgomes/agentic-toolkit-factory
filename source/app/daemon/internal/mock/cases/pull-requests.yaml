@@ -531,7 +531,7 @@
       holdsUpItems: 3
       changes:
         files: 2
-        linesAdded: 10
+        linesAdded: 11
         linesRemoved: 2
       findings:
         total: 3
@@ -674,11 +674,11 @@
             +}
         - path: internal/monitor/stop.go
           status: modified
-          linesAdded: 4
+          linesAdded: 5
           linesRemoved: 2
           url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/files
           patch: |
-            @@ -57,2 +57,4 @@
+            @@ -57,2 +57,5 @@
             -  addr := c.addr()
             -  return c.stopAt(addr)
             +  addr, err := c.recorded()
