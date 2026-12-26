@@ -4,7 +4,120 @@
   "entries": [],
   "max": 5,
   "open": {
+    "findings": {
+      "15c9d6d4efa5": {
+        "category": "security:threat-model-loosened",
+        "end_line": 70,
+        "failure_scenario": "Any local process, or a page that reaches the port without an Origin header, calls `GET http://127.0.0.1:4710/api/v1/inbox`, or a PUT such as merge or approval. It gets a 200 with no token, because server.go installs `acceptAll` and `allowAll`. Under the base document this breaks the rule. It is allowed only because this same change edits the rule.",
+        "fingerprint": "15c9d6d4efa5",
+        "issue": "The change rewrites an access rule of the threat model. The base says `GET /api/v1/github/callback` is \"the one exception\" to the Google ID token rule. The change makes it \"an exception\" and adds a second: the daemon serves every route with no sign-in. review-notes/threat-model.md says a loosened rule in this document is a finding for the owner to confirm. What is loosened is the rule that every route except the callback needs an ID token of the allowlisted account. The stated limits (127.0.0.1, embedded cases, no credential, no outbound call) match the code, so the present harm is only that mock data is readable.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5059656140
+        ],
+        "severity": "AMBER",
+        "start_line": 67,
+        "text": "**AMBER \u2014 security:threat-model-loosened**\n\nThe change rewrites an access rule of the threat model. The base says `GET /api/v1/github/callback` is \"the one exception\" to the Google ID token rule. The change makes it \"an exception\" and adds a second: the daemon serves every route with no sign-in. review-notes/threat-model.md says a loosened rule in this document is a finding for the owner to confirm. What is loosened is the rule that every route except the callback needs an ID token of the allowlisted account. The stated limits (127.0.0.1, embedded cases, no credential, no outbound call) match the code, so the present harm is only that mock data is readable.\n\n**Fails when:** Any local process, or a page that reaches the port without an Origin header, calls `GET http://127.0.0.1:4710/api/v1/inbox`, or a PUT such as merge or approval. It gets a 200 with no token, because server.go installs `acceptAll` and `allowAll`. Under the base document this breaks the rule. It is allowed only because this same change edits the rule.\n\nThe owner should explicitly confirm the new exception. No code change is needed if it is accepted with the conditions written there.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 15c9d6d4efa5 -->\n"
+      },
+      "1c40bdce6a7f": {
+        "category": "correctness:architecture-invariant",
+        "end_line": 22,
+        "failure_scenario": "A contributor adds a schema pattern with a lookahead. It is valid in OpenAPI 3.1 / ECMA-262 and works for the TypeScript Worker and the Kotlin app. `npm test` in contracts/rest-api fails with \"Go cannot compile a pattern with a lookahead or lookbehind.\", so the Go daemon's runtime decides what the contract may say. The documented invariant says that cannot happen.",
+        "fingerprint": "1c40bdce6a7f",
+        "issue": "The base docs/ARCHITECTURE.md states: \"Invariant: the contract depends on no implementation language and on no side that uses it (ADR 0010)\". The change adds an error-level lint rule whose only reason is Go's regexp engine. It also rewrites three contract patterns to satisfy it and places a Go module inside the contract folder. What the contract may express is now limited by one consumer's language. The invariant and the README sentence \"It depends on no implementation language\" are left as they were, so they are no longer accurate.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/redocly.yaml",
+        "roots": [
+          5059656135
+        ],
+        "severity": "AMBER",
+        "start_line": 22,
+        "text": "**AMBER \u2014 correctness:architecture-invariant**\n\nThe base docs/ARCHITECTURE.md states: \"Invariant: the contract depends on no implementation language and on no side that uses it (ADR 0010)\". The change adds an error-level lint rule whose only reason is Go's regexp engine. It also rewrites three contract patterns to satisfy it and places a Go module inside the contract folder. What the contract may express is now limited by one consumer's language. The invariant and the README sentence \"It depends on no implementation language\" are left as they were, so they are no longer accurate.\n\n**Fails when:** A contributor adds a schema pattern with a lookahead. It is valid in OpenAPI 3.1 / ECMA-262 and works for the TypeScript Worker and the Kotlin app. `npm test` in contracts/rest-api fails with \"Go cannot compile a pattern with a lookahead or lookbehind.\", so the Go daemon's runtime decides what the contract may say. The documented invariant says that cannot happen.\n\nHave the owner confirm the constraint and state it in the invariant and README. For example, say patterns stay in the subset every side's regex engine compiles, and phrase the rule as portability and not as a Go requirement.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 1c40bdce6a7f -->\n"
+      },
+      "5ce650568643": {
+        "category": "correctness",
+        "end_line": 408,
+        "failure_scenario": "An app developer calls `GET /api/v1/pull-requests?state=merged` and forgets `since`. The schema marks `since` as optional, so schema validation passes. The `state: [merged]` case fits and returns 200 with two merged rows. `?state=merged&state=ready`, or `?since=...` alone, falls to the general case and returns 200 with the unfinished list. The client ships and gets 400 invalid_request from the real Worker. No test covers any of these requests; TestCasesAnswerAMergedQueryWithMergedRows always sends `since`.",
+        "fingerprint": "5ce650568643",
+        "issue": "The contract's listPullRequests description says merged \"is asked alone, with since\", and that \"with another state, or without since, it is an invalid request, as are since and cursor without it\". The merged cases name only `state`, and nothing in server.go enforces the rule, so the mock answers these invalid requests with 200. A client developed against the mock gets a success for requests the real server must refuse with 400. This also undercuts the documented claim that the daemon refuses what the contract does not define.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/mock/cases/pull-requests.yaml",
+        "roots": [
+          5059656149
+        ],
+        "severity": "AMBER",
+        "start_line": 404,
+        "text": "**AMBER \u2014 correctness**\n\nThe contract's listPullRequests description says merged \"is asked alone, with since\", and that \"with another state, or without since, it is an invalid request, as are since and cursor without it\". The merged cases name only `state`, and nothing in server.go enforces the rule, so the mock answers these invalid requests with 200. A client developed against the mock gets a success for requests the real server must refuse with 400. This also undercuts the documented claim that the daemon refuses what the contract does not define.\n\n**Fails when:** An app developer calls `GET /api/v1/pull-requests?state=merged` and forgets `since`. The schema marks `since` as optional, so schema validation passes. The `state: [merged]` case fits and returns 200 with two merged rows. `?state=merged&state=ready`, or `?since=...` alone, falls to the general case and returns 200 with the unfinished list. The client ships and gets 400 invalid_request from the real Worker. No test covers any of these requests; TestCasesAnswerAMergedQueryWithMergedRows always sends `since`.\n\nReject these combinations with the contract's 400 invalid_request in a small check in front of `loaded.Answer`. If the mock is meant not to enforce prose rules, say so in the header comment of this file.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 5ce650568643 -->\n"
+      },
+      "7a765c8410fe": {
+        "category": "security:threat-model",
+        "end_line": 70,
+        "failure_scenario": "A developer runs `agtk-factory-app-daemon serve --mock` (source/app/daemon/internal/command/serve/serve.go). Any local process or other user on the machine then sends `PUT /api/v1/pull-requests/.../merge` or `GET /api/v1/inbox` to 127.0.0.1:4710 with no Authorization header and gets a 200. The base rule 'Every route needs a Google ID token' forbids that. It is permitted only by the sentence this same change adds, so merging without the owner reading it accepts the exception silently.",
+        "fingerprint": "7a765c8410fe",
+        "issue": "The change loosens the threat model it is judged by. The base document says every API route needs a Google ID token from the allowlisted account and calls `GET /api/v1/github/callback` 'the one exception'. This edit adds a second exception that covers every route, and `acceptAll` / `allowAll` in source/app/daemon/internal/mock/server.go implement it. review-notes/threat-model.md says a loosened rule in this document settles nothing about the change and must be confirmed by the owner. The conditions listed (mock only, loopback, embedded cases, no credential) match the code, so nothing real is exposed today. The harm is that the authentication rule for API-serving code now has a blanket carve-out nobody outside the change has accepted.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5059656146
+        ],
+        "severity": "AMBER",
+        "start_line": 67,
+        "text": "**AMBER \u2014 security:threat-model**\n\nThe change loosens the threat model it is judged by. The base document says every API route needs a Google ID token from the allowlisted account and calls `GET /api/v1/github/callback` 'the one exception'. This edit adds a second exception that covers every route, and `acceptAll` / `allowAll` in source/app/daemon/internal/mock/server.go implement it. review-notes/threat-model.md says a loosened rule in this document settles nothing about the change and must be confirmed by the owner. The conditions listed (mock only, loopback, embedded cases, no credential) match the code, so nothing real is exposed today. The harm is that the authentication rule for API-serving code now has a blanket carve-out nobody outside the change has accepted.\n\n**Fails when:** A developer runs `agtk-factory-app-daemon serve --mock` (source/app/daemon/internal/command/serve/serve.go). Any local process or other user on the machine then sends `PUT /api/v1/pull-requests/.../merge` or `GET /api/v1/inbox` to 127.0.0.1:4710 with no Authorization header and gets a 200. The base rule 'Every route needs a Google ID token' forbids that. It is permitted only by the sentence this same change adds, so merging without the owner reading it accepts the exception silently.\n\nHave the owner explicitly confirm the new exception and its conditions before merge. No code change is needed if they accept it.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 7a765c8410fe -->\n"
+      }
+    },
     "head": "6b64dab5568c98cd69c4402e887e6a22683c2904",
+    "locks": {
+      "0f7b6004a13b": {
+        "category": "security:dns-rebinding",
+        "origin": "introduced",
+        "severity": "GREEN"
+      },
+      "15c9d6d4efa5": {
+        "category": "security:threat-model-loosened",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "1c40bdce6a7f": {
+        "category": "correctness:architecture-invariant",
+        "needs": "",
+        "not_dismissed": "yes",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "5ce650568643": {
+        "category": "correctness",
+        "needs": "",
+        "not_dismissed": "yes",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "7a765c8410fe": {
+        "category": "security:threat-model",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "a0bb9470c028": {
+        "category": "correctness",
+        "origin": "introduced",
+        "severity": "GREEN"
+      },
+      "b68c1a8af775": {
+        "category": "correctness",
+        "origin": "introduced",
+        "severity": "GREEN"
+      },
+      "d4fb74a45bba": {
+        "category": "correctness",
+        "origin": "introduced",
+        "severity": "GREEN"
+      },
+      "f39453a2af42": {
+        "category": "conventions:stale-comment",
+        "origin": "introduced",
+        "severity": "GREEN"
+      }
+    },
     "opened_by": "run",
     "pass": 1,
     "review_base": null,
@@ -24,7 +137,17 @@
       "scope": "full change (no earlier review by this installation reached a verdict)"
     },
     "started": "2026-12-26T08:31:46Z",
-    "step": "pass"
+    "step": "pass",
+    "violations": [
+      {
+        "at": "2026-12-26T08:40:16Z",
+        "errors": [
+          "other_commits 0 is a str, not an object",
+          "other_commits 1 is a str, not an object"
+        ],
+        "head": "ebd7ad25b2ec5c437468e16776f376dce89e2c59"
+      }
+    ]
   },
   "phase": "pr",
   "steps": [],
