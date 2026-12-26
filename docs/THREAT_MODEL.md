@@ -12,9 +12,11 @@ service uses (`source/image`); the REST API contract between the Factory's serve
 (`contracts/rest-api`); the JSON Schemas of a session's `ask` and `finish`
 (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, two things listen on a network: the daemon, the
-only code that serves the API, and, while a developer runs `npm run dev` in `source/app/ui`, Vite's
-development server on `localhost`, which serves the files of that project and of `source/brand`. The
+Outside `spikes/`, which holds throwaway experiments, three things listen on a network: the daemon, the
+only code that serves the API; while a developer runs `npm run dev` in `source/app/ui`, Vite's
+development server on `localhost`, which serves the files of that project and of `source/brand`; and,
+while the browser suite (`npm run test:browser`) runs there, on a developer's machine or in CI, Vite's
+preview server on `127.0.0.1:4173`, which serves the built page from `dist/`. The
 daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing, holds no credential and connects to nothing. Credentials are
 used only in GitHub Actions.
