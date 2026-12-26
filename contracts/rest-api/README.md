@@ -51,6 +51,7 @@ something implements the contract.
 
 - Its path starts with `/api/v1/`, and each operation names the Feature it answers to in
   `x-features`.
+- A schema `pattern` has no lookahead or lookbehind, which Go's `regexp` cannot compile.
 - Every answer has a schema and an example: one for each success answer and one for each error
   code. The examples form one dataset, so a detail route answers for what a list shows.
 - An error is `application/problem+json`. Its schema composes `Problem` with the codes the route

@@ -152,6 +152,21 @@ const objectsAreClosed = rule((root, report) => {
   }
 });
 
+// Go's regexp package is RE2, which has no lookahead or lookbehind. The test reads the pattern's
+// text, so an escaped paren before `?=`, as in `\(?=`, is refused too.
+const patternsCompileInGo = () => ({
+  Schema: {
+    enter(schema, ctx) {
+      if (/\(\?<?[=!]/.test(schema.pattern)) {
+        ctx.report({
+          message: 'Go cannot compile a pattern with a lookahead or lookbehind.',
+          location: ctx.location.child('pattern'),
+        });
+      }
+    },
+  },
+});
+
 export default function contractPlugin() {
   return {
     id: 'contract',
@@ -160,6 +175,7 @@ export default function contractPlugin() {
         'answer-has-example': answerHasExample,
         'error-code-has-example': errorCodeHasExample,
         'objects-are-closed': objectsAreClosed,
+        'patterns-compile-in-go': patternsCompileInGo,
       },
     },
   };
