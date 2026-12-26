@@ -1,3 +1,5 @@
+# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Every other filter,
+# and every order, is accepted and ignored.
 # The general answer of getBacklogIssue is item 392: it has no case of its own.
 - operation: getBacklog
   response:

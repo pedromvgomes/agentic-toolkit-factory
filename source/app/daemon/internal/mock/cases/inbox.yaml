@@ -1,3 +1,5 @@
+# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Every other filter,
+# and every order, is accepted and ignored.
 - operation: getInbox
   response:
     body:

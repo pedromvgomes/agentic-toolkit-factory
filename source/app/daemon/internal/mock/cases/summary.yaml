@@ -1,3 +1,5 @@
+# The summary has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Any other
+# choice of repositories is accepted and ignored.
 - operation: getSummary
   response:
     body:
