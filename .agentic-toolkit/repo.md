@@ -41,7 +41,9 @@ redefined in this repo.
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
-  `go.vipengele.org/cli`. Its only command is the framework's `version` (`--json`).
+  `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
+  `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. `version` (`--json`)
+  comes from the framework.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.

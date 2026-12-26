@@ -73,12 +73,12 @@ func TestVersionJSONWritesTheBuildInformationContract(t *testing.T) {
 	speccheck.AssertJSONKeys(t, got, filepath.Join("testdata", "version-json.golden"))
 }
 
-func TestHelpListsOnlyTheFrameworkCommands(t *testing.T) {
+func TestHelpListsTheDaemonsCommands(t *testing.T) {
 	r := execute(t, "--help")
 	if r.code != cli.ExitOK {
 		t.Fatalf("exit code = %d, want %d; stderr %q", r.code, cli.ExitOK, r.stderr)
 	}
-	if got, want := listedCommands(r.stdout), []string{"version"}; !slices.Equal(got, want) {
+	if got, want := listedCommands(r.stdout), []string{"serve", "version"}; !slices.Equal(got, want) {
 		t.Errorf("listed commands = %q, want %q; help:\n%s", got, want, r.stdout)
 	}
 }

@@ -1,0 +1,3 @@
+- operation: getVersion
+  response:
+    body: {version: dev, commit: dev}
