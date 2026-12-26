@@ -1,0 +1,418 @@
+- operation: listExecutions
+  response:
+    body:
+      executions:
+        - id: exec-408
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Keep the graph in a cache
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 408
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/408
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 402
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/402
+          startedBy: label
+          status: queued
+          harnesses:
+            - codex
+          queuedAt: '2026-12-14T09:20:00Z'
+        - id: exec-358
+          action: detail
+          repository: pedromvgomes/agentic-toolkit
+          title: A Feature is queued as a whole
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 358
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+          startedBy: person
+          status: waiting
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T09:05:00Z'
+          startedAt: '2026-12-14T09:06:00Z'
+          waitingFor:
+            kind: question
+            since: '2026-12-14T09:14:00Z'
+          progress:
+            summary: Settling what a Queued Feature takes with it
+            decisions:
+              settled: 1
+              left: 3
+        - id: exec-plan-start
+          action: plan
+          repository: pedromvgomes/agentic-toolkit-factory
+          title: Start an Execution from the apps
+          startedBy: person
+          status: waiting
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T08:48:00Z'
+          startedAt: '2026-12-14T08:49:00Z'
+          waitingFor:
+            kind: mock
+            since: '2026-12-14T09:18:00Z'
+          progress:
+            summary: Checking the screen that starts an Execution
+            decisions:
+              settled: 5
+              left: 0
+        - id: exec-407
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Compute fan-in for Go declarations
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 407
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/407
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 402
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/402
+          startedBy: label
+          status: running
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T08:31:00Z'
+          startedAt: '2026-12-14T08:32:00Z'
+          progress:
+            tasks:
+              done: 2
+              total: 5
+            summary: Task 3 of 5
+        - id: exec-401
+          action: detail
+          repository: pedromvgomes/agentic-toolkit
+          title: Fan-in of Go declarations across modules
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 401
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/401
+          startedBy: person
+          status: waiting
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T08:20:00Z'
+          startedAt: '2026-12-14T08:21:00Z'
+          waitingFor:
+            kind: plan
+            since: '2026-12-14T08:52:00Z'
+          progress:
+            summary: The plan is ready to read
+            decisions:
+              settled: 4
+              left: 0
+        - id: exec-448
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Merge settings env per variable
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 448
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/448
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 445
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/445
+          startedBy: label
+          status: running
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T08:10:00Z'
+          startedAt: '2026-12-14T08:11:00Z'
+          progress:
+            tasks:
+              done: 4
+              total: 4
+            summary: All 4 tasks done, waiting on checks
+        - id: exec-389
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Let any manifest node say inherit
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 389
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/389
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 388
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/388
+          startedBy: label
+          status: succeeded
+          harnesses:
+            - claude
+            - codex
+          queuedAt: '2026-12-14T05:40:00Z'
+          startedAt: '2026-12-14T05:41:00Z'
+          endedAt: '2026-12-14T07:26:00Z'
+        - id: exec-150
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Collect from onboarded repos with an opt-in stack
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 150
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/150
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 148
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/148
+          startedBy: label
+          status: succeeded
+          harnesses:
+            - claude
+          queuedAt: '2026-12-13T16:30:00Z'
+          startedAt: '2026-12-13T16:31:00Z'
+          endedAt: '2026-12-13T16:40:00Z'
+
+- operation: listExecutions
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      executions:
+        - id: exec-plan-start
+          action: plan
+          repository: pedromvgomes/agentic-toolkit-factory
+          title: Start an Execution from the apps
+          startedBy: person
+          status: waiting
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T08:48:00Z'
+          startedAt: '2026-12-14T08:49:00Z'
+          waitingFor:
+            kind: mock
+            since: '2026-12-14T09:18:00Z'
+          progress:
+            summary: Checking the screen that starts an Execution
+            decisions:
+              settled: 5
+              left: 0
+
+- operation: startExecution
+  response:
+    status: 201
+    body:
+      id: exec-358
+      action: detail
+      repository: pedromvgomes/agentic-toolkit
+      title: A Feature is queued as a whole
+      feature:
+        repository: pedromvgomes/agentic-toolkit
+        number: 358
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+      startedBy: person
+      status: queued
+      harnesses:
+        - claude
+      queuedAt: '2026-12-14T09:05:00Z'
+      inputs:
+        - name: repository
+          value: pedromvgomes/agentic-toolkit
+        - name: issue
+          value: '358'
+      sessionIds: []
+
+- operation: getExecution
+  response:
+    body:
+      id: exec-358
+      action: detail
+      repository: pedromvgomes/agentic-toolkit
+      title: A Feature is queued as a whole
+      feature:
+        repository: pedromvgomes/agentic-toolkit
+        number: 358
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+      startedBy: person
+      status: waiting
+      harnesses:
+        - claude
+      queuedAt: '2026-12-14T09:05:00Z'
+      startedAt: '2026-12-14T09:06:00Z'
+      waitingFor:
+        kind: question
+        since: '2026-12-14T09:14:00Z'
+      progress:
+        summary: Settling what a Queued Feature takes with it
+        decisions:
+          settled: 1
+          left: 3
+      inputs:
+        - name: repository
+          value: pedromvgomes/agentic-toolkit
+        - name: issue
+          value: '358'
+      sessionIds:
+        - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+      question:
+        id: q-358-1
+        kind: question
+        since: '2026-12-14T09:14:00Z'
+        text: May a Feature be queued while an item is a stub?
+        background: |-
+          A **Stub** is never queued. A **Queued Feature** vouches for the bodies of its items as they
+          stand when the label is applied.
+        options:
+          - label: No, refuse the whole Feature
+            description: Nothing is queued, and the refusal names the stubs.
+          - label: Yes, queue the others
+            description: The stubs stay as they are and are queued by hand once detailed.
+        recommended: 0
+      settledDecisions:
+        - question: Which items go with the Feature
+          answer: Every open item under it, in the order their Predecessors give.
+
+- operation: getExecutionTranscript
+  response:
+    body:
+      entries:
+        - sessionId: 3f8a2c1e-5b7d-4e09-9a46-1c2d8e7f0b35
+          at: '2026-12-14T05:41:10Z'
+          role: user
+          text: Implement the Backlog item pedromvgomes/agentic-toolkit 389.
+        - sessionId: 3f8a2c1e-5b7d-4e09-9a46-1c2d8e7f0b35
+          at: '2026-12-14T05:41:25Z'
+          role: assistant
+          text: I read the manifest parser first.
+        - sessionId: 3f8a2c1e-5b7d-4e09-9a46-1c2d8e7f0b35
+          at: '2026-12-14T05:41:30Z'
+          role: tool
+          text: go test ./internal/manifest/...
+      truncated: false
+
+- operation: cancelExecution
+  response:
+    body:
+      id: exec-408
+      action: implement
+      repository: pedromvgomes/agentic-toolkit
+      title: Keep the graph in a cache
+      item:
+        repository: pedromvgomes/agentic-toolkit
+        number: 408
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/408
+      feature:
+        repository: pedromvgomes/agentic-toolkit
+        number: 402
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/402
+      startedBy: label
+      status: cancelled
+      harnesses:
+        - codex
+      queuedAt: '2026-12-14T09:20:00Z'
+      endedAt: '2026-12-14T09:26:00Z'
+      inputs:
+        - name: repository
+          value: pedromvgomes/agentic-toolkit
+        - name: issue
+          value: '408'
+      sessionIds: []
+      outcome:
+        summary: Cancelled before it started.
+
+- operation: answerQuestion
+  response:
+    body:
+      id: exec-358
+      action: detail
+      repository: pedromvgomes/agentic-toolkit
+      title: A Feature is queued as a whole
+      feature:
+        repository: pedromvgomes/agentic-toolkit
+        number: 358
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+      startedBy: person
+      status: running
+      harnesses:
+        - claude
+      queuedAt: '2026-12-14T09:05:00Z'
+      startedAt: '2026-12-14T09:06:00Z'
+      progress:
+        summary: Settling what a Queued Feature takes with it
+        decisions:
+          settled: 1
+          left: 3
+      inputs:
+        - name: repository
+          value: pedromvgomes/agentic-toolkit
+        - name: issue
+          value: '358'
+      sessionIds:
+        - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+      answers:
+        - id: q-358-1
+          kind: question
+          text: May a Feature be queued while an item is a stub?
+          answer:
+            option: 0
+            label: No, refuse the whole Feature
+          answeredAt: '2026-12-14T09:31:00Z'
+      settledDecisions:
+        - question: Which items go with the Feature
+          answer: Every open item under it, in the order their Predecessors give.
+
+- operation: getQuestionMock
+  response:
+    body: |
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80">
+        <rect x="16" y="20" width="180" height="40" rx="8" fill="#2f6f4f"/>
+        <text x="36" y="46" fill="#ffffff">Start an Execution</text>
+      </svg>
+
+- operation: setExecutionContinuation
+  response:
+    body:
+      id: exec-358
+      action: detail
+      repository: pedromvgomes/agentic-toolkit
+      title: A Feature is queued as a whole
+      feature:
+        repository: pedromvgomes/agentic-toolkit
+        number: 358
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+      startedBy: person
+      status: paused
+      harnesses:
+        - claude
+      queuedAt: '2026-12-14T09:05:00Z'
+      startedAt: '2026-12-14T09:06:00Z'
+      pause:
+        since: '2026-12-14T09:48:00Z'
+        resetsAt: '2026-12-14T11:00:00Z'
+        automatic: true
+      progress:
+        summary: Settling what a Queued Feature takes with it
+        decisions:
+          settled: 1
+          left: 3
+      inputs:
+        - name: repository
+          value: pedromvgomes/agentic-toolkit
+        - name: issue
+          value: '358'
+      sessionIds:
+        - 7c1e9b42-0d5a-4f3c-b8e6-2a94d1f05c73
+      answers:
+        - id: q-358-1
+          kind: question
+          text: May a Feature be queued while an item is a stub?
+          answer:
+            option: 0
+            label: No, refuse the whole Feature
+          answeredAt: '2026-12-14T09:31:00Z'
+        - id: q-358-2
+          kind: message
+          text: 'One thing before the plan: `agtk backlog verify` trusts an item by who edited its body.
+            Say how a Queued Feature should treat an item added after the label.'
+          answer:
+            text: It is not queued. Someone has to queue the Feature again.
+          answeredAt: '2026-12-14T09:48:00Z'
+      settledDecisions:
+        - question: Which items go with the Feature
+          answer: Every open item under it, in the order their Predecessors give.

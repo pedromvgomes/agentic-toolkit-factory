@@ -1,0 +1,76 @@
+- operation: getNotificationSettings
+  response:
+    body:
+      kinds:
+        - kind: session_questions
+          label: Questions from a session
+          enabled: true
+        - kind: stopped_items
+          label: Items that stopped
+          enabled: true
+        - kind: pull_requests
+          label: Pull requests that need me
+          enabled: true
+        - kind: ready_to_merge
+          label: Ready to merge
+          enabled: false
+      quietHours:
+        from: '22:00'
+        to: 08:00
+        timeZone: Europe/Lisbon
+
+- operation: setNotificationKind
+  response:
+    body:
+      kinds:
+        - kind: session_questions
+          label: Questions from a session
+          enabled: true
+        - kind: stopped_items
+          label: Items that stopped
+          enabled: true
+        - kind: pull_requests
+          label: Pull requests that need me
+          enabled: true
+        - kind: ready_to_merge
+          label: Ready to merge
+          enabled: false
+      quietHours:
+        from: '22:00'
+        to: 08:00
+        timeZone: Europe/Lisbon
+
+- operation: setQuietHours
+  response:
+    body:
+      kinds:
+        - kind: session_questions
+          label: Questions from a session
+          enabled: true
+        - kind: stopped_items
+          label: Items that stopped
+          enabled: true
+        - kind: pull_requests
+          label: Pull requests that need me
+          enabled: true
+        - kind: ready_to_merge
+          label: Ready to merge
+          enabled: false
+      quietHours:
+        from: '22:00'
+        to: 08:00
+        timeZone: Europe/Lisbon
+
+- operation: clearQuietHours
+  response:
+    status: 204
+
+- operation: registerDevice
+  response:
+    body:
+      deviceId: 7b0e6c1a-52d4-4f0a-9c3e-1a2b3c4d5e6f
+      platform: android
+
+- operation: removeDevice
+  response:
+    status: 204

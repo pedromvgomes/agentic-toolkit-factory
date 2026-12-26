@@ -1,0 +1,364 @@
+- operation: listDeferredFindings
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      total: 10
+      severities:
+        red: 3
+        amber: 7
+        green: 0
+      sharedCauses:
+        - findings:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 379
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/379
+              title: A completed review stays valid after the pull request is retargeted
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 382
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/382
+              title: A review is reused after the base changes
+          cause: The review does not record its base branch
+      findings:
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 379
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/379
+          title: A completed review stays valid after the pull request is retargeted
+          severity: red
+          area: Approval integrity
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit
+            number: 372
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/372
+          bodyHash: sha256:379b379b379b379b379b379b379b379b379b379b379b379b379b379b379b379b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 378
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/378
+          title: A pull request can exclude its own files from the review
+          severity: red
+          area: Review evasion
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit
+            number: 372
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/372
+          bodyHash: sha256:378b378b378b378b378b378b378b378b378b378b378b378b378b378b378b378b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 352
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/352
+          title: A Codex run can read the usage ingest token
+          severity: red
+          area: Credential
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit
+            number: 350
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/350
+          bodyHash: sha256:352b352b352b352b352b352b352b352b352b352b352b352b352b352b352b352b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 380
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/380
+          title: A rejected remote URL is printed with its credentials
+          severity: amber
+          area: Credential
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit
+            number: 372
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/372
+          bodyHash: sha256:380b380b380b380b380b380b380b380b380b380b380b380b380b380b380b380b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 382
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/382
+          title: A review is reused after the base changes
+          severity: amber
+          area: Review binding
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit
+            number: 372
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/372
+          bodyHash: sha256:382b382b382b382b382b382b382b382b382b382b382b382b382b382b382b382b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 71
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/71
+          title: A retried webhook delivery starts a second Execution
+          severity: amber
+          area: Delivery
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 24
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/24
+          bodyHash: sha256:071b071b071b071b071b071b071b071b071b071b071b071b071b071b071b071b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 72
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/72
+          title: The image keeps the package index it installed from
+          severity: amber
+          area: Supply chain
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 31
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/31
+          bodyHash: sha256:072b072b072b072b072b072b072b072b072b072b072b072b072b072b072b072b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 73
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/73
+          title: A lease is held after its container stops
+          severity: amber
+          area: Slots
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 33
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/33
+          bodyHash: sha256:073b073b073b073b073b073b073b073b073b073b073b073b073b073b073b073b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 74
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/74
+          title: A bill of materials entry without a checksum is accepted
+          severity: amber
+          area: Supply chain
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 31
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/31
+          bodyHash: sha256:074b074b074b074b074b074b074b074b074b074b074b074b074b074b074b074b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 75
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/75
+          title: The sweep reads one page of items
+          severity: amber
+          area: Backlog
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 42
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/42
+          bodyHash: sha256:075b075b075b075b075b075b075b075b075b075b075b075b075b075b075b075b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+
+- operation: listDeferredFindings
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      total: 5
+      severities:
+        red: 0
+        amber: 5
+        green: 0
+      sharedCauses: []
+      findings:
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 71
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/71
+          title: A retried webhook delivery starts a second Execution
+          severity: amber
+          area: Delivery
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 24
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/24
+          bodyHash: sha256:071b071b071b071b071b071b071b071b071b071b071b071b071b071b071b071b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 72
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/72
+          title: The image keeps the package index it installed from
+          severity: amber
+          area: Supply chain
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 31
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/31
+          bodyHash: sha256:072b072b072b072b072b072b072b072b072b072b072b072b072b072b072b072b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 73
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/73
+          title: A lease is held after its container stops
+          severity: amber
+          area: Slots
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 33
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/33
+          bodyHash: sha256:073b073b073b073b073b073b073b073b073b073b073b073b073b073b073b073b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 74
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/74
+          title: A bill of materials entry without a checksum is accepted
+          severity: amber
+          area: Supply chain
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 31
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/31
+          bodyHash: sha256:074b074b074b074b074b074b074b074b074b074b074b074b074b074b074b074b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+        - issue:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 75
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/75
+          title: The sweep reads one page of items
+          severity: amber
+          area: Backlog
+          foundIn:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 42
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/42
+          bodyHash: sha256:075b075b075b075b075b075b075b075b075b075b075b075b075b075b075b075b
+          actions:
+            - kind: plan_fix
+              label: Plan a fix
+              confirm: false
+            - kind: accept
+              label: Accept
+              confirm: true
+      elsewhere:
+        needsYou: 13
+        mostBlocking:
+          id: inbox-358
+          type: decision_to_make
+          typeLabel: Decision to make
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 358
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+          title: May a Feature be queued while an item is a stub?
+          reason: session is waiting
+          since: '2026-12-14T09:14:00Z'
+          holdsUpItems: 0
+          executionId: exec-358
+          actions:
+            - kind: answer
+              label: Answer
+              confirm: false
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit
+            needsYou: 13
+          - repository: pedromvgomes/agentic-driver
+            needsYou: 0
+
+- operation: acceptDeferredFinding
+  response:
+    body:
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 352
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/352
+      reason: The token is scoped to ingest and can read nothing.
+      acceptedAt: '2026-12-14T09:27:00Z'
