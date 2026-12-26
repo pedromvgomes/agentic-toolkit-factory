@@ -71,10 +71,11 @@ if name == "PreToolUse":
     if how:
         step["note"] = "refused, " + how
         reason = "The maintainer cancelled this run. Every further step is refused. End your turn now."
+        answer = {"hookSpecificOutput": {"hookEventName": name, "permissionDecision": "deny",
+                                         "permissionDecisionReason": reason}}
         if how == "stop":
-            done({"continue": False, "stopReason": reason})
-        done({"hookSpecificOutput": {"hookEventName": name, "permissionDecision": "deny",
-                                     "permissionDecisionReason": reason}})
+            answer |= {"continue": False, "stopReason": reason}
+        done(answer)
 
 if name == "PostToolUse" and re.fullmatch(r"mcp__.*__(ask|finish)", tool):
     if "Not accepted" not in json.dumps(e.get("tool_response")):

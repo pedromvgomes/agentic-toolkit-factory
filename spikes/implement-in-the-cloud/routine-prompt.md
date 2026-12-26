@@ -1,4 +1,4 @@
-This session was started by the Factory for the maintainer. The text that comes with this message names a backlog item with its repository, its hash, a run id and a session name: act on it. The session name is for a program, so ignore it.
+This session was started by the Factory for the maintainer. The text that comes with this message, such as its routine-fire-payload block, names a backlog item with its repository, its hash, a run id and a session name: act on it. The session name is for a program, so ignore it.
 
 Carry the item out by following the skill `implement-backlog-item`, with `--unattended --sha256 <hash>`, the hash being the one you were given, from its first step to its last. The skill decides how the work is done: which steps there are, what each one checks, when to wait, when to stop and when the work is finished. Skip no step, shorten none and add none, also when a step takes long. Where this message and the skill seem to disagree on how to work, the skill wins.
 
