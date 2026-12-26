@@ -39,6 +39,9 @@ npx playwright install --with-deps chromium webkit
 PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser -- --project=chromium
 ```
 
+CI takes both browsers from Playwright's image, so a bump of `@playwright/test` needs the image in
+[`ci-test.yml`](../../../.github/workflows/ci-test.yml) bumped with it.
+
 Each run writes pictures to `pictures/`, one per screen, appearance and engine, such as
 `settings-dark-chromium.png`, at the mockups' size of 1360 by 900 points and twice the pixels. CI
 keeps them as the artifact `app-ui-pictures`. Nothing compares them by itself, because fonts draw

@@ -154,6 +154,13 @@ jobs:
   app-ui-browser:
     name: test (app-ui browser)
     runs-on: ubuntu-latest
+    # The image holds the browsers. Its version has to match `@playwright/test` in
+    # source/app/ui/package.json: a mismatch fails the job with a missing browser.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      # The runner's user owns the workspace and HOME. Chromium runs out of memory without the
+      # host's IPC namespace.
+      options: --user 1001 --ipc=host
     defaults:
       run:
         working-directory: source/app/ui
@@ -169,7 +176,6 @@ jobs:
           cache-dependency-path: source/app/ui/package-lock.json
 
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
 
       # A failing run is when the pictures are wanted most.
