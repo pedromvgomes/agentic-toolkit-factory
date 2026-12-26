@@ -1,0 +1,1 @@
+# Stands in for the server: one run id a line, then "deny" (refuse each step) or "stop" (end the turn).
