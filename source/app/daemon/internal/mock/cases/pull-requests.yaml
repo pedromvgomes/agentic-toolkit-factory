@@ -1,0 +1,1049 @@
+# A list of states with no case of its own is answered as the same request without state.
+# The general answer of getPullRequest is pull request 59: it has no case of its own.
+- operation: listPullRequests
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - &pr465
+          state: needs_you
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 465
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+          title: Add agtk monitor to start and stop the collector
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 447
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+          headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+          reasons:
+            - kind: findings_unanswered
+              state: waiting
+              text: 1 finding has no answer
+            - kind: referral
+              state: waiting
+              text: Lydite asks for clearance
+            - kind: check_failed
+              state: stopped
+              text: Mutation check failed
+          holdsUpItems: 3
+          since: '2026-12-14T08:05:00Z'
+          actions:
+            - kind: settle
+              label: Settle
+              confirm: false
+        - &pr47
+          state: needs_you
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 47
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
+          title: Bump vipengele cli core from 0.1.0 to 0.4.0
+          openedBy: Dependabot
+          headCommit: 47c3d847c3d847c3d847c3d847c3d847c3d847c3
+          reasons:
+            - kind: check_failed
+              state: stopped
+              text: 'Build failed: an option was renamed'
+          holdsUpItems: 1
+          since: '2026-12-13T11:02:00Z'
+          actions:
+            - kind: send_for_fixes
+              label: Send for fixes
+              confirm: false
+        - &pr467
+          state: needs_you
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 467
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/467
+          title: A capped phase still finishes its replies
+          headCommit: 467b1e467b1e467b1e467b1e467b1e467b1e467b
+          reasons:
+            - kind: answers_to_agree
+              state: waiting
+              text: 18 answers to agree with
+          holdsUpItems: 0
+          since: '2026-12-14T06:48:00Z'
+          actions:
+            - kind: settle
+              label: Settle
+              confirm: false
+        - &pr59
+          state: ready
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 59
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
+          title: Copy the Initiative, Feature and Stub terms
+          headCommit: 59e0f259e0f259e0f259e0f259e0f259e0f259e0
+          risk:
+            level: low
+            reason: Docs only
+          selectable: true
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: false
+            - kind: hold
+              label: Hold
+              confirm: false
+        - &pr48
+          state: ready
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 48
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
+          title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+          openedBy: Dependabot
+          headCommit: 48a7b448a7b448a7b448a7b448a7b448a7b448a7
+          risk:
+            level: low
+            reason: All checks green
+          selectable: true
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: false
+            - kind: hold
+              label: Hold
+              confirm: false
+        - &pr37
+          state: ready
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 37
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
+          title: Bump setup-go from 7.0.0 to 7.1.0
+          openedBy: Dependabot
+          headCommit: 37d5c137d5c137d5c137d5c137d5c137d5c137d5
+          risk:
+            level: high
+            reason: Changes a CI workflow
+          confirmation: Merging changes a CI workflow on main.
+          selectable: false
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: true
+            - kind: hold
+              label: Hold
+              confirm: false
+        - &pr464
+          state: ready
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 464
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/464
+          title: Release source/toolkit v0.34.0
+          openedBy: toleo
+          headCommit: 464f8a464f8a464f8a464f8a464f8a464f8a464f
+          risk:
+            level: high
+            reason: Publishes v0.34.0 to users
+          release:
+            module: source/toolkit
+            version: v0.34.0
+          confirmation: Merging publishes source/toolkit v0.34.0 to users.
+          selectable: false
+          actions:
+            - kind: merge
+              label: Review release
+              confirm: true
+            - kind: hold
+              label: Hold
+              confirm: false
+        - &pr434
+          state: held
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 434
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/434
+          title: Bump mvdan sh from 3.14.1 to 3.15.0
+          headCommit: 434ab9434ab9434ab9434ab9434ab9434ab9434a
+          risk:
+            level: low
+            reason: All checks green
+          hold:
+            reason: until v0.34.0 is out
+            at: '2026-12-14T07:52:00Z'
+          actions:
+            - kind: release_hold
+              label: Release the hold
+              confirm: false
+        - &pr466
+          state: moving
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 466
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/466
+          title: Bump reusable lydite clearance from 2 to 4
+          openedBy: Dependabot
+          headCommit: 466c2a466c2a466c2a466c2a466c2a466c2a466c
+          activity:
+            kind: checks_running
+            text: Checks running
+          next: Merges itself when green
+        - &pr461
+          state: moving
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 461
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/461
+          title: Add the collector's loopback receiver
+          headCommit: 461d7e461d7e461d7e461d7e461d7e461d7e461d
+          activity:
+            kind: review_running
+            text: Review pass 2 of 5
+          next: Comes to you, or becomes ready to merge
+
+- operation: listPullRequests
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr47
+        - *pr59
+        - *pr48
+        - *pr37
+      elsewhere: &elsewhere
+        needsYou: 13
+        mostBlocking:
+          id: inbox-358
+          type: decision_to_make
+          typeLabel: Decision to make
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 358
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+          title: May a Feature be queued while an item is a stub?
+          reason: session is waiting
+          since: '2026-12-14T09:14:00Z'
+          holdsUpItems: 0
+          executionId: exec-358
+          actions:
+            - kind: answer
+              label: Answer
+              confirm: false
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit
+            needsYou: 13
+          - repository: pedromvgomes/agentic-driver
+            needsYou: 0
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - needs_you
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr465
+        - *pr47
+        - *pr467
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - moving
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr466
+        - *pr461
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+        - *pr464
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - held
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr434
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+        - held
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+        - *pr464
+        - *pr434
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - needs_you
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr47
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - moving
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests: []
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - held
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests: []
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - ready
+        - held
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequests:
+        - *pr59
+        - *pr48
+        - *pr37
+      elsewhere: *elsewhere
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - merged
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      total: 2
+      pullRequests:
+        - state: merged
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 468
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/468
+          title: Review on Claude Opus 5.6 through the opus alias
+          headCommit: 468e5f468e5f468e5f468e5f468e5f468e5f468e
+          risk:
+            level: low
+            reason: All checks green
+          mergedBy: pedromvgomes
+          mergedByMaintainer: true
+          mergedAt: '2026-12-14T08:41:00Z'
+        - state: merged
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 463
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/463
+          title: Merge and trim the default instructions
+          headCommit: 463bc4463bc4463bc4463bc4463bc4463bc4463b
+          risk:
+            level: low
+            reason: All checks green
+          mergedBy: pedromvgomes
+          mergedByMaintainer: true
+          mergedAt: '2026-12-14T07:15:00Z'
+
+- operation: listPullRequests
+  request:
+    query:
+      state:
+        - merged
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      total: 0
+      pullRequests: []
+      elsewhere: *elsewhere
+
+- operation: getPullRequest
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit-factory
+        number: 59
+        url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
+      title: Copy the Initiative, Feature and Stub terms
+      headCommit: 59e0f259e0f259e0f259e0f259e0f259e0f259e0
+      state: ready
+      holdsUpItems: 0
+      changes:
+        files: 1
+        linesAdded: 12
+        linesRemoved: 0
+      findings:
+        total: 0
+        open: 0
+        toAnswer: 0
+        toAgree: 0
+        toAgreeProven: 0
+      conditions: []
+      checks:
+        - id: check-build
+          name: build
+          state: passed
+          url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59/checks?check_run_id=9201
+      approval:
+        state: approved
+        approvedBy: pedromvgomes
+        at: '2026-12-14T08:30:00Z'
+      description: |
+        Copies the Initiative, Feature and Stub terms into the glossary.
+      risk:
+        level: low
+        reason: Docs only
+      actions:
+        - kind: merge
+          label: Merge
+          confirm: false
+        - kind: hold
+          label: Hold
+          confirm: false
+        - kind: close
+          label: Close
+          confirm: true
+
+- operation: getPullRequest
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 465
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit
+        number: 465
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+      title: Add agtk monitor to start and stop the collector
+      item:
+        repository: pedromvgomes/agentic-toolkit
+        number: 447
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+      headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+      state: needs_you
+      holdsUpItems: 3
+      changes:
+        files: 2
+        linesAdded: 11
+        linesRemoved: 2
+      findings:
+        total: 3
+        open: 3
+        toAnswer: 1
+        toAgree: 2
+        toAgreeProven: 2
+      conditions:
+        - kind: findings
+          state: waiting
+          label: 3 findings open
+          detail: 1 to answer, 2 to agree with
+          actions: []
+        - kind: check
+          state: stopped
+          label: Mutation check failed
+          detail: 2 tests would not notice a change
+          checkId: check-mutation
+          actions:
+            - kind: fix
+              label: Fix
+              confirm: false
+        - kind: referral
+          state: waiting
+          label: Lydite asks for clearance
+          detail: A new process is started
+          actions:
+            - kind: clear
+              label: Clear
+              confirm: false
+        - kind: approval
+          state: pending
+          label: Your approval
+          detail: Opens when the findings are settled
+          actions: []
+      checks:
+        - id: check-build
+          name: build
+          state: passed
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/checks?check_run_id=9001
+        - id: check-mutation
+          name: mutation
+          state: failed
+          summary: 2 tests would not notice a change
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/checks?check_run_id=9002
+      referral:
+        by: Lydite
+        state: waiting
+        reason: A new process is started
+      approval:
+        state: not_available
+        detail: Opens when the findings are settled
+      description: |
+        `agtk monitor start` and `agtk monitor stop` run the collector as a background process.
+      actions:
+        - kind: close
+          label: Close
+          confirm: true
+
+- operation: getPullRequest
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 464
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit
+        number: 464
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/464
+      title: Release source/toolkit v0.34.0
+      openedBy: toleo
+      headCommit: 464f8a464f8a464f8a464f8a464f8a464f8a464f
+      state: ready
+      holdsUpItems: 0
+      changes:
+        files: 3
+        linesAdded: 41
+        linesRemoved: 2
+      findings:
+        total: 0
+        open: 0
+        toAnswer: 0
+        toAgree: 0
+        toAgreeProven: 0
+      conditions: []
+      checks:
+        - id: check-build
+          name: build
+          state: passed
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/464/checks?check_run_id=9101
+      approval:
+        state: approved
+        approvedBy: pedromvgomes
+        at: '2026-12-14T07:50:00Z'
+      description: |
+        Releases source/toolkit v0.34.0.
+      risk:
+        level: high
+        reason: Publishes v0.34.0 to users
+      release:
+        module: source/toolkit
+        version: v0.34.0
+      confirmation: Merging publishes source/toolkit v0.34.0 to users.
+      actions:
+        - kind: merge
+          label: Merge
+          confirm: true
+        - kind: hold
+          label: Hold
+          confirm: false
+        - kind: close
+          label: Close
+          confirm: true
+
+- operation: listPullRequestFiles
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+      files:
+        - path: internal/monitor/start.go
+          status: modified
+          linesAdded: 6
+          linesRemoved: 0
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/files
+          patch: |
+            @@ -222,0 +223,6 @@
+            +func (c *Config) launch(cmd *exec.Cmd) error {
+            +  if err := cmd.Start(); err != nil {
+            +      return err
+            +  }
+            +  return cmd.Process.Release()
+            +}
+        - path: internal/monitor/stop.go
+          status: modified
+          linesAdded: 5
+          linesRemoved: 2
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465/files
+          patch: |
+            @@ -57,2 +57,5 @@
+            -  addr := c.addr()
+            -  return c.stopAt(addr)
+            +  addr, err := c.recorded()
+            +  if err != nil {
+            +      return err
+            +  }
+            +  return c.stopAt(addr)
+
+- operation: listPullRequestFindings
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+      counts:
+        total: 3
+        open: 3
+        toAnswer: 1
+        toAgree: 2
+        toAgreeProven: 2
+      findings:
+        - id: finding-1
+          severity: amber
+          state: unanswered
+          title: A failed start can leave a process that begins serving after a later stop said nothing
+            was running
+          body: 'Fails when the new process takes more than ten seconds to listen: start gives up and
+            releases the lock, stop finds nothing, and the process then binds and forwards.'
+          path: internal/monitor/start.go
+          line: 227
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+          code:
+            - number: 223
+              change: added
+              text: func (c *Config) launch(cmd *exec.Cmd) error {
+              marked: false
+            - number: 224
+              change: added
+              text: '  if err := cmd.Start(); err != nil {'
+              marked: false
+            - number: 225
+              change: added
+              text: '      return err'
+              marked: false
+            - number: 226
+              change: added
+              text: '  }'
+              marked: false
+            - number: 227
+              change: added
+              text: '  return cmd.Process.Release()'
+              marked: true
+            - number: 228
+              change: added
+              text: '}'
+              marked: false
+          answers: []
+          actions:
+            - kind: fix
+              label: Have it fixed
+              confirm: false
+            - kind: accept_risk
+              label: Accept the risk
+              confirm: true
+            - kind: false_positive
+              label: False positive
+              confirm: false
+            - kind: reply
+              label: Reply
+              confirm: false
+        - id: finding-2
+          severity: amber
+          state: answered
+          title: The identity probe followed redirects
+          body: A redirect could make the probe accept another process as the collector.
+          path: internal/monitor/probe.go
+          line: 41
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1002
+          answers:
+            - id: answer-2
+              kind: fixed
+              author: agentic-toolkit[bot]
+              body: Fixed.
+              at: '2026-12-14T07:40:00Z'
+              url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2002
+              fixedIn: 39710c3a5e8b1d4f7a2c9e6b0d3f8a1c5e7b9d2f
+              provenBy: TestProbeDoesNotFollowARedirect
+          actions:
+            - kind: agree
+              label: Agree
+              confirm: false
+            - kind: reply
+              label: Reply
+              confirm: false
+        - id: finding-3
+          severity: amber
+          state: answered
+          title: Changing the port could orphan a running collector
+          body: Stop looks on the configured port, not the one the collector listens on.
+          path: internal/monitor/stop.go
+          line: 58
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1003
+          answers:
+            - id: answer-3
+              kind: fixed
+              author: agentic-toolkit[bot]
+              body: Fixed.
+              at: '2026-12-14T07:40:00Z'
+              url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2003
+              fixedIn: 62492d9b1c4e7a0f3d6b9c2e5a8f1d4b7c0e3a6f
+              provenBy: TestStopFindsTheCollectorOnItsRecordedPort
+          actions:
+            - kind: agree
+              label: Agree
+              confirm: false
+            - kind: reply
+              label: Reply
+              confirm: false
+
+- operation: listPullRequestHistory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      events:
+        - id: event-3
+          kind: referral
+          at: '2026-12-14T08:05:00Z'
+          actor: Lydite
+          summary: 'Asked for clearance: a new process is started'
+          headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#issuecomment-3
+        - id: event-2
+          kind: review_pass
+          at: '2026-12-14T07:58:00Z'
+          actor: agentic-toolkit[bot]
+          summary: Review pass found 1 finding
+          headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#pullrequestreview-2
+
+- operation: replyToFinding
+  response:
+    body:
+      id: finding-1
+      severity: amber
+      state: unanswered
+      title: A failed start can leave a process that begins serving after a later stop said nothing was
+        running
+      body: 'Fails when the new process takes more than ten seconds to listen: start gives up and releases
+        the lock, stop finds nothing, and the process then binds and forwards.'
+      path: internal/monitor/start.go
+      line: 227
+      url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+      code:
+        - number: 223
+          change: added
+          text: func (c *Config) launch(cmd *exec.Cmd) error {
+          marked: false
+        - number: 224
+          change: added
+          text: '  if err := cmd.Start(); err != nil {'
+          marked: false
+        - number: 225
+          change: added
+          text: '      return err'
+          marked: false
+        - number: 226
+          change: added
+          text: '  }'
+          marked: false
+        - number: 227
+          change: added
+          text: '  return cmd.Process.Release()'
+          marked: true
+        - number: 228
+          change: added
+          text: '}'
+          marked: false
+      answers:
+        - id: answer-9
+          kind: reply
+          author: pedromvgomes
+          body: Does the lock cover the listen as well?
+          at: '2026-12-14T09:27:00Z'
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
+      actions:
+        - kind: fix
+          label: Have it fixed
+          confirm: false
+        - kind: accept_risk
+          label: Accept the risk
+          confirm: true
+        - kind: false_positive
+          label: False positive
+          confirm: false
+        - kind: reply
+          label: Reply
+          confirm: false
+
+- operation: resolveFinding
+  response:
+    body:
+      id: finding-2
+      severity: amber
+      state: resolved
+      title: The identity probe followed redirects
+      body: A redirect could make the probe accept another process as the collector.
+      path: internal/monitor/probe.go
+      line: 41
+      url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1002
+      answers:
+        - id: answer-2
+          kind: fixed
+          author: agentic-toolkit[bot]
+          body: Fixed.
+          at: '2026-12-14T07:40:00Z'
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2002
+          fixedIn: 39710c3a5e8b1d4f7a2c9e6b0d3f8a1c5e7b9d2f
+          provenBy: TestProbeDoesNotFollowARedirect
+      actions: []
+
+- operation: acceptFindingRisk
+  response:
+    body:
+      id: finding-1
+      severity: amber
+      state: resolved
+      title: A failed start can leave a process that begins serving after a later stop said nothing was
+        running
+      body: 'Fails when the new process takes more than ten seconds to listen: start gives up and releases
+        the lock, stop finds nothing, and the process then binds and forwards.'
+      path: internal/monitor/start.go
+      line: 227
+      url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+      code:
+        - number: 223
+          change: added
+          text: func (c *Config) launch(cmd *exec.Cmd) error {
+          marked: false
+        - number: 224
+          change: added
+          text: '  if err := cmd.Start(); err != nil {'
+          marked: false
+        - number: 225
+          change: added
+          text: '      return err'
+          marked: false
+        - number: 226
+          change: added
+          text: '  }'
+          marked: false
+        - number: 227
+          change: added
+          text: '  return cmd.Process.Release()'
+          marked: true
+        - number: 228
+          change: added
+          text: '}'
+          marked: false
+      answers:
+        - id: answer-9
+          kind: risk_accepted
+          author: pedromvgomes
+          body: The window is ten seconds and stop can be run again.
+          at: '2026-12-14T09:27:00Z'
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
+      actions: []
+
+- operation: markFindingFalsePositive
+  response:
+    body:
+      id: finding-1
+      severity: amber
+      state: resolved
+      title: A failed start can leave a process that begins serving after a later stop said nothing was
+        running
+      body: 'Fails when the new process takes more than ten seconds to listen: start gives up and releases
+        the lock, stop finds nothing, and the process then binds and forwards.'
+      path: internal/monitor/start.go
+      line: 227
+      url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r1001
+      code:
+        - number: 223
+          change: added
+          text: func (c *Config) launch(cmd *exec.Cmd) error {
+          marked: false
+        - number: 224
+          change: added
+          text: '  if err := cmd.Start(); err != nil {'
+          marked: false
+        - number: 225
+          change: added
+          text: '      return err'
+          marked: false
+        - number: 226
+          change: added
+          text: '  }'
+          marked: false
+        - number: 227
+          change: added
+          text: '  return cmd.Process.Release()'
+          marked: true
+        - number: 228
+          change: added
+          text: '}'
+          marked: false
+      answers:
+        - id: answer-9
+          kind: false_positive
+          author: pedromvgomes
+          body: Start holds the lock until the process listens.
+          at: '2026-12-14T09:27:00Z'
+          url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
+      actions: []
+
+- operation: resolveFixedFindings
+  response:
+    body:
+      resolved:
+        - finding-2
+        - finding-3
+      counts:
+        total: 3
+        open: 1
+        toAnswer: 1
+        toAgree: 0
+        toAgreeProven: 0
+
+- operation: sendPullRequestForFixes
+  response:
+    body:
+      state: moving
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit
+        number: 465
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+      title: Add agtk monitor to start and stop the collector
+      item:
+        repository: pedromvgomes/agentic-toolkit
+        number: 447
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+      headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+      activity:
+        kind: fixing
+        text: Being fixed
+      next: Comes to you, or becomes ready to merge
+
+- operation: clearReferral
+  response:
+    body:
+      by: Lydite
+      state: cleared
+      reason: A new process is started
+      clearedBy: pedromvgomes
+      clearedAt: '2026-12-14T09:27:00Z'
+
+- operation: approvePullRequest
+  response:
+    body:
+      state: approved
+      approvedBy: pedromvgomes
+      at: '2026-12-14T09:27:00Z'
+
+- operation: closePullRequest
+  response:
+    status: 204

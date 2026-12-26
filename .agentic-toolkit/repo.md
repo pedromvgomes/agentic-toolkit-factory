@@ -30,8 +30,9 @@ redefined in this repo.
 
 ## Layout
 
-- `source/<project>/` — all code. Each project is its own Go module with its own `go.mod`, or its
-  own npm package with its own `package-lock.json`. Nothing builds at the repo root.
+- `source/<project>/` — the programs and packages. Each project is its own Go module with its own
+  `go.mod`, or its own npm package with its own `package-lock.json`, and may be nested, as
+  `source/app/daemon` is. Nothing builds at the repo root.
   `source/factory` declares the repo path, `github.com/pedromvgomes/agentic-toolkit-factory`, not
   its directory: it ships as release binaries, never through `go get`, so imports need not repeat
   `source/factory`.
@@ -39,11 +40,17 @@ redefined in this repo.
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
+- `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
+  `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
+  `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. `version` (`--json`)
+  comes from the framework.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
 - `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
-  `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`).
+  `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`). `npm test`
+  generates the bundle `openapi.bundle.json`, which is committed. The folder is also a small Go
+  module that embeds the bundle; its Go commands run on `.`.
 - `contracts/session-tools/` — the JSON Schema of what a session sends through `ask` and `finish`,
   with examples, checked by `npm ci && npm test` there.
 - `source/image/` — the container image every Execution runs: `bom.json` pins its contents,

@@ -8,6 +8,7 @@ test('the check refuses a document that breaks each rule', () => {
   assert.equal(lint.status, 1, lint.stderr);
   const found = JSON.parse(lint.stdout).problems.map((p) => `${p.ruleId} ${p.location[0].pointer}`);
   const at = '#/paths/~1api~1v1~1things/get/responses';
+  const parameters = '#/paths/~1api~1v1~1things/get/parameters';
   assert.deepEqual(found.sort(), [
     `contract/answer-has-example ${at}/200/content/application~1json`,
     `contract/answer-has-example ${at}/201/content/application~1json`,
@@ -17,6 +18,7 @@ test('the check refuses a document that breaks each rule', () => {
     `contract/error-code-has-example ${at}/400/content/application~1problem+json`,
     `contract/error-code-has-example ${at}/403/content/application~1problem+json`,
     `contract/objects-are-closed ${at}/200/content/application~1json/schema`,
+    ...[0, 1, 2, 3].map((i) => `contract/patterns-are-portable ${parameters}/${i}/schema/pattern`),
     `no-invalid-media-type-examples ${at}/404/content/application~1problem+json/examples/missing/value/extra`,
   ]);
 });

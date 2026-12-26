@@ -21,6 +21,8 @@ dependabot:
     directory: /
   - ecosystem: gomod
     directory: /source/factory
+  - ecosystem: gomod
+    directory: /source/app/daemon
   - ecosystem: npm
     directory: /contracts/rest-api
   - ecosystem: npm

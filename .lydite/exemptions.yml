@@ -20,6 +20,8 @@ exemptions:
     paths:
       - contracts/rest-api/package-lock.json
       - contracts/session-tools/package-lock.json
+      - source/app/daemon/go.mod
+      - source/app/daemon/go.sum
       - source/brand/package-lock.json
       - source/factory/go.mod
       - source/factory/go.sum

@@ -1,0 +1,992 @@
+# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Every other filter,
+# and every order, is accepted and ignored.
+# The general answer of getBacklogIssue is item 392: it has no case of its own.
+- operation: getBacklog
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      needsYou: 3
+      initiatives:
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 386
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/386
+          title: Focused review of a critical surface
+          progress:
+            done: 1
+            total: 5
+          needsYou: true
+          features:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 390
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/390
+              title: A repo can declare its critical surface
+              status:
+                kind: read_and_queue
+                label: Read and queue
+              needsYou: true
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 391
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+                  title: Declare a critical surface
+                  status:
+                    kind: read_and_queue
+                    label: Read and queue
+                  needsYou: true
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 392
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/392
+                  title: Review the critical surface on its own pass
+                  status:
+                    kind: read_and_queue
+                    label: Read and queue
+                  needsYou: true
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 391
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 393
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/393
+                  title: Name the critical files in the review summary
+                  status:
+                    kind: read_and_queue
+                    label: Read and queue
+                  needsYou: true
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 391
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 388
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/388
+              title: A repo can inherit the built-in nodes
+              status:
+                kind: stopped
+                label: Stopped
+              needsYou: false
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 389
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/389
+                  title: Let any manifest node say inherit
+                  status:
+                    kind: stopped
+                    label: Stopped
+                  needsYou: false
+                  stop:
+                    reason:
+                      kind: review_cap
+                      label: Review cap reached
+                    state: stopped
+                    since: '2026-12-14T07:26:00Z'
+                    executionId: exec-389
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 399
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/399
+          title: Find the critical surface from code
+          progress:
+            done: 0
+            total: 6
+          needsYou: false
+          features:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 402
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/402
+              title: Fan-in of a Go declaration
+              status:
+                kind: running
+                label: Running
+              needsYou: false
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 407
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/407
+                  title: Compute fan-in for Go declarations
+                  status:
+                    kind: running
+                    label: Running
+                  needsYou: false
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 408
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/408
+                  title: Keep the graph in a cache
+                  status:
+                    kind: queued
+                    label: Queued
+                  needsYou: false
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 403
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/403
+              title: Fan-in covers TypeScript
+              status:
+                kind: needs_detailing
+                label: Needs detailing
+              needsYou: false
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 409
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/409
+                  title: Parse TypeScript declarations
+                  status:
+                    kind: needs_detailing
+                    label: Needs detailing
+                  needsYou: false
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 410
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/410
+                  title: Follow TypeScript imports
+                  status:
+                    kind: needs_detailing
+                    label: Needs detailing
+                  needsYou: false
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 411
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/411
+                  title: Count TypeScript references
+                  status:
+                    kind: needs_detailing
+                    label: Needs detailing
+                  needsYou: false
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 412
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/412
+                  title: Show TypeScript fan-in in explain
+                  status:
+                    kind: needs_detailing
+                    label: Needs detailing
+                  needsYou: false
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 401
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/401
+              title: Fan-in of Go declarations across modules
+              status:
+                kind: needs_detailing
+                label: Needs detailing
+              needsYou: false
+              items: []
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 140
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/140
+          title: Usage dashboard
+          progress:
+            done: 6
+            total: 11
+          needsYou: false
+          features:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 148
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/148
+              title: Usage is collected from onboarded repos
+              status:
+                kind: stopped
+                label: Stopped
+              needsYou: false
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 150
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/150
+                  title: Collect from onboarded repos with an opt-in stack
+                  status:
+                    kind: stopped
+                    label: Stopped
+                  needsYou: false
+                  stop:
+                    reason:
+                      kind: question
+                      label: Asks you a question
+                    state: waiting
+                    since: '2026-12-13T16:40:00Z'
+                    executionId: exec-150
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 447
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+                  title: Add agtk monitor to start and stop the collector
+                  status:
+                    kind: in_review
+                    label: In review
+                  needsYou: false
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 449
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/449
+                  title: Start the collector with a session
+                  status:
+                    kind: blocked
+                    label: Blocked
+                  needsYou: false
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 447
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+            - issue:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 63
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/63
+              title: The Factory sends its usage
+              status:
+                kind: blocked
+                label: Blocked
+              needsYou: false
+              waitsFor:
+                - repository: pedromvgomes/agentic-toolkit
+                  number: 148
+                  url: https://github.com/pedromvgomes/agentic-toolkit/issues/148
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit-factory
+                    number: 64
+                    url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/64
+                  title: Run the collector in the image
+                  status:
+                    kind: blocked
+                    label: Blocked
+                  needsYou: false
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 447
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit-factory
+                    number: 65
+                    url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/65
+                  title: Tag usage with the Execution
+                  status:
+                    kind: blocked
+                    label: Blocked
+                  needsYou: false
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 447
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 357
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/357
+          title: The review does more on its own
+          progress:
+            done: 0
+            total: 0
+          needsYou: false
+          features:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 358
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+              title: A Feature is queued as a whole
+              status:
+                kind: needs_detailing
+                label: Needs detailing
+              needsYou: false
+              items: []
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 359
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/359
+              title: The App resolves its own review threads when evidence settles them
+              status:
+                kind: needs_detailing
+                label: Needs detailing
+              needsYou: false
+              items: []
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 360
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/360
+              title: A repository declares its merge risk limit and gets a risk assessment
+              status:
+                kind: needs_detailing
+                label: Needs detailing
+              needsYou: false
+              items: []
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 323
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/323
+          title: Local definitions stay current
+          progress:
+            done: 0
+            total: 0
+          needsYou: false
+          features:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 324
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/324
+              title: Bump package versions pinned in locally owned definitions
+              status:
+                kind: needs_information
+                label: Needs information
+              needsYou: false
+              items: []
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 444
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/444
+          title: Settings merge cleanly
+          progress:
+            done: 0
+            total: 1
+          needsYou: false
+          features:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 445
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/445
+              title: Settings from two sources are merged
+              status:
+                kind: running
+                label: Running
+              needsYou: false
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 448
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/448
+                  title: Merge settings env per variable
+                  status:
+                    kind: running
+                    label: Running
+                  needsYou: false
+      unparented: []
+
+- operation: getBacklog
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      needsYou: 0
+      initiatives:
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 140
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/140
+          title: Usage dashboard
+          progress:
+            done: 6
+            total: 11
+          needsYou: false
+          features:
+            - issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 148
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/148
+              title: Usage is collected from onboarded repos
+              status:
+                kind: stopped
+                label: Stopped
+              needsYou: false
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 150
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/150
+                  title: Collect from onboarded repos with an opt-in stack
+                  status:
+                    kind: stopped
+                    label: Stopped
+                  needsYou: false
+                  stop:
+                    reason:
+                      kind: question
+                      label: Asks you a question
+                    state: waiting
+                    since: '2026-12-13T16:40:00Z'
+                    executionId: exec-150
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 447
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+                  title: Add agtk monitor to start and stop the collector
+                  status:
+                    kind: in_review
+                    label: In review
+                  needsYou: false
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit
+                    number: 449
+                    url: https://github.com/pedromvgomes/agentic-toolkit/issues/449
+                  title: Start the collector with a session
+                  status:
+                    kind: blocked
+                    label: Blocked
+                  needsYou: false
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 447
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+            - issue:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 63
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/63
+              title: The Factory sends its usage
+              status:
+                kind: blocked
+                label: Blocked
+              needsYou: false
+              waitsFor:
+                - repository: pedromvgomes/agentic-toolkit
+                  number: 148
+                  url: https://github.com/pedromvgomes/agentic-toolkit/issues/148
+              items:
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit-factory
+                    number: 64
+                    url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/64
+                  title: Run the collector in the image
+                  status:
+                    kind: blocked
+                    label: Blocked
+                  needsYou: false
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 447
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+                - issue:
+                    repository: pedromvgomes/agentic-toolkit-factory
+                    number: 65
+                    url: https://github.com/pedromvgomes/agentic-toolkit-factory/issues/65
+                  title: Tag usage with the Execution
+                  status:
+                    kind: blocked
+                    label: Blocked
+                  needsYou: false
+                  waitsFor:
+                    - repository: pedromvgomes/agentic-toolkit
+                      number: 447
+                      url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+      unparented: []
+      elsewhere:
+        needsYou: 13
+        mostBlocking:
+          id: inbox-358
+          type: decision_to_make
+          typeLabel: Decision to make
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 358
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+          title: May a Feature be queued while an item is a stub?
+          reason: session is waiting
+          since: '2026-12-14T09:14:00Z'
+          holdsUpItems: 0
+          executionId: exec-358
+          actions:
+            - kind: answer
+              label: Answer
+              confirm: false
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit
+            needsYou: 13
+          - repository: pedromvgomes/agentic-driver
+            needsYou: 0
+
+- operation: getBacklogIssue
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 392
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/392
+      title: Review the critical surface on its own pass
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 390
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/390
+      body: |
+        ## Summary
+
+        The files on the critical surface get a review pass of their own.
+      bodyHash: sha256:392b392b392b392b392b392b392b392b392b392b392b392b392b392b392b392b
+      status:
+        kind: read_and_queue
+        label: Read and queue
+      actions:
+        - kind: queue
+          label: Queue this item
+          confirm: false
+        - kind: queue_feature
+          label: Queue the whole Feature
+          confirm: false
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 391
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 391
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+      title: Declare a critical surface
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 390
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/390
+      body: |
+        # Declare a critical surface and show it in explain
+
+        ## Summary
+
+        A repository lists the files where a mistake costs most. The review reads that list from the base branch, and the explain command shows which changed files are on it.
+
+        ## Main risk
+
+        A pull request could shorten the list it is judged by.
+
+        ## Tasks
+
+        1. Parse and validate the declaration
+        2. Load it from the base branch
+        3. Show matches in explain
+
+        ## Done when
+
+        - A list shortened in the pull request changes nothing
+        - An unknown path is refused, and the message names it
+        - Explain prints each match with the rule it came from
+
+        ## Verification
+
+        `go test ./internal/review/...`
+      bodyHash: sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b
+      status:
+        kind: read_and_queue
+        label: Read and queue
+      actions:
+        - kind: queue
+          label: Queue this item
+          confirm: false
+        - kind: queue_feature
+          label: Queue the whole Feature
+          confirm: false
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 409
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 409
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/409
+      title: Parse TypeScript declarations
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 403
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/403
+      body: |
+        ## Goal
+
+        Declarations in TypeScript files are read as Go ones are.
+      bodyHash: sha256:409b409b409b409b409b409b409b409b409b409b409b409b409b409b409b409b
+      status:
+        kind: needs_detailing
+        label: Needs detailing
+      queueRefusal:
+        code: item_is_stub
+        reason: 'It is a stub: it holds a goal and nothing to implement yet.'
+      actions:
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 390
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: feature
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 390
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/390
+      title: A repo can declare its critical surface
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 386
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/386
+      body: |
+        ## Summary
+
+        A repository names the files where a mistake costs most, and the review reads them first.
+      bodyHash: sha256:390b390b390b390b390b390b390b390b390b390b390b390b390b390b390b390b
+      status:
+        kind: read_and_queue
+        label: Read and queue
+      items:
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 391
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+          title: Declare a critical surface
+          status:
+            kind: read_and_queue
+            label: Read and queue
+          bodyHash: sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 392
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/392
+          title: Review the critical surface on its own pass
+          status:
+            kind: read_and_queue
+            label: Read and queue
+          bodyHash: sha256:392b392b392b392b392b392b392b392b392b392b392b392b392b392b392b392b
+        - issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 393
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/393
+          title: Name the critical files in the review summary
+          status:
+            kind: read_and_queue
+            label: Read and queue
+          bodyHash: sha256:393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b
+      actions:
+        - kind: queue_feature
+          label: Queue the whole Feature
+          confirm: false
+
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 386
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: initiative
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 386
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/386
+      title: Focused review of a critical surface
+      body: |
+        ## Request
+
+        The review spends most on the files where a mistake costs most.
+      bodyHash: sha256:386b386b386b386b386b386b386b386b386b386b386b386b386b386b386b386b
+      actions: []
+
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 389
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 389
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/389
+      title: Let any manifest node say inherit
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 388
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/388
+      body: |
+        ## Summary
+
+        Any node of the manifest can say inherit, and takes the built-in node's value.
+      bodyHash: sha256:389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b
+      status:
+        kind: stopped
+        label: Stopped
+      stop:
+        reason:
+          kind: review_cap
+          label: Review cap reached
+        state: stopped
+        since: '2026-12-14T07:26:00Z'
+        executionId: exec-389
+        explanation: The review loop reached its cap of 5 passes. The last fix changed how a missing node
+          is reported, and no review has read that fix.
+        left:
+          branch: agtk/389-inherit
+          headCommit: 389c0f389c0f389c0f389c0f389c0f389c0f389c
+          tasks:
+            done: 4
+            total: 4
+          tests: passing
+          commits:
+            - sha: 381c0f381c0f381c0f381c0f381c0f381c0f381c
+              subject: 'feat(manifest): parse inherit on any node'
+            - sha: 382c0f382c0f382c0f382c0f382c0f382c0f382c
+              subject: 'feat(manifest): resolve an inherited node'
+            - sha: 383c0f383c0f383c0f383c0f383c0f383c0f383c
+              subject: 'test(manifest): cover inherited panels'
+            - sha: 389c0f389c0f389c0f389c0f389c0f389c0f389c
+              subject: 'fix(manifest): report a missing node by name'
+        findings:
+          - title: A typo in a node name is read as inherit
+            severity: amber
+            state:
+              kind: fixed_unreviewed
+              label: Fixed, nobody reviewed it
+          - title: An inherited panel ignores the repo's cap
+            severity: amber
+            state:
+              kind: fixed_reviewed
+              label: Fixed and reviewed
+        waitedOnBy: []
+      actions:
+        - kind: allow_passes
+          label: Allow 2 more passes and queue
+          confirm: false
+          passes: 2
+        - kind: open_pull_request
+          label: Open the pull request as it is
+          confirm: false
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+        - kind: close
+          label: Close item
+          confirm: true
+
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 150
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 150
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/150
+      title: Collect from onboarded repos with an opt-in stack
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 148
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/148
+      body: |
+        ## Summary
+
+        An onboarded repo opts in to collecting usage by extending a stack.
+      bodyHash: sha256:150b150b150b150b150b150b150b150b150b150b150b150b150b150b150b150b
+      status:
+        kind: stopped
+        label: Stopped
+      stop:
+        reason:
+          kind: question
+          label: Asks you a question
+        state: waiting
+        since: '2026-12-13T16:40:00Z'
+        executionId: exec-150
+        explanation: The Execution stopped to ask before it changed any code.
+        question: Should the usage stack extend lean or default?
+        left:
+          tasks:
+            done: 0
+            total: 3
+          tests: not_run
+          commits: []
+        findings: []
+        waitedOnBy: []
+      actions:
+        - kind: answer
+          label: Answer and queue
+          confirm: false
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+        - kind: close
+          label: Close item
+          confirm: true
+
+- operation: queueBacklogIssue
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 391
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+      title: Declare a critical surface
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 390
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/390
+      body: |
+        # Declare a critical surface and show it in explain
+
+        ## Summary
+
+        A repository lists the files where a mistake costs most. The review reads that list from the base branch, and the explain command shows which changed files are on it.
+
+        ## Main risk
+
+        A pull request could shorten the list it is judged by.
+
+        ## Tasks
+
+        1. Parse and validate the declaration
+        2. Load it from the base branch
+        3. Show matches in explain
+
+        ## Done when
+
+        - A list shortened in the pull request changes nothing
+        - An unknown path is refused, and the message names it
+        - Explain prints each match with the rule it came from
+
+        ## Verification
+
+        `go test ./internal/review/...`
+      bodyHash: sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b
+      status:
+        kind: queued
+        label: Queued
+      actions:
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+
+- operation: sendBackToDetailing
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 391
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+      title: Declare a critical surface
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 390
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/390
+      body: |
+        # Declare a critical surface and show it in explain
+
+        ## Summary
+
+        A repository lists the files where a mistake costs most. The review reads that list from the base branch, and the explain command shows which changed files are on it.
+
+        ## Main risk
+
+        A pull request could shorten the list it is judged by.
+
+        ## Tasks
+
+        1. Parse and validate the declaration
+        2. Load it from the base branch
+        3. Show matches in explain
+
+        ## Done when
+
+        - A list shortened in the pull request changes nothing
+        - An unknown path is refused, and the message names it
+        - Explain prints each match with the rule it came from
+
+        ## Verification
+
+        `go test ./internal/review/...`
+
+        ## To settle
+
+        Say whether a missing list is an error.
+      bodyHash: sha256:391d391d391d391d391d391d391d391d391d391d391d391d391d391d391d391d
+      status:
+        kind: needs_information
+        label: Needs information
+      actions: []
+      queueRefusal:
+        code: item_needs_information
+        reason: It needs information before it can be built.
+
+- operation: openStoppedItemPullRequest
+  response:
+    body:
+      item:
+        repository: pedromvgomes/agentic-toolkit
+        number: 389
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/389
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit
+        number: 470
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/470
+
+- operation: closeStoppedItem
+  response:
+    status: 204

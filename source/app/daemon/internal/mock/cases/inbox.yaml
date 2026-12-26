@@ -1,0 +1,454 @@
+# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Every other filter,
+# and every order, is accepted and ignored.
+- operation: getInbox
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      items:
+        - id: inbox-358
+          type: decision_to_make
+          typeLabel: Decision to make
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 358
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+          title: May a Feature be queued while an item is a stub?
+          reason: session is waiting
+          since: '2026-12-14T09:14:00Z'
+          holdsUpItems: 0
+          executionId: exec-358
+          actions:
+            - kind: answer
+              label: Answer
+              confirm: false
+        - id: inbox-465
+          type: pr_to_settle
+          typeLabel: PR to settle
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 465
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+          headCommit: 465a9c465a9c465a9c465a9c465a9c465a9c465a
+          title: 'Collector lifecycle: 1 finding unanswered, referral waiting'
+          headline: A failed start can leave a process that begins serving later
+          reason: 1 finding to answer, 2 to agree with
+          since: '2026-12-14T08:05:00Z'
+          holdsUpItems: 3
+          actions:
+            - kind: settle
+              label: Settle
+              confirm: false
+        - id: inbox-389
+          type: stopped_item
+          typeLabel: Stopped item
+          state: stopped
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 389
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/389
+          title: Review loop reached its cap with a fix nobody reviewed
+          reason: review cap reached
+          since: '2026-12-14T07:26:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: look
+              label: Look
+              confirm: false
+        - id: inbox-150
+          type: decision_to_make
+          typeLabel: Decision to make
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 150
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/150
+          title: Should the usage stack extend lean or default?
+          reason: the Execution stopped to ask
+          since: '2026-12-13T16:40:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: answer
+              label: Answer
+              confirm: false
+        - id: inbox-401
+          type: plan_to_approve
+          typeLabel: Plan to approve
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 401
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/401
+          title: Plan for fan-in of Go declarations
+          reason: session is waiting
+          since: '2026-12-14T08:52:00Z'
+          holdsUpItems: 0
+          executionId: exec-401
+          actions:
+            - kind: read_plan
+              label: Read plan
+              confirm: false
+        - id: inbox-391
+          type: item_to_queue
+          typeLabel: Item to queue
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 391
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+          title: Declare a critical surface
+          reason: detailed and not queued
+          since: '2026-12-13T17:10:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: read
+              label: Read
+              confirm: false
+        - id: inbox-467
+          type: pr_to_settle
+          typeLabel: PR to settle
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 467
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/467
+          headCommit: 467b1e467b1e467b1e467b1e467b1e467b1e467b
+          title: A capped phase still finishes its replies
+          reason: 18 answers to agree with
+          since: '2026-12-14T06:48:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: settle
+              label: Settle
+              confirm: false
+        - id: inbox-planning-start-execution
+          type: mock_to_check
+          typeLabel: Mock to check
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit-factory
+          title: Start an Execution
+          reason: planning session is waiting
+          since: '2026-12-14T09:18:00Z'
+          holdsUpItems: 0
+          executionId: exec-plan-start
+          actions:
+            - kind: check
+              label: Check
+              confirm: false
+        - id: inbox-47
+          type: pr_to_settle
+          typeLabel: PR to settle
+          state: stopped
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 47
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
+          headCommit: 47c3d847c3d847c3d847c3d847c3d847c3d847c3
+          title: Bump vipengele cli core from 0.1.0 to 0.4.0
+          headline: 'The build failed: an option was renamed'
+          reason: build failed
+          since: '2026-12-13T11:02:00Z'
+          holdsUpItems: 1
+          actions:
+            - kind: settle
+              label: Settle
+              confirm: false
+            - kind: send_for_fixes
+              label: Have it fixed
+              confirm: false
+        - id: inbox-59
+          type: pr_to_merge
+          typeLabel: PR to merge
+          state: ready
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 59
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
+          headCommit: 59e0f259e0f259e0f259e0f259e0f259e0f259e0
+          title: Copy the Initiative, Feature and Stub terms
+          reason: all green
+          since: '2026-12-14T08:30:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: false
+        - id: inbox-48
+          type: pr_to_merge
+          typeLabel: PR to merge
+          state: ready
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 48
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
+          headCommit: 48a7b448a7b448a7b448a7b448a7b448a7b448a7
+          title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+          reason: all green
+          since: '2026-12-13T09:45:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: false
+        - id: inbox-37
+          type: pr_to_merge
+          typeLabel: PR to merge
+          state: ready
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 37
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
+          headCommit: 37d5c137d5c137d5c137d5c137d5c137d5c137d5
+          title: Bump setup-go from 7.0.0 to 7.1.0
+          reason: high risk
+          since: '2026-12-13T08:20:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: true
+        - id: inbox-464
+          type: pr_to_merge
+          typeLabel: PR to merge
+          state: ready
+          repository: pedromvgomes/agentic-toolkit
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 464
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/464
+          headCommit: 464f8a464f8a464f8a464f8a464f8a464f8a464f
+          title: Release source/toolkit v0.34.0
+          reason: publishes a release
+          since: '2026-12-14T07:50:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: review_release
+              label: Review release
+              confirm: true
+        - id: inbox-324
+          type: feature_to_detail
+          typeLabel: Feature to detail
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 324
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/324
+          title: Bump package versions pinned in locally owned definitions
+          reason: sent back for information
+          since: '2026-12-13T14:05:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: start_session
+              label: Start session
+              confirm: false
+        - id: inbox-359
+          type: feature_to_detail
+          typeLabel: Feature to detail
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 359
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/359
+          title: The App resolves its own review threads when evidence settles them
+          reason: ready to detail
+          since: '2026-12-13T10:00:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: start_session
+              label: Start session
+              confirm: false
+        - id: inbox-360
+          type: feature_to_detail
+          typeLabel: Feature to detail
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 360
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/360
+          title: A repository declares its merge risk limit and gets a risk assessment
+          reason: ready to detail
+          since: '2026-12-13T10:01:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: start_session
+              label: Start session
+              confirm: false
+        - id: inbox-392
+          type: item_to_queue
+          typeLabel: Item to queue
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 392
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/392
+          title: Review the critical surface on its own pass
+          reason: detailed and not queued
+          since: '2026-12-13T17:11:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: read
+              label: Read
+              confirm: false
+        - id: inbox-393
+          type: item_to_queue
+          typeLabel: Item to queue
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 393
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/393
+          title: Name the critical files in the review summary
+          reason: detailed and not queued
+          since: '2026-12-13T17:12:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: read
+              label: Read
+              confirm: false
+
+- operation: getInbox
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      items:
+        - id: inbox-planning-start-execution
+          type: mock_to_check
+          typeLabel: Mock to check
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit-factory
+          title: Start an Execution
+          reason: planning session is waiting
+          since: '2026-12-14T09:18:00Z'
+          holdsUpItems: 0
+          executionId: exec-plan-start
+          actions:
+            - kind: check
+              label: Check
+              confirm: false
+        - id: inbox-47
+          type: pr_to_settle
+          typeLabel: PR to settle
+          state: stopped
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 47
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
+          headCommit: 47c3d847c3d847c3d847c3d847c3d847c3d847c3
+          title: Bump vipengele cli core from 0.1.0 to 0.4.0
+          headline: 'The build failed: an option was renamed'
+          reason: build failed
+          since: '2026-12-13T11:02:00Z'
+          holdsUpItems: 1
+          actions:
+            - kind: settle
+              label: Settle
+              confirm: false
+            - kind: send_for_fixes
+              label: Have it fixed
+              confirm: false
+        - id: inbox-59
+          type: pr_to_merge
+          typeLabel: PR to merge
+          state: ready
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 59
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
+          headCommit: 59e0f259e0f259e0f259e0f259e0f259e0f259e0
+          title: Copy the Initiative, Feature and Stub terms
+          reason: all green
+          since: '2026-12-14T08:30:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: false
+        - id: inbox-48
+          type: pr_to_merge
+          typeLabel: PR to merge
+          state: ready
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 48
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
+          headCommit: 48a7b448a7b448a7b448a7b448a7b448a7b448a7
+          title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+          reason: all green
+          since: '2026-12-13T09:45:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: false
+        - id: inbox-37
+          type: pr_to_merge
+          typeLabel: PR to merge
+          state: ready
+          repository: pedromvgomes/agentic-toolkit-factory
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 37
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
+          headCommit: 37d5c137d5c137d5c137d5c137d5c137d5c137d5
+          title: Bump setup-go from 7.0.0 to 7.1.0
+          reason: high risk
+          since: '2026-12-13T08:20:00Z'
+          holdsUpItems: 0
+          actions:
+            - kind: merge
+              label: Merge
+              confirm: true
+      elsewhere:
+        needsYou: 13
+        mostBlocking:
+          id: inbox-358
+          type: decision_to_make
+          typeLabel: Decision to make
+          state: waiting
+          repository: pedromvgomes/agentic-toolkit
+          issue:
+            repository: pedromvgomes/agentic-toolkit
+            number: 358
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+          title: May a Feature be queued while an item is a stub?
+          reason: session is waiting
+          since: '2026-12-14T09:14:00Z'
+          holdsUpItems: 0
+          executionId: exec-358
+          actions:
+            - kind: answer
+              label: Answer
+              confirm: false
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit
+            needsYou: 13
+          - repository: pedromvgomes/agentic-driver
+            needsYou: 0
