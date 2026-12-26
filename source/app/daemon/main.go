@@ -28,8 +28,8 @@ func identity() spec.Identity {
 }
 
 // newApp builds the App with the standard -v and --json flags and the daemon's commands. opts
-// follow the standard options, so a test fixes what "version" prints with cli.WithBuildInfo. The App adds "version" itself; a
-// command of that name added here makes the tree invalid.
+// follow the standard options, so a test fixes what "version" prints with cli.WithBuildInfo. The App
+// adds "version" itself; a command of that name added here makes the tree invalid.
 func newApp(opts ...cli.Option) *cli.App {
 	app := cli.New(identity(), append([]cli.Option{cli.WithVerbose(), cli.WithJSON()}, opts...)...)
 	app.Add(serve.New(mock.Cases))
