@@ -58,9 +58,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "mock.New has one caller outside tests, past the ErrMockOnly check and on 127.0.0.1, with only the embedded cases. PUT .../merge returns a fixed body and merges nothing.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:45-47",
@@ -109,9 +110,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "Code bounds the exception: --mock, a fixed 127.0.0.1, embedded cases only. A caller without credentials gets sample data and changes nothing.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:45-47",
@@ -289,9 +291,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "conventions:architecture-invariant",
+      "check_reason": "No contract pattern has a lookaround, and one would stop the daemon from starting. The lint message replaces a worse failure, and contract.go only embeds the generated bundle.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/rest-api/rules.js:155-168",
@@ -347,9 +350,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "Code bounds the exception: --mock, a fixed 127.0.0.1, embedded cases only. A caller without credentials gets sample data and changes nothing.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:45-47",
@@ -400,9 +404,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "mock.New has one caller outside tests, past the ErrMockOnly check and on 127.0.0.1, with only the embedded cases. PUT .../merge returns a fixed body and merges nothing.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:45-47",
@@ -566,9 +571,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:architecture-invariant",
+      "check_reason": "Same scenario as 78ddb01afe50: the contributor gets a lint message and loses nothing. Recording the decision in ADR 0010 would be a documentation improvement.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/rest-api/rules.js:155-168",
@@ -623,9 +629,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "Code bounds the exception: --mock, a fixed 127.0.0.1, embedded cases only. A caller without credentials gets sample data and changes nothing.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:45-47",
@@ -674,9 +681,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "mock.New has one caller outside tests, past the ErrMockOnly check and on 127.0.0.1, with only the embedded cases. PUT .../merge returns a fixed body and merges nothing.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/mock/cases/merge.yaml:26-37",
@@ -788,13 +796,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "53b05eca66cc04585cafe55942e3bd78271ed85e",
-    "pass": 3,
-    "review_base": null,
-    "started": "2026-12-26T08:52:03Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "b02adc20025f6e11a8f2fc98607ca6eb54852402",
   "phase": "pr",
   "steps": [
@@ -919,6 +921,22 @@
         "scope": "full change (no earlier review by this installation reached a verdict)"
       },
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "07dda906c53b",
+        "15c9d6d4efa5",
+        "78ddb01afe50",
+        "7a765c8410fe"
+      ],
+      "head_after": "53b05eca66cc04585cafe55942e3bd78271ed85e",
+      "head_before": "53b05eca66cc04585cafe55942e3bd78271ed85e",
+      "pass": 3,
+      "recorded": "2026-12-26T08:52:46Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
