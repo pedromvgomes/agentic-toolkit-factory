@@ -2,8 +2,9 @@ licence:
   policy:
     # MPL-2.0 is the licence of @resvg/resvg-js and lightningcss (which vitest
     # pulls in through vite), dev-only tools of source/brand and source/app/ui that ship in no app.
+    # BlueOak-1.0.0 is the licence of lru-cache, which jsdom pulls in, a dev-only tool of source/app/ui.
     # OFL-1.1 is the licence of the Barlow font, which source/app/ui ships.
-    allow: [Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MIT, MPL-2.0, OFL-1.1, Unicode-3.0]
+    allow: [Apache-2.0, BSD-2-Clause, BSD-3-Clause, BlueOak-1.0.0, ISC, MIT, MPL-2.0, OFL-1.1, Unicode-3.0]
 
 go:
   enabled: true
