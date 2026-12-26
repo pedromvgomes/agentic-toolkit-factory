@@ -106,6 +106,7 @@ npm run dev           # serves the page
 npm test
 npx tsc --noEmit
 npm run build         # writes dist/
+npm run test:browser  # the browser suite, on Chromium and WebKit
 ```
 
 ## Adding a project

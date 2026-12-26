@@ -1,0 +1,36 @@
+// biome-ignore lint/correctness/noNodejsModules: the suite's settings are run by node, never shipped to a browser
+import { env } from 'node:process'
+import { defineConfig, devices } from '@playwright/test'
+
+const address = 'http://127.0.0.1:4173'
+
+// A Chromium that is already installed, of whatever version, in place of the one Playwright downloads.
+const chromiumPath = env.PLAYWRIGHT_CHROMIUM_PATH
+
+// The size of the mockups, in points and in pixels per point.
+const screen = { viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2 }
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: Boolean(env.CI),
+  use: { baseURL: address },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        ...screen,
+        launchOptions: chromiumPath ? { executablePath: chromiumPath } : {},
+      },
+    },
+    // The engine of a Mac window.
+    { name: 'webkit', use: { ...devices['Desktop Safari'], ...screen } },
+  ],
+  webServer: {
+    command: 'npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
+    url: address,
+    // A server already on the port may serve another build.
+    reuseExistingServer: false,
+  },
+})

@@ -12,7 +12,44 @@ npm run dev       # serves the page and reloads it on a change
 npm test          # unit tests, in jsdom
 npx tsc --noEmit
 npm run build     # writes dist/
+npm run test:browser   # builds, serves and tests the page in Chromium and WebKit
 ```
 
 jsdom lays nothing out and works out no colour or size, so no unit test checks one.
 `src/vitest.setup.ts` stands in for what the components call and jsdom lacks.
+
+In a browser a stand-in takes the place of the Mac app and keeps its state in `localStorage`:
+`factory.mockData` (`true` or `false`), `factory.appearance` (`system`, `light` or `dark`) and
+`factory.signedIn` (`true`, which the page never writes and only a browser test sets).
+
+## Browser tests and pictures
+
+The suite in `e2e/` runs on Chromium and on WebKit, the engine of a Mac window. It serves its own
+build on `127.0.0.1:4173`, which has to be free. Install the two browsers once:
+
+```bash
+npx playwright install --with-deps chromium webkit
+```
+
+`PLAYWRIGHT_CHROMIUM_PATH` names a Chromium that is already installed, whatever its version, and
+`--project=chromium` leaves WebKit out. A cloud session has its Chromium at
+`/opt/pw-browsers/chromium`:
+
+```bash
+PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser -- --project=chromium
+```
+
+Each run writes pictures to `pictures/`, one per screen, appearance and engine, such as
+`settings-dark-chromium.png`, at the mockups' size of 1360 by 900 points and twice the pixels. CI
+keeps them as the artifact `app-ui-pictures`. Nothing compares them by itself, because fonts draw
+differently between machines: open each beside its mockup from the `mockups` branch.
+
+| Pictures | Mockup | What to compare |
+|---|---|---|
+| `sign-in-light` | [`sign-in.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/sign-in.png?raw=true) | the screen |
+| `settings-light` | [`settings.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/settings.png?raw=true) | "Light or dark" and "Use mock data" |
+| `floor-mock-data-light`, `floor-signed-in-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar and the "Mock data" label |
+| `floor-mock-data-dark` | [`floor-dark.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-dark.png?raw=true) | the sidebar and the colours |
+
+No mockup shows the sign-in screen or Settings in dark: they follow the colours of
+`source/brand/palette.json`.
