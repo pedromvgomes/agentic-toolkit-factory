@@ -157,6 +157,31 @@ func TestCasesAnswerAMergedQueryWithMergedRows(t *testing.T) {
 	}
 }
 
+func TestCasesRefuseAQueryThatBreaksTheMergedRules(t *testing.T) {
+	const list = "/api/v1/pull-requests?"
+	const since = "since=2001-02-03T04%3A05%3A06Z"
+	server := serve(t, Cases)
+	for query, status := range map[string]int{
+		"state=merged":                      http.StatusBadRequest,
+		"state=merged&state=ready&" + since: http.StatusBadRequest,
+		since:                               http.StatusBadRequest,
+		"cursor=eyJwIjoyfQ":                 http.StatusBadRequest,
+		"state=merged&cursor=eyJwIjoyfQ&" + since: http.StatusOK,
+	} {
+		response, body := call(t, server, http.MethodGet, list+query, "")
+		var problem struct {
+			Code string `json:"code"`
+		}
+		if response.StatusCode != status {
+			t.Errorf("%s: %d %s", query, response.StatusCode, body)
+		} else if status == http.StatusBadRequest &&
+			(response.Header.Get("Content-Type") != "application/problem+json" ||
+				json.Unmarshal([]byte(body), &problem) != nil || problem.Code != "invalid_request") {
+			t.Errorf("%s: %s %s", query, response.Header.Get("Content-Type"), body)
+		}
+	}
+}
+
 // repositories returns every value of a member named repository, at any depth.
 func repositories(value any) []string {
 	var found []string

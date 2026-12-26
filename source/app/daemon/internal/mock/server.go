@@ -34,7 +34,7 @@ func New(ctx context.Context, cases fs.FS, addr string, origins []string, logger
 	if err != nil {
 		return nil, fmt.Errorf("mock cases: %w", err)
 	}
-	api := openapi.New(restapi.Document).CatchAll(loaded.Answer).Authorizer(allowAll{})
+	api := openapi.New(restapi.Document).CatchAll(checked(loaded.Answer)).Authorizer(allowAll{})
 	builder := httpserver.New(api).
 		Addr(addr).
 		Logger(logger).
@@ -53,6 +53,33 @@ func New(ctx context.Context, cases fs.FS, addr string, origins []string, logger
 		})
 	}
 	return builder.Build(ctx)
+}
+
+// checked refuses a listPullRequests query the contract calls invalid, and has answer answer every
+// other request. A case cannot express the refusal: it names values a request has, not ones it
+// lacks, and the contract's schema does not tie state, since and cursor together.
+func checked(answer openapi.Handler[any, any]) openapi.Handler[any, any] {
+	return func(ctx context.Context, req *openapi.Request[any]) (*openapi.Response[any], error) {
+		if req.Operation.ID == "listPullRequests" {
+			states, _ := req.Query["state"].([]any)
+			merged := slices.Contains(states, any("merged"))
+			_, since := req.Query["since"]
+			_, cursor := req.Query["cursor"]
+			var broken string
+			switch {
+			case merged && slices.ContainsFunc(states, func(state any) bool { return state != "merged" }):
+				broken = "state=merged is asked alone"
+			case merged && !since:
+				broken = "state=merged requires since"
+			case !merged && (since || cursor):
+				broken = "since and cursor require state=merged"
+			}
+			if broken != "" {
+				return nil, &httpserver.Rejection{Status: http.StatusBadRequest, Code: "invalid_request", Message: broken}
+			}
+		}
+		return answer(ctx, req)
+	}
 }
 
 // contractMethods returns every HTTP method an operation of the contract has.
