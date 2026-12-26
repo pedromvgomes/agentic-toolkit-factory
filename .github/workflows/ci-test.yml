@@ -60,6 +60,37 @@ jobs:
       - run: npm ci
       - run: npm test
 
+      # Intent-to-add makes a bundle that is missing from the commit show as a difference too.
+      - name: The committed bundle is the one npm test builds
+        run: |
+          git add --intent-to-add openapi.bundle.json
+          git diff --exit-code -- openapi.bundle.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: contracts/rest-api/go.mod
+          cache-dependency-path: contracts/rest-api/go.mod
+
+      # The Go commands name `.` or its files alone: node_modules lies beside the code.
+      - name: go mod tidy leaves go.mod unchanged and writes no go.sum
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod
+          test ! -e go.sum
+
+      - name: gofmt reports no file
+        run: test -z "$(gofmt -l *.go)"
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          version: v2.15.0
+          working-directory: contracts/rest-api
+          args: .
+
+      - run: go vet .
+      - run: go test -race -shuffle=on .
+
   session-tools:
     name: test (session tools contract)
     runs-on: ubuntu-latest

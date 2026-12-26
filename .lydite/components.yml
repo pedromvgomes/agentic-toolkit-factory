@@ -19,6 +19,10 @@ components:
     dir: source/image
     runner: go-test
     args: ["-race", "./..."]
+  - name: rest-api-contract
+    dir: contracts/rest-api
+    runner: go-test
+    args: ["-race", "."]
 
 # Spikes are throwaway experiments, not projects: no component builds, tests or
 # gates them, and the orphan gate is told so here rather than left to flag their
