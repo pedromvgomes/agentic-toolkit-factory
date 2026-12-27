@@ -4,7 +4,7 @@ version = "0.0.0-dev"
 description = "The Factory's Mac app: its window, its menu bar icon and the daemon it runs"
 license = "MIT"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.92.0"
 publish = false
 
 [features]
