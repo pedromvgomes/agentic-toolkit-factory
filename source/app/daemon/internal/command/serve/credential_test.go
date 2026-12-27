@@ -3,6 +3,7 @@ package serve
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -248,6 +249,27 @@ func TestABadFirstLineEndsTheStart(t *testing.T) {
 				t.Errorf("stderr = %q repeats the line", stderr.String())
 			}
 		})
+	}
+}
+
+func TestARefusedLineYieldsNoCredential(t *testing.T) {
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	blocked, input := io.Pipe()
+	t.Cleanup(func() { _ = input.Close() })
+	for name, tc := range map[string]struct {
+		ctx   context.Context
+		input io.Reader
+	}{
+		"a line without an end": {t.Context(), strings.NewReader(credential)},
+		"an endless line":       {t.Context(), endless{}},
+		"a short line":          {t.Context(), strings.NewReader(credential[1:] + "\n")},
+		"a cancelled wait":      {cancelled, blocked},
+	} {
+		got, err := awaitCredential(tc.ctx, tc.input, func() {})
+		if err == nil || got != "" {
+			t.Errorf("%s: credential = %q, error = %v, want no credential and an error", name, got, err)
+		}
 	}
 }
 
