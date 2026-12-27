@@ -7,19 +7,19 @@ are in [CONTEXT.md](../CONTEXT.md), the decisions in [`docs/adr/`](adr/), and wh
 ## Overview
 
 The Factory is meant to run agentic-toolkit's work without a person starting it. The repository holds
-independent projects: a command, the image it is built into, the Mac app's daemon, the API contract,
-the schemas of a session's tools and the icon. They meet in files, not in imports, but for the daemon,
-which imports the Go package that embeds the contract. The command has no engine, so `run` returns an
-error for every argument. The daemon only serves mock data; there is no other server or app code.
+independent projects: a command, the Mac app's daemon, the API contract, the schemas of a session's
+tools and the icon. They meet in files, not in imports, but for the daemon, which imports the Go
+package that embeds the contract. The command has no engine, so `run` returns an error for every
+argument. The daemon only serves mock data; there is no other server or app code.
 
-The Cloudflare design in ADRs 0002, 0003, 0006, 0008 and 0014 is paused and not built.
+The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is paused and
+not built.
 
 ## Code map
 
 | Path | Purpose | Depends on |
 |---|---|---|
 | `source/factory` | `agtk-factory`, a CLI. `main.go` builds the app, `internal/command/run` is the `run` command. The framework provides `version` | `go.vipengele.org/cli` |
-| `source/image` | A `linux/amd64` image for running Executions, which no running service uses. `bom.json` pins its contents, `bom.go` validates them and prints the build arguments, `Dockerfile` builds, `smoke.sh` checks, `publish/` holds the pinned `wrangler` | the source of `source/factory`, which the `Dockerfile` compiles |
 | `source/app/daemon` | `agtk-factory-app-daemon`, a CLI. `internal/command/serve` is the `serve` command, `internal/mock` the server that answers the contract from the cases in `internal/mock/cases/`, one file for each domain of the contract | `contracts/rest-api`, through a `replace` in its `go.mod`; `go.vipengele.org/cli` and `go.vipengele.org/httpserver`, whose `openapi` module chooses the case and refuses what the contract does not define |
 | `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules. `openapi.bundle.json` is the whole contract in one file, which the Go package beside it embeds | nothing in the repository |
 | `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
@@ -34,10 +34,6 @@ The code:
   module or package and a component in `.lydite/components.yml` (`.agentic-toolkit/repo.md`).
 - **Invariant:** `agtk-factory` adds no `version` command of its own, because the framework owns it
   and a second one makes the command tree invalid (`source/factory/main.go`).
-- **Invariant:** every tool, package and base image in the container image is pinned in `bom.json`,
-  and nothing is installed when a container starts
-  ([ADR 0009](adr/0009-the-image-is-rebuilt-from-its-bill-of-materials.md)). `bom.go` refuses a
-  missing, malformed or unknown entry.
 - **Invariant:** an SVG is the source of every PNG of the icon, and no PNG is edited by hand
   (`source/brand/test/render.test.ts`).
 
@@ -57,10 +53,9 @@ The contract, held by `npm test` in `contracts/rest-api` where a rule can be che
 
 ## Boundaries
 
-- **GitHub Actions** builds, tests and publishes. `ci-*.yml`, `image-publish.yml` and the
-  `toleo-build`, `toleo-ship` and `toleo-validate` workflows belong to this repository; `gt` renders
-  the rest from `.gt-repo.yaml` and `toleo` from `.toleo.yaml`.
-- **Cloudflare's managed registry** receives the image from `image-publish.yml`.
+- **GitHub Actions** builds, tests and publishes. `ci-*.yml` and the `toleo-build`, `toleo-ship`
+  and `toleo-validate` workflows belong to this repository; `gt` renders the rest from
+  `.gt-repo.yaml` and `toleo` from `.toleo.yaml`.
 - **GitHub Releases** carries the `agtk-factory` archives. A release is the merge of the pull request
   `toleo` opens; nobody pushes a tag, and no tag triggers a release.
 - **agentic-toolkit** owns the vocabulary and the skills. A shared term changes in its `CONTEXT.md`

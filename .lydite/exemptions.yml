@@ -25,6 +25,4 @@ exemptions:
       - source/brand/package-lock.json
       - source/factory/go.mod
       - source/factory/go.sum
-      - source/image/go.mod
-      - source/image/go.sum
     versions: patch-and-minor

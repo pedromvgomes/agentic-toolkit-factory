@@ -21,10 +21,6 @@ components:
   - name: brand
     dir: source/brand
     runner: vitest
-  - name: image
-    dir: source/image
-    runner: go-test
-    args: ["-race", "./..."]
   - name: rest-api-contract
     dir: contracts/rest-api
     runner: go-test
