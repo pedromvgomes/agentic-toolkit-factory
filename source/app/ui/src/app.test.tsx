@@ -51,6 +51,13 @@ test('the real Factory with somebody signed in shows the app without the label',
   expect(screen.queryByText('GitHub, Claude and the Factory are not used')).toBeNull()
 })
 
+test('a host whose state cannot be read is reported', async () => {
+  const host = { ...browserHost(), readState: () => Promise.reject(new Error('Storage is blocked.')) }
+  render(<App host={host} />)
+
+  expect((await screen.findByRole('alert')).textContent).toBe('The app could not start: Storage is blocked.')
+})
+
 test('the app opens on Floor', async () => {
   renderApp(signedIn)
 
