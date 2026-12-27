@@ -56,10 +56,6 @@ redefined in this repo.
   module that embeds the bundle; its Go commands run on `.`.
 - `contracts/session-tools/` — the JSON Schema of what a session sends through `ask` and `finish`,
   with examples, checked by `npm ci && npm test` there.
-- `source/image/` — the container image every Execution runs: `bom.json` pins its contents,
-  `Dockerfile` builds it, `smoke.sh` builds and checks it, and `go run . buildargs` turns the bill
-  of materials into build arguments. `publish/` holds the pinned `wrangler` with which
-  `image-publish.yml` pushes it to Cloudflare's registry. `README.md` is the runbook.
 - `spikes/<name>/` — throwaway experiments, not projects: outside `source/`, outside every lydite
   component, not built by CI.
 - `CONTEXT.md` — the glossary.

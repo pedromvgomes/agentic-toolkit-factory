@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [factory, app/daemon, image]
+        project: [factory, app/daemon]
     defaults:
       run:
         working-directory: source/${{ matrix.project }}
