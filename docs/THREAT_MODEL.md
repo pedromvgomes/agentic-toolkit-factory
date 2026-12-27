@@ -29,8 +29,8 @@ somebody is signed in, which nothing in the page writes. In the app, the shell k
 is on and the appearance in `settings.json`, and "Open at login" is a LaunchAgent. None of these is a
 secret. The app cannot sign in.
 
-The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is paused and
-not built, so this document does not cover it.
+The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is dropped:
+nothing of it is built or planned, so this document does not cover it.
 
 ## What we protect
 

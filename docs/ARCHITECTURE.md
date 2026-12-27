@@ -13,8 +13,8 @@ Go package that embeds the contract, and the web UI, which imports the palette a
 The command has no engine, so `run` returns an error for every argument. The daemon only serves mock
 data and there is no other server. No screen of the web UI reads data from the daemon or a server.
 
-The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is paused and
-not built.
+The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is dropped:
+nothing of it is built or planned.
 
 ## Code map
 
