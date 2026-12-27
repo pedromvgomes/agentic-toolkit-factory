@@ -773,16 +773,317 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "ff29d42e44fb2734118cc8bcc7b371c8b6251dbc",
+        "time": "2026-12-27T05:28:33Z"
+      },
+      "accepted_by": "Accept it again (Recommended)",
+      "category": "security:accepted-risk-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:accepted-risk-loosened",
+        "end_line": 100,
+        "failure_scenario": "A bad or compromised Node.js 26.x release is published. The next run of ci-build.yml or ci-test.yml resolves `node-version: 26` (for example ci-test.yml:147 and :167) to it, with no pull request, no waiting period and no change in the repository. That binary runs unsandboxed on the runner in the checks that feed `ci-gate`, so it can report failing suites as passing, and an unread Dependabot update merges on that result.",
+        "fingerprint": "80e2e62b2bf1",
+        "issue": "The change loosens the condition of an existing accepted risk. At the base it holds only while \"every third-party action or download is pinned\"; the edit exempts Node.js, which CI installs at whatever release of a major version is newest. Unlike the Playwright image, Node.js gets no isolation: it runs `npm ci`, the tests and the builds directly on the runner. review-notes/threat-model.md makes a loosened rule a finding for the owner to confirm. The floating major existed at the base (`node-version: 24`), in breach of the old condition; what is new is the written permission, and the two new jobs and the bumped ones that rely on it. The access the party already holds is publishing Node.js releases, and the jobs in this repository that call `actions/setup-node` have only read permissions, so the harm is forged or corrupted check results rather than a leaked stored secret.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064655362
+        ],
+        "severity": "AMBER",
+        "start_line": 100,
+        "suggestion": "The owner should confirm the exemption, or restore the original condition and pin an exact Node.js version for `actions/setup-node`, for example through one `.node-version` file read with `node-version-file`."
+      },
+      "fingerprint": "80e2e62b2bf1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 100,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs the newest release of a pinned Node.js major version.",
+      "risk": "A compromised Node.js release of that major version runs on the runner and can report failing suites as passing. The jobs hold only read permissions.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-test.yml:188-200",
+        ".github/workflows/ci-test.yml:204-208",
+        ".github/workflows/ci-test.yml:152",
+        ".github/workflows/dependabot-auto-merge.yml:497-498"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "end_line": 102,
+        "failure_scenario": "Somebody with push access to the Playwright image repoints v1.66.1 to an image whose npm exits 0 without running the tests. `docker run ... mcr.microsoft.com/playwright:v$version` in .github/workflows/ci-test.yml:199 pulls it on the next pull request. The 'test (app-ui browser)' job turns green and ci-gate passes. A Dependabot minor update that breaks the page in a real browser can then merge with no person reading it.",
+        "fingerprint": "b2469941ca29",
+        "issue": "The change edits the threat model to accept a new risk and to loosen an existing condition, so the owner has to confirm it (review-notes/threat-model.md: 'a newly accepted risk is a finding that names what it loosens'). At the base, the condition was that 'every third-party action or download is pinned'. The edit exempts two things from it: Playwright's container image, run by a tag its publisher can repoint, and Node.js, which floats within a major version. It also accepts that a falsely green browser suite can let a Dependabot update merge unread. The party gaining from this is whoever can push to mcr.microsoft.com/playwright. That publisher also supplies @playwright/test, which CI already runs, but an npm release waits seven days and changes the lockfile, while a repointed tag does neither.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064655364
+        ],
+        "severity": "AMBER",
+        "start_line": 102,
+        "suggestion": "Have the owner explicitly confirm both exemptions, Node.js and the Playwright image. If the image exemption is not wanted, pin the image by digest beside the version."
+      },
+      "fingerprint": "b2469941ca29",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 102,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The published version tag is repointed to an image that reports a pass without running the suite",
+          "line": ".github/workflows/ci-test.yml:199"
+        },
+        {
+          "condition": "Meanwhile a Dependabot patch or minor update breaks the page only in a real browser, so the jsdom suite, type check and build still pass",
+          "line": ".github/workflows/ci-test.yml:152"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Needs two independent unlikely events at once: the tag is repointed to an image that fakes a pass, and an update breaks the page only in a real browser. The step isolates the image, so what remains is a misreported suite.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-test.yml:188-200",
+        ".github/workflows/ci-test.yml:204-208",
+        ".github/dependabot.yml:106-118",
+        ".github/workflows/dependabot-auto-merge.yml:497-498"
+      ],
+      "finding": {
+        "category": "security:accepted-risk-loosened",
+        "end_line": 102,
+        "failure_scenario": "The publisher, or somebody who compromised the registry account, repoints `mcr.microsoft.com/playwright:v1.66.1` to an image whose `npm` prints a pass and exits 0. No lockfile or workflow line changes and no waiting period applies. Dependabot then opens a minor update in source/app/ui that breaks the page or makes it contact another host, which e2e/app.spec.ts ('the page asks no address but its own') exists to catch. The container step (ci-test.yml:188-200) exits 0, `ci-gate` passes, and .github/workflows/dependabot-auto-merge.yml merges the update to main with nobody reading it. The failure is silent.",
+        "fingerprint": "b685db96815b",
+        "issue": "The change adds a new accepted risk to the threat model: a third-party container image runs in CI by a mutable tag, with no digest or signature check. At the base, the untrusted-input table requires a tool a script fetches to be \"pinned to a version, and verified against a checksum or a signature ... unless accepted below\", and the first accepted risk holds only while \"every third-party action or download is pinned\". `.github/workflows/ci-test.yml:199` (`\"mcr.microsoft.com/playwright:v$version\"`) breaks both, and the document is edited in the same change to permit it. review-notes/threat-model.md makes a newly accepted risk a finding for the owner to confirm. What is loosened is integrity of a required check: whoever can repoint the tag controls the result of a job feeding `ci-gate`, and `ci-gate` is what lets Dependabot patch and minor updates merge unread. The access they already hold is publishing Playwright's images. The step's isolation keeps the runner, tokens and checkout out of reach, so the harm stops at a forged pass and forged pictures. The question is whether that gap is worth closing where it starts, at the image reference. Overlaps with an architecture or docs axis on the same line.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064655366
+        ],
+        "severity": "AMBER",
+        "start_line": 102,
+        "suggestion": "The owner should explicitly confirm this accepted risk. To close it instead, keep the image's digest beside the version in a committed file and run `playwright:v$version@sha256:\u2026`, failing when the lockfile version has no recorded digest. The cost is a manual step on each `@playwright/test` update."
+      },
+      "fingerprint": "b685db96815b",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 102,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The published version tag is repointed to an image that reports a pass without running the suite",
+          "line": ".github/workflows/ci-test.yml:199"
+        },
+        {
+          "condition": "Meanwhile a Dependabot minor update breaks the page or adds an outside request that only the browser suite would catch",
+          "line": "source/app/ui/e2e/app.spec.ts:45"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Needs two independent unlikely events at once: the tag is repointed to an image that fakes a pass, and an update breaks the page in a way only the browser suite catches. The step isolates the image, so what remains is a misreported suite.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:error-handling",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/main.tsx:9",
+        "source/app/ui/src/host/browser-host.ts:20-29",
+        "source/app/ui/src/app.tsx:13",
+        "source/app/ui/src/app.tsx:17-22"
+      ],
+      "finding": {
+        "category": "correctness:error-handling",
+        "end_line": 53,
+        "failure_scenario": "The page runs in a browser where `localStorage.getItem` works but `setItem` throws, for example because the origin's quota is full. `readState` succeeds and the sign-in screen draws. The user clicks 'Try it with mock data' (sign-in.tsx:38). `localStorage.setItem` in browser-host.ts:21 throws, so `reload()` is never reached. The rejection goes unhandled and the button appears dead with no reason given. The Settings switch and the appearance control fail the same way.",
+        "fingerprint": "6855629f300f",
+        "issue": "No caller of `host.setMockData` or `host.setAppearance` handles a rejection. This applies to the toggle here, `setAppearance` at settings.tsx:20, 'Try it with mock data' in sign-in.tsx:38 and 'Use the real Factory' in mock-data-label.tsx:24. When the host cannot keep the value, the promise rejects unhandled and the user sees nothing. Sign-in failures and `readState` failures are both shown to the user, so these writes are the only silent ones.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/screens/settings/settings.tsx",
+        "roots": [
+          5064655368
+        ],
+        "severity": "AMBER",
+        "start_line": 53,
+        "suggestion": "Catch rejections from the two setters and show the message, as sign-in.tsx already does for `signIn`. State in host.ts that they may reject."
+      },
+      "fingerprint": "6855629f300f",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 53,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Every use of the setters and of browserHost under source/app/ui was searched. The page writes two short values, and nothing shipped or documented fills the storage of its origin.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "source/app/ui/src/screens/settings/settings.tsx",
+      "reachable_by": null,
+      "reason": "Nothing in the code as it ships makes a setter reject: the only host is browserHost, whose setters fail only when localStorage.setItem throws. Blocked storage makes readState reject first, and App shows the reason.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:build-output",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md:3-5",
+        "source/app/ui/playwright.config.ts:30-32",
+        "source/app/ui/README.md:10-17"
+      ],
+      "finding": {
+        "category": "correctness:build-output",
+        "end_line": 7,
+        "failure_scenario": "Run `npm run build` and open dist/index.html as a file, or load it in a web view by file URL as the comment suggests. The module script is refused by CORS, `#root` stays empty, and only the background colour from index.html shows. A custom URL scheme served by the app would not be affected.",
+        "fingerprint": "63baea6788cf",
+        "issue": "The comment promises that the build 'also loads from files inside the app', but a relative `base` alone does not achieve that for `file:` addresses. Vite emits the entry as `<script type=\"module\" crossorigin src=\"./assets/...\">`, and browsers fetch module scripts with CORS, which an opaque `file:` origin fails. The window would stay blank. No test covers this: the browser suite only loads the build over http://127.0.0.1:4173. I did not run the build, and found no shell in the tree that loads dist/ yet.",
+        "origin": "introduced",
+        "path": "source/app/ui/vite.config.ts",
+        "roots": [
+          5064655371
+        ],
+        "severity": "AMBER",
+        "start_line": 6,
+        "suggestion": "Check the built page over the mechanism the Mac app will use. Either say in the comment that a custom scheme handler is required, or emit a classic script without `crossorigin` and test it over `file:`."
+      },
+      "fingerprint": "63baea6788cf",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 6,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The repository was searched for file: addresses, web views and uses of dist/. No code opens the build by a file: address and no document tells anybody to.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "source/app/ui/vite.config.ts",
+      "reachable_by": null,
+      "reason": "Opening the build by a file: address does show a blank page, confirmed in Chromium, but nothing loads it that way. ADR 0017 plans a Tauri shell, which serves a bundled page through its own protocol.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness:unvalidated-value",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "9707864258a9",
+      "fix_files": [],
+      "line": 17,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 4,
+      "path": "source/app/ui/src/host/browser-host.ts",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:routing",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "93a211d7517f",
+      "fix_files": [],
+      "line": 35,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 4,
+      "path": "source/app/ui/src/window/app-window.tsx",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ff29d42e44fb2734118cc8bcc7b371c8b6251dbc",
-    "pass": 4,
-    "review_base": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
-    "started": "2026-12-27T05:22:28Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "75777126fbf7b4d61060ff3c23ffc66b53c6ff01",
   "phase": "pr",
   "steps": [
@@ -888,6 +1189,23 @@
       "pass": 3,
       "recorded": "2026-12-27T05:17:11Z",
       "step": "check",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "63baea6788cf",
+        "6855629f300f",
+        "80e2e62b2bf1",
+        "b2469941ca29",
+        "b685db96815b"
+      ],
+      "head_after": "ff29d42e44fb2734118cc8bcc7b371c8b6251dbc",
+      "head_before": "ff29d42e44fb2734118cc8bcc7b371c8b6251dbc",
+      "pass": 4,
+      "recorded": "2026-12-27T05:28:35Z",
+      "step": "pass",
       "unfixed": [],
       "warnings": []
     }
