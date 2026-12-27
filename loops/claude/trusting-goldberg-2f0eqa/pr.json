@@ -1315,9 +1315,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:config-mismatch",
+      "check_reason": "Checked against the code: the evidence holds.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".lydite/exemptions.yml:3-9",
@@ -1368,9 +1369,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:error-handling",
+      "check_reason": "Checked against the code: the evidence holds.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/main.tsx:9",
@@ -1449,13 +1451,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "7ae2361df060e94dd5b640d30c59d3bf293ffb41",
-    "pass": 5,
-    "review_base": null,
-    "started": "2026-12-27T06:07:00Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "75777126fbf7b4d61060ff3c23ffc66b53c6ff01",
   "phase": "pr",
   "steps": [
@@ -1614,6 +1610,20 @@
       "pass": 5,
       "recorded": "2026-12-27T06:06:58Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "6855629f300f",
+        "cecbea9f9f82"
+      ],
+      "head_after": "7ae2361df060e94dd5b640d30c59d3bf293ffb41",
+      "head_before": "7ae2361df060e94dd5b640d30c59d3bf293ffb41",
+      "pass": 5,
+      "recorded": "2026-12-27T06:07:38Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
