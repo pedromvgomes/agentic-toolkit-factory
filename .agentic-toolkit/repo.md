@@ -31,8 +31,8 @@ redefined in this repo.
 ## Layout
 
 - `source/<project>/` — the programs and packages. Each project is its own Go module with its own
-  `go.mod`, or its own npm package with its own `package-lock.json`, and may be nested, as
-  `source/app/daemon` is. Nothing builds at the repo root.
+  `go.mod`, or its own npm package with its own lockfile, and may be nested, as `source/app/daemon`
+  is. The repo root holds no module or package, only the `Makefile` that runs their commands.
   `source/factory` declares the repo path, `github.com/pedromvgomes/agentic-toolkit-factory`, not
   its directory: it ships as release binaries, never through `go get`, so imports need not repeat
   `source/factory`.
@@ -44,6 +44,9 @@ redefined in this repo.
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
   `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. `version` (`--json`)
   comes from the framework.
+- `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
+  components, built with Vite. It takes its colours from `source/brand/palette.json`. `README.md` says
+  how to run it.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
@@ -69,31 +72,27 @@ redefined in this repo.
   file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the
   repo-resident memory store; see the memory-first exploration instruction).
 
-## Commands (run from `source/<project>`)
+## Commands (run from the repo root)
 
-In a Go module:
-
-```bash
-go build ./...
-go vet ./...
-go test -race -shuffle=on ./...
-gofmt -l .            # prints files gofmt would change; CI fails on any output
-golangci-lint run     # v2, the version pinned in .github/workflows/ci-build.yml
-go mod tidy           # CI fails when this changes go.mod or go.sum
-```
-
-In `source/brand`:
+The root `Makefile` spells every command, and CI calls its targets, so a check runs the same on both
+sides. The exception is the browser suite, which `ci-test.yml` starts inside Playwright's image. It needs GNU Make 4.3 or later: `gmake` on macOS.
 
 ```bash
-npm ci
-npm test
-npx tsc --noEmit
-npm run render        # draws the PNGs named in renders.json
+gmake help            # lists the targets
+gmake install         # installs the packages' dependencies; run it first
+gmake ci              # everything CI checks but the browser suite: build-* then test-*
+gmake build-factory   # one stage of one project; every project has its own targets
+gmake dev-app-ui      # serves the Mac app's page
+gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
 ```
+
+A new command goes into the `Makefile`, and a workflow calls it there. A new package uses pnpm, as
+`source/app/ui` does: `packageManager` in `package.json`, and the install policy, a week's wait for a new
+release among it, in `pnpm-workspace.yaml`.
 
 ## Adding a project
 
 A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
 `.gt-repo.yaml` (`gomod` or `npm`) followed by `gt repo sync`. In `ci-build.yml` and
-`ci-test.yml`, a Go module goes in the `matrix.project` lists and an npm package gets a job of
-its own.
+`ci-test.yml`, a Go module goes in the `matrix.include` lists and an npm package gets a job of
+its own; both call targets the `Makefile` gets for the project.
