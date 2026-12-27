@@ -3,15 +3,18 @@
 The Mac app's web UI: React on [vipengele](https://github.com/vipengele/react)'s components, built
 with Vite. The colours come from [`source/brand/palette.json`](../../brand/README.md), imported and
 not copied, but for the page's colour in `index.html`, which shows before the script runs and which the
-browser suite compares with the palette. The package is private and needs Node 26 or later.
+browser suite compares with the palette. The package is private. It needs Node 26 or later and pnpm, at the version
+`packageManager` in `package.json` names.
 
 ## Try it on a Mac
 
-It runs in a browser, Safari included, and needs no account and nothing else running. In this folder:
+It runs in a browser, Safari included, and needs no account and nothing else running. The commands of this
+repository are targets of the `Makefile` at its root, for GNU Make 4.3 or later: `brew install make pnpm`
+installs `gmake` and pnpm. At the root of the repository:
 
 ```bash
-npm ci
-npm run dev
+gmake install-app-ui
+gmake dev-app-ui
 ```
 
 Open the address it prints, usually <http://localhost:5173>, and choose "Try it with mock data". "Light or
@@ -26,10 +29,9 @@ localStorage.setItem('factory.signedIn', 'true')
 ## Check it
 
 ```bash
-npm test          # unit tests, in jsdom
-npx tsc --noEmit
-npm run build     # writes dist/
-npm run test:browser   # builds, serves and tests the page in Chromium and WebKit
+gmake test-app-ui           # unit tests, in jsdom
+gmake build-app-ui          # type checks, and writes dist/
+gmake test-app-ui-browser   # builds, serves and tests the page in Chromium and WebKit
 ```
 
 jsdom lays nothing out and works out no colour or size, so no unit test checks one.
@@ -42,10 +44,11 @@ In a browser a stand-in takes the place of the Mac app and keeps its state in `l
 ## Browser tests and pictures
 
 The suite in `e2e/` runs on Chromium and on WebKit, the engine of a Mac window. It serves its own
-build on `127.0.0.1:4173`, which has to be free. Install the two browsers once:
+build on `127.0.0.1:4173`, which has to be free. Install the two browsers once, in
+this folder:
 
 ```bash
-npx playwright install --with-deps chromium webkit
+pnpm exec playwright install --with-deps chromium webkit
 ```
 
 `PLAYWRIGHT_CHROMIUM_PATH` names a Chromium that is already installed, whatever its version, and
@@ -53,12 +56,12 @@ npx playwright install --with-deps chromium webkit
 `/opt/pw-browsers/chromium`:
 
 ```bash
-PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser -- --project=chromium
+PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium gmake test-app-ui-browser PLAYWRIGHT_FLAGS=--project=chromium
 ```
 
 CI takes both browsers from Playwright's image.
 [`ci-test.yml`](../../../.github/workflows/ci-test.yml) picks the image of the `@playwright/test`
-version in `package-lock.json`, so a bump of the package needs no separate bump of the image.
+version in `package.json`, so a bump of the package needs no separate bump of the image.
 The image is named by a tag, which can be repointed, so CI trusts it with the suite's result and
 nothing else: it has no network or credentials, and writes nothing of the checkout but `pictures/`.
 

@@ -28,7 +28,8 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'], ...screen } },
   ],
   webServer: {
-    command: 'npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
+    // Named by path: CI starts the suite in an image without pnpm.
+    command: 'node_modules/.bin/vite build && node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort',
     url: address,
     // A server already on the port may serve another build.
     reuseExistingServer: false,
