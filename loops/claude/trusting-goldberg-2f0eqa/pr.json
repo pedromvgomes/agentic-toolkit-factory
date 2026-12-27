@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "008af4854ef1",
+      "head": "594b911d8e137eee3c0827c4ca460eb907faa476",
+      "pass": 1,
+      "step": "pass",
+      "time": "2026-12-27T05:00:52Z"
+    }
+  ],
   "branch": "claude/trusting-goldberg-2f0eqa",
   "created": "2026-12-27T03:40:55Z",
   "entries": [],
