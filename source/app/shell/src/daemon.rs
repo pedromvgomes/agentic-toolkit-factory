@@ -316,15 +316,7 @@ impl Owner {
             ..
         } = self.daemon.take()?;
         drop(input);
-        let deadline = Instant::now() + self.limits.end;
-        while matches!(process.try_wait(), Ok(None)) {
-            if Instant::now() >= deadline {
-                let _ = process.kill();
-                let _ = process.wait();
-                break;
-            }
-            thread::sleep(Duration::from_millis(5));
-        }
+        wait_or_kill(&mut process, self.limits.end);
         last_error.join().ok().flatten()
     }
 }
@@ -354,22 +346,37 @@ fn spawn(command: &mut Command) -> io::Result<Child> {
     command.spawn()
 }
 
-/// What the daemon `program` says its version is.
-pub fn version(program: &Path) -> Result<String, String> {
+/// Returns once `process` is gone, which is killed when it has not ended within `patience`.
+fn wait_or_kill(process: &mut Child, patience: Duration) {
+    let deadline = Instant::now() + patience;
+    while matches!(process.try_wait(), Ok(None)) {
+        if Instant::now() >= deadline {
+            let _ = process.kill();
+            let _ = process.wait();
+            break;
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// What the daemon `program` says its version is, or none when it does not say it and end within
+/// `patience`.
+pub fn version(program: &Path, patience: Duration) -> Option<String> {
     #[derive(Deserialize)]
     struct Build {
         version: String,
     }
-    let output = spawn(
+    let mut process = spawn(
         Command::new(program)
             .args(["version", "--json"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null()),
     )
-    .and_then(Child::wait_with_output)
-    .map_err(|error| format!("The daemon could not be started: {error}"))?;
-    serde_json::from_slice::<Build>(&output.stdout)
-        .map(|build| build.version)
-        .map_err(|error| format!("The daemon did not say its version: {error}"))
+    .ok()?;
+    // Reading waits for the end of the output, so it comes after the process is gone. The pipe holds
+    // the one line until then.
+    wait_or_kill(&mut process, patience);
+    let build: Build = serde_json::from_reader(process.stdout.take()?).ok()?;
+    Some(build.version)
 }

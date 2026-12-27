@@ -5,6 +5,7 @@ mod settings;
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, Once, OnceLock};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::image::Image;
@@ -19,6 +20,9 @@ use settings::{Appearance, Settings};
 
 /// The window's label, which `capabilities/main.json` names too.
 const WINDOW: &str = "main";
+
+/// How long the daemon may take to say its version. The page draws nothing until then.
+const VERSION_PATIENCE: Duration = Duration::from_secs(3);
 
 struct Shell {
     settings: Mutex<Settings>,
@@ -45,12 +49,14 @@ impl Shell {
         Ok(settings)
     }
 
-    fn daemon_version(&self) -> Result<String, String> {
-        if let Some(version) = self.daemon_version.get() {
-            return Ok(version.clone());
+    /// The daemon's version, or "unknown" when it cannot be read, which the next call tries again.
+    fn daemon_version(&self) -> &str {
+        if self.daemon_version.get().is_none()
+            && let Some(version) = daemon::version(&self.daemon, VERSION_PATIENCE)
+        {
+            let _ = self.daemon_version.set(version);
         }
-        let version = daemon::version(&self.daemon)?;
-        Ok(self.daemon_version.get_or_init(|| version).clone())
+        self.daemon_version.get().map_or("unknown", String::as_str)
     }
 }
 
@@ -83,7 +89,7 @@ fn read_state(app: AppHandle, shell: State<'_, Shell>) -> Result<HostState, Stri
             .map_err(|error| error.to_string())?,
         versions: Versions {
             app: app.package_info().version.to_string(),
-            daemon: shell.daemon_version()?,
+            daemon: shell.daemon_version().to_owned(),
         },
     })
 }

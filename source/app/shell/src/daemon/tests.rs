@@ -19,6 +19,13 @@ const DURING_A_START: [u64; 8] = [0, 1, 5, 20, 100, 200, 400, 600];
 /// Names the program to the process that `the_app_that_is_killed` starts.
 const PROGRAM: &str = "FACTORY_TEST_DAEMON";
 
+/// The real daemon.
+const DAEMON: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/binaries/agtk-factory-app-daemon-",
+    env!("TAURI_ENV_TARGET_TRIPLE")
+);
+
 struct Bench {
     folder: PathBuf,
     supervisor: Supervisor,
@@ -29,12 +36,7 @@ struct Bench {
 impl Bench {
     fn new(name: &str, limits: Limits) -> Self {
         let folder = folder(name);
-        let daemon = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/binaries/agtk-factory-app-daemon-",
-            env!("TAURI_ENV_TARGET_TRIPLE")
-        );
-        symlink(daemon, folder.join("daemon")).unwrap();
+        symlink(DAEMON, folder.join("daemon")).unwrap();
         Self::of(folder, limits)
     }
 
@@ -391,6 +393,41 @@ fn the_app_that_is_killed() {
 #[test]
 fn the_daemon_says_its_version() {
     let bench = Bench::new("version", Limits::default());
-    let version = version(&bench.folder.join("daemon")).unwrap();
+    let version = version(&bench.folder.join("daemon"), PATIENCE).unwrap();
     assert!(!version.is_empty());
+}
+
+#[test]
+fn a_program_that_never_says_its_version_is_killed() {
+    let script = "while :; do sleep 0.1; done";
+    let bench = Bench::scripted("version-hangs", script, Limits::default());
+    let program = bench.folder.join("daemon");
+    let (answer, answered) = mpsc::channel();
+    thread::spawn(move || answer.send(version(&program, Duration::from_millis(100))));
+    let version = answered.recv_timeout(PATIENCE).expect("the wait ends");
+    assert!(version.is_none());
+    bench.assert_none_runs();
+}
+
+#[test]
+fn a_program_that_prints_no_json_has_no_version() {
+    let bench = Bench::scripted("version-text", "echo 1.0.0", Limits::default());
+    assert!(version(&bench.folder.join("daemon"), PATIENCE).is_none());
+}
+
+#[test]
+fn a_version_that_cannot_be_read_is_unknown_until_it_can() {
+    let bench = Bench::of(folder("version-unknown"), Limits::default());
+    let program = bench.folder.join("daemon");
+    let shell = crate::Shell {
+        settings: Mutex::default(),
+        settings_file: bench.folder.join("settings.json"),
+        supervisor: Supervisor::new(program.clone(), Limits::default(), || {}),
+        daemon: program.clone(),
+        daemon_version: OnceLock::new(),
+    };
+    assert_eq!(shell.daemon_version(), "unknown");
+
+    symlink(DAEMON, program).unwrap();
+    assert_ne!(shell.daemon_version(), "unknown");
 }
