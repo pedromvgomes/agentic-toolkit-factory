@@ -87,18 +87,18 @@ sides. The exception is the browser suite, which `ci-test.yml` starts inside Pla
 ```bash
 gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
-gmake ci              # everything CI checks but the browser suite: build-* then test-*
+gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or smoke-app
 gmake build-factory   # one stage of one project; every project has its own targets
 gmake dev-app-ui      # serves the Mac app's page
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
-gmake build-app-shell # formats, lints and builds the Rust project; Linux needs Tauri's packages
+gmake build-app-shell # checks formatting, lints and builds the Rust project; Linux needs Tauri's packages
 gmake test-app-shell  # its tests
 gmake build-app       # Factory.app, on an Apple silicon Mac only; then gmake smoke-app
 ```
 
-A new command goes into the `Makefile`, and a workflow calls it there. A new package uses pnpm, as
-`source/app/ui` does: `packageManager` in `package.json`, and the install policy, a week's wait for a new
-release among it, in `pnpm-workspace.yaml`.
+A new command goes into the `Makefile`, and a workflow calls it there. A new JavaScript or TypeScript
+package uses pnpm, as `source/app/ui` does: `packageManager` in `package.json`, and the install policy, a
+week's wait for a new release among it, in `pnpm-workspace.yaml`.
 
 ## Adding a project
 

@@ -23,7 +23,7 @@ not built.
 | `source/factory` | `agtk-factory`, a CLI. `main.go` builds the app, `internal/command/run` is the `run` command. The framework provides `version` | `go.vipengele.org/cli` |
 | `source/app/daemon` | `agtk-factory-app-daemon`, a CLI. `internal/command/serve` is the `serve` command, `internal/mock` the server that answers the contract from the cases in `internal/mock/cases/`, one file for each domain of the contract | `contracts/rest-api`, through a `replace` in its `go.mod`; `go.vipengele.org/cli` and `go.vipengele.org/httpserver`, whose `openapi` module chooses the case and refuses what the contract does not define |
 | `source/app/ui` | The Mac app's web UI, a private npm package: a page that `vite` serves in development and builds into `dist/` | `source/brand`, whose `palette.json` and `svg/app-icon.svg` it imports; React and vipengele's React packages |
-| `source/app/shell` | The Mac app, a Tauri program in Rust. `main.rs` has the window, the menu bar icon and the page's commands, `daemon.rs` runs the daemon's process, `settings.rs` keeps what the app remembers, `capabilities/` and `tauri.conf.json` say what the page may do | The daemon's binary and the page's `dist/`, which the `Makefile` builds into the bundle; PNGs in `icons/` drawn from `source/brand`; Tauri |
+| `source/app/shell` | The Mac app, a Tauri program in Rust. `main.rs` has the window, the menu bar icon and the page's commands, `daemon.rs` runs the daemon's process, `settings.rs` keeps what the app remembers, `only_copy.rs` keeps the app to one copy per user, `capabilities/` and `tauri.conf.json` say what the page may do | The daemon's binary and the page's `dist/`, which the `Makefile` builds into the bundle; PNGs in `icons/` drawn from `source/brand`; Tauri |
 | `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules. `openapi.bundle.json` is the whole contract in one file, which the Go package beside it embeds | nothing in the repository |
 | `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
 | `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
@@ -88,9 +88,9 @@ The contract, held by `npm test` in `contracts/rest-api` where a rule can be che
   up the tools and call its targets, but for the browser suite of `source/app/ui`, which `ci-test.yml`
   starts inside Playwright's image.
 - **Checks:** `.lydite/` declares what is scanned, tested and gated. The Go package of
-  `contracts/rest-api` is a component, and `contracts/session-tools` is not. A macOS runner builds the Mac
-  app and checks that it starts and ends its daemon (`ci-build.yml`). The `npm test` of each is
-  what checks the contract and the schemas.
+  `contracts/rest-api` is a component, and `contracts/session-tools` is not. The `npm test` of each is
+  what checks the contract and the schemas. A macOS runner builds the Mac app and checks that it starts
+  and ends its daemon (`ci-build.yml`).
 - **Generated files:** `.github/dependabot.yml`, `toleo.yml` and the `gt` workflows are rendered, and
   `npm test` in `contracts/rest-api` writes `openapi.bundle.json` from `openapi.yaml`. The change goes
   in their source.

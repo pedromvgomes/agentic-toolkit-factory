@@ -44,7 +44,7 @@ help: ## List the targets
 .PHONY: install ci ci-build ci-test
 install: install-brand install-app-ui install-rest-api install-session-tools ## Install every package's dependencies
 
-ci: ci-build ci-test ## Everything a pull request is held to, but the browser suite
+ci: ci-build ci-test ## What a pull request is held to, but the browser suite, build-app and smoke-app
 
 ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
 
