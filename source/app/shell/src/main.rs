@@ -4,6 +4,7 @@ mod daemon;
 mod settings;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, Once, OnceLock};
 use std::time::Duration;
 
@@ -154,11 +155,18 @@ fn main() {
             connection
         ])
         .setup(set_up)
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
+                close(window);
+            }
+            WindowEvent::Resized(_)
+                if HIDE_DUE.load(Ordering::Relaxed) && !window.is_fullscreen().unwrap_or(false) =>
+            {
+                HIDE_DUE.store(false, Ordering::Relaxed);
                 let _ = window.hide();
             }
+            _ => {}
         })
         .build(context)
         .expect("start the app")
@@ -169,6 +177,25 @@ fn main() {
             RunEvent::Exit => app.state::<Shell>().supervisor.quit(),
             _ => {}
         });
+}
+
+/// Whether the window hides once it has left full screen.
+static HIDE_DUE: AtomicBool = AtomicBool::new(false);
+
+/// Hides the window, after it has left full screen, because hiding it there leaves an empty Space.
+/// AppKit is asked directly: tao's `set_fullscreen(false)` makes `is_fullscreen` false before the
+/// exit starts, so the first resize of the animation would look like its end.
+fn close(window: &tauri::Window) {
+    #[cfg(target_os = "macos")]
+    if window.is_fullscreen().unwrap_or(false)
+        && let Ok(ns_window) = window.ns_window()
+    {
+        HIDE_DUE.store(true, Ordering::Relaxed);
+        // SAFETY: window events arrive on the main thread, and the window outlives this call.
+        unsafe { &*ns_window.cast::<objc2_app_kit::NSWindow>() }.toggleFullScreen(None);
+        return;
+    }
+    let _ = window.hide();
 }
 
 fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -264,6 +291,7 @@ fn show_window(app: &AppHandle) {
     if let Some(shell) = app.try_state::<Shell>() {
         shell.supervisor.retry();
     }
+    HIDE_DUE.store(false, Ordering::Relaxed);
     if let Some(window) = app.get_webview_window(WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
