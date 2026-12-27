@@ -6,6 +6,8 @@
 # lydite gates coverage on its own: it runs each `.lydite/components.yml`
 # component's suite itself, instrumented. This stage is the required
 # correctness gate — every module's suite has to pass — independent of that.
+#
+# Each job sets up its tools and calls targets of the Makefile, so a developer runs the same checks.
 name: ci-test
 
 on:
@@ -21,10 +23,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [factory, app/daemon]
-    defaults:
-      run:
-        working-directory: source/${{ matrix.project }}
+        include:
+          - project: factory
+            dir: source/factory
+          - project: app-daemon
+            dir: source/app/daemon
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,20 +35,14 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: source/${{ matrix.project }}/go.mod
-          cache-dependency-path: source/${{ matrix.project }}/go.mod
+          go-version-file: ${{ matrix.dir }}/go.mod
+          cache-dependency-path: ${{ matrix.dir }}/go.mod
 
-      - run: go test -race -shuffle=on ./...
+      - run: make test-${{ matrix.project }}
 
   contract:
     name: test (rest api contract)
     runs-on: ubuntu-latest
-    env:
-      REDOCLY_TELEMETRY: "off"
-      REDOCLY_SUPPRESS_UPDATE_NOTICE: "true"
-    defaults:
-      run:
-        working-directory: contracts/rest-api
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,46 +54,23 @@ jobs:
           cache: npm
           cache-dependency-path: contracts/rest-api/package-lock.json
 
-      - run: npm ci
-      - run: npm test
-
-      # Intent-to-add makes a bundle that is missing from the commit show as a difference too.
-      - name: The committed bundle is the one npm test builds
-        run: |
-          git add --intent-to-add openapi.bundle.json
-          git diff --exit-code -- openapi.bundle.json
-
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: contracts/rest-api/go.mod
           cache-dependency-path: contracts/rest-api/go.mod
 
-      # The Go commands name `.` or its files alone: node_modules lies beside the code.
-      - name: go mod tidy leaves go.mod unchanged and writes no go.sum
-        run: |
-          go mod tidy
-          git diff --exit-code -- go.mod
-          test ! -e go.sum
-
-      - name: gofmt reports no file
-        run: test -z "$(gofmt -l *.go)"
-
-      - name: golangci-lint
+      - name: Install golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
         with:
           version: v2.15.0
-          working-directory: contracts/rest-api
-          args: .
+          install-only: true
 
-      - run: go vet .
-      - run: go test -race -shuffle=on .
+      - run: make install-rest-api
+      - run: make test-rest-api
 
   session-tools:
     name: test (session tools contract)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: contracts/session-tools
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,15 +82,12 @@ jobs:
           cache: npm
           cache-dependency-path: contracts/session-tools/package-lock.json
 
-      - run: npm ci
-      - run: npm test
+      - run: make install-session-tools
+      - run: make test-session-tools
 
   brand:
     name: test (brand)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: source/brand
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,28 +99,29 @@ jobs:
           cache: npm
           cache-dependency-path: source/brand/package-lock.json
 
-      - run: npm ci
-      - run: npm test
+      - run: make install-brand
+      - run: make test-brand
 
   app-ui:
     name: test (app-ui)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: source/app/ui
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/app/ui/package.json
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: npm
-          cache-dependency-path: source/app/ui/package-lock.json
+          cache: pnpm
+          cache-dependency-path: source/app/ui/pnpm-lock.yaml
 
-      - run: npm ci
-      - run: npm test
+      - run: make install-app-ui
+      - run: make test-app-ui
 
   app-ui-browser:
     name: test (app-ui browser)
@@ -162,23 +134,29 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/app/ui/package.json
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: npm
-          cache-dependency-path: source/app/ui/package-lock.json
+          cache: pnpm
+          cache-dependency-path: source/app/ui/pnpm-lock.yaml
 
-      - run: npm ci
+      - run: make install-app-ui
+        working-directory: .
 
-      # The image holds the browsers of the lockfile's `@playwright/test`, so a bump of the package
-      # brings its image along. A tag can be repointed, so the image is untrusted: it gets no network,
+      # The image holds the browsers of the `@playwright/test` that package.json pins, so a bump of the
+      # package brings its image along. A tag can be repointed, so the image is untrusted: it gets no network,
       # token or runner environment, and of the runner's files it writes only pictures/. .git stays out
-      # of its sight. A pull request writes the lockfile, so only a plain version passes.
+      # of its sight. A pull request writes package.json, so only a plain version passes. The
+      # image has no pnpm, so the suite is started from node_modules.
       - name: Run the browser suite in Playwright's image, isolated
         run: |
-          version=$(jq -er '.packages["node_modules/@playwright/test"].version' package-lock.json)
+          version=$(jq -er '.devDependencies["@playwright/test"]' package.json)
           if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::the lockfile's @playwright/test version is not a plain version"
+            echo "::error::package.json's @playwright/test version is not a plain version"
             exit 1
           fi
 
@@ -197,7 +175,7 @@ jobs:
             --tmpfs "$ui/node_modules/.vite-temp:mode=1777" \
             --workdir "$ui" \
             "mcr.microsoft.com/playwright:v$version" \
-            npm run test:browser -- --output /tmp/test-results
+            node_modules/.bin/playwright test --output /tmp/test-results
 
       # upload-artifact follows symlinks, so one planted in pictures/ would publish a file of the
       # runner, or the action's own token through /proc. Only regular files reach the uploaded folder.

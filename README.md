@@ -113,7 +113,9 @@ gates declared in [`.lydite/`](.lydite/)).
 
 The programs live under `source/`, one directory per project: Go modules, and the npm packages
 [`source/brand`](source/brand/README.md), which holds the Factory's icon, and
-[`source/app/ui`](source/app/ui/README.md), the Mac app's web UI.
+[`source/app/ui`](source/app/ui/README.md), the Mac app's web UI. The [`Makefile`](Makefile) holds every
+command, and CI calls the same targets: `gmake help` lists them, and `gmake ci` runs what a pull request
+is held to but for the browser suite.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
 [REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The Factory itself is
 [`source/factory`](source/factory), which builds `agtk-factory`, a CLI on

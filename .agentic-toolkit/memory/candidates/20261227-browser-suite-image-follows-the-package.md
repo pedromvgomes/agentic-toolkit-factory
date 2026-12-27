@@ -6,7 +6,7 @@ saw:
 ---
 
 The `app-ui-browser` job in `.github/workflows/ci-test.yml` reads the image's version from
-`source/app/ui/package-lock.json`. An image and an `@playwright/test` of different versions do not work
+`source/app/ui/package.json`. An image and an `@playwright/test` of different versions do not work
 together, so an image pinned by digest turns every Dependabot update of `@playwright/test` red until a
 person edits the workflow. The owner rejected that. The moving tag is held instead by isolation: no
 network, no credential, `source/` read-only, and only regular PNG files are collected afterwards. The
