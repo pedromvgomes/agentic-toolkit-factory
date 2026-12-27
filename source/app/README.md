@@ -58,8 +58,8 @@ repository, with the pull request's number:
 
 ```bash
 number=123
-branch="$(gh pr view "$number" --json headRefName --jq .headRefName)"
-gh run list --workflow ci-orchestration.yml --branch "$branch" --event pull_request
+commit="$(gh pr view "$number" --json headRefOid --jq .headRefOid)"
+gh run list --workflow ci-orchestration.yml --commit "$commit" --event pull_request
 ```
 
 Take the id of a run that built the app:
