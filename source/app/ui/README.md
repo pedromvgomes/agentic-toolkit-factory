@@ -5,11 +5,27 @@ with Vite. The colours come from [`source/brand/palette.json`](../../brand/READM
 not copied, but for the page's colour in `index.html`, which shows before the script runs and which the
 browser suite compares with the palette. The package is private and needs Node 26 or later.
 
-## Run it
+## Try it on a Mac
+
+It runs in a browser, Safari included, and needs no account and nothing else running. In this folder:
 
 ```bash
 npm ci
-npm run dev       # serves the page and reloads it on a change
+npm run dev
+```
+
+Open the address it prints, usually <http://localhost:5173>, and choose "Try it with mock data". "Light or
+dark" and "Use mock data" are in Settings. Signing in works only in the Mac app. To see the window of
+somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
+page again; `localStorage.clear()` goes back to the first start:
+
+```js
+localStorage.setItem('factory.signedIn', 'true')
+```
+
+## Check it
+
+```bash
 npm test          # unit tests, in jsdom
 npx tsc --noEmit
 npm run build     # writes dist/
