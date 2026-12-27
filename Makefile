@@ -1,6 +1,7 @@
 # Every operation on this repository: install, build, test, check. It is the one place a command is
 # spelled, so a developer and CI run the same thing. The CI stages install the toolchains and call a
-# target; they do not repeat a command.
+# target; they do not repeat a command, but for the browser suite of source/app/ui, which ci-test.yml
+# starts inside Playwright's image.
 #
 #   gmake help                 list the targets
 #   gmake install              install the packages' dependencies
@@ -87,9 +88,11 @@ install-brand:
 	cd source/brand
 	npm ci
 
+# `--no-install`: without it, npx downloads the registry's package named `tsc` when the
+# dependencies are not installed.
 build-brand: ## Type check source/brand
 	cd source/brand
-	npx tsc --noEmit
+	npx --no-install tsc --noEmit
 
 test-brand: ## Test source/brand
 	cd source/brand

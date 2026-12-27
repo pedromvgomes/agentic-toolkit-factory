@@ -66,7 +66,8 @@ The contract, held by `npm test` in `contracts/rest-api` where a rule can be che
 ## Cross-cutting concerns
 
 - **Commands:** the root `Makefile` is the one place a build or test command is spelled. The CI stages set
-  up the tools and call its targets.
+  up the tools and call its targets, but for the browser suite of `source/app/ui`, which `ci-test.yml`
+  starts inside Playwright's image.
 - **Checks:** `.lydite/` declares what is scanned, tested and gated. The Go package of
   `contracts/rest-api` is a component, and `contracts/session-tools` is not. The `npm test` of each is
   what checks the contract and the schemas.

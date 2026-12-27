@@ -75,7 +75,7 @@ redefined in this repo.
 ## Commands (run from the repo root)
 
 The root `Makefile` spells every command, and CI calls its targets, so a check runs the same on both
-sides. It needs GNU Make 4.3 or later: `gmake` on macOS.
+sides. The exception is the browser suite, which `ci-test.yml` starts inside Playwright's image. It needs GNU Make 4.3 or later: `gmake` on macOS.
 
 ```bash
 gmake help            # lists the targets
