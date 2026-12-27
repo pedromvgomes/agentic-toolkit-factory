@@ -17,11 +17,11 @@ Most of the design below is not built. The repository holds:
 |---|---|
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
-| [`source/app/daemon`](source/app/daemon) | the Mac app's daemon, which answers the contract with mock data only |
+| [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon |
 | [`source/factory`](source/factory) | the `agtk-factory` command, whose `run` returns an error |
 | [`source/brand`](source/brand/README.md) | the icon |
 
-There is no server, no MCP service, no app window and no session hook. The planned work is on the
+There is no server, no MCP service and no session hook. The planned work is on the
 [backlog](https://github.com/pedromvgomes/agentic-toolkit-factory/issues?q=is%3Aissue+is%3Aopen+label%3Aagtk%3Ainitiative).
 
 ## Design
@@ -131,13 +131,16 @@ governance in [`.gt-repo.yaml`](.gt-repo.yaml)), [agentic-toolkit](https://githu
 `agtk sync`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
 gates declared in [`.lydite/`](.lydite/)).
 
-The programs live under `source/`, one directory per project: Go modules, and the npm packages
+The programs live under `source/`, one directory per project: Go modules; the npm packages
 [`source/brand`](source/brand/README.md), which holds the Factory's icon, and
-[`source/app/ui`](source/app/ui/README.md), the Mac app's web UI. The [`Makefile`](Makefile) holds every
+[`source/app/ui`](source/app/ui/README.md), the Mac app's web UI; and the Cargo package
+`source/app/shell`, the Mac app's window and menu bar icon. The [`Makefile`](Makefile) holds every
 command, and CI calls the same targets: `gmake help` lists them, and `gmake ci` runs what a pull request
-is held to but for the browser suite.
+is held to but for the browser suite. [The Mac app's README](source/app/README.md) says what building it
+needs.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
-[REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`.
+[REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The app starts it with
+`--credential-stdin`, and then it answers only requests that carry the app's credential.
 [`source/factory`](source/factory) builds `agtk-factory`, a CLI on `go.vipengele.org/cli`. Its
 `run <definition>` command takes a Workflow Definition and returns an error because the Factory has
 no engine to execute one; `version` (`--json`) comes from the framework.

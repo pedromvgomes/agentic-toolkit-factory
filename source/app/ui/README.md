@@ -18,7 +18,7 @@ gmake dev-app-ui
 ```
 
 Open the address it prints, usually <http://localhost:5173>, and choose "Try it with mock data". "Light or
-dark", "Open at login" and "Use mock data" are in Settings. Signing in works only in the Mac app. To see the window of
+dark", "Open at login" and "Use mock data" are in Settings. Neither the browser nor the Mac app can sign in. To see the window of
 somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
 page again; `localStorage.clear()` goes back to the first start:
 
