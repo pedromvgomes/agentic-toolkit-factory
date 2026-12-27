@@ -828,9 +828,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/ci-test.yml:188-200",
@@ -889,9 +890,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk-loosened",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/ci-test.yml:188-200",
@@ -950,9 +952,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:error-handling",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/main.tsx:9",
@@ -1002,9 +1005,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:build-output",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md:3-5",
@@ -1083,13 +1087,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ff29d42e44fb2734118cc8bcc7b371c8b6251dbc",
-    "pass": 4,
-    "review_base": null,
-    "started": "2026-12-27T05:28:38Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "75777126fbf7b4d61060ff3c23ffc66b53c6ff01",
   "phase": "pr",
   "steps": [
@@ -1212,6 +1210,22 @@
       "pass": 4,
       "recorded": "2026-12-27T05:28:35Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "63baea6788cf",
+        "6855629f300f",
+        "b2469941ca29",
+        "b685db96815b"
+      ],
+      "head_after": "ff29d42e44fb2734118cc8bcc7b371c8b6251dbc",
+      "head_before": "ff29d42e44fb2734118cc8bcc7b371c8b6251dbc",
+      "pass": 4,
+      "recorded": "2026-12-27T05:29:41Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
