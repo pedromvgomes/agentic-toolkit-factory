@@ -111,3 +111,21 @@ test('the appearance chosen in Settings is kept and applied to the page', async 
   expect(localStorage.getItem('factory.appearance')).toBe('dark')
   expect(screen.getByRole('radio', { name: 'Light' })).toBeDefined()
 })
+
+test('Settings shows the versions, and keeps whether the app opens at login', async () => {
+  window.location.hash = '#/settings'
+  renderApp(signedIn)
+  const openAtLogin = await screen.findByRole<HTMLInputElement>('switch', { name: 'Open at login' })
+  expect(openAtLogin.checked).toBe(false)
+  expect(screen.getByText('App dev, daemon dev')).toBeDefined()
+
+  await userEvent.click(openAtLogin)
+
+  await expect.poll(() => openAtLogin.checked).toBe(true)
+  expect(localStorage.getItem('factory.openAtLogin')).toBe('true')
+
+  await userEvent.click(openAtLogin)
+
+  await expect.poll(() => openAtLogin.checked).toBe(false)
+  expect(localStorage.getItem('factory.openAtLogin')).toBe('false')
+})

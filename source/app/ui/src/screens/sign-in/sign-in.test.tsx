@@ -9,6 +9,8 @@ const fakeHost = (part: Partial<Host> = {}): Host => ({
   setMockData: vi.fn(async () => {}),
   signIn: vi.fn(async () => {}),
   setAppearance: vi.fn(),
+  setOpenAtLogin: vi.fn(),
+  connection: vi.fn(),
   ...part,
 })
 

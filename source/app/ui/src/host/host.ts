@@ -5,6 +5,15 @@ export interface HostState {
   mockData: boolean
   signedIn: boolean
   appearance: Appearance
+  /** Whether the app opens by itself when its person logs in. */
+  openAtLogin: boolean
+  versions: { app: string; daemon: string }
+}
+
+/** Where the daemon listens, and the credential it asks of a request. Never logged or stored. */
+export interface Connection {
+  address: string
+  credential: string
 }
 
 /** All that the page reaches outside itself. A shell may answer later, so every call is asynchronous. */
@@ -16,4 +25,8 @@ export interface Host {
   signIn(): Promise<void>
   /** Kept. */
   setAppearance(appearance: Appearance): Promise<void>
+  /** Kept. */
+  setOpenAtLogin(on: boolean): Promise<void>
+  /** `null` where no daemon runs. */
+  connection(): Promise<Connection | null>
 }

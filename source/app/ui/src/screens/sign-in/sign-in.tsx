@@ -22,8 +22,8 @@ export function SignIn({ host, onSignedIn }: { host: Host; onSignedIn: () => voi
 
   return (
     <div className="sign-in">
-      {/* The Mac draws its window buttons over the start of this bar. */}
-      <header className="sign-in-bar">Factory</header>
+      {/* The Mac draws its window buttons over the start of this bar, which moves the window. */}
+      <header className="sign-in-bar" data-tauri-drag-region>Factory</header>
       <main className="sign-in-main">
         <img className="sign-in-icon" src={icon} alt="" />
         <Typography variant="h3" as="h1" weight="bold" className="sign-in-title">

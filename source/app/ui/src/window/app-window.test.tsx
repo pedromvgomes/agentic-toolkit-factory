@@ -26,7 +26,13 @@ const renderAt = (address: string) =>
     <MemoryRouter initialEntries={[address]}>
       <AppWindow
         host={browserHost()}
-        state={{ mockData: false, signedIn: true, appearance: 'system' }}
+        state={{
+          mockData: false,
+          signedIn: true,
+          appearance: 'system',
+          openAtLogin: false,
+          versions: { app: 'dev', daemon: 'dev' },
+        }}
         onStateChange={() => {}}
       />
     </MemoryRouter>,

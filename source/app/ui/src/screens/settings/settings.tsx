@@ -13,11 +13,17 @@ const appearances: { value: Appearance; label: string }[] = [
 
 export function Settings({ host, state, onStateChange }: ScreenProps) {
   const appearanceId = useId()
+  const openAtLoginId = useId()
   const mockDataId = useId()
   const mockDataHintId = useId()
 
   async function setAppearance(value: string) {
     await host.setAppearance(value as Appearance)
+    onStateChange()
+  }
+
+  async function setOpenAtLogin(on: boolean) {
+    await host.setOpenAtLogin(on)
     onStateChange()
   }
 
@@ -36,7 +42,17 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
           />
         </div>
       </Section>
-      <Section title="This app">
+      <Section title="This app" hint={`App ${state.versions.app}, daemon ${state.versions.daemon}`}>
+        <div className="settings-row">
+          <label className="settings-name" htmlFor={openAtLoginId}>
+            Open at login
+          </label>
+          <Toggle
+            id={openAtLoginId}
+            checked={state.openAtLogin}
+            onChange={(event) => setOpenAtLogin(event.target.checked)}
+          />
+        </div>
         <div className="settings-row">
           <div>
             <label className="settings-name" htmlFor={mockDataId}>
@@ -58,12 +74,19 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="settings-section">
-      <Typography variant="body-lg" as="h2" weight="bold" className="settings-title">
-        {title}
-      </Typography>
+      <div>
+        <Typography variant="body-lg" as="h2" weight="bold" className="settings-title">
+          {title}
+        </Typography>
+        {hint && (
+          <Typography variant="body-sm" color="secondary" className="settings-title-hint">
+            {hint}
+          </Typography>
+        )}
+      </div>
       <div>{children}</div>
     </section>
   )
