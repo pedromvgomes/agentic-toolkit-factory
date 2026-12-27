@@ -151,13 +151,35 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  app-ui-browser-image:
+    name: read the Playwright version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.lockfile.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A pull request writes the lockfile and the value names a container image, so only a plain
+      # version passes.
+      - id: lockfile
+        run: |
+          version=$(jq -er '.packages["node_modules/@playwright/test"].version' source/app/ui/package-lock.json)
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::the lockfile's @playwright/test version is not a plain version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   app-ui-browser:
     name: test (app-ui browser)
+    needs: app-ui-browser-image
     runs-on: ubuntu-latest
-    # The image holds the browsers. Its version has to match `@playwright/test` in
-    # source/app/ui/package.json: a mismatch fails the job with a missing browser.
+    # The image holds the browsers. Its version is the `@playwright/test` one in
+    # source/app/ui/package-lock.json, so the image and the suite have the same browsers.
     container:
-      image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      image: mcr.microsoft.com/playwright:v${{ needs.app-ui-browser-image.outputs.version }}-noble
       # The runner's user owns the workspace and HOME. Chromium runs out of memory without the
       # host's IPC namespace.
       options: --user 1001 --ipc=host

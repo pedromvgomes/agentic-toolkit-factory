@@ -39,8 +39,9 @@ npx playwright install --with-deps chromium webkit
 PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser -- --project=chromium
 ```
 
-CI takes both browsers from Playwright's image, so a bump of `@playwright/test` needs the image in
-[`ci-test.yml`](../../../.github/workflows/ci-test.yml) bumped with it.
+CI takes both browsers from Playwright's image.
+[`ci-test.yml`](../../../.github/workflows/ci-test.yml) picks the image of the `@playwright/test`
+version in `package-lock.json`, so a bump of the package needs no separate bump of the image.
 
 Each run writes pictures to `pictures/`, one per screen, appearance and engine, such as
 `settings-dark-chromium.png`, at the mockups' size of 1360 by 900 points and twice the pixels. CI
