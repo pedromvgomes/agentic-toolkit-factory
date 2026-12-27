@@ -42,6 +42,8 @@ PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:browser -- --pro
 CI takes both browsers from Playwright's image.
 [`ci-test.yml`](../../../.github/workflows/ci-test.yml) picks the image of the `@playwright/test`
 version in `package-lock.json`, so a bump of the package needs no separate bump of the image.
+The image is named by a tag, which can be repointed, so CI trusts it with the suite's result and
+nothing else: it has no network or credentials, and writes nothing of the checkout but `pictures/`.
 
 Each run writes pictures to `pictures/`, one per screen, appearance and engine, such as
 `settings-dark-chromium.png`, at the mockups' size of 1360 by 900 points and twice the pixels. CI
