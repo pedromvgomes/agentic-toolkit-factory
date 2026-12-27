@@ -160,9 +160,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-edit",
+      "check_reason": "ADR 0018, untouched here, already decides the credential, and mock mode uses it only to refuse callers. The sentence now names that credential alone.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md:5-9",
@@ -211,9 +212,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Two separate unlikely conditions hold at their lines: three unrequested ends within 60 seconds, and a last standard error line that is not the error, which needs a request the page never sends. No panic source was found.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:57-85",
@@ -262,9 +264,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "A case no test covers, with both sides equal at HEAD; no existing test promises the shape and passes with it broken.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/main.rs:64-77",
@@ -491,9 +494,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "A case no test covers, with correct behaviour at HEAD: tauri://localhost is the origin of embedded assets in the locked Tauri.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/daemon.rs:27-28",
@@ -542,9 +546,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Two separate unlikely conditions hold at their lines: three unrequested ends within 60 seconds, and a last standard error line that is not the error, which needs a request the page never sends. No panic source was found.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/daemon.rs:266-267",
@@ -728,9 +733,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Two separate unlikely conditions hold at their lines: three unrequested ends within 60 seconds, and a last standard error line that is not the error, which needs a request the page never sends. No panic source was found.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/daemon.rs:266-267",
@@ -789,9 +795,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Two separate unlikely conditions on pass 4's reason: a second process starts at all, and it tries the lock between quitting and the end of the process.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/only_copy.rs:20-26",
@@ -987,9 +994,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The same claim and the same two conditions as de7e7774e0ac.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/daemon.rs:266-267",
@@ -1048,9 +1056,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Two separate unlikely conditions on pass 4's reason: a second process starts at all, and it tries the lock between quitting and the end of the process.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/only_copy.rs:20-26",
@@ -1266,13 +1275,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
-    "pass": 5,
-    "review_base": null,
-    "started": "2026-12-27T13:10:11Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "1d3c90d1fc9f1732e3594edfe4eddb716d28cd8a",
   "phase": "pr",
   "steps": [
@@ -1377,6 +1380,24 @@
       "pass": 5,
       "recorded": "2026-12-27T13:09:55Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "50a33f4095f7",
+        "62d29e05cc75",
+        "c940053939d1",
+        "de38b08bf414",
+        "de7e7774e0ac",
+        "e8f4e5bef7b1"
+      ],
+      "head_after": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+      "head_before": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+      "pass": 5,
+      "recorded": "2026-12-27T13:11:56Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
