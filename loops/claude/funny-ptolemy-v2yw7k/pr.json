@@ -281,16 +281,314 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "ac8404d02387f85a6b4e1f76813d3c8ca4a76cf7",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/main.rs:81-83",
+        "source/app/shell/src/main.rs:101-102"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nOnce the daemon is given up, `read_state` fails outright, so the page draws only an error text (source/app/ui/src/app.tsx:17-23) with no control on it. Mock data is what makes the app start the daemon, and it can only be switched off from screens that are no longer drawn. A lasting daemon failure therefore locks the user out of the whole app, across restarts, until they delete a file by hand, which also loses their appearance setting.\n\n**Fails when:** The user clicks \"Try it with mock data\" (sign-in.tsx:31). `set_mock_data` saves mockData=true before the daemon is tried. The daemon cannot run, for example because its binary is missing, blocked by macOS or crashes at start. After three ends the status is GivenUp, the window reloads, `read_state` returns Err, and App renders only \"The app could not start: ...\". Quitting and reopening loads mockData=true and ends in the same place. The only way out is the manual deletion of settings.json that source/app/README.md:110-112 describes.\n\nReturn the state together with the failure, or offer \"Try again\" and \"Turn mock data off\" on the failure screen. `set_mock_data(false)` already clears GivenUp in the supervisor.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 9e7974f061ed -->\n",
+        "category": "correctness",
+        "failure_scenario": "The user clicks \"Try it with mock data\" (sign-in.tsx:31). `set_mock_data` saves mockData=true before the daemon is tried. The daemon cannot run, for example because its binary is missing, blocked by macOS or crashes at start. After three ends the status is GivenUp, the window reloads, `read_state` returns Err, and App renders only \"The app could not start: ...\". Quitting and reopening loads mockData=true and ends in the same place. The only way out is the manual deletion of settings.json that source/app/README.md:110-112 describes.",
+        "fingerprint": "9e7974f061ed",
+        "issue": "Once the daemon is given up, `read_state` fails outright, so the page draws only an error text (source/app/ui/src/app.tsx:17-23) with no control on it. Mock data is what makes the app start the daemon, and it can only be switched off from screens that are no longer drawn. A lasting daemon failure therefore locks the user out of the whole app, across restarts, until they delete a file by hand, which also loses their appearance setting.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/main.rs",
+        "roots": [
+          5065769966
+        ],
+        "severity": "AMBER",
+        "start_line": 81
+      },
+      "fingerprint": "9e7974f061ed",
+      "fix_files": [
+        "source/app/ui/src/app.tsx",
+        "source/app/ui/src/app.css",
+        "source/app/ui/src/app.test.tsx",
+        "source/app/README.md"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 81,
+      "loses": "The user, locked out of every screen across restarts until they delete settings.json by hand, which also loses the appearance.",
+      "needs": [
+        {
+          "condition": "The daemon keeps failing, so that it ends three times within a minute",
+          "line": "source/app/shell/src/daemon.rs:301"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/app/shell/src/main.rs",
+      "reachable_by": "source/app/ui/src/screens/sign-in/sign-in.tsx:31",
+      "reason": "set_mock_data saves mock data as on before the daemon is tried. After three ends within a minute read_state answers an error and the page draws only that error. The next start reads the saved setting and ends in the same place, and no control on that screen switches it off.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "app.test.tsx: 'a host whose state cannot be read offers to turn mock data off, and says why it could not'",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:ci-permissions",
+      "commit": "2ae2c8c78b17b670d20a12a2cf052546546566bc",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-orchestration.yml:164-179",
+        ".lydite/components.yml:31-36",
+        "docs/THREAT_MODEL.md:144"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 security:ci-permissions**\n\nThe new accepted-risk row says the lydite setup that installs Tauri's Linux packages runs in a workflow granted `statuses`, `id-token` and `pull-requests` write. It leaves out the second lydite caller. `.github/workflows/ci-orchestration.yml:164-179` runs `lydite-baseline` on every push to main with `contents: write`, and measuring coverage of the new `app-shell` component needs the same `.lydite/components.yml` setup (sudo apt-get, npm install --global, then the UI, Go and Cargo builds). The real exposure is a token that can write the repository and its releases, which is wider than the risk the owner is asked to accept. What is at stake is the integrity of the repository and of the `agtk-factory` releases, item 2 under \"What we protect\". Unconfirmed step: I could not read `reusable-lydite-baseline.yml@v5` in pedromvgomes/gt, so I do not know whether it runs the setup in the same job as the write token or splits recording into another job.\n\n**Fails when:** A change merges to main. The push event triggers `lydite-baseline` (ci-orchestration.yml:172), whose caller grants `contents: write` (line 179). To record coverage it runs the `app-shell` component, whose setup executes `sudo apt-get update && sudo apt-get install -y $packages` at whatever versions the archive serves. A bad package's maintainer script runs as root on that runner, can read the job's token, and can push a tag or replace a release asset of `agtk-factory`. The accepted-risk row tells the owner that only statuses, id-token and pull-requests are reachable, so this was never weighed.\n\nCheck whether `reusable-lydite-baseline.yml` runs component setup in the job that holds `contents: write`. If it does, measure in a read-only job and record in a separate job that holds the write token. Otherwise name `contents: write` on main in this row so the owner accepts the real exposure.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 bcc37fa63416 -->\n",
+        "category": "security:ci-permissions",
+        "failure_scenario": "A change merges to main. The push event triggers `lydite-baseline` (ci-orchestration.yml:172), whose caller grants `contents: write` (line 179). To record coverage it runs the `app-shell` component, whose setup executes `sudo apt-get update && sudo apt-get install -y $packages` at whatever versions the archive serves. A bad package's maintainer script runs as root on that runner, can read the job's token, and can push a tag or replace a release asset of `agtk-factory`. The accepted-risk row tells the owner that only statuses, id-token and pull-requests are reachable, so this was never weighed.",
+        "fingerprint": "bcc37fa63416",
+        "issue": "The new accepted-risk row says the lydite setup that installs Tauri's Linux packages runs in a workflow granted `statuses`, `id-token` and `pull-requests` write. It leaves out the second lydite caller. `.github/workflows/ci-orchestration.yml:164-179` runs `lydite-baseline` on every push to main with `contents: write`, and measuring coverage of the new `app-shell` component needs the same `.lydite/components.yml` setup (sudo apt-get, npm install --global, then the UI, Go and Cargo builds). The real exposure is a token that can write the repository and its releases, which is wider than the risk the owner is asked to accept. What is at stake is the integrity of the repository and of the `agtk-factory` releases, item 2 under \"What we protect\". Unconfirmed step: I could not read `reusable-lydite-baseline.yml@v5` in pedromvgomes/gt, so I do not know whether it runs the setup in the same job as the write token or splits recording into another job.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5065769956
+        ],
+        "severity": "AMBER",
+        "start_line": 144
+      },
+      "fingerprint": "bcc37fa63416",
+      "fix_files": [
+        "docs/THREAT_MODEL.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "af687ca6ceec058dcef102432f8c5990980819c3",
+        "fingerprints": [
+          "6c5bb2e5a6bb"
+        ]
+      },
+      "line": 144,
+      "loses": "The owner, who would accept the risk without knowing that a workflow granted contents write on main may be exposed.",
+      "needs": [
+        {
+          "condition": "Ubuntu's signed archive serves a compromised package",
+          "line": ".lydite/components.yml:35"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": ".github/workflows/ci-orchestration.yml:172",
+      "reason": "The row leaves out the baseline workflow, whose caller grants contents write on every push to main and which measures the same component.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a document",
+      "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "4f787fba418380b4a5e91fe88fb3ea722c849162",
+        "time": "2026-12-27T10:57:56Z"
+      },
+      "accepted_by": "\"I accept that risk\"",
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:threat-model**\n\nThe change edits the threat model to accept a new risk and loosen two statements, which review-notes/threat-model.md says the owner must confirm. (1) Tauri's Linux packages are installed unpinned in CI, and the condition \"every third-party action or download is pinned\" on line 141 gains an exception for them. The new row says a bad package could reach `statuses`, `id-token` and `pull-requests` write through lydite's setup. (2) The mock mode exception on line 76 goes from \"holds no credential\" to \"holds no Google or GitHub credential\". The harm needs control of Ubuntu's signed archive, so this is a decision to confirm and not a hole that an outsider can use.\n\n**Fails when:** A compromised or broken package in Ubuntu's archive is served to a CI run. `.lydite/components.yml` installs it with `sudo apt-get install -y $packages` in the lydite job, whose token can write statuses and pull requests. Its install script runs as root there and could forge the lydite/referral status. Under the base threat model this unpinned download breaks the pinning condition. Under the edited one it counts as settled.\n\nThe owner confirms the new accepted risk, its exception on line 141 and the reworded mock mode rule, or asks for the packages to be installed where no write token is in reach.\n\n<sub>reported by unified \u00b7 2 instances agreed</sub>\n\n<!-- agtk:finding v1 c2a99c18d816 -->\n",
+        "category": "security:threat-model",
+        "failure_scenario": "A compromised or broken package in Ubuntu's archive is served to a CI run. `.lydite/components.yml` installs it with `sudo apt-get install -y $packages` in the lydite job, whose token can write statuses and pull requests. Its install script runs as root there and could forge the lydite/referral status. Under the base threat model this unpinned download breaks the pinning condition. Under the edited one it counts as settled.",
+        "fingerprint": "c2a99c18d816",
+        "issue": "The change edits the threat model to accept a new risk and loosen two statements, which review-notes/threat-model.md says the owner must confirm. (1) Tauri's Linux packages are installed unpinned in CI, and the condition \"every third-party action or download is pinned\" on line 141 gains an exception for them. The new row says a bad package could reach `statuses`, `id-token` and `pull-requests` write through lydite's setup. (2) The mock mode exception on line 76 goes from \"holds no credential\" to \"holds no Google or GitHub credential\". The harm needs control of Ubuntu's signed archive, so this is a decision to confirm and not a hole that an outsider can use.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5065769952
+        ],
+        "severity": "AMBER",
+        "start_line": 144
+      },
+      "fingerprint": "c2a99c18d816",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "af687ca6ceec058dcef102432f8c5990980819c3",
+        "fingerprints": [
+          "6c5bb2e5a6bb"
+        ]
+      },
+      "line": 144,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs Tauri's Ubuntu packages without fixed versions. The acceptance covers that risk alone. The mock mode wording the finding also names was not put to the owner here.",
+      "risk": "A compromised package in Ubuntu's signed archive runs as root in CI and could reach the write access lydite's workflows are granted: statuses, id-token and pull requests, and the repository's contents in the baseline workflow. The app a person installs is built in a job that installs none of these packages.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/daemon.rs:27-28",
+        "source/app/daemon/internal/mock/server.go:48-59",
+        "source/app/shell/tauri.conf.json:8-37",
+        "source/app/shell/src/daemon/tests.rs:151-174"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness:test-coverage**\n\nNo automated test covers the origin the shell allows. The shell's tests call the real daemon with no Origin header (`request` in daemon/tests.rs), the Go tests use http://localhost:5173, and smoke-app only checks a 401 with no Origin. All of them pass if this value is wrong or missing, although it decides whether the page in the app can call the daemon at all.\n\n**Fails when:** Somebody changes or mistypes the origin argument, or the page's origin changes with a Tauri setting. The daemon still starts, prints its address and answers 200 to the test's request without an Origin, so `gmake ci` and `gmake smoke-app` are green. In the real app every fetch from the page carries Origin tauri://localhost and gets 403. Only the manual inspector check in source/app/README.md would show it.\n\nIn `the_daemon_runs_while_it_is_wanted_and_admits_its_credential`, also send a request and a preflight with `Origin: tauri://localhost` and expect them to be admitted, and one with a foreign origin and expect 403.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 50a33f4095f7 -->\n",
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Somebody changes or mistypes the origin argument, or the page's origin changes with a Tauri setting. The daemon still starts, prints its address and answers 200 to the test's request without an Origin, so `gmake ci` and `gmake smoke-app` are green. In the real app every fetch from the page carries Origin tauri://localhost and gets 403. Only the manual inspector check in source/app/README.md would show it.",
+        "fingerprint": "50a33f4095f7",
+        "issue": "No automated test covers the origin the shell allows. The shell's tests call the real daemon with no Origin header (`request` in daemon/tests.rs), the Go tests use http://localhost:5173, and smoke-app only checks a 401 with no Origin. All of them pass if this value is wrong or missing, although it decides whether the page in the app can call the daemon at all.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/daemon.rs",
+        "roots": [
+          5065769961
+        ],
+        "severity": "AMBER",
+        "start_line": 27
+      },
+      "fingerprint": "50a33f4095f7",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 27,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The only use of tauri://localhost is the constant, nothing in the tree changes it, and the shipped page makes no request to the daemon. Only a future edit could trigger the scenario.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/app/shell/src/daemon.rs",
+      "reachable_by": null,
+      "reason": "The origin the shell passes to the daemon is the one Tauri serves its page from on macOS. The finding is a case no test covers, not a failure of the code as it ships.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/daemon.rs:266-267",
+        "source/app/shell/src/daemon.rs:295-307",
+        "source/app/daemon/internal/command/serve/serve.go:57-85",
+        "source/app/README.md:84-94"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nThe reason shown when the daemon is given up is the last non-empty line of its standard error, whatever that line is. The daemon writes its ordinary request log to the same stream (serve.go:57 builds the logger on inv.Env.Stderr), and a Go panic ends in a stack-frame line. In `recover`, any such line also replaces the shell's own accurate reason, such as \"The daemon did not print its address.\". The user is shown a misleading or meaningless cause on the only screen they have, and the real cause is not kept anywhere.\n\n**Fails when:** The daemon has answered at least one request, for example README check 2 or any program that gets a 401, so a request log line is on stderr. It is then killed, or crashes for the third time within a minute. `last_error` returns the request log line, or for a Go panic a line such as a runtime file:line frame. `recover` stores it as GivenUp, `read_state` returns it as the error, and the page shows \"The app could not start: <log line or stack frame>\". The panic message itself is discarded, because only the last line is kept.\n\nTell the daemon's final error apart from its log. For example, skip structured log lines and keep the `panic:`/`fatal error:` line when there is one, or keep a short tail. Let the shell's own reason lead when it ended the daemon on a timeout.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 de7e7774e0ac -->\n",
+        "category": "correctness",
+        "failure_scenario": "The daemon has answered at least one request, for example README check 2 or any program that gets a 401, so a request log line is on stderr. It is then killed, or crashes for the third time within a minute. `last_error` returns the request log line, or for a Go panic a line such as a runtime file:line frame. `recover` stores it as GivenUp, `read_state` returns it as the error, and the page shows \"The app could not start: <log line or stack frame>\". The panic message itself is discarded, because only the last line is kept.",
+        "fingerprint": "de7e7774e0ac",
+        "issue": "The reason shown when the daemon is given up is the last non-empty line of its standard error, whatever that line is. The daemon writes its ordinary request log to the same stream (serve.go:57 builds the logger on inv.Env.Stderr), and a Go panic ends in a stack-frame line. In `recover`, any such line also replaces the shell's own accurate reason, such as \"The daemon did not print its address.\". The user is shown a misleading or meaningless cause on the only screen they have, and the real cause is not kept anywhere.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/daemon.rs",
+        "roots": [
+          5065769963
+        ],
+        "severity": "AMBER",
+        "start_line": 266
+      },
+      "fingerprint": "de7e7774e0ac",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 266,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The daemon ends by itself, or fails to start, three times within a minute",
+          "line": "source/app/shell/src/daemon.rs:301"
+        },
+        {
+          "condition": "The last of those daemons had logged a line that is not its error, such as a request from the manual inspector check or another local program, since the page itself sends none",
+          "line": "source/app/daemon/internal/command/serve/serve.go:57"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/app/shell/src/daemon.rs",
+      "reachable_by": null,
+      "reason": "The mechanism is real, but the page sends the daemon no request, the daemon has no panic of its own and its server recovers a panicking handler. What is left needs both conditions, and the harm is a poor explanation on the failure screen.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "920deea5a2a1",
+      "fix_files": [],
+      "line": 22,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 2,
+      "path": "source/app/shell/src/only_copy.rs",
+      "reason": "Its fix changes how the app quits and starts, which is behaviour. The harm is opening the app a second time.",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "af687ca6ceec058dcef102432f8c5990980819c3",
-    "pass": 2,
-    "review_base": "9218aad0902684aa5b91613bcb1a3d24b923fed8",
-    "started": "2026-12-27T10:28:44Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "1d3c90d1fc9f1732e3594edfe4eddb716d28cd8a",
   "phase": "pr",
   "steps": [
@@ -310,6 +608,33 @@
       "head_before": "9218aad0902684aa5b91613bcb1a3d24b923fed8",
       "pass": 1,
       "recorded": "2026-12-27T10:25:02Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "ac8404d02387f85a6b4e1f76813d3c8ca4a76cf7",
+        "2ae2c8c78b17b670d20a12a2cf052546546566bc",
+        "4f787fba418380b4a5e91fe88fb3ea722c849162"
+      ],
+      "fingerprints": [
+        "50a33f4095f7",
+        "9e7974f061ed",
+        "bcc37fa63416",
+        "c2a99c18d816",
+        "de7e7774e0ac"
+      ],
+      "head_after": "4f787fba418380b4a5e91fe88fb3ea722c849162",
+      "head_before": "af687ca6ceec058dcef102432f8c5990980819c3",
+      "other_commits": [
+        {
+          "commit": "4f787fba418380b4a5e91fe88fb3ea722c849162",
+          "reason": "lydite's scan took a method name in settings.test.tsx for a secret; the test no longer holds it as text"
+        }
+      ],
+      "pass": 2,
+      "recorded": "2026-12-27T10:58:24Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
