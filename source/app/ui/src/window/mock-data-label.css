@@ -1,0 +1,8 @@
+.mock-panel .mock-panel-failure {
+  margin: 0;
+}
+
+/* Takes room only while it has a reason to show. */
+.mock-panel .mock-panel-failure:not(:empty) {
+  margin-top: var(--vpg-space-3);
+}

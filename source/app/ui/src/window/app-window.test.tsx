@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { browserHost } from '../host/index.ts'
 import { AppWindow } from './app-window.tsx'
 
@@ -21,13 +21,13 @@ const entries = [
   ['Settings', '/settings'],
 ] as const
 
-const renderAt = (address: string) =>
+const renderAt = (address: string, host = browserHost(), mockData = false) =>
   render(
     <MemoryRouter initialEntries={[address]}>
       <AppWindow
-        host={browserHost()}
+        host={host}
         state={{
-          mockData: false,
+          mockData,
           signedIn: true,
           appearance: 'system',
           openAtLogin: false,
@@ -79,4 +79,18 @@ test('an unknown address says so and links to Floor', async () => {
   await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Floor' }))
 
   expect(screen.getByRole('heading', { level: 1, name: 'Floor' })).toBeDefined()
+})
+
+test('leaving mock data that fails announces its reason in the panel, until it works', async () => {
+  const setMockData = vi.fn(async () => {}).mockRejectedValueOnce(new Error('The settings could not be saved.'))
+  renderAt('/floor', { ...browserHost(), setMockData }, true)
+  await userEvent.click(screen.getByRole('button', { name: 'Mock data' }))
+  const panel = await screen.findByRole('dialog', { name: 'Mock data' })
+  const leave = within(panel).getByRole('button', { name: 'Use the real Factory' })
+
+  await userEvent.click(leave)
+  await expect.poll(() => within(panel).getByRole('alert').textContent).toBe('The settings could not be saved.')
+
+  await userEvent.click(leave)
+  await expect.poll(() => within(panel).getByRole('alert').textContent).toBe('')
 })

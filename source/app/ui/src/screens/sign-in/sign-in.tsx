@@ -1,23 +1,15 @@
 import './sign-in.css'
 import { Button, Typography } from '@vipengele/react-ui'
-import { useState } from 'react'
 import icon from '../../../../../brand/svg/app-icon.svg'
 import type { Host } from '../../host/index.ts'
 import { orangeButtonClass } from '../../theme/index.ts'
+import { useHostCall } from '../../window/use-host-call.ts'
 
 export function SignIn({ host, onSignedIn }: { host: Host; onSignedIn: () => void }) {
-  const [failure, setFailure] = useState('')
+  const [failure, attempt] = useHostCall()
 
   async function signIn() {
-    // Emptied first, so that the same reason is announced again.
-    setFailure('')
-    try {
-      await host.signIn()
-    } catch (error) {
-      setFailure((error as Error).message)
-      return
-    }
-    onSignedIn()
+    if (await attempt(() => host.signIn())) onSignedIn()
   }
 
   return (
@@ -36,7 +28,7 @@ export function SignIn({ host, onSignedIn }: { host: Host; onSignedIn: () => voi
           <Button variant="primary" size="lg" className={orangeButtonClass} onClick={signIn}>
             Sign in with Google
           </Button>
-          <Button variant="secondary" size="lg" onClick={() => host.setMockData(true)}>
+          <Button variant="secondary" size="lg" onClick={() => attempt(() => host.setMockData(true))}>
             Try it with mock data
           </Button>
         </div>

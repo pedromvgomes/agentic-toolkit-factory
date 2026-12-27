@@ -40,6 +40,15 @@
   margin: 0;
 }
 
+.settings-failure {
+  margin: 0;
+}
+
+/* Takes room only while it has a reason to show. */
+.settings-failure:not(:empty) {
+  padding: 12px 20px;
+}
+
 /* The track has the sidebar's grey, and the chosen segment the colour of a button. */
 .settings-section .vpg-segmented-control {
   border-color: var(--vpg-factory-sidebar);

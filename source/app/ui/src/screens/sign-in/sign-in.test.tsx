@@ -56,3 +56,15 @@ test('a sign-in that works is reported', async () => {
 
   expect(onSignedIn).toHaveBeenCalledOnce()
 })
+
+test('trying mock data that fails announces its reason, until it works', async () => {
+  const setMockData = vi.fn(async () => {}).mockRejectedValueOnce(new Error('The settings could not be saved.'))
+  render(<SignIn host={fakeHost({ setMockData })} onSignedIn={() => {}} />)
+  const button = screen.getByRole('button', { name: 'Try it with mock data' })
+
+  await userEvent.click(button)
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The settings could not be saved.'))
+
+  await userEvent.click(button)
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(''))
+})

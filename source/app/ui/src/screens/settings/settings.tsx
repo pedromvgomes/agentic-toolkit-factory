@@ -2,6 +2,7 @@ import './settings.css'
 import { SegmentedControl, Toggle, Typography } from '@vipengele/react-ui'
 import { type ReactNode, useId } from 'react'
 import type { Appearance } from '../../theme/index.ts'
+import { useHostCall } from '../../window/use-host-call.ts'
 import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
 
@@ -17,14 +18,14 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
   const mockDataId = useId()
   const mockDataHintId = useId()
 
+  const [failure, attempt] = useHostCall()
+
   async function setAppearance(value: string) {
-    await host.setAppearance(value as Appearance)
-    onStateChange()
+    if (await attempt(() => host.setAppearance(value as Appearance))) onStateChange()
   }
 
   async function setOpenAtLogin(on: boolean) {
-    await host.setOpenAtLogin(on)
-    onStateChange()
+    if (await attempt(() => host.setOpenAtLogin(on))) onStateChange()
   }
 
   return (
@@ -66,10 +67,14 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
             id={mockDataId}
             aria-describedby={mockDataHintId}
             checked={state.mockData}
-            onChange={(event) => host.setMockData(event.target.checked)}
+            onChange={(event) => attempt(() => host.setMockData(event.target.checked))}
           />
         </div>
       </Section>
+      {/* Present before it has text, because a screen reader announces a change to it. */}
+      <Typography variant="body-sm" role="alert" className="settings-failure">
+        {failure}
+      </Typography>
     </Page>
   )
 }
