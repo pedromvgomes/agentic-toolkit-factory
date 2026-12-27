@@ -12,7 +12,8 @@
 #
 # GNU make 4.3 or newer: on macOS, `brew install make` provides `gmake`. The tools are Go,
 # golangci-lint, Node.js, npm and pnpm, at the versions ci-build.yml and ci-test.yml set up, and for
-# source/app/shell Rust and, on Linux, the packages Tauri builds on.
+# source/app/shell Rust and, on Linux, the packages Tauri builds on. build-app and smoke-app run on an
+# Apple silicon Mac only.
 
 MIN_MAKE := 4.3
 ifneq ($(MIN_MAKE),$(firstword $(sort $(MIN_MAKE) $(MAKE_VERSION))))
@@ -29,8 +30,10 @@ SHELL := bash
 # Inputs a caller sets on the command line or in the environment.
 #   PLAYWRIGHT_FLAGS  extra flags for the browser suite, e.g. --project=chromium
 #   APP_VERSION       the version of the Mac app and its daemon
+#   APP_INSPECTOR     1 builds the Mac app with the web inspector
 PLAYWRIGHT_FLAGS ?=
 APP_VERSION ?= 0.0.0-dev
+APP_INSPECTOR ?=
 
 .PHONY: help
 help: ## List the targets
@@ -133,7 +136,10 @@ test-app-ui-browser: ## Run the browser suite of source/app/ui (PLAYWRIGHT_FLAGS
 
 # ---- source/app/shell ---------------------------------------------------------------------------
 
-.PHONY: build-app-daemon-binary build-app-shell test-app-shell
+.PHONY: build-app-daemon-binary build-app-shell test-app-shell require-apple-silicon build-app smoke-app
+
+APP_BUNDLE := source/app/shell/target/release/bundle/macos/Factory.app
+APP_ARCHIVE := source/app/shell/target/factory-app_darwin_arm64.tar.gz
 
 # The shell compiles only with the daemon's binary and the page's dist/ in place. Tauri finds the
 # binary by the target triple in its name.
@@ -154,6 +160,99 @@ build-app-shell: build-app-daemon-binary build-app-ui ## Check and build source/
 test-app-shell: build-app-daemon-binary build-app-ui ## Test source/app/shell
 	cd source/app/shell
 	cargo test --locked
+
+require-apple-silicon:
+	if [ "$$(uname -s) $$(uname -m)" != "Darwin arm64" ]; then
+	  echo "::error::the Mac app is built and tried on an Apple silicon Mac only, this is $$(uname -s) $$(uname -m)" >&2
+	  exit 1
+	fi
+
+# require-apple-silicon comes first, so that nothing is built on another machine. GOARCH holds for the
+# daemon too: a Go toolchain for Intel builds one for Intel under the Apple silicon name.
+build-app: export GOARCH := arm64
+build-app: require-apple-silicon build-app-daemon-binary build-app-ui ## Build Factory.app and its archive, on a Mac (APP_VERSION= APP_INSPECTOR=1)
+	triple="$$(rustc --print host-tuple)"
+	if [ "$$triple" != aarch64-apple-darwin ]; then
+	  echo "::error::rustc builds for $$triple; the Mac app needs an aarch64-apple-darwin toolchain" >&2
+	  exit 1
+	fi
+	features=()
+	if [ "$(APP_INSPECTOR)" = 1 ]; then features=(--features inspector); fi
+	cd source/app/shell
+	# The bash of macOS calls an empty array unbound, hence the `+` expansion.
+	../ui/node_modules/.bin/tauri build --config '{"version":"$(APP_VERSION)"}' \
+	  $${features[@]+"$${features[@]}"} -- --locked
+	cd "$(CURDIR)"
+	codesign --verify --deep --strict "$(APP_BUNDLE)"
+	# COPYFILE_DISABLE keeps the tar of macOS from adding a `._` file beside a file with attributes.
+	COPYFILE_DISABLE=1 tar -czf "$(APP_ARCHIVE)" -C "$(dir $(APP_BUNDLE))" Factory.app
+
+# The app runs with a home of its own, so it reads and writes no settings of the developer's. One
+# thing is shared whatever the home: an app that is already open takes the place of a second one.
+smoke-app: require-apple-silicon ## Start the built Factory.app and check its daemon, on a Mac
+	app="$(CURDIR)/$(APP_BUNDLE)/Contents/MacOS/factory-app"
+	if [ ! -x "$$app" ]; then
+	  echo "::error::there is no built app; run \`gmake build-app\` first" >&2
+	  exit 1
+	fi
+	if pgrep -x -U "$$(id -u)" factory-app >/dev/null; then
+	  echo "::error::Factory is already open; quit it, then run \`gmake smoke-app\` again" >&2
+	  exit 1
+	fi
+	identifier="$$(node -p 'require("./source/app/shell/tauri.conf.json").identifier')"
+	home="$$(mktemp -d)"
+	app_pid=
+	daemon_pid=
+	find_daemon() { pgrep -P "$$app_pid" -f 'agtk-factory-app-daemon serve' || true; }
+	daemon_runs() { [ -n "$$daemon_pid" ] && ps -p "$$daemon_pid" -o command= | grep -q agtk-factory-app-daemon; }
+	# Ends only the app started here and its daemon.
+	clean_up() {
+	  status=$$?
+	  if [ -n "$$app_pid" ]; then
+	    daemon_pid="$${daemon_pid:-$$(find_daemon)}"
+	    kill -KILL "$$app_pid" 2>/dev/null || true
+	  fi
+	  if daemon_runs; then kill -KILL "$$daemon_pid" 2>/dev/null || true; fi
+	  if [ "$$status" != 0 ] && [ -s "$$home/app.log" ]; then
+	    echo "what the app printed:" >&2
+	    cat "$$home/app.log" >&2
+	  fi
+	  rm -rf "$$home"
+	}
+	trap clean_up EXIT
+	fail() { echo "::error::$$1" >&2; exit 1; }
+
+	config="$$home/Library/Application Support/$$identifier"
+	mkdir -p "$$config"
+	echo '{"mockData":true,"appearance":"system"}' >"$$config/settings.json"
+	# The app's settings follow HOME; CFFIXED_USER_HOME is the home the libraries of macOS follow.
+	HOME="$$home" CFFIXED_USER_HOME="$$home" "$$app" >"$$home/app.log" 2>&1 &
+	app_pid=$$!
+
+	port=
+	deadline=$$((SECONDS + 60))
+	while [ -z "$$port" ]; do
+	  kill -0 "$$app_pid" 2>/dev/null || fail "the app ended before its daemon listened"
+	  [ "$$SECONDS" -lt "$$deadline" ] || fail "the app's daemon did not listen within 60 seconds"
+	  sleep 0.2
+	  daemon_pid="$$(find_daemon)"
+	  if [ -n "$$daemon_pid" ]; then
+	    port="$$(lsof -nP -a -p "$$daemon_pid" -iTCP -sTCP:LISTEN -Fn | sed -n 's/^n127\.0\.0\.1://p' || true)"
+	  fi
+	done
+
+	status="$$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$$port/api/v1/version")"
+	[ "$$status" = 401 ] || fail "without a credential the daemon answered $$status, not 401"
+
+	kill -KILL "$$app_pid"
+	wait "$$app_pid" 2>/dev/null || true
+	app_pid=
+	deadline=$$((SECONDS + 15))
+	while daemon_runs; do
+	  [ "$$SECONDS" -lt "$$deadline" ] || fail "the daemon still runs 15 seconds after the app was killed"
+	  sleep 0.2
+	done
+	echo "the app started its daemon, which refused a caller with no credential and ended with the app"
 
 # ---- contracts ----------------------------------------------------------------------------------
 

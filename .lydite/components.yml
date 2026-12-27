@@ -5,7 +5,7 @@
 # as a whole, rooted at the project's directory: a Go module is a `go-test`
 # component, run with the race detector, an npm package is a `vitest` component,
 # and a Cargo package is a `cargo-nextest` component. app-shell compiles only
-# once `gmake build-app-shell` has put the daemon and the page in place.
+# with Tauri's packages installed and the daemon and the page in place, which its setup does.
 #
 # Components are declared rather than discovered, so source that no component
 # reaches is not scanned. A new project under source/, or a new Go package under
@@ -26,6 +26,17 @@ components:
     dir: source/app/shell
     runner: cargo-nextest
     args: ["--locked"]
+    # Each line is a `sh` script of its own, run in the component's directory. The packages are
+    # those of Debian and its derivatives, and are installed only where one is missing.
+    setup:
+      - |
+        packages="libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev"
+        if command -v apt-get >/dev/null && ! dpkg -s $packages >/dev/null 2>&1; then
+          sudo apt-get update && sudo apt-get install -y $packages
+        fi
+      - command -v pnpm >/dev/null || npm install --global "$(node -p 'require("../ui/package.json").packageManager')"
+      # macOS calls GNU make gmake.
+      - $(command -v gmake || echo make) -C ../../.. install-app-ui build-app-daemon-binary build-app-ui
   - name: brand
     dir: source/brand
     runner: vitest
