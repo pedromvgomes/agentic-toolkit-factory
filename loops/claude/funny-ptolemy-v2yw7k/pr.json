@@ -599,16 +599,261 @@
       "path": "source/app/shell/src/only_copy.rs",
       "reason": "Its fix changes how the app quits and starts, which is behaviour. The harm is opening the app a second time.",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": {
+        "head": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
+        "time": "2026-12-27T12:55:32Z"
+      },
+      "accepted_by": "\"yes\", asked \"may I record your acceptance of the Ubuntu packages risk each time this review raises it again?\"",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:accepted-risk**\n\nThe change adds a new accepted risk to the threat model, and review-notes/threat-model.md requires that to be a finding so the owner confirms it. It loosens the rule that every third-party download in CI is pinned: Tauri's Linux packages are installed at whatever version Ubuntu's archive serves. By the row's own words, a bad package could reach lydite's `statuses`, `id-token` and `pull-requests` write and the baseline job's `contents` write, 'the repository and its releases included'. The access a writer needs is control of a package in Ubuntu's signed archive. The question for the owner is whether running this install inside the write-token jobs should be accepted at all.\n\n**Fails when:** A compromised version of one of the four packages, or of a dependency they pull in, is published in Ubuntu's signed archive. On the next push to main, ci-orchestration.yml's `lydite-baseline` job runs with `contents: write`, and the app-shell `setup` in .lydite/components.yml runs `sudo apt-get install -y $packages`. The package's maintainer script runs as root there. If the setup runs in the job that holds the token, it can push to the repository or alter releases.\n\nThe owner should confirm this acceptance explicitly. If it is not acceptable, run the app-shell component's setup and tests in a job that holds only `contents: read`, and pass the coverage result to the job with write permissions.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 11f7329487e4 -->\n",
+        "category": "security:accepted-risk",
+        "failure_scenario": "A compromised version of one of the four packages, or of a dependency they pull in, is published in Ubuntu's signed archive. On the next push to main, ci-orchestration.yml's `lydite-baseline` job runs with `contents: write`, and the app-shell `setup` in .lydite/components.yml runs `sudo apt-get install -y $packages`. The package's maintainer script runs as root there. If the setup runs in the job that holds the token, it can push to the repository or alter releases.",
+        "fingerprint": "11f7329487e4",
+        "issue": "The change adds a new accepted risk to the threat model, and review-notes/threat-model.md requires that to be a finding so the owner confirms it. It loosens the rule that every third-party download in CI is pinned: Tauri's Linux packages are installed at whatever version Ubuntu's archive serves. By the row's own words, a bad package could reach lydite's `statuses`, `id-token` and `pull-requests` write and the baseline job's `contents` write, 'the repository and its releases included'. The access a writer needs is control of a package in Ubuntu's signed archive. The question for the owner is whether running this install inside the write-token jobs should be accepted at all.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5065903887
+        ],
+        "severity": "AMBER",
+        "start_line": 144
+      },
+      "fingerprint": "11f7329487e4",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "2ae2c8c78b17b670d20a12a2cf052546546566bc",
+        "fingerprints": [
+          "bcc37fa63416"
+        ]
+      },
+      "line": 144,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs Tauri's Ubuntu packages without fixed versions, as in pass 2. This finding states the same risk.",
+      "risk": "A compromised package in Ubuntu's signed archive runs as root in CI and could reach the write access lydite's workflows are granted: statuses, id-token and pull requests, and the repository's contents in the baseline workflow. The app a person installs is built in a job that installs none of these packages.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
+        "time": "2026-12-27T12:55:35Z"
+      },
+      "accepted_by": "\"yes\", asked \"may I record your acceptance of the Ubuntu packages risk each time this review raises it again?\"",
+      "category": "security:supply-chain",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:supply-chain**\n\nThe change adds a newly accepted risk to the threat model, for the owner to confirm (review-notes/threat-model.md). The base document requires every third-party download in CI to be pinned, except Node.js and the browser-suite image. This edit also exempts Tauri's four Linux packages and everything they depend on. The browser-suite exemption depends on that image having no network, credential or runner environment. This one has no such isolation: `.lydite/components.yml:35` runs `sudo apt-get install` as root inside lydite's jobs. Their callers grant `statuses`, `id-token` and `pull-requests` write (`.github/workflows/ci-orchestration.yml:153-157`) and, for the baseline on `main`, `contents: write` (`ci-orchestration.yml:178-179`). The row itself says a bad package could reach the repository and its releases. Whoever could cause this must already be able to publish into Ubuntu's signed archive. The owner should decide whether the gap is worth closing where it starts, by keeping the install out of the write-token jobs.\n\n**Fails when:** A push to `main` starts `lydite-baseline` (`.github/workflows/ci-orchestration.yml:164-179`, `contents: write`). To measure the `app-shell` component, lydite runs its setup, and `.lydite/components.yml:35` installs whatever versions of libwebkit2gtk-4.1-dev, libxdo-dev, libayatana-appindicator3-dev, librsvg2-dev and their dependencies the archive serves at that moment. If one of them is compromised, its maintainer script runs as root on the runner. Wherever setup shares a job with the token, that script can use `contents: write` to change the repository or its releases. No version pin, waiting period or repository change stands in between. That the setup runs in the job holding the token is taken from the row's own wording, because the reusable workflow is outside this tree.\n\nThe owner should confirm the acceptance explicitly. To narrow it, keep the app-shell setup out of jobs with write permissions: measure app-shell coverage in a job with only `contents: read`, and pass the result to the job that records the baseline or publishes the status.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 3a60465ce7cb -->\n",
+        "category": "security:supply-chain",
+        "failure_scenario": "A push to `main` starts `lydite-baseline` (`.github/workflows/ci-orchestration.yml:164-179`, `contents: write`). To measure the `app-shell` component, lydite runs its setup, and `.lydite/components.yml:35` installs whatever versions of libwebkit2gtk-4.1-dev, libxdo-dev, libayatana-appindicator3-dev, librsvg2-dev and their dependencies the archive serves at that moment. If one of them is compromised, its maintainer script runs as root on the runner. Wherever setup shares a job with the token, that script can use `contents: write` to change the repository or its releases. No version pin, waiting period or repository change stands in between. That the setup runs in the job holding the token is taken from the row's own wording, because the reusable workflow is outside this tree.",
+        "fingerprint": "3a60465ce7cb",
+        "issue": "The change adds a newly accepted risk to the threat model, for the owner to confirm (review-notes/threat-model.md). The base document requires every third-party download in CI to be pinned, except Node.js and the browser-suite image. This edit also exempts Tauri's four Linux packages and everything they depend on. The browser-suite exemption depends on that image having no network, credential or runner environment. This one has no such isolation: `.lydite/components.yml:35` runs `sudo apt-get install` as root inside lydite's jobs. Their callers grant `statuses`, `id-token` and `pull-requests` write (`.github/workflows/ci-orchestration.yml:153-157`) and, for the baseline on `main`, `contents: write` (`ci-orchestration.yml:178-179`). The row itself says a bad package could reach the repository and its releases. Whoever could cause this must already be able to publish into Ubuntu's signed archive. The owner should decide whether the gap is worth closing where it starts, by keeping the install out of the write-token jobs.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5065903890
+        ],
+        "severity": "AMBER",
+        "start_line": 144
+      },
+      "fingerprint": "3a60465ce7cb",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "2ae2c8c78b17b670d20a12a2cf052546546566bc",
+        "fingerprints": [
+          "bcc37fa63416"
+        ]
+      },
+      "line": 144,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs Tauri's Ubuntu packages without fixed versions, as in pass 2. This finding states the same risk.",
+      "risk": "A compromised package in Ubuntu's signed archive runs as root in CI and could reach the write access lydite's workflows are granted: statuses, id-token and pull requests, and the repository's contents in the baseline workflow. The app a person installs is built in a job that installs none of these packages.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/daemon.rs:266-267",
+        "source/app/shell/src/daemon.rs:295-307",
+        "source/app/daemon/internal/command/serve/serve.go:57-85",
+        "source/app/daemon/internal/command/serve/credential.go:33-42",
+        "source/app/ui/src/host/tauri-host.ts:26"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nThe reason shown when the daemon is given up is the last non-blank line of its standard error, whatever that line is. The daemon writes its ordinary request log to the same stream (serve.go builds the logger with `Writer: inv.Env.Stderr`, and credential_test.go asserts that requests are logged). A Go panic ends with a stack-frame line, not its message. So the user is shown a routine log record or a stack address as the cause, and because any line wins over `reason`, the shell's own accurate message ('The daemon did not print its address.', 'The daemon ended without an error.') is discarded. The real cause is lost, since nothing else keeps the daemon's stderr.\n\n**Fails when:** Mock data is on and the daemon panics three times within a minute, for example on an unrecovered panic outside a handler. Go writes `panic: <message>`, a blank line, `goroutine N [running]:` and frames ending in something like `\\t.../serve.go:85 +0x1d4`. `lines(errors).filter(..).last()` keeps only that final frame. `recover` stores it in `Status::GivenUp`, `read_state` returns it as the error, and app.tsx renders 'The app could not start:     .../serve.go:85 +0x1d4'. Likewise, a daemon that is killed after answering a request leaves its last request-log record as the 'error'.\n\nKeep a small bounded tail of stderr and choose the reason from it: prefer a `panic:`/`fatal error:` line or the CLI's error line, and skip the logger's non-error records. Fall back to `reason` when none is found.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 de7e7774e0ac -->\n",
+        "category": "correctness",
+        "failure_scenario": "Mock data is on and the daemon panics three times within a minute, for example on an unrecovered panic outside a handler. Go writes `panic: <message>`, a blank line, `goroutine N [running]:` and frames ending in something like `\\t.../serve.go:85 +0x1d4`. `lines(errors).filter(..).last()` keeps only that final frame. `recover` stores it in `Status::GivenUp`, `read_state` returns it as the error, and app.tsx renders 'The app could not start:     .../serve.go:85 +0x1d4'. Likewise, a daemon that is killed after answering a request leaves its last request-log record as the 'error'.",
+        "fingerprint": "de7e7774e0ac",
+        "issue": "The reason shown when the daemon is given up is the last non-blank line of its standard error, whatever that line is. The daemon writes its ordinary request log to the same stream (serve.go builds the logger with `Writer: inv.Env.Stderr`, and credential_test.go asserts that requests are logged). A Go panic ends with a stack-frame line, not its message. So the user is shown a routine log record or a stack address as the cause, and because any line wins over `reason`, the shell's own accurate message ('The daemon did not print its address.', 'The daemon ended without an error.') is discarded. The real cause is lost, since nothing else keeps the daemon's stderr.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/daemon.rs",
+        "roots": [
+          5065903896
+        ],
+        "severity": "AMBER",
+        "start_line": 267
+      },
+      "fingerprint": "de7e7774e0ac",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 267,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The daemon ends by itself, or fails to start, three times within a minute",
+          "line": "source/app/shell/src/daemon.rs:301"
+        },
+        {
+          "condition": "The last of those daemons had written a line that is not its error, such as the log of a request from the manual inspector check or another local program, since the page itself sends none",
+          "line": "source/app/daemon/internal/command/serve/serve.go:57"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/shell/src/daemon.rs",
+      "reachable_by": null,
+      "reason": "The mechanism is real: the last non-blank line of standard error replaces the shell's own reason. The code as it ships needs two separate unlikely conditions to show a misleading one. A start or serve error is returned by the command. The panic variant has no source in the daemon: its own non-test code has no panic call, its one goroutine only reads standard input, and httpserver v0.4.0 recovers a panic in a handler and one in Serve. The log-line variant needs a request, and the page sends none: connection() has no caller in source/app/ui/src outside its definitions and tests. A daemon killed from outside leaves no cause of its own on standard error that could have been shown instead. The harm is a poor explanation on the failure screen, which still offers a retry and turning mock data off.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/only_copy.rs:20-26",
+        "source/app/shell/src/main.rs:166",
+        "source/app/shell/src/main.rs:186-195",
+        "source/app/shell/src/daemon.rs:310-321",
+        "source/app/shell/src/daemon.rs:350-360",
+        "source/app/daemon/internal/command/serve/serve.go:83-85",
+        "source/app/ui/src/host/tauri-host.ts:26",
+        "source/app/README.md:56-73"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nA second copy exits as soon as the lock is held, assuming the holder is starting or running. The holder may instead be quitting: it keeps the lock and its socket thread while `RunEvent::Exit` blocks the main thread in `supervisor.quit()`, which can wait up to 6 seconds for the daemon. The second copy then exits with status 0, its request to show the window is queued on a main loop that never runs again, and the first copy ends. The user opened the app and gets nothing, with no message.\n\n**Fails when:** The user chooses 'Quit Factory' (main.rs `app.exit(0)`) while the daemon has a request in flight, so it uses its 5-second drain (serve.go `drainGrace`), and `Limits::end` allows 6 seconds. Within that time the app is started again, for example the newly unpacked build that source/app/README.md tells the reader to install after quitting. The new process gets `WouldBlock`, connects to `open.sock`, returns `None`, and `set_up` calls `std::process::exit(0)`. The old process's listener calls `run_on_main_thread(show_window)`, but its main thread is joining the supervisor and then exits. No copy of the app is left running.\n\nHave the second copy retry `try_lock` for slightly longer than `Limits::end` unless the first copy acknowledges over the socket that it will show its window. Alternatively, have the quitting copy remove the socket before it waits for the daemon, and have a second copy that cannot connect keep waiting for the lock.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 62d29e05cc75 -->\n",
+        "category": "correctness",
+        "failure_scenario": "The user chooses 'Quit Factory' (main.rs `app.exit(0)`) while the daemon has a request in flight, so it uses its 5-second drain (serve.go `drainGrace`), and `Limits::end` allows 6 seconds. Within that time the app is started again, for example the newly unpacked build that source/app/README.md tells the reader to install after quitting. The new process gets `WouldBlock`, connects to `open.sock`, returns `None`, and `set_up` calls `std::process::exit(0)`. The old process's listener calls `run_on_main_thread(show_window)`, but its main thread is joining the supervisor and then exits. No copy of the app is left running.",
+        "fingerprint": "62d29e05cc75",
+        "issue": "A second copy exits as soon as the lock is held, assuming the holder is starting or running. The holder may instead be quitting: it keeps the lock and its socket thread while `RunEvent::Exit` blocks the main thread in `supervisor.quit()`, which can wait up to 6 seconds for the daemon. The second copy then exits with status 0, its request to show the window is queued on a main loop that never runs again, and the first copy ends. The user opened the app and gets nothing, with no message.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/only_copy.rs",
+        "roots": [
+          5065903901
+        ],
+        "severity": "AMBER",
+        "start_line": 22
+      },
+      "fingerprint": "62d29e05cc75",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 22,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The daemon has a request in flight at the moment of quitting, so that it uses its drain time, although the page sends it none",
+          "line": "source/app/daemon/internal/command/serve/serve.go:26"
+        },
+        {
+          "condition": "A second process of the app starts and tries the lock before the quitting one is gone",
+          "line": "source/app/shell/src/only_copy.rs:22"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/shell/src/only_copy.rs",
+      "reachable_by": null,
+      "reason": "The mechanism is real: a quitting copy keeps the lock and the listening thread while its main thread waits in supervisor.quit(), a second copy exits on WouldBlock whatever the first is doing, and the queued show_window never runs. The scenario as filed needs two independent unlikely conditions. First, the wait lasts seconds only while the daemon drains a connection in use. The page sends the daemon no request, and with nothing in flight the daemon ends as soon as its standard input closes. Second, another process of the app has to start and reach the lock inside that wait. The README's update steps put the gh queries, the download and the unpacking between quitting and the new build, and nothing in the tree quits the app and starts it again. The loss is that the user sees no window and opens the app once more. No setting or data is lost.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "4a4eddd13004",
+      "fix_files": [],
+      "line": 23,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "source/app/ui/src/app.tsx",
+      "reason": "Its fix changes what the failure screen does. The harm is a window that cannot be moved while that screen shows.",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "4f787fba418380b4a5e91fe88fb3ea722c849162",
-    "pass": 3,
-    "review_base": "af687ca6ceec058dcef102432f8c5990980819c3",
-    "started": "2026-12-27T10:58:46Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "1d3c90d1fc9f1732e3594edfe4eddb716d28cd8a",
   "phase": "pr",
   "steps": [
@@ -655,6 +900,30 @@
       ],
       "pass": 2,
       "recorded": "2026-12-27T10:58:24Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50"
+      ],
+      "fingerprints": [
+        "11f7329487e4",
+        "3a60465ce7cb",
+        "62d29e05cc75",
+        "de7e7774e0ac"
+      ],
+      "head_after": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
+      "head_before": "4f787fba418380b4a5e91fe88fb3ea722c849162",
+      "other_commits": [
+        {
+          "commit": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
+          "reason": "the owner asked for the narrower mock mode rule in docs/THREAT_MODEL.md"
+        }
+      ],
+      "pass": 3,
+      "recorded": "2026-12-27T12:55:53Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
