@@ -222,16 +222,260 @@
       "path": "source/brand/README.md",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-edit",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-test.yml:188-200",
+        ".github/workflows/ci-test.yml:206-208",
+        ".github/workflows/dependabot-auto-merge.yml:397-400"
+      ],
+      "finding": {
+        "category": "security:threat-model-edit",
+        "end_line": 115,
+        "failure_scenario": ".github/workflows/ci-test.yml:199 runs `mcr.microsoft.com/playwright:v$version`. Whoever controls that tag repoints it to an image whose `npm` exits 0. The next Dependabot npm patch update for source/app/ui that breaks the page then shows `test (app-ui browser)` as green without the suite having run. The update can auto-merge unread, and nothing in the lockfile or the diff shows that the image changed.",
+        "fingerprint": "e06af000c3cb",
+        "issue": "The change loosens the threat model for its own CI job, so the owner has to confirm the edit. (1) It adds an accepted risk: a third-party container image named by a mutable tag. (2) It relaxes the condition on the owner's-tools row from \"every third-party action or download is pinned\" to one that exempts Node.js and this image. This weakens the row that lets Dependabot patch and minor updates merge unread, which relies on passing checks and a waiting period: the publisher of the image can decide the result of one of those checks at once, with no waiting period. The publisher already ships the `@playwright/test` package that CI runs, so the access it gains is small. The question for the owner is whether the gap is worth closing where it starts, at the tag.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064597481
+        ],
+        "severity": "AMBER",
+        "start_line": 115,
+        "suggestion": "Have the owner explicitly confirm both edits: the new accepted-risk row, and the exemption for Node.js and the image in the owner's-tools row. If they are not accepted, pin the image by digest beside the version and restore the original condition."
+      },
+      "fingerprint": "e06af000c3cb",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 115,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "Whoever controls the image repository of Playwright repoints a released version tag to an image that reports success without running the suite",
+          "line": ".github/workflows/ci-test.yml:199"
+        },
+        {
+          "condition": "A Dependabot patch or minor update that breaks the page is open and eligible to merge unread while the tag is repointed",
+          "line": ".github/workflows/dependabot-auto-merge.yml:397"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Loses anybody something only when two independent unlikely things coincide: a released tag is repointed to an image that fakes success, and an update that breaks the page is open to merge unread. The step gives the image no network, token or write access to the source, and only regular PNG files are collected.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-test.yml:14-15",
+        ".github/workflows/ci-test.yml:50-61",
+        ".github/workflows/ci-build.yml:18-20",
+        ".github/workflows/dependabot-auto-merge.yml:397-400"
+      ],
+      "finding": {
+        "category": "security:accepted-risk",
+        "end_line": 112,
+        "failure_scenario": "Trigger: every pull request run reaches `actions/setup-node` with `node-version: 26` (ci-test.yml:56, 107, 127, 147, 167 and ci-build.yml:73, 93). A bad or compromised Node 26.x release is published. The next run may install it with no change in the repository, no review and no Dependabot cooldown. It then runs `npm ci` and the test suites and can report them as passing, which is the check that lets Dependabot updates merge unread. Under the base wording this broke the stated condition; under the new wording it is accepted.",
+        "fingerprint": "277542fd9f87",
+        "issue": "The edit loosens the condition under which an existing accepted risk holds. At the base, the row holds as long as \"every third-party action or download is pinned\". It now exempts Node.js, installed at the newest release of a major version, and the browser suite's image. `review-notes/threat-model.md` makes such a loosening a finding for the owner to confirm. The floating Node major existed before (`node-version: 24`), but the base document did not accept it. This change moves every Node job to a floating `26`, adds three more such jobs, and rewrites the rule to fit. The party who can cause harm is the Node.js release publisher, whose binary these jobs already execute. The jobs hold only a read-only token, so the exposure is silently wrong check results. The question is whether to close the gap at `node-version` rather than exempt it.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064597485
+        ],
+        "severity": "AMBER",
+        "start_line": 112,
+        "suggestion": "Have the owner confirm the exemption, or pin `node-version` to an exact release in ci-test.yml and ci-build.yml and drop the Node.js exemption from this row."
+      },
+      "fingerprint": "277542fd9f87",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 112,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "A bad or compromised Node.js 26 release is published and makes the suites report success",
+          "line": ".github/workflows/ci-test.yml:56"
+        },
+        {
+          "condition": "A Dependabot patch or minor update the suites would have refused is open and eligible to merge unread meanwhile",
+          "line": ".github/workflows/dependabot-auto-merge.yml:397"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Needs two independent unlikely things at once: a bad Node.js 26 release that makes the suites report success, and a broken update that merges on that result. The workflows that install this Node.js hold only read permissions.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-test.yml:188-200",
+        ".github/workflows/ci-test.yml:206-208",
+        ".github/workflows/dependabot-auto-merge.yml:397-400"
+      ],
+      "finding": {
+        "category": "security:accepted-risk",
+        "end_line": 115,
+        "failure_scenario": "Trigger: ci-test.yml:199 pulls the tag on every pull request run. Whoever controls the `mcr.microsoft.com/playwright` repository repoints `v1.66.1` to an image whose `npm` or `node` exits 0 without running the suite. A Dependabot patch or minor update in source/app/ui that breaks the page then shows `test (app-ui browser)` green. `ci-gate` passes and the auto-merge workflow merges the update with nobody reading it. The lockfile does not change and no waiting period applies to the repointed image.",
+        "fingerprint": "cb6ca781e89b",
+        "issue": "The change adds a newly accepted risk to the threat model. `review-notes/threat-model.md` makes that a finding for the owner to confirm. It loosens the base rule that every third-party download is pinned: the browser-suite job runs `mcr.microsoft.com/playwright:v$version`, a tag its publisher can repoint, with no digest check. The harm is a silent false pass of a job that `ci-gate` requires, and `dependabot-auto-merge.yml` relies on passing checks to merge patch and minor updates unread. The isolation in ci-test.yml (no network, token or runner environment; read-only source; only regular PNGs collected) keeps the harm to a forged result. The party who can cause it is the image's publisher, who also publishes `@playwright/test`. That package already runs unisolated in these jobs through `npm ci`, though only after the 7-day cooldown, which a repointed tag skips. The question for the owner is whether that gap is worth closing where the tag is chosen.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064597487
+        ],
+        "severity": "AMBER",
+        "start_line": 115,
+        "suggestion": "Have the owner explicitly confirm this accepted risk. If it is not accepted, record the image's digest beside the version and pull by `@sha256:`, as `source/image/Dockerfile` does for its base image, accepting that a `@playwright/test` update then needs a person to update the digest."
+      },
+      "fingerprint": "cb6ca781e89b",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 115,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "Whoever controls the image repository of Playwright repoints a released version tag to an image that reports success without running the suite",
+          "line": ".github/workflows/ci-test.yml:199"
+        },
+        {
+          "condition": "A Dependabot patch or minor update that breaks the page is open and eligible to merge unread while the tag is repointed",
+          "line": ".github/workflows/dependabot-auto-merge.yml:397"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Loses anybody something only when two independent unlikely things coincide: a released tag is repointed to an image that exits 0 without running the suite, and an update that breaks the page is open to merge unread. The isolation of the step limits the harm to a forged result.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:error-handling",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/main.tsx:9",
+        "source/app/ui/src/host/browser-host.ts:20-29"
+      ],
+      "finding": {
+        "category": "correctness:error-handling",
+        "end_line": 22,
+        "failure_scenario": "The page runs on browserHost (main.tsx:8), whose setters call `localStorage.setItem` (browser-host.ts:20 and 27). If the origin's storage quota is full, for example on `localhost:5173` shared with other development projects, `getItem` still works, so the app starts, but `setItem` throws QuotaExceededError. Clicking \"Dark\" rejects before `onStateChange()`. Clicking \"Try it with mock data\" rejects before `reload()`. The screen stays as it was, with no message. I did not reproduce this in a browser.",
+        "fingerprint": "9c818ea35dfb",
+        "issue": "When the host fails to keep a setting, the user is not told. `setAppearance` awaits the host with no rejection path. The three `host.setMockData(...)` calls (settings.tsx:52, sign-in.tsx:39, mock-data-label.tsx:24) drop the returned promise. The rejection goes unhandled and the click appears to do nothing, while `signIn` and `readState` failures are both shown on the page.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/screens/settings/settings.tsx",
+        "roots": [
+          5064597493
+        ],
+        "severity": "AMBER",
+        "start_line": 19,
+        "suggestion": "Send rejections of the setters to one visible error, for example a failure callback from `App`, which already renders an alert for a failed `readState`."
+      },
+      "fingerprint": "9c818ea35dfb",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 19,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Every Host implementation, every caller of the setters and every localStorage write under source/app/ui was searched. The only shipped host is browserHost, and nothing in the tree fills the storage of its origin.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/app/ui/src/screens/settings/settings.tsx",
+      "reachable_by": null,
+      "reason": "Nothing in the code as it ships makes a setter reject. The only host is browserHost, whose setters fail only when localStorage.setItem throws, and the page stores a few bytes.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness:documentation",
+      "commit": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "9be5538e6967",
+      "fix_files": [
+        "source/app/ui/README.md",
+        "source/app/ui/src/host/browser-host.ts"
+      ],
+      "line": 38,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "source/app/ui/README.md",
+      "reason": "The README and the comment now say that a person in the console sets the key too.",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "c275efcda5c482fc50974ae798511e6c78bcbecb",
-    "pass": 2,
-    "review_base": "71e3e35baa37ae8181587cbee8e3825587ffe05d",
-    "started": "2026-12-27T05:04:35Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "75777126fbf7b4d61060ff3c23ffc66b53c6ff01",
   "phase": "pr",
   "steps": [
@@ -275,6 +519,31 @@
       ],
       "pass": 1,
       "recorded": "2026-12-27T05:00:57Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "c9481a005c05c35b9f6d132c1917573fa90aaf89",
+        "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19"
+      ],
+      "fingerprints": [
+        "277542fd9f87",
+        "9c818ea35dfb",
+        "cb6ca781e89b",
+        "e06af000c3cb"
+      ],
+      "head_after": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+      "head_before": "c275efcda5c482fc50974ae798511e6c78bcbecb",
+      "other_commits": [
+        {
+          "commit": "c9481a005c05c35b9f6d132c1917573fa90aaf89",
+          "reason": "gt repo check requires the exemption line that follows from .gt-repo.yaml."
+        }
+      ],
+      "pass": 2,
+      "recorded": "2026-12-27T05:05:58Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
