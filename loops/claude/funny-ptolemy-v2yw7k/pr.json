@@ -857,16 +857,322 @@
       "path": "source/app/ui/src/app.tsx",
       "reason": "Its fix changes what the failure screen does. The harm is a window that cannot be moved while that screen shows.",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:supply-chain",
+      "commit": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".lydite/components.yml:37",
+        ".lydite/components.yml:39",
+        "docs/THREAT_MODEL.md:63",
+        "docs/THREAT_MODEL.md:141",
+        "source/app/ui/package.json:6",
+        "source/app/ui/pnpm-lock.yaml:82-83",
+        ".github/workflows/ci-build.yml:105-107",
+        ".github/workflows/ci-orchestration.yml:152-157",
+        ".github/workflows/ci-orchestration.yml:173-179"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 security:supply-chain**\n\nThe lydite setup script downloads pnpm with `npm install --global` by version only, with no checksum held in the repository. docs/THREAT_MODEL.md ('Untrusted input', base line 59) requires a tool a workflow downloads to be pinned and 'verified against a checksum or a signature when a script fetches it, unless accepted below', and no accepted risk covers pnpm. The repository already records the SHA-512 of pnpm 12.30.1 and its platform binaries in source/app/ui/pnpm-lock.yaml:15-104, but this command never consults it; npm compares the tarball only with the hash the registry returns in the same exchange. The fetched program then runs in lydite's workflows, whose callers grant `id-token` and `pull-requests` write on pull requests and `contents` write on `main`.\n\n**Fails when:** The lydite or lydite-baseline job (.github/workflows/ci-orchestration.yml:141-179) runs this setup on a runner with no pnpm on PATH. The registry, or a mirror npm is configured to use, serves altered content for pnpm@12.30.1 or one of its `@pnpm/exe.*` packages together with a matching hash. npm accepts it, and the next setup line runs that pnpm through `install-app-ui`, with whatever token the job holds. Someone who controls the registry response and has no access to this repository gains code execution there. The mismatch with pnpm-lock.yaml goes unnoticed at install time. Not confirmed: whether lydite already puts pnpm on PATH for the app-ui component, which would skip the install.\n\nVerify the download against a hash kept in the repository, as ci-build.yml does for GNU make: fetch the tarballs with `npm pack`, compare them with the integrity values in source/app/ui/pnpm-lock.yaml, and install from the verified files. Alternatively, install pnpm from a small npm project with a committed package-lock.json through `npm ci`.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 437d24f0ae2c -->\n",
+        "category": "security:supply-chain",
+        "failure_scenario": "The lydite or lydite-baseline job (.github/workflows/ci-orchestration.yml:141-179) runs this setup on a runner with no pnpm on PATH. The registry, or a mirror npm is configured to use, serves altered content for pnpm@12.30.1 or one of its `@pnpm/exe.*` packages together with a matching hash. npm accepts it, and the next setup line runs that pnpm through `install-app-ui`, with whatever token the job holds. Someone who controls the registry response and has no access to this repository gains code execution there. The mismatch with pnpm-lock.yaml goes unnoticed at install time. Not confirmed: whether lydite already puts pnpm on PATH for the app-ui component, which would skip the install.",
+        "fingerprint": "437d24f0ae2c",
+        "issue": "The lydite setup script downloads pnpm with `npm install --global` by version only, with no checksum held in the repository. docs/THREAT_MODEL.md ('Untrusted input', base line 59) requires a tool a workflow downloads to be pinned and 'verified against a checksum or a signature when a script fetches it, unless accepted below', and no accepted risk covers pnpm. The repository already records the SHA-512 of pnpm 12.30.1 and its platform binaries in source/app/ui/pnpm-lock.yaml:15-104, but this command never consults it; npm compares the tarball only with the hash the registry returns in the same exchange. The fetched program then runs in lydite's workflows, whose callers grant `id-token` and `pull-requests` write on pull requests and `contents` write on `main`.",
+        "origin": "introduced",
+        "path": ".lydite/components.yml",
+        "roots": [
+          5066387375
+        ],
+        "severity": "AMBER",
+        "start_line": 37
+      },
+      "fingerprint": "437d24f0ae2c",
+      "fix_files": [
+        ".lydite/components.yml"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 37,
+      "loses": "The maintainer: a pnpm altered at the registry would run in lydite's job with whatever token that job holds, although the repository already holds the hash that would refuse it.",
+      "needs": [
+        {
+          "condition": "The npm registry, or a mirror npm uses, serves altered content for the pinned pnpm version with a matching hash",
+          "line": ".lydite/components.yml:37"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": ".lydite/components.yml",
+      "reachable_by": ".github/workflows/ci-orchestration.yml:152",
+      "reason": "The setup line installs pnpm by version only. npm then checks the tarball against the hash the registry returns in the same exchange, so nothing in the repository verifies it, and the next line runs that pnpm. The threat model's rule asks for a checksum or signature when a script fetches a tool, and its listed exceptions do not name pnpm. The hashes are already committed in source/app/ui/pnpm-lock.yaml and are not used here. The line runs only where pnpm is missing. ci-build.yml installs pnpm itself on the same kind of runner, and the lydite callers pass no input that would. Whether lydite already puts pnpm on PATH for this Cargo component could not be read.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none in the suites: the setup step was run by hand with pnpm off PATH, against the right hash, an altered one and a missing one",
+      "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+        "time": "2026-12-27T13:05:36Z"
+      },
+      "accepted_by": "\"yes\", asked \"may I record your acceptance of the Ubuntu packages risk each time this review raises it again?\"",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:accepted-risk**\n\nThe change writes a new accepted risk into the threat model: unpinned apt packages, with everything they depend on, are installed by root inside CI, including lydite jobs whose caller grants `statuses`, `id-token` and `pull-requests` write and, on `main`, `contents` write. It also loosens the condition of the first accepted risk (line 141), which required every third-party action or download to be pinned except Node.js and the browser image. The base threat model does not accept this, so the owner has to confirm it. The parties who could use it are whoever can publish to the Ubuntu archive, who hold no access to this repository. The row itself says a bad package could reach the repository and its releases, and those are listed under 'What we protect'. The same edit also relaxes the mock-mode exception from 'holds no credential' to 'holds no credential but the one its caller must present' (line 77).\n\n**Fails when:** A push to `main` starts `lydite-baseline` (.github/workflows/ci-orchestration.yml:164-179, `contents: write`). lydite runs the app-shell `setup` of .lydite/components.yml:32-36, which does `sudo apt-get install -y` of whatever version the archive serves at that moment. A maintainer script of a compromised package or transitive dependency runs as root in the job. If setup runs in the job holding the token, as the row says it may, the script can push to the repository or alter a release. No repository change or waiting period precedes it. I did not read the reusable workflow in pedromvgomes/gt, so which job holds the token is taken from the row.\n\nHave the owner confirm the new row and the loosened condition explicitly. To avoid accepting it, keep the app-shell component's setup out of the job that holds `contents: write`: measure coverage in a read-only job and hand only the result to the job that records it.\n\n<sub>reported by security \u00b7 2 instances agreed</sub>\n\n<!-- agtk:finding v1 0b6b5190cc45 -->\n",
+        "category": "security:accepted-risk",
+        "failure_scenario": "A push to `main` starts `lydite-baseline` (.github/workflows/ci-orchestration.yml:164-179, `contents: write`). lydite runs the app-shell `setup` of .lydite/components.yml:32-36, which does `sudo apt-get install -y` of whatever version the archive serves at that moment. A maintainer script of a compromised package or transitive dependency runs as root in the job. If setup runs in the job holding the token, as the row says it may, the script can push to the repository or alter a release. No repository change or waiting period precedes it. I did not read the reusable workflow in pedromvgomes/gt, so which job holds the token is taken from the row.",
+        "fingerprint": "0b6b5190cc45",
+        "issue": "The change writes a new accepted risk into the threat model: unpinned apt packages, with everything they depend on, are installed by root inside CI, including lydite jobs whose caller grants `statuses`, `id-token` and `pull-requests` write and, on `main`, `contents` write. It also loosens the condition of the first accepted risk (line 141), which required every third-party action or download to be pinned except Node.js and the browser image. The base threat model does not accept this, so the owner has to confirm it. The parties who could use it are whoever can publish to the Ubuntu archive, who hold no access to this repository. The row itself says a bad package could reach the repository and its releases, and those are listed under 'What we protect'. The same edit also relaxes the mock-mode exception from 'holds no credential' to 'holds no credential but the one its caller must present' (line 77).",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5066387381
+        ],
+        "severity": "AMBER",
+        "start_line": 144
+      },
+      "fingerprint": "0b6b5190cc45",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "2ae2c8c78b17b670d20a12a2cf052546546566bc",
+        "fingerprints": [
+          "bcc37fa63416"
+        ]
+      },
+      "line": 144,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs Tauri's Ubuntu packages without fixed versions, as in passes 2 and 3. This finding states the same risk.",
+      "risk": "A compromised package in Ubuntu's signed archive runs as root in CI and could reach the write access lydite's workflows are granted: statuses, id-token and pull requests, and the repository's contents in the baseline workflow. The app a person installs is built in a job that installs none of these packages.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/daemon.rs:266-267",
+        "source/app/shell/src/daemon.rs:295-307",
+        "source/app/daemon/internal/command/serve/serve.go:57-85",
+        "source/app/daemon/internal/command/serve/credential.go:33-42",
+        "source/app/ui/src/host/tauri-host.ts:26"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nThe reason shown when the daemon is given up is the last non-empty line of its standard error, whatever that line is. The daemon writes its ordinary request log to the same stream (`logging.Options{Writer: inv.Env.Stderr}` in serve.go), and a Go panic ends with a stack frame. The page can therefore show \"The app could not start: <request log line>\" or a source location with an offset, while the real cause (the panic message, or that the process was killed) is dropped. The shell keeps no other copy of standard error, so the cause cannot be recovered.\n\n**Fails when:** Mock data is on and the daemon started by `launch` serves requests, which it logs to standard error (credential_test.go asserts that the requests appear in the output). It then ends by itself three times within 60 seconds, either by a Go panic outside a handler or by SIGKILL from the system. On the third end `recover` takes `self.end()`, which returns the last standard error line: a trailing stack frame of the panic, or the last log entry. It stores that as `Status::GivenUp(line)`, `read_state` returns it as the error, and app.tsx shows it as the reason the app could not start. The fallback text \"The daemon ended without an error.\" is not used, because some line exists. No specific panic in the daemon was found; any crash or kill after a line was logged triggers it.\n\nTell the daemon's error from its log and from a stack trace. For example, keep the first line that starts with the CLI's error prefix or `panic:`/`fatal error:`, and otherwise report the exit status or signal from `process.wait()`. A bounded tail of standard error in the app's own log would keep the full cause.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 de38b08bf414 -->\n",
+        "category": "correctness",
+        "failure_scenario": "Mock data is on and the daemon started by `launch` serves requests, which it logs to standard error (credential_test.go asserts that the requests appear in the output). It then ends by itself three times within 60 seconds, either by a Go panic outside a handler or by SIGKILL from the system. On the third end `recover` takes `self.end()`, which returns the last standard error line: a trailing stack frame of the panic, or the last log entry. It stores that as `Status::GivenUp(line)`, `read_state` returns it as the error, and app.tsx shows it as the reason the app could not start. The fallback text \"The daemon ended without an error.\" is not used, because some line exists. No specific panic in the daemon was found; any crash or kill after a line was logged triggers it.",
+        "fingerprint": "de38b08bf414",
+        "issue": "The reason shown when the daemon is given up is the last non-empty line of its standard error, whatever that line is. The daemon writes its ordinary request log to the same stream (`logging.Options{Writer: inv.Env.Stderr}` in serve.go), and a Go panic ends with a stack frame. The page can therefore show \"The app could not start: <request log line>\" or a source location with an offset, while the real cause (the panic message, or that the process was killed) is dropped. The shell keeps no other copy of standard error, so the cause cannot be recovered.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/daemon.rs",
+        "roots": [
+          5066387386
+        ],
+        "severity": "AMBER",
+        "start_line": 296
+      },
+      "fingerprint": "de38b08bf414",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 296,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The daemon ends by itself, or fails to start, three times within a minute",
+          "line": "source/app/shell/src/daemon.rs:301"
+        },
+        {
+          "condition": "The last of those daemons had written a line that is not its error, such as the log of a request from the manual inspector check or another local program, since the page sends none",
+          "line": "source/app/daemon/internal/command/serve/serve.go:57"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "source/app/shell/src/daemon.rs",
+      "reachable_by": null,
+      "reason": "The same claim as de7e7774e0ac. The mechanism is real: the last non-blank line of standard error replaces the shell's own reason. A misleading line needs two separate unlikely conditions in the code as it ships. A start or serve error is returned by the command, which is what the line is meant to show. The panic variant has no source in the daemon: its own code has no panic call, its one goroutine only reads standard input, and httpserver v0.4.0 recovers a panic in a handler and in Serve. The log-line variant needs a request, and the page sends none, because nothing in source/app/ui/src outside the hosts and their tests calls connection(). A daemon that is killed leaves no cause on standard error that could have been shown instead. The harm is a poor explanation on a screen that still offers a way out.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/only_copy.rs:20-26",
+        "source/app/shell/src/main.rs:163-166",
+        "source/app/shell/src/main.rs:186-195",
+        "source/app/shell/src/daemon.rs:310-321",
+        "source/app/shell/src/daemon.rs:350-360",
+        "source/app/daemon/internal/command/serve/serve.go:83-85",
+        "source/app/README.md:56-73",
+        "Makefile:225"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nA copy that finds the lock taken always exits, on the assumption that the holder will show its window. A holder that is quitting also has the lock, and its listener thread still accepts the connection, but its main thread is blocked in `supervisor.quit()` and never runs `show_window`. The launch is lost silently: the old copy ends, the new one has already ended, and no app runs.\n\n**Fails when:** The person chooses \"Quit Factory\". `RunEvent::Exit` in main.rs calls `supervisor.quit()` on the main thread, which joins the supervisor's thread while the daemon drains (up to 5 seconds for requests in flight, killed after 6). During that time a second process starts, such as `open -n`, running the binary directly, or a build just unpacked elsewhere. `try_lock` returns WouldBlock, `connect` succeeds, `claim` returns None and set_up calls `process::exit(0)`. The first copy queued `show_window` on a main thread that is ending, so it never runs. The window is normally milliseconds, and as long as the drain when a request is in flight.\n\nHave the holder acknowledge over the socket once its main thread has shown the window. When no acknowledgement comes, let the second copy retry the lock for a little longer than `Limits::end` before it gives up.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 62d29e05cc75 -->\n",
+        "category": "correctness",
+        "failure_scenario": "The person chooses \"Quit Factory\". `RunEvent::Exit` in main.rs calls `supervisor.quit()` on the main thread, which joins the supervisor's thread while the daemon drains (up to 5 seconds for requests in flight, killed after 6). During that time a second process starts, such as `open -n`, running the binary directly, or a build just unpacked elsewhere. `try_lock` returns WouldBlock, `connect` succeeds, `claim` returns None and set_up calls `process::exit(0)`. The first copy queued `show_window` on a main thread that is ending, so it never runs. The window is normally milliseconds, and as long as the drain when a request is in flight.",
+        "fingerprint": "62d29e05cc75",
+        "issue": "A copy that finds the lock taken always exits, on the assumption that the holder will show its window. A holder that is quitting also has the lock, and its listener thread still accepts the connection, but its main thread is blocked in `supervisor.quit()` and never runs `show_window`. The launch is lost silently: the old copy ends, the new one has already ended, and no app runs.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/only_copy.rs",
+        "roots": [
+          5066387389
+        ],
+        "severity": "AMBER",
+        "start_line": 23
+      },
+      "fingerprint": "62d29e05cc75",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 23,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "A second process of the app is started, by `open -n`, the binary itself or a copy elsewhere, although opening a running app reaches it as Reopen",
+          "line": "source/app/shell/src/main.rs:164"
+        },
+        {
+          "condition": "It tries the lock in the moments, normally milliseconds, between the first copy starting to quit and its process ending",
+          "line": "source/app/shell/src/only_copy.rs:22"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "source/app/shell/src/only_copy.rs",
+      "reachable_by": null,
+      "reason": "The mechanism is real, and the finding is right that no request in flight is needed: a quitting copy holds the lock until its process ends, so a second process that tries the lock in that time exits and nothing shows. With no connection open the daemon ends as soon as its input closes, and the shell looks every 5 milliseconds, so the time is normally milliseconds; with mock data off there is no daemon to wait for. The scenario still needs two unlikely conditions that do not follow from each other. First, a second process of the app has to start at all: opening the running app from Finder, the Dock or `open` reaches it as Reopen, so it takes `open -n`, the binary run directly or a copy elsewhere, and nothing in the tree or the README does that against a running copy. Second, that process has to reach the lock in the moments between quitting and the end of the process. The README's update steps put the queries, the download and the unpacking in between. The person sees no window and opens the app again; no setting or data is lost.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "2c3071580058d40dcd85ec964c569a433c340dea",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/app.tsx:20-33",
+        "source/app/ui/src/app.css:2-8",
+        "source/app/shell/tauri.conf.json:20-21",
+        "source/app/ui/src/screens/sign-in/sign-in.tsx:17-18",
+        "source/app/ui/src/window/app-window.tsx:21-22",
+        "source/app/README.md:81-82"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nThe \"could not start\" screen has no `data-tauri-drag-region`. The window uses `titleBarStyle: Overlay` with a hidden title, so the page covers the title bar and only elements with that attribute move the window. The sign-in bar and the sidebar strip received it; this third full-window screen did not. On it the window cannot be moved by its top, although source/app/README.md says the window moves by its top.\n\n**Fails when:** The daemon ends three times within a minute with mock data on. The supervisor gives up and reloads the window, `read_state` rejects, and App returns the `start-failure` branch. The person presses the 41px empty band beside the window buttons and drags: no element there carries the attribute, so nothing calls `start_dragging` and the window stays where it is until the app leaves this screen.\n\nAdd a top strip with `data-tauri-drag-region` to this screen, as sign-in.tsx does with its header, in place of the 41px top padding. The attribute acts only on the element pressed, so it must be on the element that fills the strip.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 4a4eddd13004 -->\n",
+        "category": "correctness",
+        "failure_scenario": "The daemon ends three times within a minute with mock data on. The supervisor gives up and reloads the window, `read_state` rejects, and App returns the `start-failure` branch. The person presses the 41px empty band beside the window buttons and drags: no element there carries the attribute, so nothing calls `start_dragging` and the window stays where it is until the app leaves this screen.",
+        "fingerprint": "4a4eddd13004",
+        "issue": "The \"could not start\" screen has no `data-tauri-drag-region`. The window uses `titleBarStyle: Overlay` with a hidden title, so the page covers the title bar and only elements with that attribute move the window. The sign-in bar and the sidebar strip received it; this third full-window screen did not. On it the window cannot be moved by its top, although source/app/README.md says the window moves by its top.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/app.tsx",
+        "roots": [
+          5066387397
+        ],
+        "severity": "AMBER",
+        "start_line": 23
+      },
+      "fingerprint": "4a4eddd13004",
+      "fix_files": [
+        "source/app/ui/src/app.tsx",
+        "source/app/ui/src/app.css",
+        "source/app/ui/src/app.test.tsx",
+        "source/app/ui/README.md"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "ac8404d02387f85a6b4e1f76813d3c8ca4a76cf7",
+        "fingerprints": [
+          "9e7974f061ed"
+        ]
+      },
+      "line": 23,
+      "loses": "The user, who cannot move the window by its top while the failure screen shows.",
+      "needs": [
+        {
+          "condition": "The daemon ends three times within a minute, so that the app shows the failure screen",
+          "line": "source/app/shell/src/daemon.rs:301"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": "source/app/ui/src/app.tsx",
+      "reachable_by": "source/app/shell/src/main.rs:81",
+      "reason": "The window has an overlay title bar with a hidden title, so the page covers its top, and Tauri starts a drag only from an element that carries data-tauri-drag-region. The sign-in bar and the sidebar's top carry it and the failure screen does not, so its 41px top band moves nothing, although the README says the window moves by its top. It needs one unlikely condition, so the contract asks for a fix.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "app.test.tsx: 'the screen that says the app could not start moves the Mac window'",
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
-    "pass": 4,
-    "review_base": "4f787fba418380b4a5e91fe88fb3ea722c849162",
-    "started": "2026-12-27T12:56:14Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "1d3c90d1fc9f1732e3594edfe4eddb716d28cd8a",
   "phase": "pr",
   "steps": [
@@ -937,6 +1243,26 @@
       ],
       "pass": 3,
       "recorded": "2026-12-27T12:55:53Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "2c3071580058d40dcd85ec964c569a433c340dea",
+        "9d3cc5069cae67e71569043ac3cf1dafa9735d07"
+      ],
+      "fingerprints": [
+        "0b6b5190cc45",
+        "437d24f0ae2c",
+        "4a4eddd13004",
+        "62d29e05cc75",
+        "de38b08bf414"
+      ],
+      "head_after": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+      "head_before": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
+      "pass": 4,
+      "recorded": "2026-12-27T13:05:52Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
