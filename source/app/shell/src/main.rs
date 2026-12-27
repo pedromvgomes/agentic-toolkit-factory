@@ -4,7 +4,6 @@ mod daemon;
 mod settings;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, Once, OnceLock};
 use std::time::Duration;
 
@@ -172,46 +171,16 @@ fn main() {
         });
 }
 
-/// Whether the window hides once it has left full screen.
-static HIDE_DUE: AtomicBool = AtomicBool::new(false);
-
-/// Hides the window, after it has left full screen, because hiding it there leaves an empty Space.
-/// While a hide is due the exit may be running, when `is_fullscreen` is already false.
+/// Hides the window. On its own, a full-screen window would leave its Space behind, empty, so there
+/// the whole app hides, as Command-H does it. `is_fullscreen` is true from the start of the animation
+/// into full screen to the end of the one out of it, as long as nothing here calls `set_fullscreen`.
 fn close(window: &tauri::Window) {
     #[cfg(target_os = "macos")]
-    if HIDE_DUE.load(Ordering::Relaxed) || window.is_fullscreen().unwrap_or(false) {
-        HIDE_DUE.store(true, Ordering::Relaxed);
-        // While the window is still entering full screen, tao leaves it once it has entered.
-        let _ = window.set_fullscreen(false);
+    if window.is_fullscreen().unwrap_or(false) {
+        let _ = window.app_handle().hide();
         return;
     }
     let _ = window.hide();
-}
-
-/// Hides the window at the end of each exit from full screen that a hide waits for. The observer
-/// stays for good, as the window does.
-#[cfg(target_os = "macos")]
-fn hide_after_full_screen(window: tauri::WebviewWindow) -> tauri::Result<()> {
-    use objc2_app_kit::{NSWindow, NSWindowDidExitFullScreenNotification};
-    use objc2_foundation::NSNotificationCenter;
-
-    let ns_window = window.ns_window()?.cast::<NSWindow>();
-    let left = block2::RcBlock::new(move |_| {
-        if HIDE_DUE.swap(false, Ordering::Relaxed) {
-            let _ = window.hide();
-        }
-    });
-    // SAFETY: the pointer is to the live window, and AppKit posts its notifications on the main
-    // thread, where the block is made and stays.
-    unsafe {
-        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
-            Some(NSWindowDidExitFullScreenNotification),
-            Some(&*ns_window),
-            None,
-            &left,
-        );
-    }
-    Ok(())
 }
 
 fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -284,7 +253,7 @@ fn load_window(app: &AppHandle) {
 fn open_window(app: &AppHandle) -> tauri::Result<()> {
     let appearance = app.state::<Shell>().settings.lock().unwrap().appearance;
     let first_load = Once::new();
-    let _window = WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+    WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
         .theme(theme(appearance))
         // Tauri's debug builds have the inspector unless it is switched off.
         .devtools(cfg!(feature = "inspector"))
@@ -297,8 +266,6 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build()?;
-    #[cfg(target_os = "macos")]
-    hide_after_full_screen(_window)?;
     Ok(())
 }
 
@@ -309,7 +276,9 @@ fn show_window(app: &AppHandle) {
     if let Some(shell) = app.try_state::<Shell>() {
         shell.supervisor.retry();
     }
-    HIDE_DUE.store(false, Ordering::Relaxed);
+    // A window of a hidden app does not show.
+    #[cfg(target_os = "macos")]
+    let _ = app.show();
     if let Some(window) = app.get_webview_window(WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
