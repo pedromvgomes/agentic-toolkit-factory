@@ -2,7 +2,8 @@
 
 The Mac app's web UI: React on [vipengele](https://github.com/vipengele/react)'s components, built
 with Vite. The colours come from [`source/brand/palette.json`](../../brand/README.md), imported and
-never copied. The package is private and needs Node 24.15 or later.
+not copied, but for the page's colour in `index.html`, which shows before the script runs and which the
+browser suite compares with the palette. The package is private and needs Node 24.15 or later.
 
 ## Run it
 
