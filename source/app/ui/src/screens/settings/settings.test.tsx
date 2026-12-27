@@ -7,15 +7,15 @@ import { Settings } from './settings.tsx'
 const reason = 'The settings could not be saved.'
 const failsOnce = () => vi.fn(async () => {}).mockRejectedValueOnce(new Error(reason))
 
-test.each<{ name: string; call: keyof Host; role: string; control: string }>([
-  { name: 'the appearance', call: 'setAppearance', role: 'radio', control: 'Dark' },
-  { name: 'opening at login', call: 'setOpenAtLogin', role: 'switch', control: 'Open at login' },
-  { name: 'mock data', call: 'setMockData', role: 'switch', control: 'Use mock data' },
-])('a change to $name that fails announces its reason, until one works', async ({ call, role, control }) => {
+test.each<{ name: string; failing: (call: () => Promise<void>) => Partial<Host>; role: string; control: string }>([
+  { name: 'the appearance', failing: (call) => ({ setAppearance: call }), role: 'radio', control: 'Dark' },
+  { name: 'opening at login', failing: (call) => ({ setOpenAtLogin: call }), role: 'switch', control: 'Open at login' },
+  { name: 'mock data', failing: (call) => ({ setMockData: call }), role: 'switch', control: 'Use mock data' },
+])('a change to $name that fails announces its reason, until one works', async ({ failing, role, control }) => {
   const onStateChange = vi.fn()
   render(
     <Settings
-      host={{ ...browserHost(), [call]: failsOnce() }}
+      host={{ ...browserHost(), ...failing(failsOnce()) }}
       state={{
         mockData: false,
         signedIn: true,
