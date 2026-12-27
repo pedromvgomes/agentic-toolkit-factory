@@ -18,10 +18,11 @@ Most of the design below is not built. The repository holds:
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`source/app/daemon`](source/app/daemon) | the Mac app's daemon, which answers the contract with mock data only |
+| [`source/app/ui`](source/app/ui/README.md) | the Mac app's web UI, which runs in a browser and reads no data from the Factory |
 | [`source/factory`](source/factory) | the `agtk-factory` command, whose `run` returns an error |
 | [`source/brand`](source/brand/README.md) | the icon |
 
-There is no server, no MCP service, no app window and no session hook. The planned work is on the
+There is no server, no MCP service, no native app and no session hook. The planned work is on the
 [backlog](https://github.com/pedromvgomes/agentic-toolkit-factory/issues?q=is%3Aissue+is%3Aopen+label%3Aagtk%3Ainitiative).
 
 ## Design
