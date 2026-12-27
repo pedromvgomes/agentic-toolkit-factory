@@ -16,8 +16,8 @@ network or serves the API. Its one mode, `serve --mock`, listens on `127.0.0.1` 
 built into the binary. It stores nothing, holds no credential and connects to nothing. Credentials are
 used only in GitHub Actions.
 
-The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is paused and
-not built, so this document does not cover it.
+The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is dropped:
+nothing of it is built or planned, so this document does not cover it.
 
 ## What we protect
 
