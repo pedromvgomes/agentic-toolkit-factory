@@ -1,5 +1,5 @@
 // Package serve provides the "serve" command, which serves the REST API contract on a loopback
-// port until it is interrupted.
+// port until it is interrupted or, when it reads its credential there, its standard input ends.
 package serve
 
 import (
@@ -35,12 +35,15 @@ func New(cases fs.FS) *spec.Command {
 	portFlag := spec.IntFlag("port", "port on 127.0.0.1; 0 takes a free one", spec.Default(defaultPort))
 	originFlag := spec.StringSliceFlag("allow-origin",
 		"origin of a web page that may call the daemon, such as http://localhost:5173; repeatable")
+	credentialFlag := spec.BoolFlag("credential-stdin",
+		"read a credential from the first line of standard input, admit only requests that carry it as a "+
+			"bearer token, and end when standard input ends")
 	return &spec.Command{
 		Name:    "serve",
 		Summary: "Serve the REST API on this machine",
 		Description: "Serve the REST API on 127.0.0.1 until interrupted, and print the address it " +
 			"listens on.",
-		Flags: []spec.Flag{mockFlag, portFlag, originFlag},
+		Flags: []spec.Flag{mockFlag, portFlag, originFlag, credentialFlag},
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			if !mockFlag.Get(inv) {
 				return ErrMockOnly
@@ -55,8 +58,18 @@ func New(cases fs.FS) *spec.Command {
 			if err != nil {
 				return err
 			}
+			serving, end := context.WithCancel(ctx)
+			defer end()
+			var credential func() string
+			if credentialFlag.Get(inv) {
+				line, err := awaitCredential(ctx, inv.Env.Stdin, end)
+				if err != nil {
+					return err
+				}
+				credential = func() string { return line }
+			}
 			addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(portFlag.Get(inv)))
-			server, err := mock.New(ctx, cases, addr, origins, logger)
+			server, err := mock.New(ctx, cases, addr, origins, credential, logger)
 			if err != nil {
 				return err
 			}
@@ -67,7 +80,9 @@ func New(cases fs.FS) *spec.Command {
 			if _, err := fmt.Fprintf(inv.Env.Stdout, "http://%s\n", listener.Addr()); err != nil {
 				return errors.Join(err, listener.Close())
 			}
-			return httpserver.ServeListener(ctx, server, listener, drainGrace)
+			// Only serving ends with standard input: an input that ends during the start would otherwise
+			// fail the start instead of ending the daemon as an interrupt does.
+			return httpserver.ServeListener(serving, server, listener, drainGrace)
 		},
 	}
 }

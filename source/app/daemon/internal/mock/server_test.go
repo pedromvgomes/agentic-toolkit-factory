@@ -30,7 +30,7 @@ var testCases = fstest.MapFS{"cases.yaml": {Data: []byte(`
 
 func serve(t *testing.T, cases fs.FS, origins ...string) *httptest.Server {
 	t.Helper()
-	built, err := New(t.Context(), cases, "127.0.0.1:0", origins, logging.Discard())
+	built, err := New(t.Context(), cases, "127.0.0.1:0", origins, nil, logging.Discard())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,6 +75,21 @@ func TestARouteAnswersWithoutCredentialsAndWithAny(t *testing.T) {
 		response, body := call(t, server, http.MethodGet, "/api/v1/version", "", headers...)
 		if response.StatusCode != http.StatusOK || !strings.Contains(body, `"dev"`) {
 			t.Errorf("Authorization %q: %d %s", authorization, response.StatusCode, body)
+		}
+	}
+}
+
+func TestAnEmptyCredentialAdmitsNobody(t *testing.T) {
+	built, err := New(t.Context(), testCases, "127.0.0.1:0", nil, func() string { return "" }, logging.Discard())
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(built.Handler)
+	defer server.Close()
+	for _, authorization := range []string{"", "Bearer", "Bearer ", "Bearer x"} {
+		response, body := call(t, server, http.MethodGet, "/api/v1/version", "", "Authorization", authorization)
+		if response.StatusCode != http.StatusUnauthorized {
+			t.Errorf("Authorization %q: %d %s, want 401", authorization, response.StatusCode, body)
 		}
 	}
 }
@@ -189,7 +204,7 @@ func TestTheBuiltInCasesFitTheContract(t *testing.T) {
 
 func TestACaseThatDoesNotFitTheContractIsNamed(t *testing.T) {
 	cases := fstest.MapFS{"wrong.yaml": {Data: []byte("- operation: noSuchOperation\n  response: {}\n")}}
-	_, err := New(t.Context(), cases, "127.0.0.1:0", nil, logging.Discard())
+	_, err := New(t.Context(), cases, "127.0.0.1:0", nil, nil, logging.Discard())
 	if err == nil || !strings.Contains(err.Error(), "wrong.yaml") || !strings.Contains(err.Error(), "noSuchOperation") {
 		t.Errorf("err = %v", err)
 	}
