@@ -3,7 +3,9 @@
 mod daemon;
 mod settings;
 
-use std::path::PathBuf;
+use std::fs;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, Once, OnceLock};
 use std::time::Duration;
 
@@ -140,11 +142,17 @@ fn main() {
     let autostart = tauri_plugin_autostart::Builder::new()
         .app_name(login_item)
         .build();
-    tauri::Builder::default()
+    // The path is the plugin's own on macOS, and it takes no other. The app ends when anything answers
+    // there, so with another user's socket it would never open: two copies are better than none.
+    let socket = format!("/tmp/{}_si.sock", login_item.replace(['.', '-'], "_"));
+    let mut builder = tauri::Builder::default();
+    if !(cfg!(target_os = "macos") && is_another_users(Path::new(&socket), user_id())) {
         // First, so that a second copy of the app ends before it does anything else.
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             show_window(app);
-        }))
+        }));
+    }
+    builder
         .plugin(autostart)
         .invoke_handler(tauri::generate_handler![
             read_state,
@@ -169,6 +177,17 @@ fn main() {
             RunEvent::Exit => app.state::<Shell>().supervisor.quit(),
             _ => {}
         });
+}
+
+/// Whether somebody other than `user` owns what is at `path`, a symlink itself and not its target.
+/// With no known user, anything there is somebody else's.
+fn is_another_users(path: &Path, user: Option<u32>) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|found| Some(found.uid()) != user)
+}
+
+/// The current user's id, read from the owner of the home folder.
+fn user_id() -> Option<u32> {
+    Some(fs::metadata(std::env::home_dir()?).ok()?.uid())
 }
 
 /// Hides the window. On its own, a full-screen window would leave its Space behind, empty, so there
@@ -288,7 +307,23 @@ fn show_window(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
     use serde_json::Value;
+
+    #[test]
+    fn a_socket_path_is_another_users_by_the_owner_of_the_path_itself() {
+        let path = std::env::temp_dir().join(format!("factory-socket-{}", std::process::id()));
+        assert!(!is_another_users(&path, Some(0)), "nothing is there");
+
+        // It leads nowhere, so only the link itself has an owner to read.
+        std::os::unix::fs::symlink("not-there", &path).unwrap();
+        let owner = fs::symlink_metadata(&path).unwrap().uid();
+        let own = is_another_users(&path, Some(owner));
+        let foreign = is_another_users(&path, Some(owner + 1));
+        let unknown = is_another_users(&path, None);
+        fs::remove_file(&path).unwrap();
+        assert_eq!((own, foreign, unknown), (false, true, true));
+    }
 
     #[test]
     fn the_page_reaches_its_own_files_the_app_and_this_machine_only() {
@@ -321,7 +356,7 @@ mod tests {
     fn the_page_may_call_the_apps_commands_and_move_the_window_only() {
         let capability: Value =
             serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
-        assert_eq!(capability["windows"], serde_json::json!([super::WINDOW]));
+        assert_eq!(capability["windows"], serde_json::json!([WINDOW]));
         assert!(capability.get("remote").is_none());
         for permission in capability["permissions"].as_array().unwrap() {
             let permission = permission.as_str().unwrap();
