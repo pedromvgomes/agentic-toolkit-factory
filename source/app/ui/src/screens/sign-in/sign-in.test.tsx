@@ -33,6 +33,19 @@ test('a sign-in that fails announces its reason', async () => {
   expect(onSignedIn).not.toHaveBeenCalled()
 })
 
+test('a second sign-in empties the reason the first one failed', async () => {
+  const signIn = vi.fn<Host['signIn']>().mockRejectedValueOnce(new Error('Google said no.'))
+  signIn.mockReturnValueOnce(new Promise(() => {}))
+  render(<SignIn host={fakeHost({ signIn })} onSignedIn={() => {}} />)
+  const button = screen.getByRole('button', { name: 'Sign in with Google' })
+  await userEvent.click(button)
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Google said no.'))
+
+  await userEvent.click(button)
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(''))
+})
+
 test('a sign-in that works is reported', async () => {
   const onSignedIn = vi.fn()
   render(<SignIn host={fakeHost()} onSignedIn={onSignedIn} />)

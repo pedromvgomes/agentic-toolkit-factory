@@ -6,8 +6,10 @@
  */
 export function oklch(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((at) => {
-    const channel = parseInt(hex.slice(at, at + 2), 16) / 255
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    const byte = parseInt(hex.slice(at, at + 2), 16)
+    const channel = byte / 255
+    // sRGB is linear up to 0.04045, and 10 is the last byte below it.
+    return byte <= 10 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
   }) as [number, number, number]
 
   // Björn Ottosson's matrices from linear sRGB to OKLab.
