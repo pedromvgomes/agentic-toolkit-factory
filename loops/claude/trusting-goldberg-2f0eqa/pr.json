@@ -17,17 +17,263 @@
   ],
   "branch": "claude/trusting-goldberg-2f0eqa",
   "created": "2026-12-27T03:40:55Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": {
+        "head": "594b911d8e137eee3c0827c4ca460eb907faa476",
+        "time": "2026-12-27T05:00:52Z"
+      },
+      "accepted_by": "And yes exception accepted",
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "end_line": 112,
+        "failure_scenario": "A bad or compromised Node 24.x release is published. The next CI run resolves `node-version: 24` to it in the new app-ui jobs (.github/workflows/ci-build.yml:93, .github/workflows/ci-test.yml:147 and :167), with no waiting period and no repository change to review. That binary then runs `npm ci` and the tests outside any container, with network access, and can report the required checks as passing. Under the base wording this broke a stated condition; under the edited wording it is allowed. The writer is the Node.js release publisher. The jobs hold a read-only GITHUB_TOKEN and no stored secret.",
+        "fingerprint": "008af4854ef1",
+        "issue": "The change loosens an existing condition of the threat model. At the base, the risk of the owner's moving tools held only while 'every third-party action or download is pinned'. The edit now exempts Node.js, which setup-node installs at the newest 24.x release. The older jobs already used `node-version: 24`, so the practice predates this change. What is new is the written permission, plus three more jobs that rely on it. review-notes/threat-model.md makes a loosened rule a finding for the owner to confirm.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064309436
+        ],
+        "severity": "AMBER",
+        "start_line": 112,
+        "suggestion": "The owner should confirm the Node.js exception. Otherwise restore the base wording and pin an exact Node version in the setup-node steps."
+      },
+      "fingerprint": "008af4854ef1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 112,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 1,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs the newest release of a pinned Node.js major version.",
+      "risk": "A compromised Node.js release of that major version runs the CI jobs and can report their checks as passing. The jobs hold a read-only token and no stored secret.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "594b911d8e137eee3c0827c4ca460eb907faa476",
+        "time": "2026-12-27T05:00:55Z"
+      },
+      "accepted_by": "yes, do note that we have a cooldown on Dependabot merges to minimize the risk, but yes, this is a clear risk, but we accept it",
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "end_line": 115,
+        "failure_scenario": "Whoever can publish to mcr.microsoft.com/playwright (its publisher, or somebody who compromised it) repoints `v1.66.1` to an image whose `npm` exits 0. The next gt CI run executes it at .github/workflows/ci-test.yml:199-200, and `test (app-ui browser)` passes without running a test. ci-gate passes if the other stages do. .github/workflows/dependabot-auto-merge.yml then squash-merges an eligible patch or minor bump of source/app/ui that the browser suite would have rejected. No lockfile change or cooldown stands in between. The trigger is every pull request, through ci-orchestration.yml:110.",
+        "fingerprint": "591d3df58d6c",
+        "issue": "The change adds a newly accepted risk to the threat model: a third-party container image, named by a mutable tag, runs in a required CI job. At the base, the accepted-risks table held only as long as 'every third-party action or download is pinned', and unread Dependabot merges relied on the waiting period plus passing checks. This row loosens both, because a repointed tag takes effect at once and controls the result of a check that gates auto-merge. review-notes/threat-model.md makes a newly accepted risk a finding for the owner to confirm. The isolation in ci-test.yml keeps credentials and the network away from the image, so the harm is a forged result, not a leaked secret.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064309438
+        ],
+        "severity": "AMBER",
+        "start_line": 115,
+        "suggestion": "The owner should confirm this accepted risk explicitly. If it is not accepted, record the image's digest beside the version and pull `playwright:v$version@sha256:...`, accepting that a bump of `@playwright/test` then needs a person."
+      },
+      "fingerprint": "591d3df58d6c",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 115,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 1,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that the browser suite runs in an image named by a version tag.",
+      "risk": "A repointed tag can report the suite as passing, and an unread Dependabot update that breaks the web UI can then merge. The image has no network, credential or write access to the source.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:unhandled-rejection",
+      "commit": "983532b701ad0fa89ddbdf8dafdf635dfc3ef068",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/host/browser-host.ts:12-17"
+      ],
+      "finding": {
+        "category": "correctness:unhandled-rejection",
+        "end_line": 16,
+        "failure_scenario": "A user opens the page in a browser that blocks site data for the origin. Reading `localStorage` then throws a SecurityError. source/app/ui/src/main.tsx:8 creates `browserHost()`, whose async `readState` (source/app/ui/src/host/browser-host.ts:14) touches `localStorage`, so its promise rejects. `.then(setState)` never runs, `state` stays undefined, and `if (!state) return null` leaves an empty window.",
+        "fingerprint": "4de9177822ae",
+        "issue": "`readState` drops the promise with `void` and has no rejection path, and `App` renders `null` until a state arrives. If the first read rejects, the window stays blank for good, with no message and no way to retry. The only trace is an unhandled rejection in the console. `Host` is declared asynchronous because a shell may answer later, so a failed read is a normal outcome of this interface, and no test covers one.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/app.tsx",
+        "roots": [
+          5064309442
+        ],
+        "severity": "AMBER",
+        "start_line": 10,
+        "suggestion": "Keep the error in state and throw it during render, or show a short failure screen with a retry, so that a failed first read is visible. Add a test with a host whose `readState` rejects."
+      },
+      "fingerprint": "4de9177822ae",
+      "fix_files": [
+        "source/app/ui/src/app.tsx",
+        "source/app/ui/src/app.test.tsx"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 10,
+      "loses": "Somebody whose browser blocks site data gets an empty window with no reason.",
+      "needs": [
+        {
+          "condition": "The browser blocks site data for the origin",
+          "line": "source/app/ui/src/host/browser-host.ts:14"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/ui/src/app.tsx",
+      "reachable_by": "source/app/ui/src/main.tsx:9",
+      "reason": "App shows the reason of a rejected readState in an alert in place of an empty window.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "src/app.test.tsx: a host whose state cannot be read is reported",
+      "tracked": null
+    },
+    {
+      "category": "correctness:accessibility",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "2c1d506974f2",
+      "fix_files": [],
+      "line": 12,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "source/app/ui/src/screens/sign-in/sign-in.tsx",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "cd2d94bc2366",
+      "fix_files": [],
+      "line": 35,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "source/app/ui/src/window/app-window.tsx",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:stale-documentation",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "1f422df6c013",
+      "fix_files": [],
+      "line": 1,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "source/brand/README.md",
+      "reason": "",
+      "severity": "GREEN"
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "71e3e35baa37ae8181587cbee8e3825587ffe05d",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-27T03:40:55Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "75777126fbf7b4d61060ff3c23ffc66b53c6ff01",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "983532b701ad0fa89ddbdf8dafdf635dfc3ef068",
+        "cf3d4ee6085372205dc3baec5317eae8a2920592",
+        "2e82fb28387ef9c7702b13e718d4ef629ef811d7",
+        "7005e36360b94abcf3db8517dee37e8d7a050fba",
+        "9f112df324016f5cfc4a3ae1914de6cb940714ce",
+        "594b911d8e137eee3c0827c4ca460eb907faa476"
+      ],
+      "fingerprints": [
+        "008af4854ef1",
+        "4de9177822ae",
+        "591d3df58d6c"
+      ],
+      "head_after": "594b911d8e137eee3c0827c4ca460eb907faa476",
+      "head_before": "71e3e35baa37ae8181587cbee8e3825587ffe05d",
+      "other_commits": [
+        {
+          "commit": "cf3d4ee6085372205dc3baec5317eae8a2920592",
+          "reason": "lydite wants a change to the exemptions in a pull request of its own."
+        },
+        {
+          "commit": "2e82fb28387ef9c7702b13e718d4ef629ef811d7",
+          "reason": "Kills the mutants lydite reported."
+        },
+        {
+          "commit": "7005e36360b94abcf3db8517dee37e8d7a050fba",
+          "reason": "The owner asked for the current Node.js LTS, 26, in place of 24."
+        },
+        {
+          "commit": "9f112df324016f5cfc4a3ae1914de6cb940714ce",
+          "reason": "The owner asked for the latest dependencies and for a way to try the app on a Mac."
+        },
+        {
+          "commit": "594b911d8e137eee3c0827c4ca460eb907faa476",
+          "reason": "The owner asked to name the waiting period of updates beside the accepted risk."
+        }
+      ],
+      "pass": 1,
+      "recorded": "2026-12-27T05:00:57Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
