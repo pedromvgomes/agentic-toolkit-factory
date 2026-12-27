@@ -109,7 +109,7 @@ The contract defines them, and code that serves them keeps these rules:
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
-| The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for the image of the browser suite below |
+| The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, and the image of the browser suite below |
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | Such an update to `source/factory` also publishes a new image with nobody reading it | nothing runs the image | no running service uses the image |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in the lockfile, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, which the publisher of the image, whose package the suite already runs, could cause without it | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
