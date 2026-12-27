@@ -152,8 +152,26 @@ jobs:
           cache: pnpm
           cache-dependency-path: source/app/ui/pnpm-lock.yaml
 
-      # The Makefile needs a newer GNU make than the one of macOS.
-      - run: brew install make
+      # The Makefile needs a newer GNU make than the one of macOS. The make built here produces the
+      # archive a person installs, so its source is pinned by checksum. build.sh needs no make.
+      - name: Install GNU make
+        env:
+          MAKE_URL: https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz
+          MAKE_SHA256: dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
+        run: |
+          dir="$(mktemp -d "${RUNNER_TEMP}/make.XXXXXX")"
+          archive="${dir}/${MAKE_URL##*/}"
+          curl --fail --silent --show-error --location --proto '=https' --output "$archive" "$MAKE_URL"
+          got="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
+          if [[ "$got" != "$MAKE_SHA256" ]]; then
+            echo "::error::${MAKE_URL##*/} has SHA-256 ${got}, not the pinned ${MAKE_SHA256}"
+            exit 1
+          fi
+          tar -xzf "$archive" -C "$dir" --strip-components=1
+          (cd "$dir" && ./configure --disable-dependency-tracking && ./build.sh)
+          mkdir "${dir}/bin"
+          cp "${dir}/make" "${dir}/bin/gmake"
+          echo "${dir}/bin" >> "$GITHUB_PATH"
 
       # Cargo.toml's rust-version is the one place the toolchain is named.
       - name: Install Rust
