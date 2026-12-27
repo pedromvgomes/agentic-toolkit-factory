@@ -62,8 +62,8 @@ The browser host is a stand-in for the Mac app and keeps its state in `localStor
 never writes: a browser test sets it, or a person in the console). Both of its versions are `dev`, and it
 has no daemon to connect to.
 
-The sidebar's top strip and the bar over the sign-in screen carry `data-tauri-drag-region`, so they move
-the Mac window.
+The sidebar's top strip, the bar over the sign-in screen and the screen that says the app could not start
+carry `data-tauri-drag-region`, so they move the Mac window.
 
 ## Browser tests and pictures
 

@@ -58,6 +58,13 @@ test('a host whose state cannot be read is reported', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('The app could not start: Storage is blocked.')
 })
 
+test('the screen that says the app could not start moves the Mac window', async () => {
+  const host = { ...browserHost(), readState: () => Promise.reject(new Error('Storage is blocked.')) }
+  render(<App host={host} />)
+
+  expect((await screen.findByRole('alert')).parentElement?.hasAttribute('data-tauri-drag-region')).toBe(true)
+})
+
 test('a host whose state cannot be read offers to turn mock data off, and says why it could not', async () => {
   const setMockData = vi.fn(() => Promise.reject(new Error('The settings could not be saved.')))
   const host = { ...browserHost(), readState: () => Promise.reject(new Error('The daemon ended.')), setMockData }

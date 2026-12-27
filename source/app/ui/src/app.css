@@ -1,4 +1,4 @@
-/* The Mac draws its window buttons over the top of the page, so the text starts below them. */
+/* The Mac draws its window buttons over the top of the page, so the text starts below them; that band moves the window. */
 .start-failure {
   display: flex;
   flex-direction: column;

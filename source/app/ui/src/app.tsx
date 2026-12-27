@@ -20,7 +20,7 @@ export function App({ host }: { host: Host }) {
   if (failure) {
     return (
       <Theme>
-        <div className="start-failure">
+        <div className="start-failure" data-tauri-drag-region>
           <Typography role="alert">The app could not start: {failure}</Typography>
           {/* A daemon that keeps ending stops the app here, where nothing else switches mock data off. */}
           <Button variant="secondary" onClick={() => attempt(() => host.setMockData(false))}>
