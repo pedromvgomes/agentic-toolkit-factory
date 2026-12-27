@@ -258,9 +258,12 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Shows the window, and tries the daemon again if it has been given up. Before the first load there
-/// is no window, and it shows by itself.
+/// is no window, and it shows by itself. A second launch can get here before `set_up` manages the
+/// `Shell`, when there is no daemon to try again either.
 fn show_window(app: &AppHandle) {
-    app.state::<Shell>().supervisor.retry();
+    if let Some(shell) = app.try_state::<Shell>() {
+        shell.supervisor.retry();
+    }
     if let Some(window) = app.get_webview_window(WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
