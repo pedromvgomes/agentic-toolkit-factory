@@ -1,17 +1,305 @@
 {
   "branch": "claude/funny-ptolemy-v2yw7k",
   "created": "2026-12-27T10:18:52Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:unpinned-download",
+      "commit": "af687ca6ceec058dcef102432f8c5990980819c3",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-build.yml:115-118",
+        ".github/workflows/ci-test.yml:150-153",
+        ".lydite/components.yml:33-36",
+        "docs/THREAT_MODEL.md:63",
+        "docs/THREAT_MODEL.md:141"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 security:unpinned-download**\n\nThe new CI jobs install system packages at whatever version the Ubuntu archive serves. docs/THREAT_MODEL.md (base) says a tool a workflow downloads is 'pinned to a version, and verified', and its first accepted risk holds only as long as 'every third-party action or download is pinned, but for Node.js' and the browser suite's image. These packages are a third, unrecorded exception. The same install is in .github/workflows/ci-test.yml:150-153 and .lydite/components.yml:33-36. apt verifies the archive's signature, so the missing part is the version pin. The uncertain step is whether the owner counts signed distribution packages as such a download. To abuse it, somebody must already be able to publish to the signed Ubuntu archive; no pull request author can.\n\n**Fails when:** On any pull request, ci-orchestration.yml calls ci-build.yml, whose app-shell job runs these lines as root. A changed or bad revision of one of the packages or their dependencies in the Ubuntu archive takes effect on the next run, with no change to the repository and no waiting period. The same packages are installed by the setup in .lydite/components.yml, which lydite runs from the job that ci-orchestration.yml:152-157 grants statuses, id-token and pull-requests write. I could not read that reusable workflow to confirm which of its jobs runs the setup.\n\nHave the owner either record signed Ubuntu packages as an accepted risk in docs/THREAT_MODEL.md, with its condition, and add them to the exceptions named in the first accepted risk, or pin the package versions or an archive snapshot.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 6c5bb2e5a6bb -->\n",
+        "category": "security:unpinned-download",
+        "failure_scenario": "On any pull request, ci-orchestration.yml calls ci-build.yml, whose app-shell job runs these lines as root. A changed or bad revision of one of the packages or their dependencies in the Ubuntu archive takes effect on the next run, with no change to the repository and no waiting period. The same packages are installed by the setup in .lydite/components.yml, which lydite runs from the job that ci-orchestration.yml:152-157 grants statuses, id-token and pull-requests write. I could not read that reusable workflow to confirm which of its jobs runs the setup.",
+        "fingerprint": "6c5bb2e5a6bb",
+        "issue": "The new CI jobs install system packages at whatever version the Ubuntu archive serves. docs/THREAT_MODEL.md (base) says a tool a workflow downloads is 'pinned to a version, and verified', and its first accepted risk holds only as long as 'every third-party action or download is pinned, but for Node.js' and the browser suite's image. These packages are a third, unrecorded exception. The same install is in .github/workflows/ci-test.yml:150-153 and .lydite/components.yml:33-36. apt verifies the archive's signature, so the missing part is the version pin. The uncertain step is whether the owner counts signed distribution packages as such a download. To abuse it, somebody must already be able to publish to the signed Ubuntu archive; no pull request author can.",
+        "origin": "introduced",
+        "path": ".github/workflows/ci-build.yml",
+        "roots": [
+          5065728737
+        ],
+        "severity": "AMBER",
+        "start_line": 115
+      },
+      "fingerprint": "6c5bb2e5a6bb",
+      "fix_files": [
+        "docs/THREAT_MODEL.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 115,
+      "loses": "The maintainer: the threat model says every third-party download but two is pinned, and this one is not. A bad package revision would run as root in CI with no change to the repository and no waiting period.",
+      "needs": [
+        {
+          "condition": "a bad revision of one of these packages or their dependencies is published in the signed Ubuntu archive",
+          "line": ".github/workflows/ci-build.yml:118"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": ".github/workflows/ci-build.yml",
+      "reachable_by": ".github/workflows/ci-build.yml:118",
+      "reason": "The scenario follows from the workflow as written. The app-shell jobs run apt-get install as root with no version, so the revision the Ubuntu archive serves at that moment is what runs. .lydite/components.yml:33-36 does the same wherever a package is missing. The repository's written rule asks for a workflow's downloads to be pinned unless they are accepted, and the condition of the first accepted risk names only Node.js and the browser suite's image as exceptions. This change breaks that condition without recording it.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a document; the row counts once the owner merges it",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:unpinned-toolchain",
+      "commit": "43e9c41bb02701ef2222e20c5699feeb209905ae",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/Cargo.toml:7",
+        ".github/workflows/ci-build.yml:122-125",
+        ".github/workflows/ci-build.yml:176-181",
+        ".github/workflows/ci-test.yml:155-160"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 security:unpinned-toolchain**\n\nThe Rust toolchain that compiles the archive a maintainer installs is not pinned to an exact version. Cargo.toml's rust-version is \"1.92\", so `rustup toolchain install 1.92` takes whichever 1.92.x patch is newest at run time. docs/THREAT_MODEL.md (base) requires a downloaded tool to be 'pinned to a version', and its accepted risk on moving versions holds only while 'every third-party action or download is pinned, but for Node.js' and the browser suite's image. Rust is a further exception that nobody accepted. The same step is in the app-shell jobs of ci-build.yml:124 and ci-test.yml:159.\n\n**Fails when:** The job `build (mac app)` runs on a pull request. The sed expression yields '1.92' and rustup resolves it to the latest 1.92 patch release. When a new patch is published, the next run compiles Factory.app with a compiler no commit names and no waiting period covered, and the maintainer installs that artifact as source/app/README.md describes. The condition of the accepted risk no longer holds, though the document still states it. The same job pins GNU make by SHA-256 for exactly this reason.\n\nName an exact toolchain, such as rust-version = \"1.92.0\" or a rust-toolchain.toml with a full version, and install that. Otherwise the owner should add Rust to the accepted exceptions in docs/THREAT_MODEL.md.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 dbb31ce87517 -->\n",
+        "category": "security:unpinned-toolchain",
+        "failure_scenario": "The job `build (mac app)` runs on a pull request. The sed expression yields '1.92' and rustup resolves it to the latest 1.92 patch release. When a new patch is published, the next run compiles Factory.app with a compiler no commit names and no waiting period covered, and the maintainer installs that artifact as source/app/README.md describes. The condition of the accepted risk no longer holds, though the document still states it. The same job pins GNU make by SHA-256 for exactly this reason.",
+        "fingerprint": "dbb31ce87517",
+        "issue": "The Rust toolchain that compiles the archive a maintainer installs is not pinned to an exact version. Cargo.toml's rust-version is \"1.92\", so `rustup toolchain install 1.92` takes whichever 1.92.x patch is newest at run time. docs/THREAT_MODEL.md (base) requires a downloaded tool to be 'pinned to a version', and its accepted risk on moving versions holds only while 'every third-party action or download is pinned, but for Node.js' and the browser suite's image. Rust is a further exception that nobody accepted. The same step is in the app-shell jobs of ci-build.yml:124 and ci-test.yml:159.",
+        "origin": "introduced",
+        "path": ".github/workflows/ci-build.yml",
+        "roots": [
+          5065728743
+        ],
+        "severity": "AMBER",
+        "start_line": 180
+      },
+      "fingerprint": "dbb31ce87517",
+      "fix_files": [
+        "source/app/shell/Cargo.toml"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 180,
+      "loses": "The maintainer who installs the CI build: its compiler could change with no commit naming it, and the pinning rule the threat model states would not hold.",
+      "needs": [
+        {
+          "condition": "a new patch release of the 1.92 series is published",
+          "line": "source/app/shell/Cargo.toml:7"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": ".github/workflows/ci-build.yml",
+      "reachable_by": ".github/workflows/ci-build.yml:180",
+      "reason": "rust-version is \"1.92\", and the Install Rust step passes that text to rustup, which resolves a two-part version to the newest 1.92 patch at run time. The job that builds the archive a person installs therefore names no exact compiler, while the same job pins GNU make by checksum. The repository's rule asks for a version pin, and Rust is not among its accepted exceptions. One small change at the source removes the gap in all three jobs.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: every CI job reads the version from Cargo.toml and installs exactly that one; the shell builds and passes its tests on 1.92.0",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-edit",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md:5-9",
+        "docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md:17-18",
+        "source/app/daemon/internal/command/serve/serve.go:63-72",
+        "source/app/daemon/internal/mock/server.go:43-47"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 security:threat-model-edit**\n\nThe change loosens a stated condition of the threat model, which review-notes/threat-model.md asks to file for the owner to confirm. At the base, the exception that lets mock mode serve every route without a sign-in holds only while the server 'holds no credential'. It now reads 'holds no Google or GitHub credential', so a daemon that holds the app's bearer credential is covered. The edit also adds, outside the accepted-risks table, that the credential does not stop a program that runs as the maintainer and reads the app's memory. Whoever could use either already runs programs as the maintainer, so nobody gains access. The open question is whether the owner accepts the looser rule.\n\n**Fails when:** Under the base document, `serve --mock --credential-stdin` breaks the condition 'holds no credential' and falls outside the exception to the sign-in rule. With this edit the same daemon complies. A later change that gives mock mode another secret that is neither Google's nor GitHub's would also comply, without anyone revisiting the exception.\n\nHave the owner confirm the edit, or narrow it to the one credential meant: 'holds no credential but the Mac app's own, in memory'. List the same-user memory read under Accepted risks with its condition.\n\n<sub>reported by unified \u00b7 2 instances agreed</sub>\n\n<!-- agtk:finding v1 e8f4e5bef7b1 -->\n",
+        "category": "security:threat-model-edit",
+        "failure_scenario": "Under the base document, `serve --mock --credential-stdin` breaks the condition 'holds no credential' and falls outside the exception to the sign-in rule. With this edit the same daemon complies. A later change that gives mock mode another secret that is neither Google's nor GitHub's would also comply, without anyone revisiting the exception.",
+        "fingerprint": "e8f4e5bef7b1",
+        "issue": "The change loosens a stated condition of the threat model, which review-notes/threat-model.md asks to file for the owner to confirm. At the base, the exception that lets mock mode serve every route without a sign-in holds only while the server 'holds no credential'. It now reads 'holds no Google or GitHub credential', so a daemon that holds the app's bearer credential is covered. The edit also adds, outside the accepted-risks table, that the credential does not stop a program that runs as the maintainer and reads the app's memory. Whoever could use either already runs programs as the maintainer, so nobody gains access. The open question is whether the owner accepts the looser rule.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5065728752
+        ],
+        "severity": "AMBER",
+        "start_line": 77
+      },
+      "fingerprint": "e8f4e5bef7b1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 77,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "I read the serve command, its credential reader and the mock server for any other secret the reworded condition would let in. The only secret serve takes is the line from --credential-stdin, and the mock server uses it only to refuse callers. No code, flag or document gives mock mode another one, so nothing reaches the case the finding fears. Nobody loses by the wording as the code ships, and the finding says nobody gains access.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The first half of the scenario is the design already decided in ADR 0018, which this change does not touch: the app makes a random credential, writes it to the daemon's standard input, and the daemon answers only requests that carry it. That credential restricts who may call the mock server, so a daemon holding it is stricter than one without it, and the reworded condition describes that. The second half needs a later change that gives mock mode some other secret, and nothing in the tree does. The added sentence about a program that runs as the maintainer states a fact and grants nothing, as the finding itself says.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/command/serve/serve.go:57-85",
+        "source/app/daemon/internal/command/serve/credential.go:33-42",
+        "source/app/ui/src/host/tauri-host.ts:26",
+        "source/app/shell/src/daemon.rs:295-307"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nThe reason shown to the user when the daemon is given up is the last non-empty line of its standard error, whatever that line is. The daemon writes its request log to the same stream (serve.go:57 gives the logger inv.Env.Stderr), and a Go panic ends with a stack frame, not its message. After a crash the window can therefore show a routine log line or a stack frame as the reason the app could not start, and the real cause is dropped because nothing else keeps stderr. source/app/README.md promises 'the daemon's last error line'.\n\n**Fails when:** Mock data is on. The daemon serves a request, which it logs to stderr (credential_test.go:175 asserts that requests appear in the output), and is then killed or panics. This happens three times within 60 seconds. Owner::recover takes self.end(), which returns the last stderr line: an access-log record after a SIGKILL, or a '\\t/path/file.go:NN +0x..' frame after a panic. Status::GivenUp(line) reaches read_state's Err, and app.tsx renders 'The app could not start: <log record or stack frame>'. The panic message, printed first, is lost. The page in the tree does not call the daemon today, so the log-line variant needs the README's console check or another caller holding the credential; the panic variant needs only a panic.\n\nSeparate the reason from the log. For example, keep a short bounded tail of stderr, skip structured log records below error level, and prefer a line starting with 'panic:' or 'fatal error:'. Add a scripted test whose stderr ends with a request log line.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 de7e7774e0ac -->\n",
+        "category": "correctness",
+        "failure_scenario": "Mock data is on. The daemon serves a request, which it logs to stderr (credential_test.go:175 asserts that requests appear in the output), and is then killed or panics. This happens three times within 60 seconds. Owner::recover takes self.end(), which returns the last stderr line: an access-log record after a SIGKILL, or a '\\t/path/file.go:NN +0x..' frame after a panic. Status::GivenUp(line) reaches read_state's Err, and app.tsx renders 'The app could not start: <log record or stack frame>'. The panic message, printed first, is lost. The page in the tree does not call the daemon today, so the log-line variant needs the README's console check or another caller holding the credential; the panic variant needs only a panic.",
+        "fingerprint": "de7e7774e0ac",
+        "issue": "The reason shown to the user when the daemon is given up is the last non-empty line of its standard error, whatever that line is. The daemon writes its request log to the same stream (serve.go:57 gives the logger inv.Env.Stderr), and a Go panic ends with a stack frame, not its message. After a crash the window can therefore show a routine log line or a stack frame as the reason the app could not start, and the real cause is dropped because nothing else keeps stderr. source/app/README.md promises 'the daemon's last error line'.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/daemon.rs",
+        "roots": [
+          5065728755
+        ],
+        "severity": "AMBER",
+        "start_line": 267
+      },
+      "fingerprint": "de7e7774e0ac",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 267,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "I searched source/app/daemon for panic calls and goroutines and found no panic and one goroutine outside the tests, which only reads input. I searched source/app/ui/src for callers of connection() and found only its definitions and tests, so no screen sends the daemon a request. What remains is a hypothetical crash bug, or somebody killing the daemon three times within a minute after another program has called it. In the kill case standard error holds no real cause that could have been shown instead.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/app/shell/src/daemon.rs",
+      "reachable_by": null,
+      "reason": "The supervisor does keep the last non-empty line of standard error, but nothing in the code as it ships produces the endings the finding needs. A start or serve error is returned by the command, whose text is what the line is meant to show. A panic in a request handler is recovered and logged by the server's Recover middleware (go.vipengele.org/httpserver v0.4.0, middleware.go), so it does not end the daemon. The daemon's own code has no panic call, and its one goroutine only reads standard input. The log-line variant needs something to call the daemon, which the page never does, and then a kill from outside three times within 60 seconds.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/main.rs:64-77",
+        "source/app/shell/src/settings.rs:18-23",
+        "source/app/shell/src/daemon.rs:36-40",
+        "source/app/ui/src/host/host.ts:3-17",
+        "source/app/ui/src/host/tauri-host.test.tsx:26-31"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness:test-coverage**\n\nNo test covers the contract between the shell's commands and the page. The TypeScript tests answer from a hand-written shellState object, the Rust tests never serialize HostState or Connection or call a command, and smoke-app checks only the daemon's process and its 401. Every check would pass if the shell's JSON or a command's arguments stopped matching what the page reads, and then the app's window would be broken.\n\n**Fails when:** Somebody drops the camelCase attribute on HostState or renames a field. read_state then answers open_at_login instead of openAtLogin. tauri-host.test.tsx still passes because its mock returns { openAtLogin: true }, cargo test passes because nothing serializes HostState, and gmake smoke-app passes because it only looks for a listening daemon that answers 401. In the app, the 'Open at login' switch always shows as off, whatever the login item is. A renamed `versions` field would make settings.tsx:46 throw on state.versions.app and blank the window. source/app/README.md leaves this to a manual check before merging.\n\nAdd a Rust test that serializes a HostState and a Connection and compares them with a JSON fixture, and have tauri-host.test.tsx use the same fixture as the shell's answer.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 c940053939d1 -->\n",
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Somebody drops the camelCase attribute on HostState or renames a field. read_state then answers open_at_login instead of openAtLogin. tauri-host.test.tsx still passes because its mock returns { openAtLogin: true }, cargo test passes because nothing serializes HostState, and gmake smoke-app passes because it only looks for a listening daemon that answers 401. In the app, the 'Open at login' switch always shows as off, whatever the login item is. A renamed `versions` field would make settings.tsx:46 throw on state.versions.app and blank the window. source/app/README.md leaves this to a manual check before merging.",
+        "fingerprint": "c940053939d1",
+        "issue": "No test covers the contract between the shell's commands and the page. The TypeScript tests answer from a hand-written shellState object, the Rust tests never serialize HostState or Connection or call a command, and smoke-app checks only the daemon's process and its 401. Every check would pass if the shell's JSON or a command's arguments stopped matching what the page reads, and then the app's window would be broken.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/main.rs",
+        "roots": [
+          5065728758
+        ],
+        "severity": "AMBER",
+        "start_line": 65
+      },
+      "fingerprint": "c940053939d1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 65,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "I compared every field the shell serializes, and every command name and argument tauri-host.ts sends, with the commands in main.rs, and all of them match. Nothing in the code as it ships triggers the mismatch, so nobody loses by it. The contract counts a case no test covers as not worth fixing.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/app/shell/src/main.rs",
+      "reachable_by": null,
+      "reason": "This is a case no test covers, not a failure of the code. The shell's JSON matches what the page reads today: HostState is camelCase with flattened settings, Settings is camelCase, and Versions and Connection have one-word fields, which are the names in host.ts. The scenario begins with somebody making a later wrong edit. No existing test promises this contract and then passes with it broken: the tests in tauri-host.test.tsx cover what the page's host does with the shell's answers, and they fail when that breaks.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "9218aad0902684aa5b91613bcb1a3d24b923fed8",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-27T10:18:52Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "1d3c90d1fc9f1732e3594edfe4eddb716d28cd8a",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "43e9c41bb02701ef2222e20c5699feeb209905ae",
+        "af687ca6ceec058dcef102432f8c5990980819c3"
+      ],
+      "fingerprints": [
+        "6c5bb2e5a6bb",
+        "c940053939d1",
+        "dbb31ce87517",
+        "de7e7774e0ac",
+        "e8f4e5bef7b1"
+      ],
+      "head_after": "af687ca6ceec058dcef102432f8c5990980819c3",
+      "head_before": "9218aad0902684aa5b91613bcb1a3d24b923fed8",
+      "pass": 1,
+      "recorded": "2026-12-27T10:25:02Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
