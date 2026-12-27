@@ -47,10 +47,11 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tests::folder;
 
     #[test]
     fn saved_settings_are_loaded_again_and_leave_no_other_file() {
-        let folder = std::env::temp_dir().join(format!("factory-settings-{}", std::process::id()));
+        let folder = folder("settings");
         let path = folder.join("not-there-yet/settings.json");
         assert_eq!(Settings::load(&path), Settings::default());
 

@@ -47,20 +47,16 @@ pub fn claim(folder: &Path, opened_again: impl Fn() + Send + 'static) -> io::Res
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
+    use crate::tests::folder;
     use std::process::Command;
     use std::sync::mpsc;
     use std::time::Instant;
 
     const PATIENCE: Duration = Duration::from_secs(10);
 
-    fn new_folder(name: &str) -> PathBuf {
-        std::env::temp_dir().join(format!("factory-{name}-{}", std::process::id()))
-    }
-
     #[test]
     fn a_second_copy_reaches_the_first_and_gets_the_lock_only_once_the_first_is_gone() {
-        let folder = new_folder("copies");
+        let folder = folder("copies");
         let (opened_again, received) = mpsc::channel();
         let first = claim(&folder, move || opened_again.send(()).unwrap()).unwrap();
         assert!(first.is_some());
@@ -85,8 +81,7 @@ mod tests {
 
     #[test]
     fn a_socket_left_by_a_crash_is_replaced() {
-        let folder = new_folder("crash");
-        fs::create_dir_all(&folder).unwrap();
+        let folder = folder("copies-crash");
         drop(UnixListener::bind(folder.join("open.sock")).unwrap());
 
         let (opened_again, received) = mpsc::channel();
@@ -99,7 +94,7 @@ mod tests {
 
     #[test]
     fn a_path_too_long_for_a_socket_still_leaves_one_copy() {
-        let folder = new_folder("long").join("x".repeat(120));
+        let folder = folder("copies-long").join("x".repeat(120));
         let first = claim(&folder, || {}).unwrap();
         assert!(first.is_some());
         assert!(!folder.join("open.sock").exists());

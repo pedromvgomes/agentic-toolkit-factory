@@ -299,6 +299,15 @@ mod tests {
     use super::*;
     use serde_json::Value;
 
+    /// A new folder for the test that calls it, with a `name` no other test uses. Every user can write
+    /// the temporary folder and guess the path, so one that is already there fails the test: a link in
+    /// it could lead the test to write to any file of the user who runs it.
+    pub fn folder(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("factory-{}-{name}", std::process::id()));
+        std::fs::create_dir(&folder).unwrap();
+        folder
+    }
+
     #[test]
     fn the_page_reaches_its_own_files_the_app_and_this_machine_only() {
         let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();

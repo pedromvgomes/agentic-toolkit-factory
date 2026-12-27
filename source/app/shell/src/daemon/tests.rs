@@ -10,6 +10,7 @@ use std::sync::OnceLock;
 use std::sync::mpsc::Receiver;
 
 use super::*;
+use crate::tests::folder;
 
 /// Longer than anything here takes, so that only a hang reaches it.
 const PATIENCE: Duration = Duration::from_secs(30);
@@ -102,12 +103,6 @@ impl Drop for Bench {
         self.supervisor.quit();
         let _ = fs::remove_dir_all(&self.folder);
     }
-}
-
-fn folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("factory-{}-{name}", std::process::id()));
-    fs::create_dir(&folder).unwrap();
-    folder
 }
 
 fn run(command: &mut Command) -> String {
