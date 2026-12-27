@@ -26,19 +26,43 @@
   },
   "greyText": {
     "meaning": "quiet text",
-    "light": "#4d5a61"
+    "light": "#4d5a61",
+    "dark": "#a9b5bb"
   },
   "greyBorder": {
     "meaning": "borders",
-    "light": "#82909a"
+    "light": "#82909a",
+    "dark": "#64747d"
   },
   "greyLine": {
     "meaning": "lines",
-    "light": "#cfd7db"
+    "light": "#cfd7db",
+    "dark": "#3a474e"
   },
   "greySidebar": {
-    "meaning": "sidebar",
-    "light": "#dfe4e7"
+    "meaning": "sidebar, and the bar over the sign-in screen",
+    "light": "#dfe4e7",
+    "dark": "#2b363c"
+  },
+  "page": {
+    "meaning": "the page",
+    "light": "#ffffff",
+    "dark": "#1f282d"
+  },
+  "panel": {
+    "meaning": "the sign-in screen, side panels, the foot of a menu",
+    "light": "#f3f5f6",
+    "dark": "#263036"
+  },
+  "control": {
+    "meaning": "buttons and fields",
+    "light": "#ffffff",
+    "dark": "#36434a"
+  },
+  "selected": {
+    "meaning": "the current entry of the sidebar",
+    "light": "#ffffff",
+    "dark": "#414f57"
   },
   "template": {
     "meaning": "the one-colour mark",

@@ -1,0 +1,6 @@
+node_modules/
+coverage/
+dist/
+/pictures/
+/test-results/
+/playwright-report/

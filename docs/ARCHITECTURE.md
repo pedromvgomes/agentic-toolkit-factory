@@ -7,10 +7,11 @@ are in [CONTEXT.md](../CONTEXT.md), the decisions in [`docs/adr/`](adr/), and wh
 ## Overview
 
 The Factory is meant to run agentic-toolkit's work without a person starting it. The repository holds
-independent projects: a command, the Mac app's daemon, the API contract, the schemas of a session's
-tools and the icon. They meet in files, not in imports, but for the daemon, which imports the Go
-package that embeds the contract. The command has no engine, so `run` returns an error for every
-argument. The daemon only serves mock data; there is no other server or app code.
+independent projects: a command, the Mac app's daemon and web UI, the API contract, the schemas of a
+session's tools and the icon. They meet in files, not in imports, but for the daemon, which imports the
+Go package that embeds the contract, and the web UI, which imports the palette and a drawing of the icon.
+The command has no engine, so `run` returns an error for every argument. The daemon only serves mock
+data and there is no other server. The web UI reads no data from it or from anywhere else.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is paused and
 not built.
@@ -21,6 +22,7 @@ not built.
 |---|---|---|
 | `source/factory` | `agtk-factory`, a CLI. `main.go` builds the app, `internal/command/run` is the `run` command. The framework provides `version` | `go.vipengele.org/cli` |
 | `source/app/daemon` | `agtk-factory-app-daemon`, a CLI. `internal/command/serve` is the `serve` command, `internal/mock` the server that answers the contract from the cases in `internal/mock/cases/`, one file for each domain of the contract | `contracts/rest-api`, through a `replace` in its `go.mod`; `go.vipengele.org/cli` and `go.vipengele.org/httpserver`, whose `openapi` module chooses the case and refuses what the contract does not define |
+| `source/app/ui` | The Mac app's web UI, a private npm package: a page that `vite` serves in development and builds into `dist/` | `source/brand`, whose `palette.json` and `svg/app-icon.svg` it imports; React and vipengele's React packages |
 | `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules. `openapi.bundle.json` is the whole contract in one file, which the Go package beside it embeds | nothing in the repository |
 | `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
 | `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
@@ -63,6 +65,9 @@ The contract, held by `npm test` in `contracts/rest-api` where a rule can be che
 
 ## Cross-cutting concerns
 
+- **Commands:** the root `Makefile` is the one place a build or test command is spelled. The CI stages set
+  up the tools and call its targets, but for the browser suite of `source/app/ui`, which `ci-test.yml`
+  starts inside Playwright's image.
 - **Checks:** `.lydite/` declares what is scanned, tested and gated. The Go package of
   `contracts/rest-api` is a component, and `contracts/session-tools` is not. The `npm test` of each is
   what checks the contract and the schemas.

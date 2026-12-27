@@ -7,14 +7,23 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 ## What this is and where it runs
 
 The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
-executes nothing; the Mac app's daemon (`source/app/daemon`); the REST API contract between the
-Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a session's `ask` and
-`finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
+executes nothing; the Mac app's daemon (`source/app/daemon`) and web UI (`source/app/ui`); the REST API
+contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
+session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, the daemon is the only code that listens on a
-network or serves the API. Its one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
+Outside `spikes/`, which holds throwaway experiments, three things listen on a network: the daemon, the
+only code that serves the API; while a developer runs `gmake dev-app-ui`, Vite's
+development server on `localhost`, which serves the files of that project and of `source/brand`; and,
+while the browser suite (`gmake test-app-ui-browser`) runs there, on a developer's machine or in CI, Vite's
+preview server on `127.0.0.1:4173`, which serves the built page from `dist/`. The
+daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing, holds no credential and connects to nothing. Credentials are
 used only in GitHub Actions.
+
+The web UI is a page that runs in a browser and reads no data from the Factory. What it reaches
+outside itself, in a browser, is a stand-in that keeps three things in the browser's `localStorage`:
+whether mock data is on, the appearance, and whether somebody is signed in, which nothing in the page
+writes. None of them is a secret.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is paused and
 not built, so this document does not cover it.
@@ -88,8 +97,9 @@ The contract defines them, and code that serves them keeps these rules:
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
-| The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned |
+| The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, and the image of the browser suite below |
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
+| CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 
