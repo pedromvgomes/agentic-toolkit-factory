@@ -1,107 +1,127 @@
 # agentic-toolkit-factory
 
-The **Factory** runs [agentic-toolkit](https://github.com/pedromvgomes/agentic-toolkit)
-**Workflow Definition**s as **Workflow Execution**s: one container per Execution, supervised by a
-Durable Object, with a fixed number of slots for what starts from the queue. It acts as the **Factory App**,
-with issue permissions and no access to code. Code-capable work uses a per-Execution token of a second
-GitHub App, narrowed to one repository and never placed in the container
-([ADR 0003](docs/adr/0003-code-access-comes-from-a-per-execution-token-of-a-second-app.md)).
+The **Factory** runs [agentic-toolkit](https://github.com/pedromvgomes/agentic-toolkit)'s work without
+a person at a terminal. It runs four predefined **Action**s: detail, plan, implement and review. Each
+is an agentic-toolkit skill run as a Claude Code cloud session on the maintainer's subscription. A
+server starts and watches the sessions, and the maintainer answers their questions in an app.
 
-The vocabulary is agentic-toolkit's; see [CONTEXT.md](CONTEXT.md).
+It serves one person: the maintainer, with their own repositories and their own subscription.
 
-## Vocabulary of this design
+The vocabulary is in [CONTEXT.md](CONTEXT.md).
 
-These terms belong to this design and are not in CONTEXT.md. The **Launcher** is the part of
-`agtk-factory` that starts every model session through agentic-driver, naming a provider and
-leaving the CLI invocation to the driver. A **Lease** is a hold on a model provider that an
-agentic step takes while it runs (claude has 3, openai has 1); it has a TTL and is kept alive
-while the step runs, so a lease held by a dead container expires. A **Checkpoint** is what the
-Durable Object records after every step, so an interrupted Execution resumes from its last
-successful step. The **Outbound Worker** intercepts the container's outbound requests: it swaps
-placeholder credentials for the real ones per host, and it is the container's only path to the
-Durable Object, through a reserved internal host.
+## What exists
 
-## Architecture
+Most of the design below is not built. The repository holds:
+
+| Part | State |
+|---|---|
+| [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
+| [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
+| [`source/app/daemon`](source/app/daemon) | the Mac app's daemon, which answers the contract with mock data only |
+| [`source/factory`](source/factory) | the `agtk-factory` command, whose `run` returns an error |
+| [`source/brand`](source/brand/README.md) | the icon |
+
+There is no server, no MCP service, no app window and no session hook. The planned work is on the
+[backlog](https://github.com/pedromvgomes/agentic-toolkit-factory/issues?q=is%3Aissue+is%3Aopen+label%3Aagtk%3Ainitiative).
+
+## Design
 
 ### Components
 
 ```mermaid
 flowchart LR
-  People["People and the macOS app"]
-  Callers["Webhook callers"]
+  Apps["Mac app and Android app"]
   GitHub["GitHub"]
-  Models["Anthropic and OpenAI hosts"]
 
-  subgraph CF["Cloudflare"]
-    Worker["Worker: API and auth"]
-    DO["Durable Object: supervisor, leases, SQLite"]
-    R2["R2: transcripts"]
-    OW["Outbound Worker: credential injection, reserved internal host"]
-    subgraph Box["Per-Execution container"]
-      Engine["hatua engine"]
-      Driver["agentic-driver"]
-      Tools["agtk and lydite"]
-    end
+  subgraph GCP["Google Cloud Run"]
+    Server["Server, in Go: API, queue, supervision"]
+    MCP["MCP service, in TypeScript: ask and finish"]
   end
 
-  subgraph Apps["GitHub Apps"]
-    FApp["Factory App: issues only"]
-    CApp["Code-capable App: per-Execution token"]
+  Neon[("Neon Postgres: records, 90 days")]
+
+  subgraph Cloud["Claude Code cloud session"]
+    Skill["agentic-toolkit skill"]
+    Hooks["Hooks: agtk-factory"]
   end
 
-  People -->|"Google sign-in"| Worker
-  Callers -->|"HMAC-signed webhooks"| Worker
-  Worker --> DO
-  DO --> R2
-  DO --> Box
-  Worker --> FApp
-  Worker -->|"mints token"| CApp
-  FApp --> GitHub
-  CApp --> GitHub
-  Engine --> Driver
-  Engine --> Tools
-  Box -->|"all egress"| OW
-  OW -->|"reserved internal host"| DO
-  OW -->|"injects credentials"| Models
-  OW -->|"injects token"| GitHub
+  Apps -->|"Google sign-in"| Server
+  Server --> Neon
+  Server <-->|"Pub/Sub"| MCP
+  Server -->|"starts it through a routine"| Cloud
+  Hooks -->|"steps, may I go on?"| Server
+  Skill -->|"questions, plan, result"| MCP
+  Skill -->|"code, issues, pull requests"| GitHub
+  Server -->|"Factory App: issues only"| GitHub
 ```
 
-### One Workflow Execution
+- **The server** is the only way to the data. It queues Executions, runs at most three at once, starts
+  each as a cloud session, and marks one that stops reporting as lost. Its timers are Cloud Tasks, so
+  it scales to zero when nothing happens.
+- **The MCP service** gives a session two tools. `ask` puts a question or a plan to the maintainer and
+  returns the answer whenever it comes. `finish` hands over the result.
+- **The hooks** report each step of a session and stop it when the server says so. They hold a key
+  that works for that one run.
+- **The apps** show what needs the maintainer. The Mac app is a web UI in a native shell, with a Go
+  daemon that holds the sign-in.
+
+### One Execution
 
 ```mermaid
 flowchart TD
-  T["Trigger: label or webhook"]
-  R["Worker reads the Workflow Definition at default-branch head, resolved to a commit SHA"]
-  Q["Durable Object queues the Execution"]
-  S["Durable Object starts it when fewer than 3 are running"]
-  C["Container starts with the hatua engine"]
-  N{"Next step"}
-  D["Deterministic step runs in the engine process"]
-  A["Agentic step takes a provider lease"]
-  O["Model CLI request goes through the Outbound Worker, which injects credentials"]
-  K["Durable Object records a checkpoint"]
-  X["Outcome reached, Durable Object stops the Execution"]
-  V["Record kept 90 days: SQLite and R2"]
+  T["The maintainer queues an item or starts an Action in the app"]
+  Q["The server queues the Execution"]
+  F{"Fewer than three running?"}
+  S["The server starts a cloud session with a one-time code"]
+  K["A hook exchanges the code for this run's key"]
+  W["The skill works, and the hooks report each step"]
+  D{"Needs a decision?"}
+  A["ask: the session waits and holds no slot"]
+  R["The maintainer answers in the app"]
+  E["finish: the result is stored"]
 
-  T --> R --> Q --> S --> C --> N
-  N -->|"deterministic"| D --> K
-  N -->|"agentic"| A --> O --> K
-  K -->|"more steps"| N
-  K -->|"done"| X --> V
+  T --> Q --> F
+  F -->|"no, it waits"| Q
+  F -->|"yes"| S --> K --> W --> D
+  D -->|"yes"| A --> R --> W
+  D -->|"no, the skill has ended"| E
 ```
+
+An implementing Execution ends with an open pull request. Merging is the maintainer's.
+
+### What it relies on
+
+- **Only the maintainer starts work.** A session writes to GitHub as the maintainer's own account, so
+  a label alone proves nothing. The server starts only what its own record says was queued or started
+  in the app.
+- **The Factory App cannot reach code.** The server acts on GitHub as that App, which holds issue
+  permissions only.
+- **A skill's rules are followed by a model, not enforced.** A cloud session is less isolated than a
+  container of the Factory's own would be, so branch protection, CI and the review of each pull
+  request are what bound it.
+
+What is trusted, and which risks are accepted, is in the [threat model](docs/THREAT_MODEL.md). The map
+of the code that exists is in [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Decisions
 
-- [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md): model sessions are launched through agentic-driver.
-- [ADR 0002](docs/adr/0002-subscription-credentials-are-injected-and-never-enter-the-container.md): subscription credentials are injected and never enter the container.
-- [ADR 0003](docs/adr/0003-code-access-comes-from-a-per-execution-token-of-a-second-app.md): code access comes from a per-Execution token of a second GitHub App.
-- [ADR 0004](docs/adr/0004-the-factorys-unit-is-the-workflow-definition.md): the Factory's unit is the Workflow Definition.
-- [ADR 0005](docs/adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md): people sign in with Google and callers sign webhooks.
-- [ADR 0006](docs/adr/0006-one-container-per-execution-supervised-by-a-durable-object.md): one container per Execution, supervised by a Durable Object.
-- [ADR 0007](docs/adr/0007-values-in-agentic-prompts-are-delimited-as-data.md): values in agentic prompts are delimited as data.
-- [ADR 0008](docs/adr/0008-execution-records-live-in-durable-object-sqlite-and-r2.md): Execution records live in Durable Object SQLite and R2.
-- [ADR 0009](docs/adr/0009-the-image-is-rebuilt-from-its-bill-of-materials.md): the image is rebuilt from its bill of materials.
-- [ADR 0010](docs/adr/0010-the-image-is-built-on-wolfi-base.md): the image is built on wolfi-base.
+The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
+
+- [ADR 0005](docs/adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md): people sign in with Google.
+- [ADR 0007](docs/adr/0007-values-in-agentic-prompts-are-delimited-as-data.md): values in prompts are delimited as data. What it says of steps does not hold (ADR 0013).
+- [ADR 0010](docs/adr/0010-the-rest-api-is-an-openapi-contract.md): the REST API is an OpenAPI contract.
+- [ADR 0011](docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md): the server is layered, and its reusable code comes from vipengele. Its choice of TypeScript on Cloudflare does not hold.
+- [ADR 0012](docs/adr/0012-the-worker-deploys-from-a-toleo-release.md): the server deploys only from a toleo release.
+- [ADR 0013](docs/adr/0013-the-first-version-runs-skills-not-workflow-definitions.md): the first version runs skills, not Workflow Definitions. It supersedes ADR 0004. Its container does not hold.
+- [ADR 0015](docs/adr/0015-the-rest-api-is-shaped-by-resources.md): the REST API is shaped by resources, not by screens.
+- [ADR 0016](docs/adr/0016-the-mac-apps-daemon-owns-the-sign-in.md): the Mac app's daemon owns the sign-in.
+- [ADR 0017](docs/adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md): the Mac app is a Tauri shell, installed by a script.
+
+[ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
+sessions started on a machine of one's own and has no part in cloud sessions.
+
+ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 describe a design on Cloudflare
+containers that is dropped. They are kept as its record.
 
 ## Develop
 
@@ -114,11 +134,10 @@ gates declared in [`.lydite/`](.lydite/)).
 The programs live under `source/`, one directory per project: Go modules, and the npm package
 [`source/brand`](source/brand/README.md), which holds the Factory's icon.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
-[REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The Factory itself is
-[`source/factory`](source/factory), which builds `agtk-factory`, a CLI on
-`go.vipengele.org/cli`. Its `run <definition>` command takes a Workflow Definition and returns
-an error because the Factory has no engine to execute one; `version` (`--json`) comes from the
-framework.
+[REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`.
+[`source/factory`](source/factory) builds `agtk-factory`, a CLI on `go.vipengele.org/cli`. Its
+`run <definition>` command takes a Workflow Definition and returns an error because the Factory has
+no engine to execute one; `version` (`--json`) comes from the framework.
 
 ```sh
 gt clone pedromvgomes/agentic-toolkit-factory   # runs agtk sync through .gt.yaml

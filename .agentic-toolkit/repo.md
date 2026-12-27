@@ -56,7 +56,7 @@ redefined in this repo.
 - `spikes/<name>/` — throwaway experiments, not projects: outside `source/`, outside every lydite
   component, not built by CI.
 - `CONTEXT.md` — the glossary.
-- `README.md` — the architecture: components and one Workflow Execution, as diagrams.
+- `README.md` — what exists, and the design: components and one Execution, as diagrams.
 - `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
