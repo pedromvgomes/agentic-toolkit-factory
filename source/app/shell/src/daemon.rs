@@ -1,0 +1,375 @@
+//! Runs the daemon: starts it with a new credential, starts it again when it ends by itself, and ends
+//! it.
+//!
+//! One thread owns the daemon's process. Requests, the daemon's own output and its end all reach that
+//! thread through one channel and are handled one after the other, so a start, a crash, a switch and
+//! quitting never overlap, and there is at most one daemon.
+
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+
+#[cfg(test)]
+mod tests;
+
+const ARGUMENTS: &[&str] = &[
+    "serve",
+    "--mock",
+    "--credential-stdin",
+    "--port",
+    "0",
+    "--allow-origin",
+    "tauri://localhost",
+];
+
+/// Ends by itself within `Limits::window` after which the daemon is not started again.
+const MAX_ENDS: usize = 3;
+
+/// Where the daemon listens and what it admits. It has no `Debug`, so that no log or panic shows the
+/// credential.
+#[derive(Clone, Serialize)]
+pub struct Connection {
+    pub address: String,
+    pub credential: String,
+}
+
+#[derive(Clone, Copy)]
+pub struct Limits {
+    /// How long the daemon may take to print its address.
+    pub start: Duration,
+    /// How long the daemon may take to end after its standard input closed, before it is killed.
+    pub end: Duration,
+    /// The time within which `MAX_ENDS` ends stop the restarts.
+    pub window: Duration,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            start: Duration::from_secs(10),
+            // The daemon gives requests in flight 5 seconds.
+            end: Duration::from_secs(6),
+            window: Duration::from_secs(60),
+        }
+    }
+}
+
+enum Status {
+    /// No daemon answers: it is switched off, or starting.
+    Down,
+    Up(Connection),
+    /// It ended too often, and this was its last error line.
+    GivenUp(String),
+}
+
+enum Event {
+    Want(bool),
+    Retry,
+    Quit,
+    /// The first line a daemon printed, its address.
+    Address(u64, String),
+    /// A daemon closed its standard output, which it does by ending.
+    Ended(u64),
+}
+
+/// Runs at most one daemon until `quit`.
+pub struct Supervisor {
+    events: Sender<Event>,
+    status: Arc<Mutex<Status>>,
+    thread: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl Supervisor {
+    /// Runs the daemon `program`, once it is wanted. `settled` is called on the supervisor's thread,
+    /// which must not wait for the caller of `quit`, each time a request or a restart is over: the
+    /// daemon answers, is off, or has been given up.
+    pub fn new(program: PathBuf, limits: Limits, settled: impl Fn() + Send + 'static) -> Self {
+        let (events, received) = mpsc::channel();
+        let status = Arc::new(Mutex::new(Status::Down));
+        let owner = Owner {
+            program,
+            limits,
+            settled: Box::new(settled),
+            status: Arc::clone(&status),
+            events: events.clone(),
+            daemon: None,
+            started: 0,
+            ends: Vec::new(),
+        };
+        let thread = thread::spawn(move || owner.run(&received));
+        Self {
+            events,
+            status,
+            thread: Mutex::new(Some(thread)),
+        }
+    }
+
+    /// Switches the daemon on or off.
+    pub fn want(&self, on: bool) {
+        self.send(Event::Want(on));
+    }
+
+    /// Tries again when the daemon has been given up, and does nothing otherwise.
+    pub fn retry(&self) {
+        self.send(Event::Retry);
+    }
+
+    /// Ends the daemon for good, and returns once its process is gone.
+    pub fn quit(&self) {
+        self.send(Event::Quit);
+        if let Some(thread) = self.thread.lock().unwrap().take() {
+            let _ = thread.join();
+        }
+    }
+
+    /// The running daemon's connection, or none while no daemon answers.
+    pub fn connection(&self) -> Option<Connection> {
+        match &*self.status.lock().unwrap() {
+            Status::Up(connection) => Some(connection.clone()),
+            _ => None,
+        }
+    }
+
+    /// The daemon's last error line, when it has been given up.
+    pub fn failure(&self) -> Option<String> {
+        match &*self.status.lock().unwrap() {
+            Status::GivenUp(line) => Some(line.clone()),
+            _ => None,
+        }
+    }
+
+    /// After `quit` nobody receives, and nothing is left to do.
+    fn send(&self, event: Event) {
+        let _ = self.events.send(event);
+    }
+}
+
+/// A daemon's process and what belongs to it.
+struct Daemon {
+    process: Child,
+    /// The only write end: the daemon ends when it closes, also because the app was killed.
+    input: ChildStdin,
+    last_error: JoinHandle<Option<String>>,
+    credential: String,
+    /// When the start counts as failed, until the daemon has printed its address.
+    deadline: Option<Instant>,
+}
+
+/// What the supervisor's thread owns.
+struct Owner {
+    program: PathBuf,
+    limits: Limits,
+    settled: Box<dyn Fn() + Send>,
+    status: Arc<Mutex<Status>>,
+    events: Sender<Event>,
+    daemon: Option<Daemon>,
+    /// How many daemons were started. It tells the current one's events from those of an earlier one.
+    started: u64,
+    /// When the daemon ended by itself.
+    ends: Vec<Instant>,
+}
+
+impl Owner {
+    fn run(mut self, received: &Receiver<Event>) {
+        loop {
+            match self.next(received) {
+                Ok(Event::Quit) => break,
+                Ok(Event::Want(true)) if self.daemon.is_none() => self.start_afresh(),
+                // A daemon that is starting settles when it answers.
+                Ok(Event::Want(true)) if self.is_starting() => {}
+                Ok(Event::Want(true)) => (self.settled)(),
+                Ok(Event::Want(false)) => {
+                    self.end();
+                    (self.settled)();
+                }
+                Ok(Event::Retry) if self.has_given_up() => self.start_afresh(),
+                Ok(Event::Address(daemon, address)) if daemon == self.started => {
+                    self.answer(address);
+                }
+                Ok(Event::Ended(daemon)) if daemon == self.started && self.daemon.is_some() => {
+                    self.recover("The daemon ended without an error.");
+                }
+                Ok(Event::Retry | Event::Address(..) | Event::Ended(_)) => {}
+                Err(_) => self.recover("The daemon did not print its address."),
+            }
+        }
+        self.end();
+    }
+
+    /// The next event, or an error once a start has taken too long.
+    fn next(&self, received: &Receiver<Event>) -> Result<Event, RecvTimeoutError> {
+        match self.daemon.as_ref().and_then(|daemon| daemon.deadline) {
+            Some(deadline) => {
+                received.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            }
+            None => received.recv().map_err(RecvTimeoutError::from),
+        }
+    }
+
+    fn is_starting(&self) -> bool {
+        self.daemon
+            .as_ref()
+            .is_some_and(|daemon| daemon.deadline.is_some())
+    }
+
+    fn has_given_up(&self) -> bool {
+        matches!(*self.status.lock().unwrap(), Status::GivenUp(_))
+    }
+
+    fn set(&self, status: Status) {
+        *self.status.lock().unwrap() = status;
+    }
+
+    /// Starts the daemon without holding its earlier ends against it.
+    fn start_afresh(&mut self) {
+        self.ends.clear();
+        self.set(Status::Down);
+        self.start();
+    }
+
+    fn start(&mut self) {
+        self.started += 1;
+        match self.launch() {
+            Ok(daemon) => self.daemon = Some(daemon),
+            Err(error) => self.recover(&format!("The daemon could not be started: {error}")),
+        }
+    }
+
+    fn launch(&self) -> io::Result<Daemon> {
+        let credential = new_credential()?;
+        let mut process = spawn(
+            Command::new(&self.program)
+                .args(ARGUMENTS)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped()),
+        )?;
+        let mut input = process.stdin.take().expect("standard input is piped");
+        let output = process.stdout.take().expect("standard output is piped");
+        let errors = process.stderr.take().expect("standard error is piped");
+
+        let (events, daemon) = (self.events.clone(), self.started);
+        thread::spawn(move || {
+            let mut lines = lines(output);
+            if let Some(address) = lines.next() {
+                let _ = events.send(Event::Address(daemon, address));
+            }
+            lines.for_each(drop);
+            let _ = events.send(Event::Ended(daemon));
+        });
+        let last_error =
+            thread::spawn(move || lines(errors).filter(|line| !line.trim().is_empty()).last());
+
+        // A daemon that has already ended refuses this, and its end arrives as an event with the reason
+        // on its standard error.
+        let _ = input.write_all(format!("{credential}\n").as_bytes());
+        Ok(Daemon {
+            process,
+            input,
+            last_error,
+            credential,
+            deadline: Some(Instant::now() + self.limits.start),
+        })
+    }
+
+    fn answer(&mut self, address: String) {
+        if let Some(daemon) = &mut self.daemon {
+            daemon.deadline = None;
+            let credential = daemon.credential.clone();
+            self.set(Status::Up(Connection {
+                address,
+                credential,
+            }));
+            (self.settled)();
+        }
+    }
+
+    /// Starts the daemon again after an end nobody asked for, or gives it up. `reason` is shown when
+    /// the daemon left no error line.
+    fn recover(&mut self, reason: &str) {
+        let line = self.end().unwrap_or_else(|| reason.to_owned());
+        let now = Instant::now();
+        self.ends
+            .retain(|end| now.duration_since(*end) < self.limits.window);
+        self.ends.push(now);
+        if self.ends.len() < MAX_ENDS {
+            self.start();
+        } else {
+            self.set(Status::GivenUp(line));
+            (self.settled)();
+        }
+    }
+
+    /// Ends the daemon, if there is one, and returns its last error line once its process is gone.
+    fn end(&mut self) -> Option<String> {
+        self.set(Status::Down);
+        let Daemon {
+            mut process,
+            input,
+            last_error,
+            ..
+        } = self.daemon.take()?;
+        drop(input);
+        let deadline = Instant::now() + self.limits.end;
+        while matches!(process.try_wait(), Ok(None)) {
+            if Instant::now() >= deadline {
+                let _ = process.kill();
+                let _ = process.wait();
+                break;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        last_error.join().ok().flatten()
+    }
+}
+
+/// The lines of `output` until its end. Bytes that are no text do not stop the reading, because a
+/// daemon whose output nobody reads blocks.
+fn lines(output: impl Read) -> impl Iterator<Item = String> {
+    BufReader::new(output)
+        .split(b'\n')
+        .map_while(Result::ok)
+        .map(|line| String::from_utf8_lossy(&line).into_owned())
+}
+
+/// 32 random bytes as 64 hexadecimal digits.
+fn new_credential() -> io::Result<String> {
+    let mut bytes = [0; 32];
+    getrandom::fill(&mut bytes)?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// Starts a process. Every process of the app starts here, one at a time: macOS creates a pipe and
+/// keeps it from other processes in two steps, and a process started between them would hold the
+/// daemon's standard input open after the app is gone.
+fn spawn(command: &mut Command) -> io::Result<Child> {
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    let _guard = ONE_AT_A_TIME.lock().unwrap();
+    command.spawn()
+}
+
+/// What the daemon `program` says its version is.
+pub fn version(program: &Path) -> Result<String, String> {
+    #[derive(Deserialize)]
+    struct Build {
+        version: String,
+    }
+    let output = spawn(
+        Command::new(program)
+            .args(["version", "--json"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null()),
+    )
+    .and_then(Child::wait_with_output)
+    .map_err(|error| format!("The daemon could not be started: {error}"))?;
+    serde_json::from_slice::<Build>(&output.stdout)
+        .map(|build| build.version)
+        .map_err(|error| format!("The daemon did not say its version: {error}"))
+}

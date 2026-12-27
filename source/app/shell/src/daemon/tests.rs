@@ -1,0 +1,396 @@
+//! These run the real daemon, which `gmake build-app-daemon-binary` builds, and look for it among the
+//! machine's processes. Each test starts it through a link of its own, whose path tells its daemons
+//! from those of the tests that run beside it.
+
+use std::fs;
+use std::io::{ErrorKind, Read, Write};
+use std::net::TcpStream;
+use std::os::unix::fs::{PermissionsExt, symlink};
+use std::sync::OnceLock;
+use std::sync::mpsc::Receiver;
+
+use super::*;
+
+/// Longer than anything here takes, so that only a hang reaches it.
+const PATIENCE: Duration = Duration::from_secs(30);
+/// Milliseconds after which a start is disturbed: at once, on its way, and about when the daemon
+/// answers.
+const DURING_A_START: [u64; 8] = [0, 1, 5, 20, 100, 200, 400, 600];
+/// Names the program to the process that `the_app_that_is_killed` starts.
+const PROGRAM: &str = "FACTORY_TEST_DAEMON";
+
+struct Bench {
+    folder: PathBuf,
+    supervisor: Supervisor,
+    /// Whether the daemon answered, each time the supervisor settled.
+    settled: Receiver<bool>,
+}
+
+impl Bench {
+    fn new(name: &str, limits: Limits) -> Self {
+        let folder = folder(name);
+        let daemon = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/binaries/agtk-factory-app-daemon-",
+            env!("TAURI_ENV_TARGET_TRIPLE")
+        );
+        symlink(daemon, folder.join("daemon")).unwrap();
+        Self::of(folder, limits)
+    }
+
+    /// Runs `script` in the daemon's place, for what the real one does not do on request.
+    fn scripted(name: &str, script: &str, limits: Limits) -> Self {
+        let folder = folder(name);
+        let program = folder.join("daemon");
+        let source = folder.join("script");
+        fs::write(&source, format!("#!/bin/sh\n{script}\n")).unwrap();
+        fs::set_permissions(&source, fs::Permissions::from_mode(0o755)).unwrap();
+        // Linux runs no file that a process has open for writing, and one started by another test
+        // while this one wrote may hold it. `cp` is a process of its own, whose files nobody inherits.
+        run(Command::new("cp").arg(&source).arg(&program));
+        Self::of(folder, limits)
+    }
+
+    fn of(folder: PathBuf, limits: Limits) -> Self {
+        let (settle, settled) = mpsc::channel();
+        let shared: Arc<OnceLock<Arc<Mutex<Status>>>> = Arc::default();
+        let status = Arc::clone(&shared);
+        let supervisor = Supervisor::new(folder.join("daemon"), limits, move || {
+            let up = matches!(*status.wait().lock().unwrap(), Status::Up(_));
+            let _ = settle.send(up);
+        });
+        let _ = shared.set(Arc::clone(&supervisor.status));
+        Self {
+            folder,
+            supervisor,
+            settled,
+        }
+    }
+
+    fn settle(&self) -> bool {
+        self.settled
+            .recv_timeout(PATIENCE)
+            .expect("the supervisor settles")
+    }
+
+    /// Switches the daemon on and returns its connection and process.
+    fn start(&self) -> (Connection, u32) {
+        self.supervisor.want(true);
+        self.settle();
+        self.running()
+    }
+
+    /// The one daemon that runs.
+    fn running(&self) -> (Connection, u32) {
+        let connection = self.supervisor.connection().expect("the daemon answers");
+        let processes = processes(&self.folder);
+        assert_eq!(processes.len(), 1, "{processes:?}");
+        (connection, processes[0])
+    }
+
+    fn assert_none_runs(&self) {
+        assert!(self.supervisor.connection().is_none());
+        let processes = processes(&self.folder);
+        assert!(processes.is_empty(), "{processes:?}");
+    }
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        self.supervisor.quit();
+        let _ = fs::remove_dir_all(&self.folder);
+    }
+}
+
+fn folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir().join(format!("factory-{}-{name}", std::process::id()));
+    fs::create_dir(&folder).unwrap();
+    folder
+}
+
+fn run(command: &mut Command) -> String {
+    let child = spawn(command.stdout(Stdio::piped())).unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "{command:?}");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+/// The processes that were started from `folder`.
+fn processes(folder: &Path) -> Vec<u32> {
+    let program = format!("{}/", folder.display());
+    run(Command::new("ps").args(["-axww", "-o", "pid=,command="]))
+        .lines()
+        .filter(|line| line.contains(&program))
+        .map(|line| line.split_whitespace().next().unwrap().parse().unwrap())
+        .collect()
+}
+
+fn kill(process: u32) {
+    run(Command::new("kill").args(["-KILL", &process.to_string()]));
+}
+
+fn wait_until(what: &str, condition: impl Fn() -> bool) {
+    let deadline = Instant::now() + PATIENCE;
+    while !condition() {
+        assert!(Instant::now() < deadline, "timed out waiting until {what}");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The status line of the daemon's answer to a request with `credential`.
+fn request(address: &str, credential: &str) -> io::Result<String> {
+    let host = address.strip_prefix("http://").unwrap();
+    let mut stream = TcpStream::connect(host)?;
+    write!(
+        stream,
+        "GET /api/v1/version HTTP/1.1\r\nHost: {host}\r\nAuthorization: Bearer {credential}\r\n\
+         Connection: close\r\n\r\n"
+    )?;
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer)?;
+    Ok(answer.lines().next().unwrap_or_default().to_owned())
+}
+
+#[test]
+fn the_daemon_runs_while_it_is_wanted_and_admits_its_credential() {
+    let bench = Bench::new("wanted", Limits::default());
+    bench.supervisor.want(false);
+    bench.settle();
+    bench.assert_none_runs();
+
+    let (connection, process) = bench.start();
+    assert_eq!(connection.credential.len(), 64);
+    let answer = request(&connection.address, &connection.credential).unwrap();
+    assert!(answer.contains(" 200 "), "{answer}");
+    let answer = request(&connection.address, "another").unwrap();
+    assert!(answer.contains(" 401 "), "{answer}");
+
+    bench.supervisor.want(true);
+    bench.settle();
+    assert_eq!(bench.running().1, process);
+
+    bench.supervisor.want(false);
+    bench.settle();
+    bench.assert_none_runs();
+    let refused = request(&connection.address, &connection.credential).unwrap_err();
+    assert_eq!(refused.kind(), ErrorKind::ConnectionRefused);
+}
+
+#[test]
+fn a_daemon_switched_off_during_its_start_does_not_stay() {
+    let bench = Bench::new("switched-off", Limits::default());
+    for delay in DURING_A_START {
+        bench.supervisor.want(true);
+        thread::sleep(Duration::from_millis(delay));
+        bench.supervisor.want(false);
+        // It may have answered before it was switched off.
+        while bench.settle() {}
+        bench.assert_none_runs();
+
+        for on in [true, false, true] {
+            bench.supervisor.want(on);
+        }
+        while bench.settle() {}
+        assert!(bench.settle());
+        bench.running();
+        bench.supervisor.want(false);
+        while bench.settle() {}
+    }
+    let (connection, _) = bench.start();
+    assert!(request(&connection.address, &connection.credential).is_ok());
+}
+
+#[test]
+fn a_crashed_daemon_is_replaced_and_its_credential_is_not_used_again() {
+    let bench = Bench::new("crash", Limits::default());
+    let (first, process) = bench.start();
+    kill(process);
+    bench.settle();
+
+    let (second, replacement) = bench.running();
+    assert_ne!(replacement, process);
+    assert!(second.credential != first.credential);
+    let answer = request(&second.address, &first.credential).unwrap();
+    assert!(answer.contains(" 401 "), "{answer}");
+}
+
+#[test]
+fn three_crashes_within_the_window_end_the_restarts_until_the_next_try() {
+    let bench = Bench::new("three-crashes", Limits::default());
+    let (_, mut process) = bench.start();
+    for _ in 0..2 {
+        kill(process);
+        bench.settle();
+        assert!(bench.supervisor.failure().is_none());
+        process = bench.running().1;
+    }
+    kill(process);
+    bench.settle();
+    bench.assert_none_runs();
+    assert!(bench.supervisor.failure().is_some());
+
+    bench.supervisor.retry();
+    bench.settle();
+    assert!(bench.supervisor.failure().is_none());
+    let (_, process) = bench.running();
+
+    // The ends before the new try count no more.
+    kill(process);
+    bench.settle();
+    bench.running();
+}
+
+#[test]
+fn crashes_further_apart_than_the_window_do_not_add_up() {
+    let limits = Limits {
+        window: Duration::ZERO,
+        ..Limits::default()
+    };
+    let bench = Bench::new("apart", limits);
+    let (_, mut process) = bench.start();
+    for _ in 0..4 {
+        kill(process);
+        bench.settle();
+        process = bench.running().1;
+    }
+}
+
+#[test]
+fn quitting_during_a_restart_leaves_no_daemon() {
+    for delay in DURING_A_START {
+        let bench = Bench::new(&format!("quit-{delay}"), Limits::default());
+        let (_, process) = bench.start();
+        kill(process);
+        thread::sleep(Duration::from_millis(delay));
+        bench.supervisor.quit();
+        bench.assert_none_runs();
+
+        bench.supervisor.want(true);
+        bench.supervisor.quit();
+        bench.assert_none_runs();
+    }
+}
+
+#[test]
+fn the_last_error_line_tells_why_the_daemon_was_given_up() {
+    let script = "echo first >&2; echo 'the port is taken' >&2; echo >&2; exit 1";
+    let bench = Bench::scripted("error-line", script, Limits::default());
+    bench.supervisor.want(true);
+    bench.settle();
+    assert_eq!(
+        bench.supervisor.failure().as_deref(),
+        Some("the port is taken")
+    );
+    bench.assert_none_runs();
+
+    bench.supervisor.want(false);
+    bench.settle();
+    assert!(bench.supervisor.failure().is_none());
+}
+
+#[test]
+fn a_program_that_cannot_be_started_is_given_up() {
+    let bench = Bench::of(folder("missing"), Limits::default());
+    bench.supervisor.want(true);
+    bench.settle();
+    let failure = bench.supervisor.failure().unwrap();
+    assert!(
+        failure.starts_with("The daemon could not be started: "),
+        "{failure}"
+    );
+}
+
+#[test]
+fn a_daemon_that_never_prints_its_address_is_ended() {
+    let limits = Limits {
+        start: Duration::from_millis(100),
+        ..Limits::default()
+    };
+    let bench = Bench::scripted("silent", "cat > /dev/null", limits);
+    bench.supervisor.want(true);
+    bench.settle();
+    assert_eq!(
+        bench.supervisor.failure().as_deref(),
+        Some("The daemon did not print its address.")
+    );
+    bench.assert_none_runs();
+}
+
+#[test]
+fn a_daemon_that_outlives_its_input_is_killed() {
+    let limits = Limits {
+        end: Duration::from_millis(100),
+        ..Limits::default()
+    };
+    let script = "echo http://127.0.0.1:1; while :; do sleep 0.1; done";
+    let bench = Bench::scripted("stubborn", script, limits);
+    bench.start();
+    bench.supervisor.quit();
+    bench.assert_none_runs();
+}
+
+#[test]
+fn a_daemon_that_prints_much_is_not_blocked() {
+    // More than a pipe holds, on both outputs, before the line that shows it got through.
+    let script = "echo http://127.0.0.1:1
+        i=0; while [ $i -lt 3000 ]; do
+            echo 0123456789012345678901234567890123456789
+            echo 0123456789012345678901234567890123456789 >&2
+            i=$((i+1))
+        done
+        echo done >&2";
+    let limits = Limits {
+        end: PATIENCE,
+        ..Limits::default()
+    };
+    let bench = Bench::scripted("much", script, limits);
+    bench.supervisor.want(true);
+    wait_until("it has ended three times", || {
+        bench.supervisor.failure().is_some()
+    });
+    assert_eq!(bench.supervisor.failure().as_deref(), Some("done"));
+}
+
+#[test]
+fn the_daemon_ends_when_the_app_is_killed() {
+    let bench = Bench::new("killed", Limits::default());
+    let test = concat!(module_path!(), "::the_app_that_is_killed");
+    let test = test.split_once("::").unwrap().1;
+    let mut app = spawn(
+        Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test, "--ignored", "--nocapture"])
+            .env(PROGRAM, bench.folder.join("daemon"))
+            .stdout(Stdio::piped()),
+    )
+    .unwrap();
+    let mut output = lines(app.stdout.take().unwrap());
+    assert!(output.any(|line| line.contains("the daemon answers")));
+    assert_eq!(processes(&bench.folder).len(), 1);
+
+    app.kill().unwrap();
+    app.wait().unwrap();
+    wait_until("the daemon has ended", || {
+        processes(&bench.folder).is_empty()
+    });
+}
+
+/// Not a test: the app that `the_daemon_ends_when_the_app_is_killed` kills.
+#[test]
+#[ignore = "started by the_daemon_ends_when_the_app_is_killed"]
+fn the_app_that_is_killed() {
+    let Some(program) = std::env::var_os(PROGRAM) else {
+        return;
+    };
+    let supervisor = Supervisor::new(program.into(), Limits::default(), || {
+        println!("the daemon answers");
+    });
+    supervisor.want(true);
+    thread::sleep(PATIENCE);
+}
+
+#[test]
+fn the_daemon_says_its_version() {
+    let bench = Bench::new("version", Limits::default());
+    let version = version(&bench.folder.join("daemon")).unwrap();
+    assert!(!version.is_empty());
+}

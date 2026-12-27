@@ -3,8 +3,9 @@
 # The programs live under source/, one directory per project, and the contract's
 # Go package in contracts/rest-api. A component is the unit its build tool treats
 # as a whole, rooted at the project's directory: a Go module is a `go-test`
-# component, run with the race detector, and an npm package is a `vitest`
-# component.
+# component, run with the race detector, an npm package is a `vitest` component,
+# and a Cargo package is a `cargo-nextest` component. app-shell compiles only
+# once `gmake build-app-shell` has put the daemon and the page in place.
 #
 # Components are declared rather than discovered, so source that no component
 # reaches is not scanned. A new project under source/, or a new Go package under
@@ -21,6 +22,10 @@ components:
   - name: app-ui
     dir: source/app/ui
     runner: vitest
+  - name: app-shell
+    dir: source/app/shell
+    runner: cargo-nextest
+    args: ["--locked"]
   - name: brand
     dir: source/brand
     runner: vitest

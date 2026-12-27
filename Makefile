@@ -11,7 +11,8 @@
 # Make does not track files, so every target is phony and the tools' own caches decide what is redone.
 #
 # GNU make 4.3 or newer: on macOS, `brew install make` provides `gmake`. The tools are Go,
-# golangci-lint, Node.js, npm and pnpm, at the versions ci-build.yml and ci-test.yml set up.
+# golangci-lint, Node.js, npm and pnpm, at the versions ci-build.yml and ci-test.yml set up, and for
+# source/app/shell Rust and, on Linux, the packages Tauri builds on.
 
 MIN_MAKE := 4.3
 ifneq ($(MIN_MAKE),$(firstword $(sort $(MIN_MAKE) $(MAKE_VERSION))))
@@ -27,7 +28,9 @@ SHELL := bash
 
 # Inputs a caller sets on the command line or in the environment.
 #   PLAYWRIGHT_FLAGS  extra flags for the browser suite, e.g. --project=chromium
+#   APP_VERSION       the version of the Mac app and its daemon
 PLAYWRIGHT_FLAGS ?=
+APP_VERSION ?= 0.0.0-dev
 
 .PHONY: help
 help: ## List the targets
@@ -40,9 +43,9 @@ install: install-brand install-app-ui install-rest-api install-session-tools ## 
 
 ci: ci-build ci-test ## Everything a pull request is held to, but the browser suite
 
-ci-build: build-factory build-app-daemon build-brand build-app-ui ## The build stage of CI
+ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-rest-api test-session-tools ## The test stage of CI
+ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-rest-api test-session-tools ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -127,6 +130,30 @@ test-app-ui: ## Test source/app/ui
 test-app-ui-browser: ## Run the browser suite of source/app/ui (PLAYWRIGHT_FLAGS=)
 	cd source/app/ui
 	pnpm run test:browser $(PLAYWRIGHT_FLAGS)
+
+# ---- source/app/shell ---------------------------------------------------------------------------
+
+.PHONY: build-app-daemon-binary build-app-shell test-app-shell
+
+# The shell compiles only with the daemon's binary and the page's dist/ in place. Tauri finds the
+# binary by the target triple in its name.
+build-app-daemon-binary: export CGO_ENABLED := 0
+build-app-daemon-binary: ## Build the daemon that goes into the Mac app (APP_VERSION=)
+	triple="$$(rustc --print host-tuple)"
+	cd source/app/daemon
+	go build -trimpath \
+	  -ldflags "-s -w -X go.vipengele.org/cli/core/buildinfo.version=$(APP_VERSION)" \
+	  -o "../shell/binaries/agtk-factory-app-daemon-$$triple" .
+
+build-app-shell: build-app-daemon-binary build-app-ui ## Check and build source/app/shell
+	cd source/app/shell
+	cargo fmt --check
+	cargo clippy --locked --all-targets -- -D warnings
+	cargo build --locked
+
+test-app-shell: build-app-daemon-binary build-app-ui ## Test source/app/shell
+	cd source/app/shell
+	cargo test --locked
 
 # ---- contracts ----------------------------------------------------------------------------------
 

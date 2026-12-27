@@ -1,1 +1,14 @@
-[]
+[
+  { "svg": "favicon-16.svg", "size": 16, "out": "source/app/shell/icons/16x16.png" },
+  { "svg": "app-icon.svg", "size": 32, "out": "source/app/shell/icons/16x16@2x.png" },
+  { "svg": "app-icon.svg", "size": 32, "out": "source/app/shell/icons/32x32.png" },
+  { "svg": "app-icon.svg", "size": 64, "out": "source/app/shell/icons/32x32@2x.png" },
+  { "svg": "app-icon.svg", "size": 128, "out": "source/app/shell/icons/128x128.png" },
+  { "svg": "app-icon.svg", "size": 256, "out": "source/app/shell/icons/128x128@2x.png" },
+  { "svg": "app-icon.svg", "size": 256, "out": "source/app/shell/icons/256x256.png" },
+  { "svg": "app-icon.svg", "size": 512, "out": "source/app/shell/icons/256x256@2x.png" },
+  { "svg": "app-icon.svg", "size": 512, "out": "source/app/shell/icons/512x512.png" },
+  { "svg": "app-icon.svg", "size": 1024, "out": "source/app/shell/icons/512x512@2x.png" },
+  { "svg": "mark-one-colour.svg", "size": 18, "out": "source/app/shell/icons/menu-bar.png" },
+  { "svg": "mark-one-colour.svg", "size": 36, "out": "source/app/shell/icons/menu-bar@2x.png" }
+]
