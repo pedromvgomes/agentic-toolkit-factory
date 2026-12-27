@@ -486,16 +486,283 @@
       "path": "source/app/ui/README.md",
       "reason": "The README and the comment now say that a person in the console sets the key too.",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": {
+        "head": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+        "time": "2026-12-27T05:16:05Z"
+      },
+      "accepted_by": "Accept both (Recommended)",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:accepted-risk",
+        "end_line": 112,
+        "failure_scenario": "A faulty or compromised Node.js 26.x release is published. The next run of any job with `node-version: 26` in ci-build.yml or ci-test.yml installs it with no change in this repository, no cooldown and no review, and runs npm ci and the tests with it. Under the base condition that was a broken rule to fix; under the edited text it is accepted.",
+        "fingerprint": "d7dcdd979284",
+        "issue": "The condition of an existing accepted risk is loosened. At the base it held as long as 'every third-party action or download is pinned'. The change adds a standing exception for Node.js, which setup-node installs at the newest release of a major version. review-notes/threat-model.md makes such a loosening a finding for the owner to confirm. The workflows already used a floating major version (24) at the base, so the edit legitimises an existing departure from the rule and does not create the floating download. The new app-ui jobs and the move to `node-version: 26` add further uses of it.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064613686
+        ],
+        "severity": "AMBER",
+        "start_line": 112,
+        "suggestion": "Owner to confirm the exception, or pin `node-version` to an exact release in the workflows and keep the original condition."
+      },
+      "fingerprint": "d7dcdd979284",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 112,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs the newest release of a pinned Node.js major version, and leaves the exception as written.",
+      "risk": "A faulty or compromised Node.js release of that major version runs in the build and test jobs and can falsify their results. The jobs hold a read-only token and no stored secret.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+        "time": "2026-12-27T05:16:07Z"
+      },
+      "accepted_by": "Accept both (Recommended)",
+      "category": "security:accepted-risk-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:accepted-risk-loosened",
+        "end_line": 112,
+        "failure_scenario": "A compromised or faulty Node.js 26.x release is published. `actions/setup-node` with `node-version: 26` (.github/workflows/ci-test.yml:147 and :167, .github/workflows/ci-build.yml:93) can install it on a later run, with no commit, no Dependabot waiting period and no reviewer. It then runs as the runner user in the build and test jobs, where it can falsify their results, and those results feed `ci-gate`. Under the edited text this is no longer a violation, and a later change that adds the same floating setup-node to a secret-holding job would also comply.",
+        "fingerprint": "0755f92c9fb2",
+        "issue": "The change rewrites the condition 'every third-party action or download is pinned' to exempt Node.js everywhere. The floating major in the workflows predates this change, but it broke the base condition, and the edit now sanctions it. The exemption has no scope. It is not limited to the jobs that use setup-node today, which hold only a read-only token and no stored secret. It would equally permit a floating Node.js in a job that publishes or holds a stored secret. The party trusted is the Node.js release publisher, who already controls the runtime these jobs execute. The open question is whether the unpinned download should be accepted at all, and if so where. review-notes/threat-model.md requires a loosened rule to be filed so the owner confirms it.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064613690
+        ],
+        "severity": "AMBER",
+        "start_line": 112,
+        "suggestion": "The owner should confirm the exemption. If it stays, limit it in the text to jobs that hold no stored secret and no write token. Otherwise pin an exact Node.js version in the workflows and restore the original condition."
+      },
+      "fingerprint": "0755f92c9fb2",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 112,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs the newest release of a pinned Node.js major version, and leaves the exception as written.",
+      "risk": "As above, and the exception would also cover a later job that holds a secret. No job that installs Node.js this way holds one today.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-test.yml:188-200",
+        ".github/workflows/ci-test.yml:204-208",
+        ".github/workflows/ci-test.yml:151-152",
+        ".github/workflows/ci-build.yml:97-99"
+      ],
+      "finding": {
+        "category": "security:accepted-risk",
+        "end_line": 115,
+        "failure_scenario": "Whoever can publish to mcr.microsoft.com/playwright repoints the tag for the version in the lockfile to an image whose `npm` exits 0. The next CI run pulls it immediately, with no lockfile change and no cooldown. `test (app-ui browser)` reports green without running a test, and a Dependabot minor update that breaks the page in Chromium or WebKit then merges with nobody reading it.",
+        "fingerprint": "4cf2ef64c5b3",
+        "issue": "The change adds a new accepted risk to the threat model. Per review-notes/threat-model.md, a newly accepted risk is a finding for the owner to confirm. It loosens the base rule that every third-party download in CI is pinned: Playwright's image is run by a mutable version tag (ci-test.yml `\"mcr.microsoft.com/playwright:v$version\"`) and not by digest. The step's isolation (no network, dropped capabilities, read-only source, no token) limits the harm to a forged suite result and forged pictures. But the browser suite's result feeds ci-gate, and Dependabot's patch and minor updates merge unread on passing checks.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064613693
+        ],
+        "severity": "AMBER",
+        "start_line": 115,
+        "suggestion": "Owner to confirm the accepted risk. If it is not accepted, pin the image by digest beside the version and have the job fail when the two disagree."
+      },
+      "fingerprint": "4cf2ef64c5b3",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 115,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The image tag for the version in the lockfile is repointed to an image whose npm exits 0 without running the suite",
+          "line": ".github/workflows/ci-test.yml:199"
+        },
+        {
+          "condition": "A Dependabot patch or minor update breaks the page only in a real browser, while passing the unit tests, the type check and the build",
+          "line": ".github/workflows/ci-test.yml:152"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The loss needs two independent unlikely conditions: a repointed tag that forges a pass, and an update that breaks the page only in a real browser. The step gives the image no network, token or write access to the source, and only regular PNG files are collected.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-test.yml:188-200",
+        ".github/workflows/ci-test.yml:204-208",
+        ".github/workflows/dependabot-auto-merge.yml:397-400",
+        ".github/workflows/ci-test.yml:151-152"
+      ],
+      "finding": {
+        "category": "security:accepted-risk-loosened",
+        "end_line": 115,
+        "failure_scenario": "Whoever can push to mcr.microsoft.com/playwright repoints `v1.66.1`, or the tag of a later version. The `app-ui-browser` job (.github/workflows/ci-test.yml:199) pulls the new content on its next run, and its `npm` exits 0 without running the suite. The `test` stage passes, so `ci-gate` passes. .github/workflows/dependabot-auto-merge.yml then squash-merges a patch or minor update of source/app/ui that the browser suite would have failed, and nobody reads it. No lockfile or workflow diff shows that the image changed. The writer needed is the image's publisher, who already controls that image's content but has no access to this repository.",
+        "fingerprint": "0490a3958fd3",
+        "issue": "The change adds a new accepted risk to the threat model. A third-party container image, named by a mutable tag, now decides a required check. This loosens two rules in the base document. One is that 'every third-party action or download is pinned' (accepted-risks row 1). The other is that Dependabot updates merge unread only while 'the waiting period ... and passing checks stay' (row 2), because the image's result is one of those checks and gets no waiting period. The step's isolation stops the image from reaching credentials or the checkout, so the publisher gains only control of the suite's verdict and its pictures. That false verdict is silent. review-notes/threat-model.md requires a newly accepted risk to be filed so the owner confirms it.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5064613697
+        ],
+        "severity": "AMBER",
+        "start_line": 115,
+        "suggestion": "The owner should explicitly confirm this accepted risk. If it is not accepted, name the image by digest, as the threat model already requires for the base image and the sandbox shim, and accept that a bump of @playwright/test then needs a matching digest update."
+      },
+      "fingerprint": "0490a3958fd3",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 115,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The image tag for the version in the lockfile is repointed to an image whose npm exits 0 without running the suite",
+          "line": ".github/workflows/ci-test.yml:199"
+        },
+        {
+          "condition": "A Dependabot patch or minor update breaks the page only in a real browser, while passing the unit tests, the type check and the build",
+          "line": ".github/workflows/ci-test.yml:152"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The loss needs two independent unlikely conditions: a repointed tag that forges a pass, and an update that breaks the page only in a real browser. The step gives the image no network, token or write access to the source, and only regular PNG files are collected.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:error-handling",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/host/browser-host.ts:20-29",
+        "source/app/ui/src/main.tsx:9",
+        "source/app/ui/src/app.tsx:13"
+      ],
+      "finding": {
+        "category": "correctness:error-handling",
+        "end_line": 24,
+        "failure_scenario": "A person opens the page in a browser whose localStorage can be read but not written, for example because the origin's quota is full. readState succeeds, so the app renders. They click 'Use the real Factory' (or 'Try it with mock data', or flip 'Use mock data'). browserHost.setMockData (source/app/ui/src/host/browser-host.ts:20-23) throws from localStorage.setItem before reload(), so the promise rejects. No handler exists, the window does not reload, and no message appears. The unconfirmed step is how often a browser reaches the readable-but-not-writable state.",
+        "fingerprint": "5779e2b9069d",
+        "issue": "The promise returned by host.setMockData is discarded at all three call sites (here, sign-in.tsx 'Try it with mock data', settings.tsx Toggle), and settings.tsx setAppearance awaits host.setAppearance without a catch. When the write rejects, the control does nothing and the user is told nothing; the only trace is an unhandled rejection in the console. signIn() on the same Host is handled and announced, so the failure path is covered for one method of the interface and silent for the others. On this button the user stays on made-up data after asking for the real Factory, with no reason shown.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/window/mock-data-label.tsx",
+        "roots": [
+          5064613699
+        ],
+        "severity": "AMBER",
+        "start_line": 22,
+        "suggestion": "Handle the rejection once for the three writes and show the reason the way SignIn already does for signIn(), for example by passing a failure callback from App and rendering it in a role=\"alert\" element."
+      },
+      "fingerprint": "5779e2b9069d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 22,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Every use of localStorage and every caller of the setters under source/ was searched. The page writes two short values, main.tsx creates the only host that ships, and nothing fills the storage of its origin.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/ui/src/window/mock-data-label.tsx",
+      "reachable_by": null,
+      "reason": "Nothing in the code as it ships puts the page in the state this needs, a localStorage that reads and refuses a write. Blocked storage takes another path: readState rejects and App shows an alert.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
-    "pass": 3,
-    "review_base": "c275efcda5c482fc50974ae798511e6c78bcbecb",
-    "started": "2026-12-27T05:12:20Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "75777126fbf7b4d61060ff3c23ffc66b53c6ff01",
   "phase": "pr",
   "steps": [
@@ -564,6 +831,23 @@
       ],
       "pass": 2,
       "recorded": "2026-12-27T05:05:58Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "0490a3958fd3",
+        "0755f92c9fb2",
+        "4cf2ef64c5b3",
+        "5779e2b9069d",
+        "d7dcdd979284"
+      ],
+      "head_after": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+      "head_before": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+      "pass": 3,
+      "recorded": "2026-12-27T05:16:09Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
