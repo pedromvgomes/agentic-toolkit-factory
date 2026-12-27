@@ -241,9 +241,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-edit",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/ci-test.yml:188-200",
@@ -301,9 +302,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/ci-test.yml:14-15",
@@ -362,9 +364,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/ci-test.yml:188-200",
@@ -422,9 +425,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:error-handling",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/main.tsx:9",
@@ -591,9 +595,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/ci-test.yml:188-200",
@@ -652,9 +657,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk-loosened",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/ci-test.yml:188-200",
@@ -713,9 +719,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:error-handling",
+      "check_reason": "Checked against the code: the evidence holds and does not rest on the edited threat model.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/host/browser-host.ts:20-29",
@@ -762,13 +769,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
-    "pass": 3,
-    "review_base": null,
-    "started": "2026-12-27T05:16:11Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "75777126fbf7b4d61060ff3c23ffc66b53c6ff01",
   "phase": "pr",
   "steps": [
@@ -855,6 +856,25 @@
       "pass": 3,
       "recorded": "2026-12-27T05:16:09Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "0490a3958fd3",
+        "277542fd9f87",
+        "4cf2ef64c5b3",
+        "5779e2b9069d",
+        "9c818ea35dfb",
+        "cb6ca781e89b",
+        "e06af000c3cb"
+      ],
+      "head_after": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+      "head_before": "2b163ba7f3f5b6fa76dd5961e3fc0fed22830f19",
+      "pass": 3,
+      "recorded": "2026-12-27T05:17:11Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
