@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './app.tsx'
 import { browserHost } from './host/index.ts'
 
@@ -56,6 +56,19 @@ test('a host whose state cannot be read is reported', async () => {
   render(<App host={host} />)
 
   expect((await screen.findByRole('alert')).textContent).toBe('The app could not start: Storage is blocked.')
+})
+
+test('a host whose state cannot be read offers to turn mock data off, and says why it could not', async () => {
+  const setMockData = vi.fn(() => Promise.reject(new Error('The settings could not be saved.')))
+  const host = { ...browserHost(), readState: () => Promise.reject(new Error('The daemon ended.')), setMockData }
+  render(<App host={host} />)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Turn mock data off' }))
+
+  expect(setMockData).toHaveBeenCalledExactlyOnceWith(false)
+  await expect
+    .poll(() => screen.getAllByRole('alert').map((alert) => alert.textContent))
+    .toEqual(['The app could not start: The daemon ended.', 'The settings could not be saved.'])
 })
 
 test('the app opens on Floor', async () => {

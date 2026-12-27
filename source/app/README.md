@@ -107,6 +107,5 @@ When the daemon ends by itself three times within a minute, the app stops starti
 shows "The app could not start:" and the daemon's last error line. To try again, choose "Open Factory"
 in the menu bar, click the app in the Dock or open it again.
 
-If it keeps failing, quit Factory and delete
-`~/Library/Application Support/com.pedromvgomes.agentic-toolkit-factory/settings.json`. The app then
-starts with mock data off, which runs no daemon.
+If it keeps failing, choose "Turn mock data off" on that screen. The app then runs no daemon and shows
+the sign-in screen.
