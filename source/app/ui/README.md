@@ -37,7 +37,7 @@ jsdom lays nothing out and works out no colour or size, so no unit test checks o
 
 In a browser a stand-in takes the place of the Mac app and keeps its state in `localStorage`:
 `factory.mockData` (`true` or `false`), `factory.appearance` (`system`, `light` or `dark`) and
-`factory.signedIn` (`true`, which the page never writes and only a browser test sets).
+`factory.signedIn` (`true`, which the page never writes: a browser test sets it, or a person in the console).
 
 ## Browser tests and pictures
 

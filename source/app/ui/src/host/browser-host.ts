@@ -3,7 +3,8 @@ import type { Host } from './host.ts'
 
 const mockDataKey = 'factory.mockData'
 const appearanceKey = 'factory.appearance'
-// Read and never written here: only a browser test sets it, to see the signed-in window.
+// Read and never written here: a browser test sets it, or a person in the console, to see the
+// signed-in window.
 const signedInKey = 'factory.signedIn'
 
 /** The stand-in for a browser, which keeps its state in `localStorage`. */
