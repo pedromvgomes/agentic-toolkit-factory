@@ -74,8 +74,8 @@ The contract defines them, and code that serves them keeps these rules:
   account, protects it (`contracts/rest-api/domains/github-connection.yaml`).
 - The daemon's mock mode is the other, and serves every route without a sign-in. It holds only while
   the server is started with `serve --mock`, listens on `127.0.0.1`, answers only from the cases built
-  into the binary, stores nothing, holds no Google or GitHub credential and connects to nothing. A mode
-  that serves real data or acts for the maintainer is not covered by it.
+  into the binary, stores nothing, holds no credential but the one its caller must present and connects
+  to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
 
