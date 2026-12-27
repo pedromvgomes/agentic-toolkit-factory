@@ -8,7 +8,6 @@ coverage.html
 /dist/
 /bin/
 /source/factory/dist/
-/source/image/image
 
 # Go workspace file local to one checkout
 go.work.sum
