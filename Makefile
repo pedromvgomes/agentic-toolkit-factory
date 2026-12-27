@@ -187,16 +187,12 @@ build-app: require-apple-silicon build-app-daemon-binary build-app-ui ## Build F
 	# COPYFILE_DISABLE keeps the tar of macOS from adding a `._` file beside a file with attributes.
 	COPYFILE_DISABLE=1 tar -czf "$(APP_ARCHIVE)" -C "$(dir $(APP_BUNDLE))" Factory.app
 
-# The app runs with a home of its own, so it reads and writes no settings of the developer's. One
-# thing is shared whatever the home: an app that is already open takes the place of a second one.
+# The app runs with a home of its own, so it reads and writes no settings of the developer's, and an
+# app of theirs that is open does not take its place.
 smoke-app: require-apple-silicon ## Start the built Factory.app and check its daemon, on a Mac
 	app="$(CURDIR)/$(APP_BUNDLE)/Contents/MacOS/factory-app"
 	if [ ! -x "$$app" ]; then
 	  echo "::error::there is no built app; run \`gmake build-app\` first" >&2
-	  exit 1
-	fi
-	if pgrep -x -U "$$(id -u)" factory-app >/dev/null; then
-	  echo "::error::Factory is already open; quit it, then run \`gmake smoke-app\` again" >&2
 	  exit 1
 	fi
 	identifier="$$(node -p 'require("./source/app/shell/tauri.conf.json").identifier')"

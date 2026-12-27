@@ -63,7 +63,6 @@ wrote it.
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | A request to the API | `contracts/rest-api` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) |
 | A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential |
-| A connection to the app's single-instance socket in `/tmp`, from a program on the Mac | `tauri-plugin-single-instance` in `source/app/shell/src/main.rs` | what it sends is ignored: the app only shows its window, and tries a daemon it gave up on again. A socket another user put there is never connected to, and the app starts without this check for a second copy |
 
 ## Entry points of the API
 

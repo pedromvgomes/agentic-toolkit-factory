@@ -1,11 +1,10 @@
 //! The Factory's Mac app: a window with the web UI, an icon in the menu bar, and the daemon it runs.
 
 mod daemon;
+mod only_copy;
 mod settings;
 
-use std::fs;
-use std::os::unix::fs::MetadataExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, Once, OnceLock};
 use std::time::Duration;
 
@@ -142,17 +141,7 @@ fn main() {
     let autostart = tauri_plugin_autostart::Builder::new()
         .app_name(login_item)
         .build();
-    // The path is the plugin's own on macOS, and it takes no other. The app ends when anything answers
-    // there, so with another user's socket it would never open: two copies are better than none.
-    let socket = format!("/tmp/{}_si.sock", login_item.replace(['.', '-'], "_"));
-    let mut builder = tauri::Builder::default();
-    if !(cfg!(target_os = "macos") && is_another_users(Path::new(&socket), user_id())) {
-        // First, so that a second copy of the app ends before it does anything else.
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            show_window(app);
-        }));
-    }
-    builder
+    tauri::Builder::default()
         .plugin(autostart)
         .invoke_handler(tauri::generate_handler![
             read_state,
@@ -179,17 +168,6 @@ fn main() {
         });
 }
 
-/// Whether somebody other than `user` owns what is at `path`, a symlink itself and not its target.
-/// With no known user, anything there is somebody else's.
-fn is_another_users(path: &Path, user: Option<u32>) -> bool {
-    fs::symlink_metadata(path).is_ok_and(|found| Some(found.uid()) != user)
-}
-
-/// The current user's id, read from the owner of the home folder.
-fn user_id() -> Option<u32> {
-    Some(fs::metadata(std::env::home_dir()?).ok()?.uid())
-}
-
 /// Hides the window. On its own, a full-screen window would leave its Space behind, empty, so there
 /// the whole app hides, as Command-H does it. `is_fullscreen` is true from the start of the animation
 /// into full screen to the end of the one out of it, as long as nothing here calls `set_fullscreen`.
@@ -203,7 +181,21 @@ fn close(window: &tauri::Window) {
 }
 
 fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
-    let settings_file = app.path().app_config_dir()?.join("settings.json");
+    let folder = app.path().app_config_dir()?;
+    let handle = app.handle().clone();
+    let opened_again = move || {
+        let app = handle.clone();
+        // The main thread gets to it after `set_up`.
+        let _ = handle.run_on_main_thread(move || show_window(&app));
+    };
+    // First, because two copies would each run a daemon and overwrite the other's settings.
+    let Some(lock) = only_copy::claim(&folder, opened_again)? else {
+        // At once: quitting through Tauri needs the `Shell`, which a second copy does not have.
+        std::process::exit(0);
+    };
+    // Kept open for as long as the app runs, and with it the lock.
+    app.manage(lock);
+    let settings_file = folder.join("settings.json");
     let settings = Settings::load(&settings_file);
     let mock_data = settings.mock_data;
     let daemon = std::env::current_exe()?.with_file_name("agtk-factory-app-daemon");
@@ -289,12 +281,9 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 /// Shows the window, and tries the daemon again if it has been given up. Before the first load there
-/// is no window, and it shows by itself. A second launch can get here before `set_up` manages the
-/// `Shell`, when there is no daemon to try again either.
+/// is no window, and it shows by itself.
 fn show_window(app: &AppHandle) {
-    if let Some(shell) = app.try_state::<Shell>() {
-        shell.supervisor.retry();
-    }
+    app.state::<Shell>().supervisor.retry();
     // A window of a hidden app does not show.
     #[cfg(target_os = "macos")]
     let _ = app.show();
@@ -309,21 +298,6 @@ fn show_window(app: &AppHandle) {
 mod tests {
     use super::*;
     use serde_json::Value;
-
-    #[test]
-    fn a_socket_path_is_another_users_by_the_owner_of_the_path_itself() {
-        let path = std::env::temp_dir().join(format!("factory-socket-{}", std::process::id()));
-        assert!(!is_another_users(&path, Some(0)), "nothing is there");
-
-        // It leads nowhere, so only the link itself has an owner to read.
-        std::os::unix::fs::symlink("not-there", &path).unwrap();
-        let owner = fs::symlink_metadata(&path).unwrap().uid();
-        let own = is_another_users(&path, Some(owner));
-        let foreign = is_another_users(&path, Some(owner + 1));
-        let unknown = is_another_users(&path, None);
-        fs::remove_file(&path).unwrap();
-        assert_eq!((own, foreign, unknown), (false, true, true));
-    }
 
     #[test]
     fn the_page_reaches_its_own_files_the_app_and_this_machine_only() {
