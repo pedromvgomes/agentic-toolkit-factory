@@ -37,7 +37,7 @@ packs it as `source/app/shell/target/factory-app_darwin_arm64.tar.gz`. Its input
 | `APP_INSPECTOR=1` | adds the web inspector |
 
 `smoke-app` starts the built app with a home folder of its own, and checks that its daemon refuses a
-caller with no credential and ends with the app. Quit a running Factory first.
+caller with no credential and ends with the app.
 
 On Linux, `build-app` and `smoke-app` do not run. These do, with the Rust components `clippy` and
 `rustfmt`, and Tauri's packages installed:
