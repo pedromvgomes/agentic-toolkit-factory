@@ -1176,16 +1176,97 @@
       "severity": "AMBER",
       "test": "app.test.tsx: 'the screen that says the app could not start moves the Mac window'",
       "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+        "time": "2026-12-27T13:09:53Z"
+      },
+      "accepted_by": "\"yes\", asked \"may I record your acceptance of the Ubuntu packages risk each time this review raises it again?\"",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:accepted-risk**\n\nThis change adds a new accepted risk to the threat model and loosens the pinning condition of the existing first row. At the base, every third-party download had to be pinned except Node.js and the Playwright image. Now Tauri's Linux packages are also unpinned, including inside lydite jobs that hold write tokens. The row itself says a bad package could reach the repository and its releases. Under review-notes/threat-model.md, a newly accepted risk needs the owner's explicit confirmation. The isolation that justified the Playwright exception (no network, no credential, no runner environment) does not exist here.\n\n**Fails when:** On a push to main, `.github/workflows/ci-orchestration.yml:164-179` calls the lydite baseline workflow with `contents: write`. When lydite runs the app-shell component's setup (`.lydite/components.yml`), it runs `sudo apt-get install -y $packages` with no versions. If one of those packages or a transitive dependency is compromised in the archive, its maintainer scripts run as root in the job. They can then use the repository write token to push or alter releases. Whoever publishes the package has no repository access today. One step is not verified: whether the reusable workflow runs setup in the same job that holds the token. The row makes the same reservation.\n\nHave the owner confirm the new accepted risk and the loosened pinning condition. Otherwise, run the app-shell setup and measurement in a job with only `contents: read`, and pass its result to the job that holds the write token.\n\n<sub>reported by unified \u00b7 2 instances agreed</sub>\n\n<!-- agtk:finding v1 3ae5cc1c3e19 -->\n",
+        "category": "security:accepted-risk",
+        "failure_scenario": "On a push to main, `.github/workflows/ci-orchestration.yml:164-179` calls the lydite baseline workflow with `contents: write`. When lydite runs the app-shell component's setup (`.lydite/components.yml`), it runs `sudo apt-get install -y $packages` with no versions. If one of those packages or a transitive dependency is compromised in the archive, its maintainer scripts run as root in the job. They can then use the repository write token to push or alter releases. Whoever publishes the package has no repository access today. One step is not verified: whether the reusable workflow runs setup in the same job that holds the token. The row makes the same reservation.",
+        "fingerprint": "3ae5cc1c3e19",
+        "issue": "This change adds a new accepted risk to the threat model and loosens the pinning condition of the existing first row. At the base, every third-party download had to be pinned except Node.js and the Playwright image. Now Tauri's Linux packages are also unpinned, including inside lydite jobs that hold write tokens. The row itself says a bad package could reach the repository and its releases. Under review-notes/threat-model.md, a newly accepted risk needs the owner's explicit confirmation. The isolation that justified the Playwright exception (no network, no credential, no runner environment) does not exist here.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5066427843
+        ],
+        "severity": "AMBER",
+        "start_line": 144
+      },
+      "fingerprint": "3ae5cc1c3e19",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "2ae2c8c78b17b670d20a12a2cf052546546566bc",
+        "fingerprints": [
+          "bcc37fa63416"
+        ]
+      },
+      "line": 144,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepts that CI installs Tauri's Ubuntu packages without fixed versions, as in passes 2 to 4. This finding states the same risk.",
+      "risk": "A compromised package in Ubuntu's signed archive runs as root in CI and could reach the write access lydite's workflows are granted: statuses, id-token and pull requests, and the repository's contents in the baseline workflow. The app a person installs is built in a job that installs none of these packages.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "de7e7774e0ac",
+      "fix_files": [],
+      "line": 265,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 5,
+      "path": "source/app/shell/src/daemon.rs",
+      "reason": "A GREEN remark, dismissed at AMBER in earlier passes; those dismissals go to the Dismissal check.",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "62d29e05cc75",
+      "fix_files": [],
+      "line": 21,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 5,
+      "path": "source/app/shell/src/only_copy.rs",
+      "reason": "A GREEN remark, dismissed at AMBER in earlier passes; those dismissals go to the Dismissal check.",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
-    "pass": 5,
-    "review_base": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
-    "started": "2026-12-27T13:06:08Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "1d3c90d1fc9f1732e3594edfe4eddb716d28cd8a",
   "phase": "pr",
   "steps": [
@@ -1276,6 +1357,19 @@
       "head_before": "2890d7a78e5df1ab370f6ec755e89b1c2b92fd50",
       "pass": 4,
       "recorded": "2026-12-27T13:05:52Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "3ae5cc1c3e19"
+      ],
+      "head_after": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+      "head_before": "9d3cc5069cae67e71569043ac3cf1dafa9735d07",
+      "pass": 5,
+      "recorded": "2026-12-27T13:09:55Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
