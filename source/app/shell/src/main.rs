@@ -155,18 +155,11 @@ fn main() {
             connection
         ])
         .setup(set_up)
-        .on_window_event(|window, event| match event {
-            WindowEvent::CloseRequested { api, .. } => {
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 close(window);
             }
-            WindowEvent::Resized(_)
-                if HIDE_DUE.load(Ordering::Relaxed) && !window.is_fullscreen().unwrap_or(false) =>
-            {
-                HIDE_DUE.store(false, Ordering::Relaxed);
-                let _ = window.hide();
-            }
-            _ => {}
         })
         .build(context)
         .expect("start the app")
@@ -183,19 +176,42 @@ fn main() {
 static HIDE_DUE: AtomicBool = AtomicBool::new(false);
 
 /// Hides the window, after it has left full screen, because hiding it there leaves an empty Space.
-/// AppKit is asked directly: tao's `set_fullscreen(false)` makes `is_fullscreen` false before the
-/// exit starts, so the first resize of the animation would look like its end.
+/// While a hide is due the exit may be running, when `is_fullscreen` is already false.
 fn close(window: &tauri::Window) {
     #[cfg(target_os = "macos")]
-    if window.is_fullscreen().unwrap_or(false)
-        && let Ok(ns_window) = window.ns_window()
-    {
+    if HIDE_DUE.load(Ordering::Relaxed) || window.is_fullscreen().unwrap_or(false) {
         HIDE_DUE.store(true, Ordering::Relaxed);
-        // SAFETY: window events arrive on the main thread, and the window outlives this call.
-        unsafe { &*ns_window.cast::<objc2_app_kit::NSWindow>() }.toggleFullScreen(None);
+        // While the window is still entering full screen, tao leaves it once it has entered.
+        let _ = window.set_fullscreen(false);
         return;
     }
     let _ = window.hide();
+}
+
+/// Hides the window at the end of each exit from full screen that a hide waits for. The observer
+/// stays for good, as the window does.
+#[cfg(target_os = "macos")]
+fn hide_after_full_screen(window: tauri::WebviewWindow) -> tauri::Result<()> {
+    use objc2_app_kit::{NSWindow, NSWindowDidExitFullScreenNotification};
+    use objc2_foundation::NSNotificationCenter;
+
+    let ns_window = window.ns_window()?.cast::<NSWindow>();
+    let left = block2::RcBlock::new(move |_| {
+        if HIDE_DUE.swap(false, Ordering::Relaxed) {
+            let _ = window.hide();
+        }
+    });
+    // SAFETY: the pointer is to the live window, and AppKit posts its notifications on the main
+    // thread, where the block is made and stays.
+    unsafe {
+        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+            Some(NSWindowDidExitFullScreenNotification),
+            Some(&*ns_window),
+            None,
+            &left,
+        );
+    }
+    Ok(())
 }
 
 fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -268,7 +284,7 @@ fn load_window(app: &AppHandle) {
 fn open_window(app: &AppHandle) -> tauri::Result<()> {
     let appearance = app.state::<Shell>().settings.lock().unwrap().appearance;
     let first_load = Once::new();
-    WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
+    let _window = WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?
         .theme(theme(appearance))
         // Tauri's debug builds have the inspector unless it is switched off.
         .devtools(cfg!(feature = "inspector"))
@@ -281,6 +297,8 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build()?;
+    #[cfg(target_os = "macos")]
+    hide_after_full_screen(_window)?;
     Ok(())
 }
 

@@ -908,8 +908,10 @@ dependencies = [
 name = "factory-app"
 version = "0.0.0-dev"
 dependencies = [
+ "block2",
  "getrandom 0.4.4",
  "objc2-app-kit",
+ "objc2-foundation",
  "serde",
  "serde_json",
  "tauri",

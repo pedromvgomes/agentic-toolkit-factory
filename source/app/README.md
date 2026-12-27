@@ -93,7 +93,8 @@ build before merging a change to the app. The screens to compare with are under
    The status is 200. The same address followed by `/api/v1/version` is refused in Safari, and with
    `curl -i`.
 3. **Window and quit.** The window closes and comes back from the menu bar and from the Dock. Closing
-   it while it is full screen leaves no empty screen behind. After "Quit Factory",
+   it while it is full screen leaves no empty screen behind. Closed while it is still going into full
+   screen, it leaves full screen and hides, and works as usual when reopened. After "Quit Factory",
    `pgrep -f agtk-factory-app-daemon` prints nothing.
 4. **Open at login.** Turned on in Settings, it opens the app after logging out and in.
 5. **A second build.** Unpacked in place of the first, it keeps mock data, the appearance and "Open at
