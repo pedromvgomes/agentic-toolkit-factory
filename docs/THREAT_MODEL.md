@@ -8,7 +8,8 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
 executes nothing; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
-(`source/app/shell`); the REST API
+(`source/app/shell`) and the script
+that installs it (`source/app/install.sh`); the REST API
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
@@ -37,7 +38,7 @@ nothing of it is built or planned, so this document does not cover it.
 1. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
 2. The release job's write token (`.github/workflows/toleo.yml`): it tags and publishes the
-   `agtk-factory` binaries.
+   `agtk-factory` binaries and the Mac app.
 
 ## Who is trusted
 
@@ -112,6 +113,18 @@ tests in `src/main.rs`):
 ([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), so the signature does not
 say who built it.
 
+**Installing and updating** (`source/app/install.sh`). The maintainer runs the script from `main` as
+themself, with no token. It reads this repository's releases from GitHub's API and downloads the highest
+`source/app/vX.Y.Z` over HTTPS, or takes a build from a folder they name. macOS does not quarantine what
+`curl` downloads. Before it replaces the app, the script checks:
+
+- the archive's SHA-256 against `checksums.txt`
+- `codesign --verify --deep --strict` on the unpacked `Factory.app`
+
+The checksum comes from the same release as the archive, so it proves that the download is whole, not
+who built it: whoever can publish a release here can replace both files. The ad hoc signature does not
+say who built the app either.
+
 ## Logs, errors and telemetry
 
 - Opaque internal IDs may be logged. IP addresses may be, in server logs and audit records.
@@ -127,6 +140,8 @@ say who built it.
 - A stored secret is allowed only in a GitHub environment, and only when that environment is protected
   to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a job is not a stored secret.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
+- The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
+  and its token reads the repository's content only. It builds without caches.
 
 ## Mechanisms to reuse
 

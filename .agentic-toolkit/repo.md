@@ -41,8 +41,10 @@ redefined in this repo.
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
-- `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to build it,
-  how to try a pull request's build and what to check on a Mac.
+- `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
+  build and release it, how to try a pull request's build and what to check on a Mac.
+  `install.sh` installs and updates the app, from a release or from a folder that holds a build;
+  `install_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
   `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. With
@@ -71,9 +73,11 @@ redefined in this repo.
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
-- `.toleo.yaml` — toleo's release configuration; `toleo repo sync` renders `toleo.yml` and the
-  install action from it. `toleo-build.yml` (GoReleaser at the release commit), `toleo-ship.yml`
-  and `toleo-validate.yml` belong to this repo.
+- `.toleo.yaml` — toleo's release configuration, with two modules: `source/factory`, tagged `vX.Y.Z`,
+  and `source/app`, tagged `source/app/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
+  action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
+  `toleo-build.yml` builds both modules at the release commit, `agtk-factory` with GoReleaser on Linux
+  and the app on macOS, and `ci-build.yml` calls it on pull requests.
 - `.lydite/` — what lydite builds, tests, scans and gates: one component per project.
 - `.agentic-toolkit/` — agentic-toolkit's namespace: `manifest.yaml` (the entry manifest), this
   file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the
@@ -87,13 +91,14 @@ sides. The exception is the browser suite, which `ci-test.yml` starts inside Pla
 ```bash
 gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
-gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or smoke-app
+gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or the smoke tests
 gmake build-factory   # one stage of one project; every project has its own targets
 gmake dev-app-ui      # serves the Mac app's page
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
 gmake build-app-shell # checks formatting, lints and builds the Rust project; Linux needs Tauri's packages
 gmake test-app-shell  # its tests
-gmake build-app       # Factory.app, on an Apple silicon Mac only; then gmake smoke-app
+gmake build-app       # Factory.app, on an Apple silicon Mac only; then gmake smoke-app and smoke-app-install
+gmake test-app-install    # tests source/app/install.sh
 ```
 
 A new command goes into the `Makefile`, and a workflow calls it there. A new JavaScript or TypeScript
@@ -105,4 +110,5 @@ week's wait for a new release among it, in `pnpm-workspace.yaml`.
 A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
 `.gt-repo.yaml` (`gomod`, `npm` or `cargo`) followed by `gt repo sync`. In `ci-build.yml` and
 `ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
-its own; both call targets the `Makefile` gets for the project.
+its own; both call targets the `Makefile` gets for the project. A new `go.mod` is listed or excluded in
+`.toleo.yaml`, or `toleo check` fails.

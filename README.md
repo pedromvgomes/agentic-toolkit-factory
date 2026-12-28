@@ -17,7 +17,7 @@ Most of the design below is not built. The repository holds:
 |---|---|
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
-| [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon |
+| [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs and updates it |
 | [`source/factory`](source/factory) | the `agtk-factory` command, whose `run` returns an error |
 | [`source/brand`](source/brand/README.md) | the icon |
 
@@ -136,8 +136,8 @@ The programs live under `source/`, one directory per project: Go modules; the np
 [`source/app/ui`](source/app/ui/README.md), the Mac app's web UI; and the Cargo package
 `source/app/shell`, the Mac app's window and menu bar icon. The [`Makefile`](Makefile) holds every
 command, and CI calls the same targets: `gmake help` lists them, and `gmake ci` runs what a pull request
-is held to but for the browser suite and the Mac app's build and smoke test. [The Mac app's README](source/app/README.md) says what building it
-needs.
+is held to but for the browser suite, the release build, which builds and smoke tests the Mac app, and
+`toleo check`. [The Mac app's README](source/app/README.md) says what building the app needs.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
 [REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The app starts it with
 `--credential-stdin`, and then it answers only requests that carry the app's credential.
@@ -158,11 +158,16 @@ lydite test --dir .
 
 ## Releases
 
-Releases are plain `vX.Y.Z` tags made by [toleo](https://github.com/pedromvgomes/toleo)
-(configured in [`.toleo.yaml`](.toleo.yaml)): it opens a release pull request from the
-Conventional Commit history, and merging it runs the build stage
-([`toleo-build.yml`](.github/workflows/toleo-build.yml)), which tests and runs GoReleaser
-([`source/factory/.goreleaser.yaml`](source/factory/.goreleaser.yaml)) at the release commit. toleo
-then tags it and publishes a GitHub Release with the `agtk-factory` archives for linux and darwin
-(amd64, arm64) and their `checksums.txt`. Nobody pushes a tag. A pull request title is
-release-note text, because squash merge makes it the commit subject.
+[toleo](https://github.com/pedromvgomes/toleo) releases two modules, each on a version of its own
+([`.toleo.yaml`](.toleo.yaml)):
+
+| Module | Tag | Its GitHub Release carries |
+|---|---|---|
+| `source/factory` | `vX.Y.Z` | the `agtk-factory` archives for linux and darwin (amd64, arm64) and their `checksums.txt` |
+| `source/app` | `source/app/vX.Y.Z` | the Mac app's archive and its `checksums.txt`, which [the install script](source/app/README.md) downloads |
+
+toleo opens a release pull request from the Conventional Commit history, and merging it runs the build
+stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: tests and
+GoReleaser ([`source/factory/.goreleaser.yaml`](source/factory/.goreleaser.yaml)) for `agtk-factory`,
+the build and smoke tests on macOS for the app. toleo then tags and publishes. Nobody pushes a tag. A
+pull request title is release-note text, because squash merge makes it the commit subject.
