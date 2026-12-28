@@ -71,3 +71,7 @@ excludes:
   - "contracts/rest-api/*.js"
   # The session tools' schema tests are the whole check, which `npm test` runs.
   - "contracts/session-tools/*.js"
+  # No runner takes shell scripts. install_test.sh is the install script's whole check, which
+  # `make test-app-install` runs.
+  - "source/app/install.sh"
+  - "source/app/install_test.sh"

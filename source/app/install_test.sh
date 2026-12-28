@@ -1,0 +1,488 @@
+#!/bin/sh
+# Tests install.sh, on Linux and on a Mac: `gmake test-app-install`.
+#
+# Stand-ins on PATH take the place of uname, curl, codesign, open and mv, and the apps are built in
+# a temporary folder. A stand-in app is a link to `sleep` at the path the script looks for. A signal
+# is sent by a stand-in to the script that called it, so it falls at a known step. The script runs in
+# the foreground: a shell cannot trap a signal that it starts with ignored.
+set -eu
+
+script=$(cd "$(dirname "$0")" && pwd)/install.sh
+# A Mac's temporary folder is behind a link, and `ps` shows the path a program was started by.
+root=$(cd "$(mktemp -d)" && pwd -P)
+started=
+
+remove_all() {
+  for pid in $started; do
+    kill -KILL "$pid" 2>/dev/null || :
+    wait "$pid" 2>/dev/null || :
+  done
+  chmod -R u+w "$root"
+  rm -rf "$root"
+}
+trap remove_all EXIT
+trap 'exit 1' HUP INT TERM
+
+# ---- stand-ins ----------------------------------------------------------------------------------
+
+mkdir "$root/bin"
+stand_in() {
+  { echo '#!/bin/sh' && cat; } >"$root/bin/$1"
+  chmod +x "$root/bin/$1"
+}
+
+stand_in uname <<'END'
+case $1 in
+  -s) echo "${FAKE_OS:-Darwin}" ;;
+  -m) echo "${FAKE_ARCH:-arm64}" ;;
+esac
+END
+
+# Serves the pages of the release list and the files of the releases from $CASE.
+stand_in curl <<'END'
+out=
+url=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift ;;
+    https://*) url=$1 ;;
+  esac
+  shift
+done
+echo "$url" >>"$CASE/requests"
+case $url in
+  https://api.github.com/*)
+    [ -z "${FAKE_API_DOWN:-}" ] || exit 22
+    cat "$CASE/pages/${url##*&page=}" 2>/dev/null || echo '[]'
+    ;;
+  */releases/download/source%2Fapp%2Fv*)
+    if [ -n "${FAKE_DOWNLOAD_SIGNAL:-}" ]; then
+      kill -s "$FAKE_DOWNLOAD_SIGNAL" "$PPID"
+      exit 1
+    fi
+    file=${url##*%2Fv}
+    cp "$CASE/releases/$file" "$out" 2>/dev/null || exit 22
+    ;;
+  *) exit 22 ;;
+esac
+END
+
+stand_in codesign <<'END'
+[ -z "${FAKE_CODESIGN_FAILS:-}" ]
+END
+
+# Records the version of the app it is asked to open.
+stand_in open <<'END'
+sed -n 's/.*<string>\(.*\)<\/string>.*/\1/p' "$1/Contents/Info.plist" >>"$CASE/opened"
+[ -z "${FAKE_OPEN_FAILS:-}" ]
+END
+
+# FAKE_MV_<n> says what the n-th call does instead of only moving: `fail`, `refuse` as macOS does,
+# `before:<signal>`, which signals without moving, or `after:<signal>`, which moves and signals.
+stand_in mv <<'END'
+echo x >>"$CASE/moves"
+eval "plan=\${FAKE_MV_$(($(wc -l <"$CASE/moves"))):-}"
+case $plan in
+  fail) echo "mv: $1: Input/output error" >&2; exit 1 ;;
+  refuse) echo "mv: rename $1 to $2: Operation not permitted" >&2; exit 1 ;;
+  before:*) kill -s "${plan#before:}" "$PPID"; exit 1 ;;
+  after:*) /bin/mv "$1" "$2"; kill -s "${plan#after:}" "$PPID" ;;
+  *) exec /bin/mv "$1" "$2" ;;
+esac
+END
+
+# ---- cases --------------------------------------------------------------------------------------
+
+name=
+fail() {
+  echo "FAIL: $name: $1" >&2
+  echo "exit status ${status:-none}, and the script printed:" >&2
+  cat "$case_dir/out" >&2 2>/dev/null || :
+  exit 1
+}
+
+# Starts a case named $1, with an empty folder to install into.
+new_case() {
+  name=$1
+  echo "test: $name"
+  unset FAKE_OS FAKE_ARCH FAKE_API_DOWN FAKE_DOWNLOAD_SIGNAL FAKE_CODESIGN_FAILS FAKE_OPEN_FAILS \
+    FAKE_MV_1 FAKE_MV_2 FAKE_MV_3
+  case_dir=$(mktemp -d "$root/case.XXXXXX")
+  # Characters that mean something to a pattern or to a shell are in the path on purpose.
+  folder="$case_dir/My Apps (test) [1]+"
+  app="$folder/Factory.app"
+  executable="$app/Contents/MacOS/factory-app"
+  mkdir "$folder" "$case_dir/pages" "$case_dir/releases"
+  : >"$case_dir/requests"
+  : >"$case_dir/opened"
+  app_pid=
+  status=
+}
+
+# Writes an app of version $2 at $1.
+write_app() {
+  mkdir -p "$1/Contents/MacOS"
+  printf '<plist><dict>\n\t<key>CFBundleShortVersionString</key>\n\t<string>%s</string>\n</dict></plist>\n' \
+    "$2" >"$1/Contents/Info.plist"
+  : >"$1/Contents/MacOS/factory-app"
+  chmod +x "$1/Contents/MacOS/factory-app"
+}
+
+# Writes to the folder $1 the two files of a release of version $2.
+write_files() {
+  mkdir -p "$1/build"
+  write_app "$1/build/Factory.app" "$2"
+  tar -czf "$1/factory-app_darwin_arm64.tar.gz" -C "$1/build" Factory.app
+  write_checksums "$1"
+}
+
+write_checksums() {
+  (cd "$1" && shasum -a 256 factory-app_darwin_arm64.tar.gz >checksums.txt)
+}
+
+# Publishes version $1, and lists it on page $2 of the releases.
+publish() {
+  write_files "$case_dir/releases/$1" "$1"
+  list_tags "$2" "source/app/v$1"
+}
+
+# Writes page $1 of the release list with the tags that follow.
+list_tags() {
+  page=$case_dir/pages/$1
+  shift
+  releases=
+  for tag in "$@"; do
+    releases="$releases${releases:+,}{\"tag_name\":\"$tag\",\"body\":\"notes\"}"
+  done
+  echo "[$releases]" >"$page"
+}
+
+# Whether the process $1 still runs the stand-in app at $2. A process that has ended does not show
+# the path, reaped or not.
+runs() {
+  case $(ps -ww -p "$1" -o command= 2>/dev/null || :) in
+    "$2 300") return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Starts a stand-in app at $1, which ignores SIGTERM when $2 is `stubborn`.
+start_app() {
+  ln -sf "$(command -v sleep)" "$1"
+  (
+    [ "${2:-}" != stubborn ] || trap '' TERM
+    exec "$1" 300
+  ) &
+  started="$started $!"
+  last_pid=$!
+  tries=0
+  until runs "$last_pid" "$1"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 100 ] || fail "the stand-in app did not start"
+    sleep 0.1
+  done
+}
+
+# A case with version 0.0.1 installed and running, and version 0.2.0 published.
+update_case() {
+  new_case "$1"
+  write_app "$app" 0.0.1
+  publish 0.2.0 1
+  start_app "$executable" "${2:-}"
+  app_pid=$last_pid
+}
+
+# Runs the script with the arguments given, and sets status.
+run() {
+  status=0
+  CASE="$case_dir" FACTORY_APP_FOLDER="$folder" PATH="$root/bin:$PATH" sh "$script" "$@" \
+    >"$case_dir/out" 2>&1 || status=$?
+}
+
+version_of() {
+  sed -n 's/.*<string>\(.*\)<\/string>.*/\1/p' "$1/Contents/Info.plist"
+}
+
+says() {
+  grep -qF -- "$1" "$case_dir/out" || fail "it did not say '$1'"
+}
+
+expect_installed() {
+  [ "$status" = 0 ] || fail "it failed"
+  [ "$(version_of "$app")" = "$1" ] || fail "the installed version is not $1"
+  says "Factory $1 is installed in $folder"
+  [ "$(ls -A "$folder")" = Factory.app ] || fail "the folder holds more than the app: $(ls -A "$folder")"
+}
+
+# The old app is in place and nothing else is, and an app that was running still is, or was opened.
+expect_old_app() {
+  [ "$status" = "${1:-1}" ] || fail "the exit status is not ${1:-1}"
+  [ "$(version_of "$app")" = 0.0.1 ] || fail "the old app is not in place"
+  [ "$(ls -A "$folder")" = Factory.app ] || fail "the folder holds more than the app: $(ls -A "$folder")"
+  if [ -z "$app_pid" ] || runs "$app_pid" "$executable"; then
+    [ ! -s "$case_dir/opened" ] || fail "it opened an app that it did not end"
+  else
+    [ "$(cat "$case_dir/opened")" = 0.0.1 ] || fail "the old app was not opened again, once"
+  fi
+}
+
+expect_still_running() {
+  runs "$app_pid" "$executable" || fail "it ended the app"
+}
+
+# ---- installing ---------------------------------------------------------------------------------
+
+new_case "a first install, with the script on standard input"
+publish 0.2.0 1
+status=0
+CASE="$case_dir" FACTORY_APP_FOLDER="$folder" PATH="$root/bin:$PATH" sh <"$script" \
+  >"$case_dir/out" 2>&1 || status=$?
+expect_installed 0.2.0
+[ ! -s "$case_dir/opened" ] || fail "it opened an app that was not running"
+
+new_case "the version that is installed replaces a damaged app"
+write_app "$app" 0.2.0
+: >"$app/damaged"
+publish 0.2.0 1
+run
+expect_installed 0.2.0
+[ ! -e "$app/damaged" ] || fail "the old app is still in place"
+
+update_case "an update ends the running app and opens the new one, and no other program"
+other="$case_dir/other/Factory.app"
+write_app "$other" 0.0.1
+start_app "$other/Contents/MacOS/factory-app"
+other_pid=$last_pid
+run
+expect_installed 0.2.0
+! runs "$app_pid" "$executable" || fail "the old app still runs"
+runs "$other_pid" "$other/Contents/MacOS/factory-app" || fail "it ended an app of another folder"
+[ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
+
+new_case "an app that is not running stays closed"
+write_app "$app" 0.0.1
+publish 0.2.0 1
+run
+expect_installed 0.2.0
+[ ! -s "$case_dir/opened" ] || fail "it opened an app that was not running"
+
+new_case "the folder argument installs the build in that folder, without the network"
+write_app "$app" 0.0.1
+write_files "$case_dir/a build" 0.3.0
+run "$case_dir/a build"
+expect_installed 0.3.0
+[ ! -s "$case_dir/requests" ] || fail "it used the network"
+[ -f "$case_dir/a build/factory-app_darwin_arm64.tar.gz" ] || fail "it took the build's archive"
+
+update_case "open failing warns, and the app is installed"
+export FAKE_OPEN_FAILS=1
+run
+expect_installed 0.2.0
+says "could not open"
+[ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not try to open the new app, once"
+
+# ---- choosing -----------------------------------------------------------------------------------
+
+new_case "0.10.0 is above 0.9.0"
+publish 0.10.0 1
+write_files "$case_dir/releases/0.9.0" 0.9.0
+list_tags 1 source/app/v0.10.0 source/app/v0.9.0
+run
+expect_installed 0.10.0
+
+new_case "the highest version is found on a later page"
+publish 0.9.0 1
+publish 0.10.0 2
+run
+expect_installed 0.10.0
+
+new_case "other tags, and a tag that the text of a release's notes holds, are ignored"
+write_files "$case_dir/releases/0.9.0" 0.9.0
+cat >"$case_dir/pages/1" <<'END'
+[
+  {
+    "tag_name": "v9.0.0",
+    "body": "agtk-factory"
+  },
+  {
+    "tag_name": "source/factory/v9.0.0"
+  },
+  {
+    "tag_name": "source/app/v1.0.0-rc.1"
+  },
+  {
+    "tag_name": "source/app/v0.9.0",
+    "body": "\"tag_name\": \"source/app/v99.0.0\",\r\n{\"tag_name\":\"source/app/v98.0.0\"}"
+  }
+]
+END
+run
+expect_installed 0.9.0
+
+new_case "no release of the app"
+write_app "$app" 0.0.1
+list_tags 1 v1.0.0 source/app/v1.0.0-rc.1
+run
+expect_old_app
+says "no release of the app was found"
+
+new_case "no release at all"
+write_app "$app" 0.0.1
+run
+expect_old_app
+says "no release of the app was found"
+
+update_case "GitHub not answering"
+export FAKE_API_DOWN=1
+run
+expect_old_app
+says "GitHub did not answer"
+expect_still_running
+
+# ---- refusing -----------------------------------------------------------------------------------
+
+update_case "another system"
+export FAKE_OS=Linux
+run
+expect_old_app
+says "needs macOS"
+[ ! -s "$case_dir/requests" ] || fail "it used the network"
+
+update_case "another processor"
+export FAKE_ARCH=x86_64
+run
+expect_old_app
+says "needs a Mac with Apple silicon"
+[ ! -s "$case_dir/requests" ] || fail "it used the network"
+
+new_case "a folder that is not there"
+publish 0.2.0 1
+rmdir "$folder"
+run
+[ "$status" = 1 ] || fail "the exit status is not 1"
+says "is not a folder you can write to"
+[ ! -e "$folder" ] || fail "it made the folder"
+
+# Root writes to any folder.
+if [ "$(id -u)" != 0 ]; then
+  update_case "a folder it cannot write to"
+  chmod a-w "$folder"
+  run
+  expect_old_app
+  says "is not a folder you can write to"
+  expect_still_running
+  chmod u+w "$folder"
+fi
+
+update_case "a download that fails"
+rm "$case_dir/releases/0.2.0/checksums.txt"
+run
+expect_old_app
+says "could not download"
+expect_still_running
+
+update_case "a wrong checksum"
+echo tampered >>"$case_dir/releases/0.2.0/factory-app_darwin_arm64.tar.gz"
+run
+expect_old_app
+says "does not match checksums.txt"
+expect_still_running
+
+update_case "an archive that checksums.txt does not list"
+checksums="$case_dir/releases/0.2.0/checksums.txt"
+sed 's/$/.sig/' "$checksums" >"$checksums.new"
+/bin/mv "$checksums.new" "$checksums"
+run
+expect_old_app
+says "checksums.txt does not list"
+expect_still_running
+
+update_case "an archive without Factory.app"
+release="$case_dir/releases/0.2.0"
+tar -czf "$release/factory-app_darwin_arm64.tar.gz" -C "$release/build/Factory.app" Contents
+write_checksums "$release"
+run
+expect_old_app
+says "holds no Factory.app"
+expect_still_running
+
+update_case "codesign failing"
+export FAKE_CODESIGN_FAILS=1
+run
+expect_old_app
+says "codesign did not verify"
+expect_still_running
+
+update_case "an app that ignores SIGTERM" stubborn
+begun=$(date +%s)
+run
+expect_old_app
+says "the app did not quit"
+expect_still_running
+waited=$(($(date +%s) - begun))
+[ "$waited" -ge 14 ] || fail "it waited $waited seconds for the app, not 15"
+
+# ---- the swap -----------------------------------------------------------------------------------
+
+update_case "the first move failing"
+export FAKE_MV_1=fail
+run
+expect_old_app
+says "could not move the old app aside"
+says "Input/output error"
+! grep -q "App Management" "$case_dir/out" || fail "it blamed macOS"
+
+update_case "a move that macOS refuses names the setting"
+export FAKE_MV_1=refuse
+run
+expect_old_app
+says "Privacy & Security, App Management"
+
+update_case "the second move failing"
+export FAKE_MV_2=fail
+run
+expect_old_app
+says "could not move the new app"
+
+update_case "the second move and the way back failing keep the old app and say where it is"
+export FAKE_MV_2=fail FAKE_MV_3=fail
+run
+[ "$status" = 1 ] || fail "the exit status is not 1"
+[ ! -e "$app" ] || fail "an app is in place"
+kept=$(ls -A "$folder")
+[ "$(version_of "$folder/$kept/old.app")" = 0.0.1 ] || fail "the old app was not kept"
+says "it is at $folder/$kept/old.app"
+[ ! -s "$case_dir/opened" ] || fail "it opened an app that is not in place"
+
+update_case "a second signal during the clean-up"
+export FAKE_MV_1=after:INT FAKE_MV_2=after:TERM
+run
+expect_old_app 130
+
+update_case "a signal during the clean-up after an error"
+export FAKE_MV_2=fail FAKE_MV_3=after:TERM
+run
+expect_old_app
+
+for signal in INT:130 TERM:143 HUP:129; do
+  expected=${signal#*:}
+  signal=${signal%:*}
+
+  update_case "SIG$signal during the download"
+  export FAKE_DOWNLOAD_SIGNAL="$signal"
+  run
+  expect_old_app "$expected"
+  expect_still_running
+
+  update_case "SIG$signal after the app has quit"
+  export FAKE_MV_1="before:$signal"
+  run
+  expect_old_app "$expected"
+
+  update_case "SIG$signal between the two moves"
+  export FAKE_MV_1="after:$signal"
+  run
+  expect_old_app "$expected"
+done
+
+echo "install.sh: every test passed"

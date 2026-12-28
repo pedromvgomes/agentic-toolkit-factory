@@ -1,0 +1,162 @@
+#!/bin/sh
+# Installs or updates Factory.app, the Factory's Mac app, in /Applications, or in the folder that
+# FACTORY_APP_FOLDER names.
+#
+#   curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh
+#   sh install.sh <folder>     installs the build in <folder> instead of downloading a release
+#
+# The script runs from `main`, whatever the age of the release it installs, so the names of the
+# release's two files never change. Every command is in a function and the last line calls the first
+# one, so a download cut short runs nothing. It is plain sh with what macOS ships.
+
+warn() { echo "install: $*" >&2; }
+
+die() {
+  warn "$*"
+  exit 1
+}
+
+# Prints the ids of this user's processes that run the installed app. The path is compared as text:
+# as a pattern, a character in the folder's name could match another program.
+app_pids() {
+  processes=$(ps -ww -x -U "$(id -u)" -o pid= -o command=) || die "could not list the processes"
+  printf '%s\n' "$processes" | EXECUTABLE="$app/Contents/MacOS/factory-app" awk '{
+    pid = $1
+    sub(/^ *[0-9]+ +/, "")
+    if ($0 == ENVIRON["EXECUTABLE"] || index($0, ENVIRON["EXECUTABLE"] " ") == 1) print pid
+  }'
+}
+
+# Succeeds once the app has ended, and fails when it still runs after 15 seconds.
+wait_for_app_to_end() {
+  deadline=$(($(date +%s) + 15))
+  while pids=$(app_pids) && [ -n "$pids" ]; do
+    [ "$(date +%s)" -lt "$deadline" ] || return 1
+    sleep 0.2
+  done
+}
+
+# Prints the highest version among the releases tagged source/app/vX.Y.Z, or nothing. A quote inside
+# a JSON string is escaped, so the text of a release's notes never matches as a tag.
+latest_version() {
+  page=1
+  versions=
+  while :; do
+    releases=$(curl -fsSL --proto '=https' \
+      "https://api.github.com/repos/$repository/releases?per_page=100&page=$page") ||
+      die "GitHub did not answer"
+    # A page past the last one holds no release.
+    tags=$(printf '%s\n' "$releases" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"') || break
+    versions="$versions
+$(printf '%s\n' "$tags" | sed -n 's|.*"source/app/v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)"$|\1|p')"
+    page=$((page + 1))
+  done
+  printf '%s\n' "$versions" | sed '/^$/d' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
+}
+
+# Renames $1 to $2, and says why when it cannot.
+move() {
+  mv "$1" "$2" 2>"$work/mv-error" && return
+  cat "$work/mv-error" >&2
+  if grep -q 'Operation not permitted' "$work/mv-error"; then
+    warn "macOS refused it: allow this terminal in System Settings, Privacy & Security, App Management"
+  fi
+  return 1
+}
+
+# Runs however the script ends. It reads from the disk where the two apps are, so it holds wherever
+# an interrupt falls, and it ignores a further signal, so it runs to its end.
+clean_up() {
+  trap '' INT TERM HUP
+  set +e
+  if [ -n "$work" ]; then
+    if [ ! -e "$app" ] && [ -e "$work/old.app" ] && ! mv "$work/old.app" "$app"; then
+      warn "could not put the old app back, it is at $work/old.app"
+    else
+      rm -rf "$work"
+    fi
+  fi
+  if [ "$reopen" = 1 ] && [ -e "$app" ]; then
+    # `open` on an app that is still ending does not start it again.
+    wait_for_app_to_end
+    open "$app" || warn "could not open $app"
+  fi
+}
+
+main() {
+  set -eu
+  repository=pedromvgomes/agentic-toolkit-factory
+  archive=factory-app_darwin_arm64.tar.gz
+  folder=${FACTORY_APP_FOLDER:-/Applications}
+  app=$folder/Factory.app
+  work=
+  # 1 from when the script asks a running app to quit until it has opened it again.
+  reopen=0
+
+  [ "$(uname -s)" = Darwin ] || die "the app needs macOS"
+  [ "$(uname -m)" = arm64 ] || die "the app needs a Mac with Apple silicon"
+  [ -d "$folder" ] && [ -w "$folder" ] || die "$folder is not a folder you can write to"
+
+  if [ $# = 0 ]; then
+    version=$(latest_version)
+    [ -n "$version" ] || die "no release of the app was found"
+    from=https://github.com/$repository/releases/download/source%2Fapp%2Fv$version
+  else
+    from=$1
+  fi
+
+  trap clean_up EXIT
+  trap 'trap "" INT TERM HUP; exit 129' HUP
+  trap 'trap "" INT TERM HUP; exit 130' INT
+  trap 'trap "" INT TERM HUP; exit 143' TERM
+
+  # The name is set before the folder exists, so that no interrupt leaves the folder behind.
+  [ ! -e "$folder/.factory-install.$$" ] || die "$folder/.factory-install.$$ is in the way"
+  work=$folder/.factory-install.$$
+  mkdir "$work" "$work/new"
+
+  for file in "$archive" checksums.txt; do
+    if [ $# = 0 ]; then
+      curl -fsSL --proto '=https' -o "$work/$file" "$from/$file" || die "could not download $from/$file"
+    else
+      cp "$from/$file" "$work/$file" || die "could not copy $from/$file"
+    fi
+  done
+
+  expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1; exit }' "$work/checksums.txt")
+  [ -n "$expected" ] || die "checksums.txt does not list $archive"
+  actual=$(shasum -a 256 "$work/$archive")
+  [ "${actual%% *}" = "$expected" ] || die "the checksum of $archive does not match checksums.txt"
+  tar -xzf "$work/$archive" -C "$work/new" || die "could not unpack $archive"
+  [ -d "$work/new/Factory.app" ] || die "$archive holds no Factory.app"
+  codesign --verify --deep --strict "$work/new/Factory.app" || die "codesign did not verify Factory.app"
+
+  pids=$(app_pids)
+  if [ -n "$pids" ]; then
+    reopen=1
+    for pid in $pids; do
+      kill "$pid" 2>/dev/null || :
+    done
+    if ! wait_for_app_to_end; then
+      reopen=0
+      die "the app did not quit, quit it and run this again"
+    fi
+  fi
+
+  if [ -e "$app" ]; then
+    move "$app" "$work/old.app" || die "could not move the old app aside"
+  fi
+  move "$work/new/Factory.app" "$app" || die "could not move the new app into $folder"
+
+  if [ "$reopen" = 1 ]; then
+    open "$app" || warn "could not open $app, open it yourself"
+    reopen=0
+  fi
+  installed=$(sed -n '/<key>CFBundleShortVersionString<\/key>/{
+n
+s/.*<string>\(.*\)<\/string>.*/\1/p
+}' "$app/Contents/Info.plist") || installed=
+  echo "Factory${installed:+ $installed} is installed in $folder"
+}
+
+main "$@"

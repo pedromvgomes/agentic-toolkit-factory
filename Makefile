@@ -48,7 +48,7 @@ ci: ci-build ci-test ## What a pull request is held to, but the browser suite, b
 
 ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-rest-api test-session-tools ## The test stage of CI
+ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-rest-api test-session-tools ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -249,6 +249,13 @@ smoke-app: require-apple-silicon ## Start the built Factory.app and check its da
 	  sleep 0.2
 	done
 	echo "the app started its daemon, which refused a caller with no credential and ended with the app"
+
+# ---- source/app/install.sh ----------------------------------------------------------------------
+
+.PHONY: test-app-install
+
+test-app-install: ## Test source/app/install.sh
+	sh source/app/install_test.sh
 
 # ---- contracts ----------------------------------------------------------------------------------
 
