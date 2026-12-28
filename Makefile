@@ -271,7 +271,7 @@ smoke-app: require-apple-silicon ## Start the built Factory.app and check its da
 # app that runs from the folder it installs into.
 smoke-app-install: require-apple-silicon ## Install the built app over itself while it runs, on a Mac (APP_VERSION=)
 	scratch="$$(mktemp -d)"
-	# install.sh finds the running app by the exact text of its path, so the path holds no link.
+	# This target compares the app's path as text with what `ps` and `open` are given, so it holds no link.
 	scratch="$$(cd "$$scratch" && pwd -P)"
 	home="$$scratch/home"
 	folder="$$scratch/apps"

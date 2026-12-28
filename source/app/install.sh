@@ -88,7 +88,6 @@ main() {
   repository=pedromvgomes/agentic-toolkit-factory
   archive=factory-app_darwin_arm64.tar.gz
   folder=${FACTORY_APP_FOLDER:-/Applications}
-  app=$folder/Factory.app
   work=
   # 1 from when the script asks a running app to quit until it has opened it again.
   reopen=0
@@ -96,6 +95,9 @@ main() {
   [ "$(uname -s)" = Darwin ] || die "the app needs macOS"
   [ "$(uname -m)" = arm64 ] || die "the app needs a Mac with Apple silicon"
   [ -d "$folder" ] && [ -w "$folder" ] || die "$folder is not a folder you can write to"
+  # app_pids compares paths as text, and `ps` shows the path a program was started by.
+  folder=$(CDPATH= cd -- "$folder" && pwd -P)
+  app=$folder/Factory.app
 
   if [ $# = 0 ]; then
     version=$(latest_version)

@@ -106,7 +106,7 @@ new_case() {
   name=$1
   echo "test: $name"
   unset FAKE_OS FAKE_ARCH FAKE_API_DOWN FAKE_DOWNLOAD_SIGNAL FAKE_CODESIGN_FAILS FAKE_OPEN_FAILS \
-    FAKE_MV_1 FAKE_MV_2 FAKE_MV_3
+    FAKE_MV_1 FAKE_MV_2 FAKE_MV_3 FOLDER_AS
   case_dir=$(mktemp -d "$root/case.XXXXXX")
   # Characters that mean something to a pattern or to a shell are in the path on purpose.
   folder="$case_dir/My Apps (test) [1]+"
@@ -192,10 +192,11 @@ update_case() {
   app_pid=$last_pid
 }
 
-# Runs the script with the arguments given, and sets status.
+# Runs the script with the arguments given, and sets status. FOLDER_AS is another spelling of
+# $folder for FACTORY_APP_FOLDER.
 run() {
   status=0
-  CASE="$case_dir" FACTORY_APP_FOLDER="$folder" PATH="$root/bin:$PATH" sh "$script" "$@" \
+  CASE="$case_dir" FACTORY_APP_FOLDER="${FOLDER_AS:-$folder}" PATH="$root/bin:$PATH" sh "$script" "$@" \
     >"$case_dir/out" 2>&1 || status=$?
 }
 
@@ -258,6 +259,20 @@ expect_installed 0.2.0
 ! runs "$app_pid" "$executable" || fail "the old app still runs"
 runs "$other_pid" "$other/Contents/MacOS/factory-app" || fail "it ended an app of another folder"
 [ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
+
+for spelling in "a trailing slash" "a link"; do
+  update_case "an update through $spelling ends the running app and opens the new one"
+  if [ "$spelling" = "a link" ]; then
+    FOLDER_AS="$case_dir/link"
+    ln -s "$folder" "$FOLDER_AS"
+  else
+    FOLDER_AS="$folder/"
+  fi
+  run
+  expect_installed 0.2.0
+  ! runs "$app_pid" "$executable" || fail "the old app still runs"
+  [ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
+done
 
 new_case "an app that is not running stays closed"
 write_app "$app" 0.0.1
