@@ -1,7 +1,7 @@
 # Every operation on this repository: install, build, test, check. It is the one place a command is
 # spelled, so a developer and CI run the same thing. The CI stages install the toolchains and call a
 # target; they do not repeat a command, but for the browser suite of source/app/ui, which ci-test.yml
-# starts inside Playwright's image.
+# starts inside Playwright's image. `toleo check` and the release build of agtk-factory have no target.
 #
 #   gmake help                 list the targets
 #   gmake install              install the packages' dependencies
