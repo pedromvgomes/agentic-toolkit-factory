@@ -16,26 +16,33 @@ die() {
   exit 1
 }
 
-# Prints the ids of this user's processes that run the installed app. A process's bundle folder is
-# compared with the installed one as a file, so any spelling of its path matches: through a link, or
-# in another case on a volume that ignores case. A relative path is left out, because it would be
-# read from this script's current folder, not from the process's.
+# Prints the ids of this user's processes that run the installed app, and fails when it cannot tell.
+# A process runs it when its path is Factory.app's executable in the install folder. That folder
+# exists whatever has become of the bundle, and it is compared as a file, so any spelling of it
+# matches: through a link, or in another case on a volume that ignores case. A relative path is left
+# out, because it would be read from this script's current folder, not from the process's.
 app_pids() {
   processes=$(ps -ww -x -U "$(id -u)" -o pid= -o command=) || die "could not list the processes"
-  printf '%s\n' "$processes" | awk '{
-    pid = $1
-    sub(/^ *[0-9]+ +/, "")
-    if (/^\// && match($0, /\/Factory\.app\/Contents\/MacOS\/factory-app( |$)/))
-      print pid, substr($0, 1, RSTART - 1 + length("/Factory.app"))
-  }' | while read -r pid bundle; do
-    if [ "$bundle" -ef "$app" ]; then echo "$pid"; fi
-  done
+  program=/Factory.app/Contents/MacOS/factory-app
+  while read -r pid command; do
+    case $command in /*) ;; *) continue ;; esac
+    parent=${command%%"$program"*}
+    case $command in
+      "$parent$program" | "$parent$program "*)
+        if [ "$parent/" -ef "$folder" ]; then echo "$pid"; fi
+        ;;
+    esac
+  done <<END
+$processes
+END
 }
 
-# Succeeds once the app has ended, and fails when it still runs after 15 seconds.
+# Returns 0 once the app has ended, 1 when it still runs after 15 seconds, and 2 when it cannot tell.
 wait_for_app_to_end() {
   deadline=$(($(date +%s) + 15))
-  while pids=$(app_pids) && [ -n "$pids" ]; do
+  while :; do
+    pids=$(app_pids) || return 2
+    [ -n "$pids" ] || return 0
     [ "$(date +%s)" -lt "$deadline" ] || return 1
     sleep 0.2
   done
@@ -83,7 +90,7 @@ clean_up() {
   fi
   if [ "$reopen" = 1 ] && [ -e "$app" ]; then
     # `open` on an app that is still ending does not start it again.
-    wait_for_app_to_end
+    wait_for_app_to_end || warn "could not see the app end, open it yourself if it is closed"
     open "$app" || warn "could not open $app"
   fi
 }
@@ -142,10 +149,16 @@ main() {
     for pid in $pids; do
       kill "$pid" 2>/dev/null || :
     done
-    if ! wait_for_app_to_end; then
-      reopen=0
-      die "the app did not quit, quit it and run this again"
-    fi
+    ended=0
+    wait_for_app_to_end || ended=$?
+    case $ended in
+      0) ;;
+      1)
+        reopen=0
+        die "the app did not quit, quit it and run this again"
+        ;;
+      *) die "could not tell whether the app has quit, so nothing was replaced" ;;
+    esac
   fi
 
   if [ -e "$app" ]; then

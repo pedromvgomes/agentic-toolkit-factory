@@ -1,10 +1,10 @@
 #!/bin/sh
 # Tests install.sh, on Linux and on a Mac: `gmake test-app-install`.
 #
-# Stand-ins on PATH take the place of uname, curl, codesign, open and mv, and the apps are built in
-# a temporary folder. A stand-in app is a link to `sleep` at the path the script looks for. A signal
-# is sent by a stand-in to the script that called it, so it falls at a known step. The script runs in
-# the foreground: a shell cannot trap a signal that it starts with ignored.
+# Stand-ins on PATH take the place of uname, curl, codesign, open, mv, ps and awk, and the apps are
+# built in a temporary folder. A stand-in app is a link to `sleep` at the path the script looks for.
+# A signal is sent by a stand-in to the script that called it, so it falls at a known step. The
+# script runs in the foreground: a shell cannot trap a signal that it starts with ignored.
 set -eu
 
 script=$(cd "$(dirname "$0")" && pwd)/install.sh
@@ -90,6 +90,23 @@ case $plan in
 esac
 END
 
+# Fails from call number FAKE_PS_FAILS_FROM on.
+stand_in ps <<'END'
+echo x >>"$CASE/listings"
+if [ "$(wc -l <"$CASE/listings")" -ge "${FAKE_PS_FAILS_FROM:-1000}" ]; then exit 1; fi
+exec /bin/ps "$@"
+END
+
+# Works on checksums.txt only, so a search for the running app that needs awk fails every update.
+stand_in awk <<'END'
+for last; do :; done
+case $last in
+  */checksums.txt) exec /usr/bin/awk "$@" ;;
+esac
+echo "awk: failed" >&2
+exit 2
+END
+
 # ---- cases --------------------------------------------------------------------------------------
 
 name=
@@ -105,7 +122,7 @@ new_case() {
   name=$1
   echo "test: $name"
   unset FAKE_OS FAKE_ARCH FAKE_API_DOWN FAKE_DOWNLOAD_SIGNAL FAKE_CODESIGN_FAILS FAKE_OPEN_FAILS \
-    FAKE_MV_1 FAKE_MV_2 FAKE_MV_3 FOLDER_AS
+    FAKE_MV_1 FAKE_MV_2 FAKE_MV_3 FAKE_PS_FAILS_FROM FOLDER_AS
   case_dir=$(mktemp -d "$root/case.XXXXXX")
   # Characters that mean something to a pattern or to a shell are in the path on purpose.
   folder="$case_dir/My Apps (test) [1]+"
@@ -285,6 +302,50 @@ expect_installed 0.2.0
 ! runs "$app_pid" "$linked" || fail "the old app still runs"
 [ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
 
+# Only a volume that ignores case, as a Mac's does by default, has the folder under this name.
+update_case "an update through another letter case ends the running app and opens the new one"
+FOLDER_AS="$case_dir/MY APPS (test) [1]+"
+if [ -d "$FOLDER_AS" ]; then
+  run
+  expect_installed 0.2.0
+  ! runs "$app_pid" "$executable" || fail "the old app still runs"
+  [ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
+else
+  echo "skipped: this volume tells letter case apart"
+fi
+
+update_case "an app that runs after its bundle was removed is ended, and the new one opened"
+rm -rf "$app"
+run
+expect_installed 0.2.0
+! runs "$app_pid" "$executable" || fail "the old app still runs"
+[ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
+
+new_case "a second copy that was started by a relative path is left alone"
+write_app "$app" 0.0.1
+publish 0.2.0 1
+relative=./Factory.app/Contents/MacOS/factory-app
+write_app "$case_dir/other/Factory.app" 0.0.1
+cd "$case_dir/other"
+start_app "$relative"
+cd "$folder"
+run
+cd "$root"
+expect_installed 0.2.0
+runs "$last_pid" "$relative" || fail "it ended an app of another folder"
+[ ! -s "$case_dir/opened" ] || fail "it opened an app that was not running"
+
+new_case "a program whose arguments name the app is left alone"
+write_app "$app" 0.0.1
+publish 0.2.0 1
+"$(command -v tail)" -f "$executable" &
+started="$started $!"
+last_pid=$!
+run
+expect_installed 0.2.0
+ps -ww -p "$last_pid" -o command= | grep -qF -- "$executable" || fail "it ended a program that is not the app"
+[ ! -s "$case_dir/opened" ] || fail "it opened an app that was not running"
+
 new_case "an app that is not running stays closed"
 write_app "$app" 0.0.1
 publish 0.2.0 1
@@ -447,6 +508,19 @@ says "the app did not quit"
 expect_still_running
 waited=$(($(date +%s) - begun))
 [ "$waited" -ge 14 ] || fail "it waited $waited seconds for the app, not 15"
+
+update_case "the processes cannot be listed"
+export FAKE_PS_FAILS_FROM=1
+run
+expect_old_app
+says "could not list the processes"
+expect_still_running
+
+update_case "the processes cannot be listed once the app was asked to quit"
+export FAKE_PS_FAILS_FROM=2
+run
+expect_old_app
+says "could not tell whether the app has quit"
 
 # ---- the swap -----------------------------------------------------------------------------------
 
