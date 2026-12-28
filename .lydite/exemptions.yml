@@ -22,6 +22,7 @@ exemptions:
       - contracts/session-tools/package-lock.json
       - source/app/daemon/go.mod
       - source/app/daemon/go.sum
+      - source/app/shell/Cargo.lock
       - source/app/ui/package-lock.json
       - source/brand/package-lock.json
       - source/factory/go.mod

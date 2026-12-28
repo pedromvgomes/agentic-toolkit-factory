@@ -123,6 +123,45 @@ jobs:
       - run: make install-app-ui
       - run: make test-app-ui
 
+  app-shell:
+    name: test (app-shell)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: source/app/daemon/go.mod
+          cache-dependency-path: source/app/daemon/go.mod
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/app/ui/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: source/app/ui/pnpm-lock.yaml
+
+      - name: Install Tauri's packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+
+      # Cargo.toml's rust-version is the one place the toolchain is named.
+      - name: Install Rust
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' source/app/shell/Cargo.toml)
+          rustup toolchain install "$version" --profile minimal --component clippy,rustfmt
+          rustup default "$version"
+
+      - run: make install-app-ui
+      - run: make test-app-shell
+
   app-ui-browser:
     name: test (app-ui browser)
     runs-on: ubuntu-latest

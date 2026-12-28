@@ -16,9 +16,10 @@ export function AppWindow(props: ScreenProps) {
   return (
     <div className="window">
       <div className="sidebar">
-        {/* The Mac draws its window buttons over the start of this strip. */}
-        <div className="sidebar-top">
-          <div className="sidebar-top-content" ref={top}>
+        {/* The Mac draws its window buttons over the start of this strip, which moves the window. The
+            attribute acts only on the element pressed, so each element that fills the strip has it. */}
+        <div className="sidebar-top" data-tauri-drag-region>
+          <div className="sidebar-top-content" ref={top} data-tauri-drag-region>
             {props.state.mockData && <MockDataLabel host={props.host} anchor={top} />}
           </div>
         </div>

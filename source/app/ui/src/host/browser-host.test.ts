@@ -4,7 +4,29 @@ import { browserHost } from './browser-host.ts'
 afterEach(() => localStorage.clear())
 
 test('the first start is on the real Factory, signed out, looking like the computer', async () => {
-  expect(await browserHost().readState()).toEqual({ mockData: false, signedIn: false, appearance: 'system' })
+  expect(await browserHost().readState()).toEqual({
+    mockData: false,
+    signedIn: false,
+    appearance: 'system',
+    openAtLogin: false,
+    versions: { app: 'dev', daemon: 'dev' },
+  })
+})
+
+test('opening at login is kept, and loads nothing again', async () => {
+  const reload = vi.fn()
+  const host = browserHost(reload)
+
+  await host.setOpenAtLogin(true)
+  expect(await browserHost().readState()).toMatchObject({ openAtLogin: true })
+
+  await host.setOpenAtLogin(false)
+  expect(await browserHost().readState()).toMatchObject({ openAtLogin: false })
+  expect(reload).not.toHaveBeenCalled()
+})
+
+test('a browser has no daemon to connect to', async () => {
+  expect(await browserHost().connection()).toBeNull()
 })
 
 test('mock data and the appearance are kept', async () => {

@@ -7,7 +7,6 @@
 }
 
 .settings-section .settings-title {
-  align-self: start;
   margin: 8px 0 0;
   font-size: 1.0625rem;
 }
@@ -21,6 +20,16 @@
   min-height: 40px;
 }
 
+.settings-section .settings-title-hint {
+  margin: 0;
+}
+
+.settings-row + .settings-row {
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vpg-border);
+}
+
 .settings-name {
   display: block;
   font-size: 0.9375rem;
@@ -29,6 +38,15 @@
 
 .settings-row .settings-hint {
   margin: 0;
+}
+
+.settings-failure {
+  margin: 0;
+}
+
+/* Takes room only while it has a reason to show. */
+.settings-failure:not(:empty) {
+  padding: 12px 20px;
 }
 
 /* The track has the sidebar's grey, and the chosen segment the colour of a button. */

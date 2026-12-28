@@ -7,7 +7,8 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 ## What this is and where it runs
 
 The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
-executes nothing; the Mac app's daemon (`source/app/daemon`) and web UI (`source/app/ui`); the REST API
+executes nothing; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+(`source/app/shell`); the REST API
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
@@ -17,13 +18,16 @@ development server on `localhost`, which serves the files of that project and of
 while the browser suite (`gmake test-app-ui-browser`) runs there, on a developer's machine or in CI, Vite's
 preview server on `127.0.0.1:4173`, which serves the built page from `dist/`. The
 daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
-built into the binary. It stores nothing, holds no credential and connects to nothing. Credentials are
-used only in GitHub Actions.
+built into the binary. It stores nothing and connects to nothing. The one credential it can hold is the
+Mac app's, in memory (see [The Mac app](#the-mac-app)). Stored credentials are used only in GitHub
+Actions.
 
-The web UI is a page that runs in a browser and reads no data from the Factory. What it reaches
-outside itself, in a browser, is a stand-in that keeps three things in the browser's `localStorage`:
-whether mock data is on, the appearance, and whether somebody is signed in, which nothing in the page
-writes. None of them is a secret.
+The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon while
+mock data is on. The web UI also runs in a browser. There, a stand-in keeps its state in
+`localStorage`: whether mock data is on, the appearance, whether it opens at login, and whether
+somebody is signed in, which nothing in the page writes. In the app, the shell keeps whether mock data
+is on and the appearance in `settings.json`, and "Open at login" is a LaunchAgent. None of these is a
+secret. The app cannot sign in.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is dropped:
 nothing of it is built or planned, so this document does not cover it.
@@ -58,7 +62,7 @@ wrote it.
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | A request to the API | `contracts/rest-api` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) |
-| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, when it carries an `Origin` that `--allow-origin` does not list, and, by `go.vipengele.org/httpserver`, when its `Host` is neither `localhost` nor an IP address |
+| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential |
 
 ## Entry points of the API
 
@@ -70,16 +74,51 @@ The contract defines them, and code that serves them keeps these rules:
   account, protects it (`contracts/rest-api/domains/github-connection.yaml`).
 - The daemon's mock mode is the other, and serves every route without a sign-in. It holds only while
   the server is started with `serve --mock`, listens on `127.0.0.1`, answers only from the cases built
-  into the binary, stores nothing, holds no credential and connects to nothing. A mode that serves real
-  data or acts for the maintainer is not covered by it.
+  into the binary, stores nothing, holds no credential but the one its caller must present and connects
+  to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
+
+## The Mac app
+
+**Who may call its daemon.** The app starts `serve --mock --credential-stdin`
+(`source/app/shell/src/daemon.rs`). Every request then needs `Authorization: Bearer <credential>`,
+health probes included. Only a CORS preflight from an allowed origin needs none, and the one origin
+the app allows is `tauri://localhost`. A foreign `Origin` or `Host` is refused even with the
+credential.
+
+**The credential.** At each start of the daemon the shell makes 32 random bytes, written as 64
+hexadecimal digits, and writes them to the daemon's standard input, which it keeps open. The daemon
+ends when that input closes. The page gets the address and the credential from the shell's
+`connection` command. The credential ends with its daemon and is never written to a file, a log, an
+argument or an environment variable.
+
+The credential does not stop a program that runs as the maintainer and reads the app's memory.
+
+**Without the option.** `serve --mock` alone answers any program on the machine. It is for development
+and tests, on made-up data only.
+
+**What the page may do** (`source/app/shell/tauri.conf.json`, `capabilities/main.json`, held by the
+tests in `src/main.rs`):
+
+- It calls the app's own commands and moves the window. It has no shell, file or network permission of
+  Tauri.
+- Its policy allows its own files, `data:` images, Tauri's own channel and `http://127.0.0.1:*`.
+  Inline styles are allowed, because the components write them while the page runs. Inline scripts are
+  not.
+- The web inspector is only in a build made with `APP_INSPECTOR=1`.
+
+**Signature.** The app is signed ad hoc, with no Apple Developer membership and no notarization
+([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), so the signature does not
+say who built it.
 
 ## Logs, errors and telemetry
 
 - Opaque internal IDs may be logged. IP addresses may be, in server logs and audit records.
 - A request or user object may be logged only when redacted.
 - Never logged: credentials, session and reset tokens, and contact details, email addresses included.
+- No error of the daemon repeats the line it reads as its credential, and the shell's `Connection` has
+  no `Debug`, so no log or panic shows it.
 - Every API method that takes an ID assumes it receives an opaque one, so that ID is safe to log.
   Passing an email address, a name or another contact detail as an ID is the caller's error.
 
@@ -91,15 +130,18 @@ The contract defines them, and code that serves them keeps these rules:
 
 ## Mechanisms to reuse
 
+- **A caller's credential** on a loopback server is checked by `BearerTokenFunc` of
+  `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/mock/server.go`).
 - **An SVG** of the icon holds only the markup `source/brand/tools/svg-allowlist.ts` allows.
 
 ## Accepted risks
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
-| The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, and the image of the browser suite below |
+| The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, the image of the browser suite below and Tauri's Linux packages below |
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
+| CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 

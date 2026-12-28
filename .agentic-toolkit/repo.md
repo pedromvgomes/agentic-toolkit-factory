@@ -31,8 +31,9 @@ redefined in this repo.
 ## Layout
 
 - `source/<project>/` — the programs and packages. Each project is its own Go module with its own
-  `go.mod`, or its own npm package with its own lockfile, and may be nested, as `source/app/daemon`
-  is. The repo root holds no module or package, only the `Makefile` that runs their commands.
+  `go.mod`, its own npm package with its own lockfile, or its own Cargo package with its own
+  `Cargo.lock`, and may be nested, as `source/app/daemon` is. The repo root holds no module or package,
+  only the `Makefile` that runs their commands.
   `source/factory` declares the repo path, `github.com/pedromvgomes/agentic-toolkit-factory`, not
   its directory: it ships as release binaries, never through `go get`, so imports need not repeat
   `source/factory`.
@@ -40,10 +41,16 @@ redefined in this repo.
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
+- `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to build it,
+  how to try a pull request's build and what to check on a Mac.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
-  `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. `version` (`--json`)
-  comes from the framework.
+  `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. With
+  `--credential-stdin` it reads a credential from the first line of standard input, answers only
+  requests that carry it and ends when that input ends. `version` (`--json`) comes from the framework.
+- `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon
+  and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
+  `dist/` in place, which the `Makefile` targets build.
 - `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
   components, built with Vite. It takes its colours from `source/brand/palette.json`. `README.md` says
   how to run it.
@@ -80,19 +87,22 @@ sides. The exception is the browser suite, which `ci-test.yml` starts inside Pla
 ```bash
 gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
-gmake ci              # everything CI checks but the browser suite: build-* then test-*
+gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or smoke-app
 gmake build-factory   # one stage of one project; every project has its own targets
 gmake dev-app-ui      # serves the Mac app's page
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
+gmake build-app-shell # checks formatting, lints and builds the Rust project; Linux needs Tauri's packages
+gmake test-app-shell  # its tests
+gmake build-app       # Factory.app, on an Apple silicon Mac only; then gmake smoke-app
 ```
 
-A new command goes into the `Makefile`, and a workflow calls it there. A new package uses pnpm, as
-`source/app/ui` does: `packageManager` in `package.json`, and the install policy, a week's wait for a new
-release among it, in `pnpm-workspace.yaml`.
+A new command goes into the `Makefile`, and a workflow calls it there. A new JavaScript or TypeScript
+package uses pnpm, as `source/app/ui` does: `packageManager` in `package.json`, and the install policy, a
+week's wait for a new release among it, in `pnpm-workspace.yaml`.
 
 ## Adding a project
 
 A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
-`.gt-repo.yaml` (`gomod` or `npm`) followed by `gt repo sync`. In `ci-build.yml` and
-`ci-test.yml`, a Go module goes in the `matrix.include` lists and an npm package gets a job of
+`.gt-repo.yaml` (`gomod`, `npm` or `cargo`) followed by `gt repo sync`. In `ci-build.yml` and
+`ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
 its own; both call targets the `Makefile` gets for the project.

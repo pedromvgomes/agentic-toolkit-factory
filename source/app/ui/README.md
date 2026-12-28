@@ -18,7 +18,7 @@ gmake dev-app-ui
 ```
 
 Open the address it prints, usually <http://localhost:5173>, and choose "Try it with mock data". "Light or
-dark" and "Use mock data" are in Settings. Signing in works only in the Mac app. To see the window of
+dark", "Open at login" and "Use mock data" are in Settings. Neither the browser nor the Mac app can sign in. To see the window of
 somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
 page again; `localStorage.clear()` goes back to the first start:
 
@@ -37,9 +37,33 @@ gmake test-app-ui-browser   # builds, serves and tests the page in Chromium and 
 jsdom lays nothing out and works out no colour or size, so no unit test checks one.
 `src/vitest.setup.ts` stands in for what the components call and jsdom lacks.
 
-In a browser a stand-in takes the place of the Mac app and keeps its state in `localStorage`:
-`factory.mockData` (`true` or `false`), `factory.appearance` (`system`, `light` or `dark`) and
-`factory.signedIn` (`true`, which the page never writes: a browser test sets it, or a person in the console).
+## Hosts
+
+All that the page reaches outside itself is a `Host`, in `src/host/`. `src/main.tsx` takes the Tauri host
+inside the Mac app's Tauri shell and the browser host everywhere else.
+
+The Tauri host calls the shell's commands, and no others:
+
+| Command | Arguments | Answer |
+|---|---|---|
+| `read_state` | | `{ mockData, appearance, openAtLogin, versions: { app, daemon } }` |
+| `set_mock_data` | `{ on }` | the shell loads the window again |
+| `set_appearance` | `{ appearance }` | |
+| `set_open_at_login` | `{ on }` | |
+| `connection` | | `{ address, credential }` of the daemon, or `null` when none runs |
+
+A command that fails rejects with a string, which the host turns into an `Error` with that message. Nobody
+is signed in through this host, and signing in says that this version of the app cannot. The credential is
+never logged or stored.
+
+The browser host is a stand-in for the Mac app and keeps its state in `localStorage`:
+`factory.mockData` (`true` or `false`), `factory.appearance` (`system`, `light` or `dark`),
+`factory.openAtLogin` (`true` or `false`, off at first) and `factory.signedIn` (`true`, which the page
+never writes: a browser test sets it, or a person in the console). Both of its versions are `dev`, and it
+has no daemon to connect to.
+
+The sidebar's top strip, the bar over the sign-in screen and the screen that says the app could not start
+carry `data-tauri-drag-region`, so they move the Mac window.
 
 ## Browser tests and pictures
 
@@ -73,7 +97,7 @@ differently between machines: open each beside its mockup from the `mockups` bra
 | Pictures | Mockup | What to compare |
 |---|---|---|
 | `sign-in-light` | [`sign-in.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/sign-in.png?raw=true) | the screen |
-| `settings-light` | [`settings.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/settings.png?raw=true) | "Light or dark" and "Use mock data" |
+| `settings-light` | [`settings.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/settings.png?raw=true) | the section "This app", and "Light or dark" |
 | `floor-mock-data-light`, `floor-signed-in-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar and the "Mock data" label |
 | `floor-mock-data-dark` | [`floor-dark.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-dark.png?raw=true) | the sidebar and the colours |
 

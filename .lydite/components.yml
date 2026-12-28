@@ -3,8 +3,9 @@
 # The programs live under source/, one directory per project, and the contract's
 # Go package in contracts/rest-api. A component is the unit its build tool treats
 # as a whole, rooted at the project's directory: a Go module is a `go-test`
-# component, run with the race detector, and an npm package is a `vitest`
-# component.
+# component, run with the race detector, an npm package is a `vitest` component,
+# and a Cargo package is a `cargo-nextest` component. app-shell compiles only
+# with Tauri's packages installed and the daemon and the page in place, which its setup does.
 #
 # Components are declared rather than discovered, so source that no component
 # reaches is not scanned. A new project under source/, or a new Go package under
@@ -21,6 +22,38 @@ components:
   - name: app-ui
     dir: source/app/ui
     runner: vitest
+  - name: app-shell
+    dir: source/app/shell
+    runner: cargo-nextest
+    args: ["--locked"]
+    # Each line is a `sh` script of its own, run in the component's directory. The packages are
+    # those of Debian and its derivatives, and are installed only where one is missing.
+    setup:
+      - |
+        packages="libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev"
+        if command -v apt-get >/dev/null && ! dpkg -s $packages >/dev/null 2>&1; then
+          sudo apt-get update && sudo apt-get install -y $packages
+        fi
+      # npm checks a download only against the hash its registry sends with it, so pnpm is compared
+      # with the hash in the page's lockfile. The binary is its platform's package: the package
+      # named pnpm would fetch that one unchecked.
+      - |
+        if ! command -v pnpm >/dev/null; then
+          set -e
+          package="@pnpm/exe.$(node -p 'process.platform + "-" + process.arch')@$(node -p 'require("../ui/package.json").packageManager.split("@")[1]')"
+          expected="$(sed -n "\|^  '$package':|{n;s/.*integrity: \(sha512-[^}]*\)}.*/\1/p;}" ../ui/pnpm-lock.yaml)"
+          folder="$(mktemp -d)"
+          (cd "$folder" && npm pack --silent "$package")
+          actual="sha512-$(openssl dgst -sha512 -binary "$folder"/*.tgz | openssl base64 -A)"
+          if [ "$actual" != "$expected" ]; then
+            echo "$package has the hash $actual, and pnpm-lock.yaml has '$expected'" >&2
+            exit 1
+          fi
+          tar -xzf "$folder"/*.tgz -C "$folder"
+          install -m 755 "$folder/package/pnpm" "$(npm prefix --global)/bin/pnpm"
+        fi
+      # macOS calls GNU make gmake.
+      - $(command -v gmake || echo make) -C ../../.. install-app-ui build-app-daemon-binary build-app-ui
   - name: brand
     dir: source/brand
     runner: vitest

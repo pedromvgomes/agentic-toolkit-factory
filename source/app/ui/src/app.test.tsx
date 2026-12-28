@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './app.tsx'
 import { browserHost } from './host/index.ts'
 
@@ -58,6 +58,26 @@ test('a host whose state cannot be read is reported', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('The app could not start: Storage is blocked.')
 })
 
+test('the screen that says the app could not start moves the Mac window', async () => {
+  const host = { ...browserHost(), readState: () => Promise.reject(new Error('Storage is blocked.')) }
+  render(<App host={host} />)
+
+  expect((await screen.findByRole('alert')).parentElement?.hasAttribute('data-tauri-drag-region')).toBe(true)
+})
+
+test('a host whose state cannot be read offers to turn mock data off, and says why it could not', async () => {
+  const setMockData = vi.fn(() => Promise.reject(new Error('The settings could not be saved.')))
+  const host = { ...browserHost(), readState: () => Promise.reject(new Error('The daemon ended.')), setMockData }
+  render(<App host={host} />)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Turn mock data off' }))
+
+  expect(setMockData).toHaveBeenCalledExactlyOnceWith(false)
+  await expect
+    .poll(() => screen.getAllByRole('alert').map((alert) => alert.textContent))
+    .toEqual(['The app could not start: The daemon ended.', 'The settings could not be saved.'])
+})
+
 test('the app opens on Floor', async () => {
   renderApp(signedIn)
 
@@ -110,4 +130,22 @@ test('the appearance chosen in Settings is kept and applied to the page', async 
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Dark' }).checked).toBe(true)
   expect(localStorage.getItem('factory.appearance')).toBe('dark')
   expect(screen.getByRole('radio', { name: 'Light' })).toBeDefined()
+})
+
+test('Settings shows the versions, and keeps whether the app opens at login', async () => {
+  window.location.hash = '#/settings'
+  renderApp(signedIn)
+  const openAtLogin = await screen.findByRole<HTMLInputElement>('switch', { name: 'Open at login' })
+  expect(openAtLogin.checked).toBe(false)
+  expect(screen.getByText('App dev, daemon dev')).toBeDefined()
+
+  await userEvent.click(openAtLogin)
+
+  await expect.poll(() => openAtLogin.checked).toBe(true)
+  expect(localStorage.getItem('factory.openAtLogin')).toBe('true')
+
+  await userEvent.click(openAtLogin)
+
+  await expect.poll(() => openAtLogin.checked).toBe(false)
+  expect(localStorage.getItem('factory.openAtLogin')).toBe('false')
 })

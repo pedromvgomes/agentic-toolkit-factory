@@ -1,0 +1,12 @@
+/* The Mac draws its window buttons over the top of the page, so the text starts below them; that band moves the window. */
+.start-failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--vpg-space-3);
+  padding: 41px var(--vpg-space-4) var(--vpg-space-4);
+}
+
+.start-failure > p {
+  margin: 0;
+}

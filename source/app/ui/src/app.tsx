@@ -1,14 +1,17 @@
-import { Typography } from '@vipengele/react-ui'
+import './app.css'
+import { Button, Typography } from '@vipengele/react-ui'
 import { useCallback, useEffect, useState } from 'react'
 import { HashRouter } from 'react-router'
 import type { Host, HostState } from './host/index.ts'
 import { SignIn } from './screens/sign-in/sign-in.tsx'
 import { Theme } from './theme/index.ts'
 import { AppWindow } from './window/app-window.tsx'
+import { useHostCall } from './window/use-host-call.ts'
 
 export function App({ host }: { host: Host }) {
   const [state, setState] = useState<HostState>()
   const [failure, setFailure] = useState('')
+  const [mockOffFailure, attempt] = useHostCall()
   const readState = useCallback(() => {
     host.readState().then(setState, (error: Error) => setFailure(error.message))
   }, [host])
@@ -17,7 +20,15 @@ export function App({ host }: { host: Host }) {
   if (failure) {
     return (
       <Theme>
-        <Typography role="alert">The app could not start: {failure}</Typography>
+        <div className="start-failure" data-tauri-drag-region>
+          <Typography role="alert">The app could not start: {failure}</Typography>
+          {/* A daemon that keeps ending stops the app here, where nothing else switches mock data off. */}
+          <Button variant="secondary" onClick={() => attempt(() => host.setMockData(false))}>
+            Turn mock data off
+          </Button>
+          {/* Rendered only with a reason, so that the screen has one alert until a call fails. */}
+          {mockOffFailure && <Typography role="alert">{mockOffFailure}</Typography>}
+        </div>
       </Theme>
     )
   }
