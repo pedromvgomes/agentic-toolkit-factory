@@ -10,17 +10,165 @@
   ],
   "branch": "claude/brave-cerf-7uddky",
   "created": "2026-12-28T13:06:14Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": {
+        "head": "2433f3b2d664c948b200f8c50740c241e7c58a3e",
+        "time": "2026-12-28T13:10:40Z"
+      },
+      "accepted_by": "Yes, record it (Recommended)",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:accepted-risk",
+        "failure_scenario": "A compromised tool in the lydite-baseline job (.github/workflows/ci-orchestration.yml:179, `contents: write`, run on every push to main) publishes a release tagged source/app/v999.0.0 with a malicious Factory.app and a matching checksums.txt. The maintainer runs the README's `curl ... | sh`. latest_version picks 999.0.0, the checksum and the ad hoc codesign check both pass, and the malicious app is installed. It is opened at once if Factory was running.",
+        "fingerprint": "95845a6a8270",
+        "issue": "The change adds an accepted risk to the threat model. Per review-notes/threat-model.md, a newly accepted risk is a finding for the owner to confirm. It loosens this: any job or person able to publish a release here gains code execution as the maintainer on their Mac, because install.sh checks the archive only against a checksums.txt from the same release and an ad hoc signature. The access needed is release publishing (`contents: write`), which the maintainer and the listed jobs already hold. Those jobs include ones that run moving-version tools (gt, lydite) and lydite's baseline, which installs unpinned apt packages. The question for the owner is whether that reach from a CI token to the maintainer's Mac is acceptable, or should be closed where it starts by signing outside those jobs or narrowing `contents: write`.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5074194105
+        ],
+        "severity": "RED",
+        "start_line": 160
+      },
+      "fingerprint": "95845a6a8270",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 160,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 1,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner accepted that whatever can publish a release here, a compromised job included, can run code on their Mac.",
+      "risk": "A compromised job with contents: write publishes a higher source/app release with a matching checksum, and the next install or update runs it on the maintainer's Mac.",
+      "severity": "RED",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/README.md:6",
+        "source/app/README.md:9",
+        "source/app/README.md:62",
+        "source/app/README.md:97",
+        "Makefile:280",
+        "source/app/install.sh:5-6",
+        "source/app/install.sh:109"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A user whose account cannot write to /Applications gets \"/Applications is not a folder you can write to\" and reruns the README command as `curl ... | sudo sh`, with Factory open. `id -u` is 0, so `ps -x -U 0` omits the user's factory-app process and pids is empty. The old bundle is moved away and deleted while its app still runs, and the script prints \"Factory X is installed\". The old shell stays in memory, and any daemon it restarts comes from the new bundle at the same path. No trigger in the tree uses sudo; the entry point is the documented command in source/app/README.md:6.",
+        "fingerprint": "89c90238ebc5",
+        "issue": "The search for a running app covers only processes of the user the script runs as, and nothing refuses or warns when that is not the user running the app. Run through sudo, the script sees only root's processes, concludes that Factory is not running, replaces the bundle under the live app and reports success. This silently breaks the README's promise that \"An app that is open quits and opens again\". The person running it already has the access needed, so this is a silent failure rather than a security hole. The question is whether running as root should be refused at the start.",
+        "origin": "introduced",
+        "path": "source/app/install.sh",
+        "roots": [
+          5074194113
+        ],
+        "severity": "AMBER",
+        "start_line": 24
+      },
+      "fingerprint": "89c90238ebc5",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 24,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Searched for every use of install.sh, sudo and Applications. The callers are the README's three commands, the usage lines and the smoke test, all as the current user. Every sudo in the tree belongs to apt-get or to installing the gt binary in CI.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/app/install.sh",
+      "reachable_by": null,
+      "reason": "Run as root, the script would miss the logged-in user's app, but nothing shipped or documented runs it as root. The documented command pipes to plain sh, the README requires an /Applications the person can write to, and the script refuses without one and suggests no sudo.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "performance:missing-deadline",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "c1776c8c046b",
+      "fix_files": [],
+      "line": 127,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "source/app/install.sh",
+      "reason": "A time limit changes what the script does; nothing has been replaced while it waits, and Ctrl-C cleans up.",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:test-coverage",
+      "commit": "aab74163fdcbce5b4b531b82882ac5b3d59d9f11",
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "a7ddca26646c",
+      "fix_files": [
+        ".github/workflows/toleo-build.yml"
+      ],
+      "line": 302,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/install_test.sh",
+      "reason": "The macOS build job runs gmake test-app-install, where the volume ignores letter case.",
+      "severity": "GREEN"
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "2433f3b2d664c948b200f8c50740c241e7c58a3e",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-28T13:06:14Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "894f1c39fe0dc8c03dc44ab6241dff07a273c80f",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "aab74163fdcbce5b4b531b82882ac5b3d59d9f11"
+      ],
+      "fingerprints": [
+        "89c90238ebc5",
+        "95845a6a8270"
+      ],
+      "head_after": "aab74163fdcbce5b4b531b82882ac5b3d59d9f11",
+      "head_before": "2433f3b2d664c948b200f8c50740c241e7c58a3e",
+      "pass": 1,
+      "recorded": "2026-12-28T13:12:06Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
