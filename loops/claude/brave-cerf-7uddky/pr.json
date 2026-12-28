@@ -1,0 +1,17 @@
+{
+  "branch": "claude/brave-cerf-7uddky",
+  "created": "2026-12-28T13:06:14Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "2433f3b2d664c948b200f8c50740c241e7c58a3e",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-28T13:06:14Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
