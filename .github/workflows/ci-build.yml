@@ -14,6 +14,9 @@
 # version v0.0.0, so a release needs no step that a pull request has not run. It builds the Mac app on
 # a macOS runner, checks that it starts, ends its daemon and installs, and keeps each module's files
 # as an artifact.
+# `toleo check` runs too, so a go.mod that .toleo.yaml neither lists nor excludes fails the pull
+# request that adds it. `toleo repo check` does not: CI installs the newest toleo, and one that
+# renders toleo.yml differently fails every pull request.
 name: ci-build
 
 on:
@@ -129,6 +132,20 @@ jobs:
 
       - run: make install-app-ui
       - run: make build-app-shell
+
+  toleo:
+    name: toleo check
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history and the tags: toleo check reads each module's commits since its last
+      # release, and fails on a shallow clone that lacks them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/toleo
+      - run: toleo check
 
   release:
     name: release build (${{ matrix.module }})
