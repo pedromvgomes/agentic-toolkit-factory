@@ -16,15 +16,20 @@ die() {
   exit 1
 }
 
-# Prints the ids of this user's processes that run the installed app. The path is compared as text:
-# as a pattern, a character in the folder's name could match another program.
+# Prints the ids of this user's processes that run the installed app. A process's bundle folder is
+# compared with the installed one as a file, so any spelling of its path matches: through a link, or
+# in another case on a volume that ignores case. A relative path is left out, because it would be
+# read from this script's current folder, not from the process's.
 app_pids() {
   processes=$(ps -ww -x -U "$(id -u)" -o pid= -o command=) || die "could not list the processes"
-  printf '%s\n' "$processes" | EXECUTABLE="$app/Contents/MacOS/factory-app" awk '{
+  printf '%s\n' "$processes" | awk '{
     pid = $1
     sub(/^ *[0-9]+ +/, "")
-    if ($0 == ENVIRON["EXECUTABLE"] || index($0, ENVIRON["EXECUTABLE"] " ") == 1) print pid
-  }'
+    if (/^\// && match($0, /\/Factory\.app\/Contents\/MacOS\/factory-app( |$)/))
+      print pid, substr($0, 1, RSTART - 1 + length("/Factory.app"))
+  }' | while read -r pid bundle; do
+    if [ "$bundle" -ef "$app" ]; then echo "$pid"; fi
+  done
 }
 
 # Succeeds once the app has ended, and fails when it still runs after 15 seconds.
@@ -95,8 +100,6 @@ main() {
   [ "$(uname -s)" = Darwin ] || die "the app needs macOS"
   [ "$(uname -m)" = arm64 ] || die "the app needs a Mac with Apple silicon"
   [ -d "$folder" ] && [ -w "$folder" ] || die "$folder is not a folder you can write to"
-  # app_pids compares paths as text, and `ps` shows the path a program was started by.
-  folder=$(CDPATH= cd -- "$folder" && pwd -P)
   app=$folder/Factory.app
 
   if [ $# = 0 ]; then

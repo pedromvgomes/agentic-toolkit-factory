@@ -8,8 +8,7 @@
 set -eu
 
 script=$(cd "$(dirname "$0")" && pwd)/install.sh
-# A Mac's temporary folder is behind a link, and `ps` shows the path a program was started by.
-root=$(cd "$(mktemp -d)" && pwd -P)
+root=$(mktemp -d)
 started=
 
 remove_all() {
@@ -211,7 +210,7 @@ says() {
 expect_installed() {
   [ "$status" = 0 ] || fail "it failed"
   [ "$(version_of "$app")" = "$1" ] || fail "the installed version is not $1"
-  says "Factory $1 is installed in $folder"
+  says "Factory $1 is installed in ${FOLDER_AS:-$folder}"
   [ "$(ls -A "$folder")" = Factory.app ] || fail "the folder holds more than the app: $(ls -A "$folder")"
 }
 
@@ -273,6 +272,18 @@ for spelling in "a trailing slash" "a link"; do
   ! runs "$app_pid" "$executable" || fail "the old app still runs"
   [ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
 done
+
+new_case "an update ends an app that was started through a link to the folder"
+write_app "$app" 0.0.1
+publish 0.2.0 1
+ln -s "$folder" "$case_dir/link"
+linked="$case_dir/link/Factory.app/Contents/MacOS/factory-app"
+start_app "$linked"
+app_pid=$last_pid
+run
+expect_installed 0.2.0
+! runs "$app_pid" "$linked" || fail "the old app still runs"
+[ "$(cat "$case_dir/opened")" = 0.2.0 ] || fail "it did not open the new app, once"
 
 new_case "an app that is not running stays closed"
 write_app "$app" 0.0.1
