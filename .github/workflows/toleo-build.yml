@@ -303,6 +303,7 @@ jobs:
             git worktree add --detach "$worktree" "$commit"
 
             version="${tag##*/v}"
+            gmake -C "$worktree" test-app-install
             gmake -C "$worktree" install-app-ui
             gmake -C "$worktree" build-app APP_VERSION="$version"
             gmake -C "$worktree" smoke-app APP_VERSION="$version"

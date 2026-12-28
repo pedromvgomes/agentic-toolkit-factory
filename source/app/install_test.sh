@@ -2,7 +2,8 @@
 # Tests install.sh, on Linux and on a Mac: `gmake test-app-install`.
 #
 # Stand-ins on PATH take the place of uname, curl, codesign, open, mv, ps and awk, and the apps are
-# built in a temporary folder. A stand-in app is a link to `sleep` at the path the script looks for.
+# built in a temporary folder. A stand-in app is a link to bash at the path the script looks for. It
+# waits in a builtin `read` on a pipe that nothing writes to, so it has no child to leave behind.
 # A signal is sent by a stand-in to the script that called it, so it falls at a known step. The
 # script runs in the foreground: a shell cannot trap a signal that it starts with ignored.
 set -eu
@@ -24,6 +25,7 @@ trap 'exit 1' HUP INT TERM
 
 # ---- stand-ins ----------------------------------------------------------------------------------
 
+mkfifo "$root/never"
 mkdir "$root/bin"
 stand_in() {
   { echo '#!/bin/sh' && cat; } >"$root/bin/$1"
@@ -177,17 +179,18 @@ list_tags() {
 # the path, reaped or not.
 runs() {
   case $(ps -ww -p "$1" -o command= 2>/dev/null || :) in
-    "$2 300") return 0 ;;
+    "$2 -c "*) return 0 ;;
     *) return 1 ;;
   esac
 }
 
 # Starts a stand-in app at $1, which ignores SIGTERM when $2 is `stubborn`.
 start_app() {
-  ln -sf "$(command -v sleep)" "$1"
+  # Not sh: on a Mac it runs another shell, and `sleep` can be a binary that refuses another name.
+  ln -sf /bin/bash "$1"
   (
     [ "${2:-}" != stubborn ] || trap '' TERM
-    exec "$1" 300
+    exec "$1" -c 'read -r _ <>"$0"' "$root/never"
   ) &
   started="$started $!"
   last_pid=$!
