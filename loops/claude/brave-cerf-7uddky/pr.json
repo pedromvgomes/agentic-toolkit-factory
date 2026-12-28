@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "95845a6a8270",
+      "head": "2433f3b2d664c948b200f8c50740c241e7c58a3e",
+      "pass": 1,
+      "step": "pass",
+      "time": "2026-12-28T13:10:40Z"
+    }
+  ],
   "branch": "claude/brave-cerf-7uddky",
   "created": "2026-12-28T13:06:14Z",
   "entries": [],
