@@ -223,7 +223,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.tag-source-app.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/app') }}
     uses: ./.github/workflows/toleo-ship.yml
     permissions:
-      contents: read
+      contents: write
     with:
       module: source/app
       pending: ${{ needs.plan.outputs.pending-source-app }}
@@ -345,7 +345,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.tag-source-factory.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/factory') }}
     uses: ./.github/workflows/toleo-ship.yml
     permissions:
-      contents: read
+      contents: write
     with:
       module: source/factory
       pending: ${{ needs.plan.outputs.pending-source-factory }}

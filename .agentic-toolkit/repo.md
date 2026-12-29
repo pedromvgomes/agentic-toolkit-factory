@@ -43,7 +43,7 @@ redefined in this repo.
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
-  `install.sh` installs and updates the app, from a release or from a folder that holds a build;
+  `install.sh` installs and updates the app, from a signed release or from a folder that holds a build;
   `install_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
@@ -77,7 +77,8 @@ redefined in this repo.
   and `source/app`, tagged `source/app/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
   action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
   `toleo-build.yml` builds both modules at the release commit, `agtk-factory` with GoReleaser on Linux
-  and the app on macOS, and `ci-build.yml` calls it on pull requests.
+  and the app on macOS, and `ci-build.yml` calls it on pull requests. `toleo-ship.yml` signs the app's
+  `checksums.txt` with minisign; `install.sh` holds the public key.
 - `.lydite/` — what lydite builds, tests, scans and gates: one component per project.
 - `.agentic-toolkit/` — agentic-toolkit's namespace: `manifest.yaml` (the entry manifest), this
   file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the

@@ -164,10 +164,12 @@ lydite test --dir .
 | Module | Tag | Its GitHub Release carries |
 |---|---|---|
 | `source/factory` | `vX.Y.Z` | the `agtk-factory` archives for linux and darwin (amd64, arm64) and their `checksums.txt` |
-| `source/app` | `source/app/vX.Y.Z` | the Mac app's archive and its `checksums.txt`, which [the install script](source/app/README.md) downloads |
+| `source/app` | `source/app/vX.Y.Z` | the Mac app's archive, its `checksums.txt` and the signature `checksums.txt.minisig`, which [the install script](source/app/README.md) downloads and checks |
 
 toleo opens a release pull request from the Conventional Commit history, and merging it runs the build
 stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: tests and
 GoReleaser ([`source/factory/.goreleaser.yaml`](source/factory/.goreleaser.yaml)) for `agtk-factory`,
-the build and smoke tests on macOS for the app. toleo then tags and publishes. Nobody pushes a tag. A
-pull request title is release-note text, because squash merge makes it the commit subject.
+the build and smoke tests on macOS for the app. toleo then tags, the ship stage
+([`toleo-ship.yml`](.github/workflows/toleo-ship.yml)) signs the app's checksums, and toleo publishes.
+Nobody pushes a tag. A pull request title is release-note text, because squash merge makes it the commit
+subject.

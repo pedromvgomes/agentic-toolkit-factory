@@ -5,8 +5,11 @@
 #   curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh
 #   sh install.sh <folder>     installs the build in <folder> instead of downloading a release
 #
+# A release is installed only when the release key signed its checksums.txt for that version. A build
+# in a folder needs no signature: whoever runs the script names the folder, and so vouches for it.
+#
 # The script runs from `main`, whatever the age of the release it installs, so the names of the
-# release's two files never change. Every command is in a function and the last line calls the first
+# release's three files never change. Every command is in a function and the last line calls the first
 # one, so a download cut short runs nothing. It is plain sh with what macOS ships.
 
 warn() { echo "install: $*" >&2; }
@@ -66,6 +69,26 @@ $(printf '%s\n' "$tags" | sed -n 's|.*"source/app/v\([0-9][0-9]*\.[0-9][0-9]*\.[
   printf '%s\n' "$versions" | sed '/^$/d' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
 }
 
+# Downloads $1 to the file $2 in the work folder.
+download() {
+  curl -fsSL --proto '=https' -o "$work/$2" "$1" || die "could not download $1"
+}
+
+# Ends the script unless the release key signed checksums.txt for this version. The trusted comment is
+# signed too and names the release's tag, so an old build and its signature, published again under a
+# higher version, are refused.
+check_signature() {
+  download "$from/checksums.txt.minisig" checksums.txt.minisig
+  download "$minisign_url" minisign.zip
+  actual=$(shasum -a 256 "$work/minisign.zip")
+  [ "${actual%% *}" = "$minisign_sha256" ] || die "the checksum of ${minisign_url##*/} is not the pinned one"
+  unzip -q "$work/minisign.zip" minisign -d "$work" || die "could not unpack ${minisign_url##*/}"
+  signed_tag=$("$work/minisign" -V -Q -P "$public_key" -m "$work/checksums.txt" \
+    -x "$work/checksums.txt.minisig") || die "the signature of checksums.txt does not verify"
+  [ "$signed_tag" = "source/app/v$version" ] ||
+    die "checksums.txt is signed for $signed_tag, not for source/app/v$version"
+}
+
 # Renames $1 to $2, and says why when it cannot.
 move() {
   mv "$1" "$2" 2>"$work/mv-error" && return
@@ -97,6 +120,11 @@ clean_up() {
 
 main() {
   set -eu
+  # The key line of the release key's public half, which source/app/README.md says how to make.
+  # toleo-ship.yml reads it from this line. While it is empty, no release can be signed or installed.
+  public_key=""
+  minisign_url=https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-macos.zip
+  minisign_sha256=89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63
   repository=pedromvgomes/agentic-toolkit-factory
   archive=factory-app_darwin_arm64.tar.gz
   folder=${FACTORY_APP_FOLDER:-/Applications}
@@ -110,6 +138,8 @@ main() {
   app=$folder/Factory.app
 
   if [ $# = 0 ]; then
+    [ -n "$public_key" ] ||
+      die "this script holds no public key to check a release with, so it installs only a build in a folder"
     version=$(latest_version)
     [ -n "$version" ] || die "no release of the app was found"
     from=https://github.com/$repository/releases/download/source%2Fapp%2Fv$version
@@ -129,11 +159,13 @@ main() {
 
   for file in "$archive" checksums.txt; do
     if [ $# = 0 ]; then
-      curl -fsSL --proto '=https' -o "$work/$file" "$from/$file" || die "could not download $from/$file"
+      download "$from/$file" "$file"
     else
       cp "$from/$file" "$work/$file" || die "could not copy $from/$file"
     fi
   done
+
+  if [ $# = 0 ]; then check_signature; fi
 
   expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1; exit }' "$work/checksums.txt")
   [ -n "$expected" ] || die "checksums.txt does not list $archive"

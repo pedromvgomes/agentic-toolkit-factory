@@ -2,6 +2,12 @@
 # versions, releases and tags. Each module takes the defaults unless its entry
 # says otherwise. Written by "toleo init", which never rewrites it.
 version: 1
+pipeline:
+  stages:
+    ship:
+      permissions:
+        # toleo-ship.yml uploads the signature of the app's checksums.txt to the draft Release.
+        contents: write
 modules:
   - path: source/factory
     language: go

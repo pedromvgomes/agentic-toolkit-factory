@@ -37,8 +37,10 @@ nothing of it is built or planned, so this document does not cover it.
 
 1. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
-2. The release job's write token (`.github/workflows/toleo.yml`): it tags and publishes the
+2. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
    `agtk-factory` binaries and the Mac app.
+3. The secret key that signs the Mac app's releases, held in the GitHub environment `release`: what it
+   signs, `install.sh` installs on the maintainer's Mac.
 
 ## Who is trusted
 
@@ -110,20 +112,31 @@ tests in `src/main.rs`):
 - The web inspector is only in a build made with `APP_INSPECTOR=1`.
 
 **Signature.** The app is signed ad hoc, with no Apple Developer membership and no notarization
-([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), so the signature does not
-say who built it.
+([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), so that signature does not
+say who built it. The release key's signature does, as the next paragraphs say.
 
 **Installing and updating** (`source/app/install.sh`). The maintainer runs the script from `main` as
 themself, with no token. It reads this repository's releases from GitHub's API and downloads the highest
 `source/app/vX.Y.Z` over HTTPS, or takes a build from a folder they name. macOS does not quarantine what
-`curl` downloads. Before it replaces the app, the script checks:
+`curl` downloads. Before it asks an open app to quit and replaces it, the script checks:
 
+- for a release, that `checksums.txt.minisig` is the release key's signature of `checksums.txt`, and
+  that the comment signed with it is the tag of the version being installed
 - the archive's SHA-256 against `checksums.txt`
 - `codesign --verify --deep --strict` on the unpacked `Factory.app`
 
-The checksum comes from the same release as the archive, so it proves that the download is whole, not
-who built it: whoever can publish a release here can replace both files. The ad hoc signature does not
-say who built the app either.
+The script holds the public key. It verifies with minisign 0.12, which it downloads and runs only when
+the archive has the SHA-256 the script pins. While the script holds no public key, it installs no
+release. A build in a folder needs no signature: the maintainer names the folder.
+
+So whoever can publish a release here, but has neither the secret key nor write access to `main`,
+cannot get a build of their own installed, nor an old build under a higher version. This remains:
+
+- Whoever can change `main` can change the script, the public key in it and the release build.
+- The signature says that the release run built the files, not that the build was honest. What a
+  compromised job of that run hands over as the app's build is signed as built.
+- Whoever can delete releases can make the script install an older release, signed and under its own
+  version.
 
 ## Logs, errors and telemetry
 
@@ -142,6 +155,11 @@ say who built the app either.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
 - The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
   and its token reads the repository's content only. It builds without caches.
+- The key that signs the Mac app's releases is the secret `MINISIGN_KEY` of the environment `release`,
+  which is protected to `main`. It has no password. Only the sign step of
+  `.github/workflows/toleo-ship.yml` reads it, and removes the file it writes it to. That job signs the
+  `checksums.txt` that the same run built, not the one on the draft Release, which any job with
+  `contents` write can replace.
 
 ## Mechanisms to reuse
 
@@ -156,8 +174,7 @@ say who built the app either.
 | The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, the image of the browser suite below and Tauri's Linux packages below |
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
-| CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. From a release it reaches the maintainer's Mac, as the next risk says | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
-| `install.sh` installs the highest `source/app` release without proof of who built it, so whoever or whatever can publish a release here, a compromised job with `contents` write included, runs code as the maintainer on their Mac at the next install or update | the app is for the maintainer's own Macs and is signed ad hoc ([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), and proof of who built it needs a signing key that a job's token cannot reach. The jobs with `contents` write are those of `toleo.yml` that tag and announce, lydite's baseline in `ci-orchestration.yml`, `dependabot-auto-merge.yml` and `gt-sync.yml` | the app is installed on the maintainer's own Macs only, and no other job gets `contents` write |
+| CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. A release it publishes lacks the release key's signature, so `install.sh` refuses it: it reaches the maintainer's Mac only through a change to `main` | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 

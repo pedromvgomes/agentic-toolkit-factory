@@ -2,13 +2,14 @@
 # Tests install.sh, on Linux and on a Mac: `gmake test-app-install`.
 #
 # Stand-ins on PATH take the place of uname, curl, codesign, open, mv, ps and awk, and the apps are
-# built in a temporary folder. A stand-in app is a link to bash at the path the script looks for. It
+# built in a temporary folder. The script under test is a copy that pins a made-up public key and the
+# checksum of a stand-in minisign. A stand-in app is a link to bash at the path the script looks for. It
 # waits in a builtin `read` on a pipe that nothing writes to, so it has no child to leave behind.
 # A signal is sent by a stand-in to the script that called it, so it falls at a known step. The
 # script runs in the foreground: a shell cannot trap a signal that it starts with ignored.
 set -eu
 
-script=$(cd "$(dirname "$0")" && pwd)/install.sh
+source=$(cd "$(dirname "$0")" && pwd)/install.sh
 root=$(mktemp -d)
 started=
 
@@ -39,7 +40,7 @@ case $1 in
 esac
 END
 
-# Serves the pages of the release list and the files of the releases from $CASE.
+# Serves the pages of the release list, the files of the releases and minisign from $CASE.
 stand_in curl <<'END'
 out=
 url=
@@ -63,6 +64,9 @@ case $url in
     fi
     file=${url##*%2Fv}
     cp "$CASE/releases/$file" "$out" 2>/dev/null || exit 22
+    ;;
+  https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-macos.zip)
+    cp "$CASE/minisign.zip" "$out"
     ;;
   *) exit 22 ;;
 esac
@@ -109,6 +113,38 @@ echo "awk: failed" >&2
 exit 2
 END
 
+# ---- the script under test ----------------------------------------------------------------------
+
+# Verifies as the script calls it: -V -Q -P <key> -m <file> -x <signature>. A signature is three lines:
+# the key, the checksum of the file and the trusted comment, which it prints.
+mkdir "$root/minisign"
+cat >"$root/minisign/minisign" <<'END'
+#!/bin/sh
+[ "$1 $2 $3 $5 $7" = "-V -Q -P -m -x" ] || exit 2
+{ read -r key && read -r sum && read -r comment; } <"$8" || exit 1
+[ "$key" = "$4" ] && [ "$sum" = "$(shasum -a 256 <"$6")" ] || exit 1
+echo "$comment"
+END
+chmod +x "$root/minisign/minisign"
+(cd "$root/minisign" && zip -q "$root/minisign.zip" minisign)
+minisign_sum=$(shasum -a 256 "$root/minisign.zip")
+
+# Writes to $2 the script with the public key $1 and the checksum of the stand-in minisign.
+pin() {
+  for line in '  public_key="[A-Za-z0-9+/=]*"' '  minisign_sha256=[0-9a-f]*'; do
+    [ "$(grep -cx -- "$line" "$source")" = 1 ] || {
+      echo "FAIL: install.sh does not hold the line '$line' once" >&2
+      exit 1
+    }
+  done
+  sed -e "s|^  public_key=\".*\"\$|  public_key=\"$1\"|" \
+    -e "s|^  minisign_sha256=.*|  minisign_sha256=${minisign_sum%% *}|" "$source" >"$2"
+}
+script=$root/install.sh
+without_key=$root/install-without-key.sh
+pin TESTKEY "$script"
+pin "" "$without_key"
+
 # ---- cases --------------------------------------------------------------------------------------
 
 name=
@@ -124,13 +160,14 @@ new_case() {
   name=$1
   echo "test: $name"
   unset FAKE_OS FAKE_ARCH FAKE_API_DOWN FAKE_DOWNLOAD_SIGNAL FAKE_CODESIGN_FAILS FAKE_OPEN_FAILS \
-    FAKE_MV_1 FAKE_MV_2 FAKE_MV_3 FAKE_PS_FAILS_FROM FOLDER_AS
+    FAKE_MV_1 FAKE_MV_2 FAKE_MV_3 FAKE_PS_FAILS_FROM FOLDER_AS SCRIPT_AS
   case_dir=$(mktemp -d "$root/case.XXXXXX")
   # Characters that mean something to a pattern or to a shell are in the path on purpose.
   folder="$case_dir/My Apps (test) [1]+"
   app="$folder/Factory.app"
   executable="$app/Contents/MacOS/factory-app"
   mkdir "$folder" "$case_dir/pages" "$case_dir/releases"
+  cp "$root/minisign.zip" "$case_dir/minisign.zip"
   : >"$case_dir/requests"
   : >"$case_dir/opened"
   app_pid=
@@ -146,7 +183,7 @@ write_app() {
   chmod +x "$1/Contents/MacOS/factory-app"
 }
 
-# Writes to the folder $1 the two files of a release of version $2.
+# Writes to the folder $1 the two files of a build of version $2.
 write_files() {
   mkdir -p "$1/build"
   write_app "$1/build/Factory.app" "$2"
@@ -158,9 +195,23 @@ write_checksums() {
   (cd "$1" && shasum -a 256 factory-app_darwin_arm64.tar.gz >checksums.txt)
 }
 
+# Signs checksums.txt of the release $1 for version $2, with the key $3 when given.
+sign() {
+  (
+    cd "$case_dir/releases/$1"
+    printf '%s\n' "${3:-TESTKEY}" "$(shasum -a 256 <checksums.txt)" "source/app/v$2" >checksums.txt.minisig
+  )
+}
+
+# Writes the files of the release of version $1.
+write_release() {
+  write_files "$case_dir/releases/$1" "$1"
+  sign "$1" "$1"
+}
+
 # Publishes version $1, and lists it on page $2 of the releases.
 publish() {
-  write_files "$case_dir/releases/$1" "$1"
+  write_release "$1"
   list_tags "$2" "source/app/v$1"
 }
 
@@ -212,10 +263,10 @@ update_case() {
 }
 
 # Runs the script with the arguments given, and sets status. FOLDER_AS is another spelling of
-# $folder for FACTORY_APP_FOLDER.
+# $folder for FACTORY_APP_FOLDER, and SCRIPT_AS another script.
 run() {
   status=0
-  CASE="$case_dir" FACTORY_APP_FOLDER="${FOLDER_AS:-$folder}" PATH="$root/bin:$PATH" sh "$script" "$@" \
+  CASE="$case_dir" FACTORY_APP_FOLDER="${FOLDER_AS:-$folder}" PATH="$root/bin:$PATH" sh "${SCRIPT_AS:-$script}" "$@" \
     >"$case_dir/out" 2>&1 || status=$?
 }
 
@@ -356,7 +407,8 @@ run
 expect_installed 0.2.0
 [ ! -s "$case_dir/opened" ] || fail "it opened an app that was not running"
 
-new_case "the folder argument installs the build in that folder, without the network"
+new_case "the folder argument installs the build in that folder, with no signature, key or network"
+SCRIPT_AS="$without_key"
 write_app "$app" 0.0.1
 write_files "$case_dir/a build" 0.3.0
 run "$case_dir/a build"
@@ -375,7 +427,7 @@ says "could not open"
 
 new_case "0.10.0 is above 0.9.0"
 publish 0.10.0 1
-write_files "$case_dir/releases/0.9.0" 0.9.0
+write_release 0.9.0
 list_tags 1 source/app/v0.10.0 source/app/v0.9.0
 run
 expect_installed 0.10.0
@@ -387,7 +439,7 @@ run
 expect_installed 0.10.0
 
 new_case "other tags, and a tag that the text of a release's notes holds, are ignored"
-write_files "$case_dir/releases/0.9.0" 0.9.0
+write_release 0.9.0
 cat >"$case_dir/pages/1" <<'END'
 [
   {
@@ -471,6 +523,51 @@ expect_old_app
 says "could not download"
 expect_still_running
 
+update_case "a script without a public key"
+SCRIPT_AS="$without_key"
+run
+expect_old_app
+says "holds no public key"
+expect_still_running
+[ ! -s "$case_dir/requests" ] || fail "it used the network"
+
+update_case "a release without a signature"
+rm "$case_dir/releases/0.2.0/checksums.txt.minisig"
+run
+expect_old_app
+says "could not download"
+says "checksums.txt.minisig"
+expect_still_running
+
+update_case "an archive and checksums.txt that were replaced after the signing"
+write_files "$case_dir/releases/0.2.0" 0.2.1
+run
+expect_old_app
+says "the signature of checksums.txt does not verify"
+expect_still_running
+
+update_case "a signature of another key"
+sign 0.2.0 0.2.0 OTHERKEY
+run
+expect_old_app
+says "the signature of checksums.txt does not verify"
+expect_still_running
+
+update_case "an old build and its signature published under a higher version"
+sign 0.2.0 0.1.0
+run
+expect_old_app
+says "signed for source/app/v0.1.0, not for source/app/v0.2.0"
+expect_still_running
+
+# The archive still unpacks, so only its checksum can refuse it.
+update_case "a minisign archive with another checksum"
+echo tampered >>"$case_dir/minisign.zip"
+run
+expect_old_app
+says "the checksum of minisign-0.12-macos.zip is not the pinned one"
+expect_still_running
+
 update_case "a wrong checksum"
 echo tampered >>"$case_dir/releases/0.2.0/factory-app_darwin_arm64.tar.gz"
 run
@@ -482,6 +579,7 @@ update_case "an archive that checksums.txt does not list"
 checksums="$case_dir/releases/0.2.0/checksums.txt"
 sed 's/$/.sig/' "$checksums" >"$checksums.new"
 /bin/mv "$checksums.new" "$checksums"
+sign 0.2.0 0.2.0
 run
 expect_old_app
 says "checksums.txt does not list"
@@ -491,6 +589,7 @@ update_case "an archive without Factory.app"
 release="$case_dir/releases/0.2.0"
 tar -czf "$release/factory-app_darwin_arm64.tar.gz" -C "$release/build/Factory.app" Contents
 write_checksums "$release"
+sign 0.2.0 0.2.0
 run
 expect_old_app
 says "holds no Factory.app"

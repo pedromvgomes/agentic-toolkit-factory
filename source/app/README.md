@@ -7,8 +7,8 @@ curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factor
 ```
 
 [The script](install.sh) needs an Apple silicon Mac and an `/Applications` you can write to. It
-downloads the highest release of the app, checks it and puts it in `/Applications`, also when that
-version is already there. An app that is open quits and opens again.
+downloads the highest release of the app, checks its signature and puts it in `/Applications`, also
+when that version is already there. An app that is open quits and opens again.
 
 macOS may ask whether the terminal may change other apps. Allow it: the setting is in System Settings,
 Privacy & Security, App Management.
@@ -56,7 +56,7 @@ caller with no credential and ends with the app. `smoke-app-install` installs th
 temporary folder, starts it and installs it again, and checks that the first one ends and the settings
 stay. It takes the same `APP_VERSION` as the build.
 
-To install a build made on the Mac:
+To install a build made on the Mac, which needs no signature:
 
 ```bash
 sh source/app/install.sh source/app/shell/target
@@ -106,8 +106,9 @@ version of its own, with tags `source/app/vX.Y.Z`. On a clean `main` that is up 
 toleo release
 ```
 
-It opens a release pull request. Merging it builds the app on a macOS runner, tags it and publishes a
-GitHub Release with `factory-app_darwin_arm64.tar.gz` and `checksums.txt`.
+It opens a release pull request. Merging it builds the app on a macOS runner, tags it, signs it and
+publishes a GitHub Release with `factory-app_darwin_arm64.tar.gz`, `checksums.txt` and
+`checksums.txt.minisig`.
 
 `toleo release` offers `agtk-factory` too. To leave it out:
 
@@ -122,6 +123,39 @@ new patch version:
 ```bash
 toleo release --force source/app
 ```
+
+### The release key
+
+The ship stage ([`toleo-ship.yml`](../../.github/workflows/toleo-ship.yml)) signs `checksums.txt` with
+[minisign](https://jedisct1.github.io/minisign/), with the tag as the signed comment, and uploads the
+signature to the draft Release. `install.sh` installs a release only when that signature verifies with
+its `public_key` and names the version it installs. While `public_key` is empty, the ship stage fails,
+the Release stays a draft and the script installs only a build in a folder.
+
+The owner makes the key once, on their own machine (`brew install minisign`), outside the repository:
+
+```bash
+minisign -G -W -p factory-app.pub -s factory-app.key
+```
+
+`-W` makes a key without a password, which the sign step needs.
+
+1. In the repository's settings, under Environments, make the environment `release` and limit its
+   deployment branches to `main`.
+2. Store the whole secret key file as the secret `MINISIGN_KEY` of that environment:
+
+   ```bash
+   gh secret set MINISIGN_KEY --env release <factory-app.key
+   ```
+
+3. Put the second line of `factory-app.pub`, the one that starts with `RW`, between the quotes of
+   `public_key=""` in `install.sh`, and merge that to `main`.
+4. Move `factory-app.key` to offline storage, or delete it. GitHub does not show a secret again, so
+   without a copy a lost secret means a new key.
+
+A new key replaces both halves. The script then refuses the releases the old key signed, so make a
+release right after. To finish a release that failed while a half was missing, run the `toleo` workflow
+from `main`.
 
 ## Checks on a Mac
 
