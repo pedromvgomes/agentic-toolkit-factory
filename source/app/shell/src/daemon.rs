@@ -71,6 +71,9 @@ enum Status {
 enum Event {
     Want(bool),
     Retry,
+    /// Answered once the daemon is gone.
+    Hold(Sender<()>),
+    Release,
     Quit,
     /// The first line a daemon printed, its address.
     Address(u64, String),
@@ -99,6 +102,7 @@ impl Supervisor {
             status: Arc::clone(&status),
             events: events.clone(),
             daemon: None,
+            held: false,
             started: 0,
             ends: Vec::new(),
         };
@@ -118,6 +122,21 @@ impl Supervisor {
     /// Tries again when the daemon has been given up, and does nothing otherwise.
     pub fn retry(&self) {
         self.send(Event::Retry);
+    }
+
+    /// Ends the daemon, and returns once its process is gone. Until `release`, none is started, whatever
+    /// is asked for.
+    pub fn hold(&self) {
+        let (answer, ended) = mpsc::channel();
+        self.send(Event::Hold(answer));
+        // After `quit` the answer is dropped, and there is no daemon either.
+        let _ = ended.recv();
+    }
+
+    /// Lets the daemon run again after `hold`, and switches it on or off.
+    pub fn release(&self, on: bool) {
+        self.send(Event::Release);
+        self.want(on);
     }
 
     /// Ends the daemon for good, and returns once its process is gone.
@@ -169,6 +188,8 @@ struct Owner {
     status: Arc<Mutex<Status>>,
     events: Sender<Event>,
     daemon: Option<Daemon>,
+    /// Whether no daemon may start.
+    held: bool,
     /// How many daemons were started. It tells the current one's events from those of an earlier one.
     started: u64,
     /// When the daemon ended by itself.
@@ -180,6 +201,13 @@ impl Owner {
         loop {
             match self.next(received) {
                 Ok(Event::Quit) => break,
+                Ok(Event::Hold(answer)) => {
+                    self.held = true;
+                    self.end();
+                    let _ = answer.send(());
+                }
+                Ok(Event::Release) => self.held = false,
+                Ok(Event::Want(_) | Event::Retry) if self.held => {}
                 Ok(Event::Want(true)) if self.daemon.is_none() => self.start_afresh(),
                 // A daemon that is starting settles when it answers.
                 Ok(Event::Want(true)) if self.is_starting() => {}
@@ -337,13 +365,22 @@ fn new_credential() -> io::Result<String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
+/// Held while a process starts.
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
 /// Starts a process. Every process of the app starts here, one at a time: macOS creates a pipe and
 /// keeps it from other processes in two steps, and a process started between them would hold the
 /// daemon's standard input open after the app is gone.
-fn spawn(command: &mut Command) -> io::Result<Child> {
-    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+pub fn spawn(command: &mut Command) -> io::Result<Child> {
     let _guard = ONE_AT_A_TIME.lock().unwrap();
     command.spawn()
+}
+
+/// Runs `work`, which starts processes by itself, while `spawn` starts none. `spawn` inside `work`
+/// never returns.
+pub fn in_place_of_spawn<T>(work: impl FnOnce() -> T) -> T {
+    let _guard = ONE_AT_A_TIME.lock().unwrap();
+    work()
 }
 
 /// Returns once `process` is gone, which is killed when it has not ended within `patience`.

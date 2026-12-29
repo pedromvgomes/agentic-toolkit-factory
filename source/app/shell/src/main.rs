@@ -3,6 +3,10 @@
 mod daemon;
 mod only_copy;
 mod settings;
+#[allow(
+    dead_code,
+    reason = "the app shows no update, and only the try-out installs one"
+)]
 mod update;
 
 use std::path::PathBuf;
@@ -19,6 +23,7 @@ use tauri_plugin_autostart::ManagerExt;
 
 use daemon::{Connection, Limits, Supervisor};
 use settings::{Appearance, Settings};
+use update::Updates;
 
 /// The window's label, which `capabilities/main.json` names too.
 const WINDOW: &str = "main";
@@ -32,6 +37,7 @@ struct Shell {
     daemon: PathBuf,
     daemon_version: OnceLock<String>,
     supervisor: Supervisor,
+    updates: Updates,
 }
 
 impl Shell {
@@ -165,7 +171,10 @@ fn main() {
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => show_window(app),
             // Every way to quit ends here, logging out included, before the process does.
-            RunEvent::Exit => app.state::<Shell>().supervisor.quit(),
+            RunEvent::Exit => {
+                app.state::<Shell>().supervisor.quit();
+                update::start_installed(app);
+            }
             _ => {}
         });
 }
@@ -195,7 +204,7 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         // At once: quitting through Tauri needs the `Shell`, which a second copy does not have.
         std::process::exit(0);
     };
-    // Kept open for as long as the app runs, and with it the lock.
+    // Kept open for as long as the app runs, and with it the lock, which `update` releases early.
     app.manage(lock);
     let settings_file = folder.join("settings.json");
     let settings = Settings::load(&settings_file);
@@ -210,12 +219,12 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }),
         daemon,
         daemon_version: OnceLock::new(),
+        updates: Updates::default(),
     });
     add_menu_bar_icon(app)?;
     // The first window opens when this is settled.
     app.state::<Shell>().supervisor.want(mock_data);
-    #[cfg(feature = "update-try-out")]
-    update::try_out(app.handle());
+    update::watch(app.handle());
     Ok(())
 }
 

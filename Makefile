@@ -227,17 +227,18 @@ build-app-update-try-out: require-apple-silicon build-app-ui ## Build two versio
 	# Quoted line by line: make takes the indent off a recipe's lines.
 	printf '%s\n' \
 	  "" \
-	  "Versions 0.0.1 and 0.0.2 are built. 0.0.1 updates itself as soon as it opens, and then quits." \
+	  "Versions 0.0.1 and 0.0.2 are built. 0.0.1 updates itself as soon as it opens, and starts 0.0.2." \
 	  "" \
 	  "1. Quit Factory, and serve the update in a terminal of its own:" \
 	  "     python3 -m http.server 4175 --bind 127.0.0.1 --directory \"$$folder/served\"" \
 	  "2. Install 0.0.1 over the app in /Applications and open it. Note what macOS asks:" \
 	  "     sh source/app/install.sh \"$$folder/served/0.0.1\"" \
 	  "     open --stderr \"$$folder/log\" /Applications/Factory.app" \
-	  "3. When it has quit, read what it did. It should have installed version 0.0.2:" \
+	  "3. It should quit and open again by itself with no warning, and Settings should show version 0.0.2." \
+	  "   One app and at most one daemon should run:" \
+	  "     pgrep -lf Factory.app/Contents/MacOS" \
+	  "4. Read what 0.0.1 did. When the install failed, it still runs, and this says why:" \
 	  "     cat \"$$folder/log\"" \
-	  "4. Open it again. It should open with no warning, and Settings should show version 0.0.2:" \
-	  "     open /Applications/Factory.app" \
 	  "5. Put the released app back:" \
 	  "     curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh"
 

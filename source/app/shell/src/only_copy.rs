@@ -8,8 +8,8 @@ use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
-/// The lock that makes this process the only copy using `folder`, for as long as the file is open, or
-/// none when another copy has it. That copy's `opened_again` is then called, on a thread of its own.
+/// The lock that makes this process the only copy using `folder`, until the file is unlocked or closed,
+/// or none when another copy has it. That copy's `opened_again` is then called, on a thread of its own.
 ///
 /// The system releases the lock when the process ends, however it ends, and the daemon does not
 /// inherit it, because std opens files close-on-exec.
@@ -77,6 +77,20 @@ mod tests {
         child.wait().unwrap();
         fs::remove_dir_all(folder).unwrap();
         assert!(next.is_some());
+    }
+
+    #[test]
+    fn a_copy_that_unlocks_is_followed_by_the_next_while_it_still_runs() {
+        let folder = folder("copies-unlock");
+        let first = claim(&folder, || {}).unwrap().unwrap();
+        first.unlock().unwrap();
+
+        let (opened_again, received) = mpsc::channel();
+        let next = claim(&folder, move || opened_again.send(()).unwrap()).unwrap();
+        assert!(next.is_some());
+        assert!(claim(&folder, || {}).unwrap().is_none());
+        received.recv_timeout(PATIENCE).unwrap();
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

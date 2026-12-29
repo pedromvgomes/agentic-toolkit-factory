@@ -10,7 +10,7 @@ publish = false
 [features]
 # The web inspector, which a build has only when it asks for it.
 inspector = ["tauri/devtools"]
-# An app that installs the update it finds as soon as it starts, for `gmake build-app-update-try-out`.
+# An app that installs the update its own endpoint offers as soon as it finds one, for `gmake build-app-update-try-out`.
 update-try-out = []
 
 [build-dependencies]
@@ -18,6 +18,10 @@ tauri-build = { version = "=2.8.1", features = [] }
 
 [dependencies]
 getrandom = { version = "0.4", features = ["std"] }
+# The version and the features that tauri-plugin-updater uses: it takes this crate's client.
+reqwest = { version = "=0.13.5", default-features = false, features = ["json", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "=2.13.1", features = ["tray-icon"] }
@@ -25,4 +29,5 @@ tauri-plugin-autostart = "=2.7.0"
 tauri-plugin-updater = "=2.14.1"
 
 [dev-dependencies]
+base64 = "0.23"
 tauri = { version = "=2.13.1", features = ["test"] }
