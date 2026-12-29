@@ -17,10 +17,10 @@ Privacy & Security, App Management.
 From then on the app updates itself. A release looks for a newer one when it starts and every six
 hours, and offers it in the menu bar and in Settings, which also has "Check now". Nothing is downloaded
 before you click, and then the app installs the version and restarts. An account that cannot write to
-`/Applications` or to `Factory.app` is asked for an administrator's password. When the app cannot be replaced, it says so
-and gives the command above, to run from an account that can write to both `/Applications` and `Factory.app`. When the app is not in
-`/Applications`, the command it gives names the app's folder. A release that has no
-updater is updated with that command.
+`/Applications` or to `Factory.app` is asked for an administrator's password. When the app cannot be replaced, the menu
+bar says the update failed, and Settings says why and gives the command above, to run from an account that can write to
+both `/Applications` and `Factory.app`. Settings shows only with mock data on. When the app is not in `/Applications`, the
+command it gives names the app's folder. A release that has no updater is updated with that command.
 [ADR 0019](../../docs/adr/0019-the-mac-app-updates-itself-with-tauris-updater.md) says why.
 
 `Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot

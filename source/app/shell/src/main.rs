@@ -299,8 +299,9 @@ fn menu_bar_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 fn update_item(state: &update::State) -> Option<(String, bool)> {
     match state {
         update::State::None => None,
-        update::State::Available { version } | update::State::Failed { version, .. } => {
-            Some((format!("Install update {version}"), true))
+        update::State::Available { version } => Some((format!("Install update {version}"), true)),
+        update::State::Failed { version, .. } => {
+            Some((format!("Update {version} failed, try again"), true))
         }
         update::State::Installing { version, .. } => {
             Some((format!("Installing update {version}…"), false))
@@ -409,7 +410,10 @@ mod tests {
             version: version(),
             reason: "no room".to_owned(),
         };
-        assert_eq!(update_item(&failed), offered);
+        assert_eq!(
+            update_item(&failed),
+            Some(("Update 1.2.3 failed, try again".to_owned(), true))
+        );
         let installing = update::State::Installing {
             version: version(),
             percent: Some(40),
