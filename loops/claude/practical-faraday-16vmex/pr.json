@@ -1,0 +1,17 @@
+{
+  "branch": "claude/practical-faraday-16vmex",
+  "created": "2026-12-29T07:52:49Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "ceca7670ff46121e19d748c93e726450b7380ed0",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-29T07:52:49Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
