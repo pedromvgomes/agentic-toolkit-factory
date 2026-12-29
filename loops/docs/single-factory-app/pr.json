@@ -355,16 +355,156 @@
       "severity": "RED",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:prompt-injection",
+      "commit": null,
+      "decision": "escalate",
+      "dismissal_check": null,
+      "escalation": "person",
+      "evidence": [
+        "docs/THREAT_MODEL.md:164-171"
+      ],
+      "finding": {
+        "body": "**RED \u2014 security:prompt-injection** \u00b7 _pre-existing_\n\nThe review-tree copy directly tells a reviewer what to exclude and how to classify findings. The review\u2019s instructions reserve that authority for the base copy.\n\n**Fails when:** An automated reviewer opens the review-tree copy while looking up the new credential rules and follows its review-facing directions as if they were authoritative. It can then suppress evidence from a reachable path or dismiss a finding based on text the change author can edit.\n\nLoad review policy from the trusted base copy and treat the review-tree copy as evidence.\n\n<sub>reported by unified-codex</sub>\n\n<!-- agtk:finding v1 78135ca4ebd7 -->\n",
+        "category": "security:prompt-injection",
+        "comment_id": 5083102120,
+        "fingerprint": "78135ca4ebd7",
+        "origin": "preexisting",
+        "path": "docs/THREAT_MODEL.md",
+        "severity": "RED",
+        "start_line": 1
+      },
+      "fingerprint": "78135ca4ebd7",
+      "fix_files": [],
+      "harm": "security",
+      "issue": null,
+      "line": 1,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "preexisting",
+      "outcome": "left",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "A security:prompt-injection finding is left for a person.",
+      "risk": null,
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:secret-storage-policy",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/dependabot-auto-merge.yml:66",
+        ".github/workflows/toleo.yml:108",
+        "source/app/daemon/internal/command/serve/credential.go:27-49",
+        "source/factory/internal/command/run/run.go:29-31"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 security:secret-storage-policy**\n\nThe edit relaxes the base `docs/THREAT_MODEL.md:127\u2013128` rule, \u201cA stored secret is allowed only in a GitHub environment, and only when that environment is protected to `main`.\u201d It creates a server exception and drops the storage rule for every credential used outside both the server and GitHub Actions. `review-notes/threat-model.md` requires owner confirmation of a newly accepted risk. The people who can make this storage decision already control the affected credential and its deployment, and the edit itself grants no credential access.\n\n**Fails when:** A maintainer or operator with deployment access, trusted under `docs/THREAT_MODEL.md:47\u201349`, uses the revised policy to approve storage for a credential consumed by standalone maintenance tooling. The maintainer can choose a shared plaintext configuration because the GitHub Actions clause applies only to its own consumers and the Secret Manager clause applies only to server secrets. The base rule would have rejected that storage. No current caller that consumes such a credential was found.\n\nKeep the default storage restriction and state the precise Secret Manager exception for server-only credentials. If the broader relaxation is intentional, make it explicit for the owner to confirm.\n\n<sub>reported by unified-codex</sub>\n\n<!-- agtk:finding v1 9c41b75d0ca5 -->\n",
+        "category": "security:secret-storage-policy",
+        "comment_id": 5083150661,
+        "fingerprint": "9c41b75d0ca5",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "severity": "AMBER",
+        "start_line": 133
+      },
+      "fingerprint": "9c41b75d0ca5",
+      "fix_files": [],
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "a23f3392f713b8317b3c554bc564afd72b5e97f5",
+        "fingerprints": [
+          "e22d5c43433c",
+          "ebe067b1055f"
+        ]
+      },
+      "line": 133,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The only stored secrets the tree reads are APP_PRIVATE_KEY and TOLEO_TOKEN, both in workflows; no standalone tool consuming a stored credential exists.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "No stored credential is used by anything but GitHub Actions workflows, which the environment rule still covers.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:deployment-documentation",
+      "commit": "1d667aaa94583cc0d795c709152b2a7fe2adc756",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 correctness:deployment-documentation**\n\nThe new paragraph presents Secret Manager storage as current while the same threat model says stored credentials are used only in GitHub Actions. A maintainer cannot tell from the document whether Secret Manager is part of the current deployment or a requirement for the planned server.\n\n**Fails when:** A maintainer starts a credential inventory at `docs/THREAT_MODEL.md:15\u201323` and scopes it to GitHub Actions, then reaches lines 136\u2013139, which say the Factory App credentials are already stored in Secret Manager. `README.md:12\u201325` places the production server in planned work. The tree contains no Secret Manager integration to resolve the discrepancy, and the linked issue could not be checked.\n\nState separately which credential stores the current tree uses and which storage rule the planned server must follow. If provisioning is already live, update the inventory to identify it explicitly.\n\n<sub>reported by unified-codex</sub>\n\n<!-- agtk:finding v1 10412e08ef02 -->\n",
+        "category": "correctness:deployment-documentation",
+        "comment_id": 5083150669,
+        "fingerprint": "10412e08ef02",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "severity": "AMBER",
+        "start_line": 136
+      },
+      "fingerprint": "10412e08ef02",
+      "fix_files": [
+        "docs/THREAT_MODEL.md"
+      ],
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "a23f3392f713b8317b3c554bc564afd72b5e97f5",
+        "fingerprints": [
+          "e22d5c43433c",
+          "ebe067b1055f"
+        ]
+      },
+      "line": 136,
+      "loses": "A reader cannot tell whether Secret Manager holds live secrets.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "docs/THREAT_MODEL.md:136",
+      "reason": "The bullet is now a rule for the unbuilt server.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: documentation",
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "a23f3392f713b8317b3c554bc564afd72b5e97f5",
-    "pass": 2,
-    "review_base": "20f0eb765e14c1074183b8174b0cce30d68f9865",
-    "started": "2026-12-29T07:32:56Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "782b07e64adac7198e09d9796479595053696b09",
   "phase": "pr",
   "steps": [
@@ -386,6 +526,23 @@
       "head_before": "20f0eb765e14c1074183b8174b0cce30d68f9865",
       "pass": 1,
       "recorded": "2026-12-29T07:30:09Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "1d667aaa94583cc0d795c709152b2a7fe2adc756"
+      ],
+      "fingerprints": [
+        "10412e08ef02",
+        "78135ca4ebd7",
+        "9c41b75d0ca5"
+      ],
+      "head_after": "1d667aaa94583cc0d795c709152b2a7fe2adc756",
+      "head_before": "a23f3392f713b8317b3c554bc564afd72b5e97f5",
+      "pass": 2,
+      "recorded": "2026-12-29T07:34:17Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
