@@ -14,7 +14,7 @@ use reqwest::{Client, ClientBuilder};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Url, async_runtime};
-use tauri_plugin_updater::{Result as UpdaterResult, Update, UpdaterExt};
+use tauri_plugin_updater::{Error as UpdaterError, Result as UpdaterResult, Update, UpdaterExt};
 
 use crate::{Shell, daemon, show_update};
 
@@ -199,7 +199,7 @@ async fn find(app: &AppHandle) -> UpdaterResult<Option<Update>> {
     // The try-out's configuration names its endpoint.
     if !cfg!(feature = "update-try-out") {
         let releases = releases(&client().build()?, RELEASES).await?;
-        let Some(manifest) = newer(releases, &app.package_info().version) else {
+        let Some(manifest) = newer(releases, &app.package_info().version)? else {
             return Ok(None);
         };
         updater = updater.endpoints(vec![manifest])?;
@@ -256,24 +256,25 @@ async fn releases(client: &Client, address: &str) -> reqwest::Result<Vec<Release
 }
 
 /// The manifest of the app's highest release when that is higher than `current`. `install.sh` chooses
-/// the same release, by its tag alone. One without a manifest is not an update, and no older one takes
-/// its place.
-fn newer(releases: Vec<Release>, current: &Version) -> Option<Url> {
-    let (version, highest) = releases
+/// the same release, by its tag alone. A higher one without a manifest is an error, and no older one
+/// takes its place.
+fn newer(releases: Vec<Release>, current: &Version) -> UpdaterResult<Option<Url>> {
+    let highest = releases
         .into_iter()
         .filter_map(|release| {
             let version = Version::parse(release.tag_name.strip_prefix("source/app/v")?).ok()?;
             is_release(&version).then_some((version, release))
         })
-        .max_by(|(one, _), (other, _)| one.cmp(other))?;
-    if version <= *current {
-        return None;
-    }
+        .max_by(|(one, _), (other, _)| one.cmp(other));
+    let Some((_, highest)) = highest.filter(|(version, _)| version > current) else {
+        return Ok(None);
+    };
     let manifest = highest
         .assets
         .into_iter()
-        .find(|asset| asset.name == MANIFEST)?;
-    Some(manifest.browser_download_url)
+        .find(|asset| asset.name == MANIFEST)
+        .ok_or(UpdaterError::ReleaseNotFound)?;
+    Ok(Some(manifest.browser_download_url))
 }
 
 /// Puts the new app in this one's place, or says why it could not. The daemon runs again after a
@@ -441,9 +442,10 @@ mod tests {
     }
 
     /// The path of the manifest that an app of version `current` finds among `releases`.
-    fn found(current: &str, releases: &[Value]) -> Option<String> {
+    fn found(current: &str, releases: &[Value]) -> UpdaterResult<Option<String>> {
         let releases = serde_json::from_value(json!(releases)).unwrap();
-        newer(releases, &current.parse().unwrap()).map(|manifest| manifest.path().to_owned())
+        let manifest = newer(releases, &current.parse().unwrap())?;
+        Ok(manifest.map(|manifest| manifest.path().to_owned()))
     }
 
     #[test]
@@ -458,11 +460,11 @@ mod tests {
             release("v9.0.0", &[MANIFEST]),
         ];
         let highest = Some("/source/app/v0.10.0/latest.json".to_owned());
-        assert_eq!(found("0.2.0", &releases), highest);
-        assert_eq!(found("0.9.9", &releases), highest);
-        assert_eq!(found("0.10.0", &releases), None);
-        assert_eq!(found("0.11.0", &releases), None);
-        assert_eq!(found("0.2.0", &[]), None);
+        assert_eq!(found("0.2.0", &releases).unwrap(), highest);
+        assert_eq!(found("0.9.9", &releases).unwrap(), highest);
+        assert_eq!(found("0.10.0", &releases).unwrap(), None);
+        assert_eq!(found("0.11.0", &releases).unwrap(), None);
+        assert_eq!(found("0.2.0", &[]).unwrap(), None);
     }
 
     #[test]
@@ -471,7 +473,10 @@ mod tests {
             release("source/app/v0.3.0", &["checksums.txt"]),
             release("source/app/v0.2.0", &[MANIFEST]),
         ];
-        assert_eq!(found("0.1.0", &releases), None);
+        assert!(matches!(
+            found("0.1.0", &releases),
+            Err(Error::ReleaseNotFound)
+        ));
     }
 
     #[test]
