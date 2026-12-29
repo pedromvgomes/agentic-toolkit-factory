@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { focusManager, useMutation } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -87,6 +87,17 @@ test('the focus of the window reads again', async () => {
   act(() => void window.dispatchEvent(new Event('focus')))
 
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+})
+
+test.each(['focus', 'visibilitychange'])('after one screen gives way to another, %s is heard once', (event) => {
+  const heard = vi.fn()
+  focusManager.subscribe(() => {})()
+  const leave = focusManager.subscribe(heard)
+
+  window.dispatchEvent(new Event(event))
+
+  expect(heard).toHaveBeenCalledTimes(1)
+  leave()
 })
 
 test('an answer is read again after 30 seconds', async () => {

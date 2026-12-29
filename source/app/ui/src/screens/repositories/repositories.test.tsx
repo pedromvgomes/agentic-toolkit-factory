@@ -119,6 +119,16 @@ test.each([{ repositories: null }, { repositories: ['pedromvgomes/agentic-driver
   },
 )
 
+test.each([
+  { status: 'expired', words: 'The GitHub connection has expired. Change the connection in Settings' },
+  { status: 'not_connected', words: 'GitHub is not connected. Change the connection in Settings' },
+])('a connection that is $status is said beside the link to Settings', async ({ status, words }) => {
+  renderScreen({ answers: { 'GET github/connection': () => json({ status, unavailable: [] }) } })
+  const link = await screen.findByRole('link', { name: 'Change the connection in Settings' })
+
+  await waitFor(() => expect(link.parentElement?.textContent).toBe(words))
+})
+
 test('an action the app does not know is shown as it is', async () => {
   renderScreen({
     answers: { 'GET repositories': () => json({ github, repositories: [{ ...rows[0], starts: ['implement', 'new_one'] }] }) },
@@ -324,6 +334,20 @@ test.each(refusals)('removing refused with $name says so and keeps the question'
   await userEvent.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(screen.getByRole('dialog', { name: 'Change agentic-driver' })).toBeDefined()
+})
+
+test('asking again to remove a repository shows no refusal of the earlier removal', async () => {
+  renderScreen({ answers: { 'DELETE repositories/pedromvgomes/agentic-driver': noAnswer } })
+  await openChange('agentic-driver')
+  await userEvent.click(button('Stop covering…'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Stop covering' }))
+  await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('alert').textContent).not.toBe(''))
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
+  await userEvent.click(button('Stop covering…'))
+
+  expect(within(await screen.findByRole('alertdialog')).getByRole('alert').textContent).toBe('')
 })
 
 test('the dialogs stay open while a removal is under way', async () => {

@@ -167,6 +167,38 @@ test('a refused end shows its words and keeps the question', async () => {
   expect(question.contains(document.activeElement)).toBe(true)
 })
 
+test('asking again to disconnect shows no refusal of the earlier attempt', async () => {
+  renderAccount({ [END]: refusal })
+  await userEvent.click(await screen.findByRole('button', { name: 'Disconnect…' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+  await waitFor(() => expect(within(screen.getByRole('alertdialog')).getByRole('alert').textContent).not.toBe(''))
+  await userEvent.click(button('Cancel'))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
+  await userEvent.click(button('Disconnect…'))
+
+  expect(within(await screen.findByRole('alertdialog')).getByRole('alert').textContent).toBe('')
+})
+
+// A browser lets nothing outside an open modal dialog take the focus, and jsdom does.
+test('the question is closed before the button that connects takes the focus', async () => {
+  const { answers } = renderAccount({
+    [END]: () => {
+      answers[READ] = () => json(notConnected)
+      return json(notConnected)
+    },
+  })
+  const connect = await screen.findByRole('button', { name: 'Reconnect…' })
+  const openAtFocus: boolean[] = []
+  connect.addEventListener('focus', () => openAtFocus.push(document.querySelector('dialog[open]') !== null))
+  await userEvent.click(button('Disconnect…'))
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+
+  await waitFor(() => expect(document.activeElement).toBe(button('Connect…')))
+  expect(openAtFocus[0]).toBe(false)
+})
+
 test('a failed first read says why and is tried again', async () => {
   const { answers } = renderAccount({ [READ]: noAnswer })
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The Factory cannot be reached.'))
