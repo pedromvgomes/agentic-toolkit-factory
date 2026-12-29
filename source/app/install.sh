@@ -136,6 +136,7 @@ clean_up() {
     wait_for_app_to_end || warn "could not see the app end, open it yourself if it is closed"
     open "$app" || warn "could not open $app"
   fi
+  [ -z "$lock" ] || rmdir "$lock"
 }
 
 main() {
@@ -149,6 +150,7 @@ main() {
   archive=factory-app_darwin_arm64.tar.gz
   folder=${FACTORY_APP_FOLDER:-/Applications}
   work=
+  lock=
   # 1 from when the script asks a running app to quit until it has opened it again.
   reopen=0
 
@@ -169,6 +171,12 @@ main() {
   fi
 
   trap clean_up EXIT
+  # One run at a time swaps the app: two would move one app inside the other. No signal is taken
+  # until the lock is named, so no interrupt leaves it behind.
+  trap '' INT TERM HUP
+  mkdir "$folder/.factory-install.lock" ||
+    die "another install is running: if none is, remove $folder/.factory-install.lock and run this again"
+  lock=$folder/.factory-install.lock
   trap 'trap "" INT TERM HUP; exit 129' HUP
   trap 'trap "" INT TERM HUP; exit 130' INT
   trap 'trap "" INT TERM HUP; exit 143' TERM

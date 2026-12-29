@@ -554,6 +554,15 @@ expect_old_app
 says "could not download"
 expect_still_running
 
+update_case "another install holds the lock"
+mkdir "$folder/.factory-install.lock"
+run
+[ "$status" = 1 ] || fail "the exit status is not 1"
+[ "$(version_of "$app")" = 0.0.1 ] || fail "the old app is not in place"
+[ -d "$folder/.factory-install.lock" ] || fail "it removed the other install's lock"
+says "another install is running"
+expect_still_running
+
 update_case "a script without a public key"
 SCRIPT_AS="$without_key"
 run
