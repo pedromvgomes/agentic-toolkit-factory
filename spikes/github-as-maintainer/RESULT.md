@@ -32,5 +32,8 @@ token 8 hours. Expiry itself is not observed.
   `pending`, and was stopped; its entries and pull request are the first set in the log.
 - `narrow` ran twice, once on its own and once inside `disconnect`. The label writes are only in the
   second.
+- The log's `scoped token after refresh` entry is a read of the public repository. `lifetime` in
+  `spike.mjs` tries a write instead, logged as `scoped token writing after refresh`, which has not
+  been run.
 - The `lydite` workflow's `plan`, `scan` and merge jobs fail on the scratch repository. Neither
   required check comes from them, and the cause is not investigated.
