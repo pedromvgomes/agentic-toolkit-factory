@@ -132,15 +132,15 @@ The script holds the public key. It verifies with minisign 0.12, which it downlo
 the archive has the SHA-256 the script pins. While the script holds no public key, it installs no
 release. A build in a folder needs no signature: the maintainer names the folder.
 
-So whoever can publish a release here, but has neither the secret key nor write access to `main`,
-cannot get a build of their own installed, nor an old build under a higher version. This remains:
+**What is trusted.** A release downloaded from this repository whose signature verifies is trusted. The
+secret key reaches a job only through the environment `release`, which is limited to `main`, and `main`
+changes only through a pull request whose required checks pass. No approval of that pull request is
+required.
 
-- Whoever can change `main` can change the script, the public key in it and the release build.
-- The signature says that the release run built the files, not that the build was honest. What a
-  compromised job of that run hands over as the app's build is signed as built.
-- Whoever can delete releases, or turn one into a draft, can make the script install an older
-  release, signed and under its own version, on a Mac without the app or with one whose version the
-  script cannot read.
+So whoever can publish a release here, but has neither the secret key nor a way to change `main`, cannot
+get a build of their own installed, nor an old build under a higher version. Whoever can change `main`
+can change the script, the public key in it and the release build. What the signature leaves open is
+under [Accepted risks](#accepted-risks).
 
 ## Logs, errors and telemetry
 
@@ -179,6 +179,8 @@ cannot get a build of their own installed, nor an old build under a higher versi
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
 | CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. A release it publishes lacks the release key's signature, so `install.sh` refuses it: it reaches the maintainer's Mac only through a change to `main` | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
+| A dependency or tool that turns hostile in the release run gets its build signed, and `install.sh` installs it | the signature says that the release run of `main` built the files, not that the build was honest, and a verified release from this repository is trusted | the key stays in the environment `release`, limited to `main`; the app's build job holds no secret and uses no cache; its actions and downloads stay pinned |
+| Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 
