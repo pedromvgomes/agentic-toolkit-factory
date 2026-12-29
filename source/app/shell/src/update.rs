@@ -4,6 +4,7 @@
 //! Nothing is downloaded before `install` is called. What goes wrong leaves the app running.
 
 use std::fs::File;
+use std::path::Path;
 use std::process::Command;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -180,13 +181,30 @@ pub fn start_installed(app: &AppHandle) {
         return;
     }
     let _ = app.state::<File>().unlock();
-    // The daemon is in Factory.app/Contents/MacOS.
-    let Some(bundle) = shell.daemon.ancestors().nth(3) else {
+    let Some(bundle) = bundle(&shell.daemon) else {
         return;
     };
     // Without `-n`, `open` turns to this process as long as it runs.
     if let Err(error) = daemon::spawn(Command::new("/usr/bin/open").arg("-n").arg(bundle)) {
         eprintln!("the new version could not be started: {error}");
+    }
+}
+
+/// The app's bundle: the daemon is in Factory.app/Contents/MacOS.
+fn bundle(daemon: &Path) -> Option<&Path> {
+    daemon.ancestors().nth(3)
+}
+
+/// `INSTALL_COMMAND` for the app that holds `daemon`. The script installs to /Applications unless
+/// `FACTORY_APP_FOLDER` names another folder.
+fn install_command(daemon: &Path) -> String {
+    match bundle(daemon).and_then(Path::parent) {
+        Some(folder) if folder != Path::new("/Applications") => {
+            let folder = folder.to_string_lossy().replace('\'', r"'\''");
+            let download = INSTALL_COMMAND.trim_end_matches("sh");
+            format!("{download}FACTORY_APP_FOLDER='{folder}' sh")
+        }
+        _ => INSTALL_COMMAND.to_owned(),
     }
 }
 
@@ -306,6 +324,7 @@ async fn download_and_replace(app: &AppHandle, update: Update) -> Result<(), Str
         .await
         .map_err(|error| format!("The download failed: {error}"))?;
 
+    let command = install_command(&app.state::<Shell>().daemon);
     let app = app.clone();
     // It may wait for an administrator's password.
     let replaced = async_runtime::spawn_blocking(move || {
@@ -326,7 +345,7 @@ async fn download_and_replace(app: &AppHandle, update: Update) -> Result<(), Str
         .map_err(|error| error.to_string())?
         .map_err(|error| {
             format!(
-                "The app could not be replaced: {error}. To update it with install.sh, run this in a terminal, from an account that can write to both the app and the folder it is in: {INSTALL_COMMAND}"
+                "The app could not be replaced: {error}. To update it with install.sh, run this in a terminal, from an account that can write to both the app and the folder it is in: {command}"
             )
         })
 }
@@ -494,6 +513,15 @@ mod tests {
                 Err(Error::ReleaseNotFound)
             ));
         }
+    }
+
+    #[test]
+    fn the_install_command_names_an_app_folder_other_than_applications() {
+        let command = |app: &str| install_command(&Path::new(app).join("Contents/MacOS/daemon"));
+        assert_eq!(command("/Applications/Factory.app"), INSTALL_COMMAND);
+        let elsewhere = command("/Users/o'neil/My Apps/Factory.app");
+        assert!(elsewhere.starts_with("curl -fsSL https://"));
+        assert!(elsewhere.ends_with(r"| FACTORY_APP_FOLDER='/Users/o'\''neil/My Apps' sh"));
     }
 
     #[test]
