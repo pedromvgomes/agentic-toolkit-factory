@@ -50,6 +50,8 @@ paths:
     $ref: ./domains/github-connection.yaml#/paths/authorizations
   /api/v1/github/callback:
     $ref: ./domains/github-connection.yaml#/paths/callback
+  /api/v1/github/repositories:
+    $ref: ./domains/repositories.yaml#/paths/githubRepositories
   /api/v1/notifications/settings:
     $ref: ./domains/notifications.yaml#/paths/settings
   /api/v1/notifications/kinds/{kind}:

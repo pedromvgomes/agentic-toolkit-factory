@@ -116,7 +116,7 @@ paths:
         '403':
           $ref: ../common.yaml#/responses/AccountNotAllowed
         '404':
-          description: The Factory cannot reach such a repository.
+          description: The Factory cannot reach such a repository, or it is archived.
           content:
             application/problem+json:
               schema:
@@ -152,7 +152,78 @@ paths:
         '403':
           $ref: ../common.yaml#/responses/AccountNotAllowed
 
+  githubRepositories:
+    get:
+      operationId: listGitHubRepositories
+      summary: The repositories the Factory can cover, and which of them it covers
+      description: >-
+        Holds every repository that the Factory's GitHub App and the maintainer's connection
+        both reach, in one answer and with no cursor, so that an app searches it by name. An
+        archived repository is left out, covered or not. The list is read from GitHub at each
+        request.
+      x-features: [61]
+      parameters:
+        - $ref: ../common.yaml#/parameters/IfNoneMatch
+      responses:
+        '200':
+          description: The repositories within reach.
+          headers:
+            ETag:
+              $ref: ../common.yaml#/headers/ETag
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessUrl, repositories]
+                additionalProperties: false
+                properties:
+                  accessUrl:
+                    type: string
+                    format: uri
+                    pattern: '^https://github\.com/'
+                    description: >-
+                      Where the maintainer gives the GitHub App access to more repositories.
+                  repositories:
+                    type: array
+                    description: >-
+                      Ordered by repository, comparing names in lower case, code point by code
+                      point.
+                    items:
+                      $ref: '#/schemas/GitHubRepository'
+              examples:
+                reachable:
+                  value:
+                    accessUrl: https://github.com/apps/agtk-factory/installations/new
+                    repositories:
+                      - {repository: pedromvgomes/agentic-driver, covered: true}
+                      - {repository: pedromvgomes/agentic-toolkit, covered: true}
+                      - {repository: pedromvgomes/agentic-toolkit-factory, covered: true}
+                      - {repository: pedromvgomes/hatua, covered: false}
+                      - {repository: pedromvgomes/toleo, covered: false}
+        '304':
+          $ref: ../common.yaml#/responses/NotModified
+        '400':
+          $ref: ../common.yaml#/responses/InvalidRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthenticated
+        '403':
+          $ref: ../common.yaml#/responses/AccountNotAllowed
+        '409':
+          $ref: ../common.yaml#/responses/GitHubNotUsable
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
+
 schemas:
+  GitHubRepository:
+    type: object
+    required: [repository, covered]
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: ../common.yaml#/schemas/RepositoryName
+      covered:
+        type: boolean
+        description: Whether the Factory covers the repository.
   Repository:
     type: object
     required:
