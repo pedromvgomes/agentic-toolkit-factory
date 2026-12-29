@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { ExecutionContext } from '@vipengele/ts-core-common/execution-context'
 import { useConnect } from './provider.tsx'
 
@@ -27,6 +27,49 @@ export function useCoveredRepositories() {
     queryFn: async ({ signal }) => {
       const api = await connect()
       return (await api.get('/api/v1/repositories').signal(signal).send(context('repositories'))).body
+    },
+  })
+}
+
+/** The repositories the Factory can cover and does not, and the address where it is given access to more. */
+export function useUncoveredRepositories() {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['repositories', 'uncovered'],
+    // Dropped once no screen shows it, so that a repository covered since is not offered again.
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const request = api.get('/api/v1/repositories').query({ covered: false }).signal(signal)
+      return (await request.send(context('uncovered-repositories'))).body
+    },
+  })
+}
+
+const pathOf = (repository: string) => {
+  const [owner, name] = repository.split('/')
+  return { owner, name }
+}
+
+/** Covers a repository, or changes whether queued work runs in a covered one. */
+export function useCoverRepository() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({ repository, runsQueuedWork }: { repository: string; runsQueuedWork: boolean }) => {
+      const api = await connect()
+      const request = api.put('/api/v1/repositories/{owner}/{name}').path(pathOf(repository)).body({ runsQueuedWork })
+      await request.send(context('cover-repository'))
+    },
+  })
+}
+
+export function useUncoverRepository() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async (repository: string) => {
+      const api = await connect()
+      const request = api.delete('/api/v1/repositories/{owner}/{name}').path(pathOf(repository))
+      await request.send(context('uncover-repository'))
     },
   })
 }
