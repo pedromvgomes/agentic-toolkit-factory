@@ -57,9 +57,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing that ships supplies a slow or hung read: the only daemon mode is --mock, on loopback.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:48-50",
@@ -124,9 +125,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "performance",
+      "check_reason": "Nothing that ships reads from GitHub; the mock daemon answers from embedded cases.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/api/query-client.ts:21",
@@ -222,13 +224,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "fb7164be9b2a49809ff912b355ea9a4aa007da07",
-    "pass": 2,
-    "review_base": null,
-    "started": "2026-12-29T08:01:48Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "e20130503bc206c5480e464a824154b2107043cb",
   "phase": "pr",
   "steps": [
@@ -258,6 +254,20 @@
       "pass": 2,
       "recorded": "2026-12-29T08:01:45Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "ca0aa7ed432d",
+        "f9611f6981e6"
+      ],
+      "head_after": "fb7164be9b2a49809ff912b355ea9a4aa007da07",
+      "head_before": "fb7164be9b2a49809ff912b355ea9a4aa007da07",
+      "pass": 2,
+      "recorded": "2026-12-29T08:02:32Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
