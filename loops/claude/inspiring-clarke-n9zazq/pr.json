@@ -478,16 +478,85 @@
       "path": "spikes/github-as-maintainer/spike.mjs",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:least-privilege",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "README.md:24",
+        "README.md:97-98",
+        "spikes/github-as-maintainer/RESULT.md:7-10",
+        "spikes/github-as-maintainer/spike.mjs:151-163"
+      ],
+      "finding": {
+        "category": "security:least-privilege",
+        "end_line": 10,
+        "failure_scenario": "The maintainer ran `node spike.mjs actions` with the CLIENT_ID of `agtk-factory-app` (RESULT.md lines 3-5; run recorded in results.log). The token created branches, wrote files and merged a pull request past a pending required check. `disconnect` deletes only the user's grant, not the App's permissions. If the registration still holds Contents write, the next user token issued by that App can again write code and merge through the maintainer's bypass, while repo.md and the README tell readers it cannot reach code.",
+        "fingerprint": "5a724622ae68",
+        "issue": "The result records that the live `agtk-factory-app` registration held Contents and Pull requests write, and the spike used its user token to write code and merge. `.agentic-toolkit/repo.md` (Boundaries) says the Factory App has \"issue permissions only, no access to code. Nothing here asks the Factory App for a code-scoped token\", and the base README says \"The Factory App cannot reach code\". The document notes the excess over ADR 0003. It does not say whether the permission was removed after the run, or whether the boundary is meant to change. The access involved is the maintainer's own, who configures the App. The gap to close is the App's registration on GitHub, not a guard in this code.",
+        "origin": "introduced",
+        "path": "spikes/github-as-maintainer/RESULT.md",
+        "reviewed_head": "26d2cecc5a808ab7654882c3054ce8bb78678901",
+        "roots": [
+          5082959047
+        ],
+        "severity": "AMBER",
+        "start_line": 7,
+        "suggestion": "Check the App's permissions on GitHub. Remove Contents and Pull requests write if they were granted only for the spike, and state the outcome in RESULT.md. If the App is meant to keep them, change the boundary in `.agentic-toolkit/repo.md` and the README as an explicit decision by the owner."
+      },
+      "fingerprint": "5a724622ae68",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "b2ee07dbb306c296f20663d2fe488aebecef0f00",
+        "fingerprints": [
+          "de58dc2d0793"
+        ]
+      },
+      "line": 7,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The only code that uses a user token of this App is spike.mjs, run by hand by the maintainer with an interactive approval, against their own scratch repositories. README.md:24 says there is no server, so no running component relies on the 'cannot reach code' lines, and RESULT.md already says the App held more.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "spikes/github-as-maintainer/RESULT.md",
+      "reachable_by": null,
+      "reason": "nobody loses: the result already states the permissions, no server acts as the App, and only the maintainer can trigger it, with access they already hold",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "7a7a6325355b",
+      "fix_files": [],
+      "line": 161,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 4,
+      "path": "spikes/github-as-maintainer/spike.mjs",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "26d2cecc5a808ab7654882c3054ce8bb78678901",
-    "pass": 4,
-    "review_base": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
-    "started": "2026-12-29T07:09:14Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "782b07e64adac7198e09d9796479595053696b09",
   "phase": "pr",
   "steps": [
@@ -539,6 +608,19 @@
       "head_before": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
       "pass": 3,
       "recorded": "2026-12-29T07:06:08Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "5a724622ae68"
+      ],
+      "head_after": "26d2cecc5a808ab7654882c3054ce8bb78678901",
+      "head_before": "26d2cecc5a808ab7654882c3054ce8bb78678901",
+      "pass": 4,
+      "recorded": "2026-12-29T07:09:58Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
