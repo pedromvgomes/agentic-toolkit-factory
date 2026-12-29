@@ -67,7 +67,7 @@ wrote it.
 | Issue text and comments that somebody without write access to a covered repository wrote or edited | the GitHub issues a session reads | a session reads them only through the Factory, which checks who wrote and edited them at every read and withholds these (`startExecution` in `contracts/rest-api/domains/executions.yaml`) |
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
-| GitHub's list of releases, `latest.json` and the archive it names | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
+| GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
 | A request to the API | `contracts/rest-api` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) |
 | A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential |
 
@@ -137,14 +137,15 @@ the archive has the SHA-256 the script pins. While the script holds no public ke
 release. A build in a folder needs no signature: the maintainer names the folder.
 
 **Updating from inside the app** (`source/app/shell/src/update.rs`). A build with a release version
-looks at start and every six hours, and when asked. It connects to GitHub over HTTPS without a token:
-it lists the releases through `api.github.com`, reads the `latest.json` of the highest
-`source/app/vX.Y.Z` when that is higher than its own version, and downloads the archive only when the
-maintainer clicks. `latest.json` is not signed: it names the version, the archive's address and the
-signature. The app installs the archive only when the version is higher than its own, the signature
-verifies with `plugins.updater.pubkey` of `tauri.conf.json`, and the comment signed with it names that
-version (`requireSignedVersion`). So a signed older build is refused under a higher version. That key is
-a second copy of the one in `install.sh`, and a test holds them equal.
+looks at start and every six hours, and when asked. It connects to GitHub over HTTPS without a token: it
+lists the releases through `api.github.com`, reads the `latest.json` of the highest `source/app/vX.Y.Z`
+when that is higher than its own version, and downloads the archive only when the maintainer clicks.
+`latest.json` is not signed: it names the version and the signature. The archive's address is the one
+GitHub's API lists for that release, not the one in `latest.json`, because the updater sends a request
+there before it verifies the signature. The app installs the archive only when the version is higher
+than its own, the signature verifies with `plugins.updater.pubkey` of `tauri.conf.json`, and the comment
+signed with it names that version (`requireSignedVersion`). So a signed older build is refused under a
+higher version. That key is a second copy of the one in `install.sh`, and a test holds them equal.
 
 The updater runs no `codesign --verify` on what it installs. When the account cannot write to where the
 app is, macOS asks for an administrator's password, and the updater moves the new app into place with

@@ -22,6 +22,7 @@ const RELEASES: &str = "https://api.github.com/repos/pedromvgomes/agentic-toolki
 
 /// What a release tagged `source/app/vX.Y.Z` holds for the updater.
 const MANIFEST: &str = "latest.json";
+const ARCHIVE_ASSET: &str = "factory-app_darwin_arm64.tar.gz";
 
 const INSTALL_COMMAND: &str = "curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh";
 
@@ -195,16 +196,22 @@ fn is_release(version: &Version) -> bool {
 }
 
 async fn find(app: &AppHandle) -> UpdaterResult<Option<Update>> {
-    let mut updater = app.updater_builder().configure_client(patient);
-    // The try-out's configuration names its endpoint.
-    if !cfg!(feature = "update-try-out") {
-        let releases = releases(&client().build()?, RELEASES).await?;
-        let Some(manifest) = newer(releases, &app.package_info().version)? else {
-            return Ok(None);
-        };
-        updater = updater.endpoints(vec![manifest])?;
+    let updater = app.updater_builder().configure_client(patient);
+    // The try-out's configuration names its endpoint, and its manifest the archive's address.
+    if cfg!(feature = "update-try-out") {
+        return updater.build()?.check().await;
     }
-    updater.build()?.check().await
+    let releases = releases(&client().build()?, RELEASES).await?;
+    let Some((manifest, archive)) = newer(releases, &app.package_info().version)? else {
+        return Ok(None);
+    };
+    let update = updater.endpoints(vec![manifest])?.build()?.check().await?;
+    // The manifest is not signed, and the updater sends a request to the archive's address before it
+    // verifies the signature, so the address is the one GitHub lists.
+    Ok(update.map(|mut update| {
+        update.download_url = archive;
+        update
+    }))
 }
 
 #[derive(Deserialize)]
@@ -255,10 +262,10 @@ async fn releases(client: &Client, address: &str) -> reqwest::Result<Vec<Release
     Ok(releases)
 }
 
-/// The manifest of the app's highest release when that is higher than `current`. `install.sh` chooses
-/// the same release, by its tag alone. A higher one without a manifest is an error, and no older one
-/// takes its place.
-fn newer(releases: Vec<Release>, current: &Version) -> UpdaterResult<Option<Url>> {
+/// The manifest and the archive of the app's highest release when that is higher than `current`.
+/// `install.sh` chooses the same release, by its tag alone. A higher one without either is an error,
+/// and no older one takes its place.
+fn newer(releases: Vec<Release>, current: &Version) -> UpdaterResult<Option<(Url, Url)>> {
     let highest = releases
         .into_iter()
         .filter_map(|release| {
@@ -269,12 +276,15 @@ fn newer(releases: Vec<Release>, current: &Version) -> UpdaterResult<Option<Url>
     let Some((_, highest)) = highest.filter(|(version, _)| version > current) else {
         return Ok(None);
     };
-    let manifest = highest
-        .assets
-        .into_iter()
-        .find(|asset| asset.name == MANIFEST)
-        .ok_or(UpdaterError::ReleaseNotFound)?;
-    Ok(Some(manifest.browser_download_url))
+    let address = |name: &str| {
+        highest
+            .assets
+            .iter()
+            .find(|asset| asset.name == name)
+            .map(|asset| asset.browser_download_url.clone())
+            .ok_or(UpdaterError::ReleaseNotFound)
+    };
+    Ok(Some((address(MANIFEST)?, address(ARCHIVE_ASSET)?)))
 }
 
 /// Puts the new app in this one's place, or says why it could not. The daemon runs again after a
@@ -441,25 +451,30 @@ mod tests {
         json!({"tag_name": tag, "assets": assets})
     }
 
-    /// The path of the manifest that an app of version `current` finds among `releases`.
-    fn found(current: &str, releases: &[Value]) -> UpdaterResult<Option<String>> {
+    /// The paths of the manifest and the archive that an app of version `current` finds among
+    /// `releases`.
+    fn found(current: &str, releases: &[Value]) -> UpdaterResult<Option<[String; 2]>> {
         let releases = serde_json::from_value(json!(releases)).unwrap();
-        let manifest = newer(releases, &current.parse().unwrap())?;
-        Ok(manifest.map(|manifest| manifest.path().to_owned()))
+        let addresses = newer(releases, &current.parse().unwrap())?;
+        Ok(addresses.map(|(manifest, archive)| {
+            [manifest, archive].map(|address| address.path().to_owned())
+        }))
     }
 
     #[test]
     fn only_the_highest_release_of_the_app_is_an_update_and_only_when_it_is_higher() {
+        let files: &[&str] = &["checksums.txt", MANIFEST, ARCHIVE_ASSET];
         let releases = [
-            release("source/app/v0.9.0", &["checksums.txt", MANIFEST]),
-            release("source/app/v0.10.0", &["checksums.txt", MANIFEST]),
-            release("source/app/v0.2.0", &[MANIFEST]),
-            release("source/factory/v9.0.0", &[MANIFEST]),
-            release("source/app/v9.0.0-rc.1", &[MANIFEST]),
-            release("source/app/v9.0", &[MANIFEST]),
-            release("v9.0.0", &[MANIFEST]),
+            release("source/app/v0.9.0", files),
+            release("source/app/v0.10.0", files),
+            release("source/app/v0.2.0", files),
+            release("source/factory/v9.0.0", files),
+            release("source/app/v9.0.0-rc.1", files),
+            release("source/app/v9.0", files),
+            release("v9.0.0", files),
         ];
-        let highest = Some("/source/app/v0.10.0/latest.json".to_owned());
+        let highest =
+            Some([MANIFEST, ARCHIVE_ASSET].map(|name| format!("/source/app/v0.10.0/{name}")));
         assert_eq!(found("0.2.0", &releases).unwrap(), highest);
         assert_eq!(found("0.9.9", &releases).unwrap(), highest);
         assert_eq!(found("0.10.0", &releases).unwrap(), None);
@@ -468,15 +483,17 @@ mod tests {
     }
 
     #[test]
-    fn a_highest_release_without_a_manifest_gives_way_to_no_older_one() {
-        let releases = [
-            release("source/app/v0.3.0", &["checksums.txt"]),
-            release("source/app/v0.2.0", &[MANIFEST]),
-        ];
-        assert!(matches!(
-            found("0.1.0", &releases),
-            Err(Error::ReleaseNotFound)
-        ));
+    fn a_highest_release_without_a_manifest_or_an_archive_gives_way_to_no_older_one() {
+        for file in [MANIFEST, ARCHIVE_ASSET] {
+            let releases = [
+                release("source/app/v0.3.0", &["checksums.txt", file]),
+                release("source/app/v0.2.0", &[MANIFEST, ARCHIVE_ASSET]),
+            ];
+            assert!(matches!(
+                found("0.1.0", &releases),
+                Err(Error::ReleaseNotFound)
+            ));
+        }
     }
 
     #[test]

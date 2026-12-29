@@ -127,7 +127,7 @@ publishes a GitHub Release with these files:
 |---|---|
 | `factory-app_darwin_arm64.tar.gz` | `install.sh` and the app |
 | `checksums.txt` and `checksums.txt.minisig` | `install.sh` |
-| `latest.json` | the app: the version, the archive's address and its signature |
+| `latest.json` | the app: the version and the archive's signature |
 | `factory-app_darwin_arm64.tar.gz.minisig` | the signature that `latest.json` holds, as a file |
 
 `toleo release` offers `agtk-factory` too. To leave it out:
