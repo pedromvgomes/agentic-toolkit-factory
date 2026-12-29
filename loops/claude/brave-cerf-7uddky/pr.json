@@ -611,40 +611,24 @@
       "path": "source/app/install.sh",
       "reason": "A time limit changes what the script does; nothing has been replaced while it waits, and Ctrl-C cleans up.",
       "severity": "GREEN"
-    }
-  ],
-  "max": 5,
-  "open": {
-    "findings": {
-      "0bf739533776": {
-        "category": "correctness",
-        "failure_scenario": "The documented command (source/app/README.md:6) is started in two terminals. Both runs verify their downloads in separate `.factory-install.<pid>` folders. Run A moves the old app aside at line 218. Run B evaluates `[ -e \"$app\" ]` at line 217, finds nothing and skips its own move. Run A moves its new app into place at line 220. Run B then runs `mv \"$work/new/Factory.app\" \"$app\"`; `$app` is now a directory, so the bundle lands at /Applications/Factory.app/Factory.app. Run B prints that Factory is installed.",
-        "fingerprint": "0bf739533776",
-        "issue": "The swap checks that the destination is free and then uses a plain `mv`, with no lock between two runs of the script. If the bundle appears between the check and the move, `mv` puts the new bundle inside the existing one, as Factory.app/Factory.app, and succeeds. The script then reports success although the new build was not installed, and the installed bundle holds a foreign item at its root, which breaks its code signature seal.",
-        "origin": "introduced",
-        "path": "source/app/install.sh",
-        "roots": [
-          5080656046
-        ],
-        "severity": "AMBER",
-        "start_line": 217,
-        "suggestion": "Take one lock per install folder before the swap, for example a fixed-name `mkdir \"$folder/.factory-install\"` that fails when another run holds it, instead of a work folder named by pid only."
-      },
-      "0f0cd6dfbfd7": {
-        "category": "security:threat-model",
-        "failure_scenario": "A dependency's install script runs in the app job of toleo-build.yml, which holds no secret, and changes factory-app_darwin_arm64.tar.gz and checksums.txt before the upload. The tag stage attaches the same files, so the `cmp` in toleo-ship.yml passes, sign-app signs them and install.sh installs them on the maintainer's Mac. Under the edited document this is settled as a remaining risk, with no condition that would reopen it.",
-        "fingerprint": "0f0cd6dfbfd7",
-        "issue": "The change edits the threat model to accept new residual risks. review-notes/threat-model.md says a newly accepted risk is a finding, so that the owner confirms it. The two loosened points are: a compromised job of the release run can have its own app build signed by the release key, and whoever can delete or un-publish releases can make the script install an older signed release on a Mac without a readable installed version. They are stated as remaining, outside the `Accepted risks` table, so they lack the `Why it is accepted` and `Holds as long as` conditions that every other accepted risk has. The people concerned already hold code execution in a release job, or write access to releases.",
-        "origin": "introduced",
-        "path": "docs/THREAT_MODEL.md",
-        "roots": [
-          5080656040
-        ],
-        "severity": "AMBER",
-        "start_line": 139,
-        "suggestion": "Have the owner confirm both, and record them in the `Accepted risks` table with a reason and the condition each holds under."
-      },
-      "1376f94ef009": {
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:release-signing-provenance",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/toleo.yml:43-47",
+        ".github/workflows/toleo.yml:89-99",
+        ".github/workflows/toleo.yml:114",
+        ".github/workflows/toleo.yml:135-141",
+        ".github/workflows/toleo.yml:150-152",
+        ".github/workflows/toleo.yml:228-230"
+      ],
+      "finding": {
         "category": "security:release-signing-provenance",
         "failure_scenario": "The attacker holds a `contents: write` token but cannot push to protected `main`. An example is a bad package in the lydite-baseline job (.github/workflows/ci-orchestration.yml:173-179), which the threat model already names as able to reach the repository and its releases. 1) They push a side branch with a malicious source/app and the tag `source/app/v99.0.0` on that commit, with no Release. Alternatively they turn an existing Release into a draft and move its tag. 2) The maintainer later merges a release pull request or dispatches toleo.yml from main. `plan` lists the tag as unfinished (toleo.yml:21-24) with the tag's commit. 3) toleo-build.yml:297-303 finds that the tag equals the commit and builds the attacker's tree. 4) sign-app runs from `main`, so the `release` environment admits it. The tag matches the regex and checksums.txt matches the draft, so the job signs with the trusted comment `source/app/v99.0.0`. 5) announce publishes it, and install.sh picks v99.0.0 as the highest version, verifies it and installs and opens the attacker's app. The attacker gains use of the signing key and code execution on the maintainer's Mac.",
         "fingerprint": "1376f94ef009",
@@ -658,21 +642,48 @@
         "start_line": 90,
         "suggestion": "Before signing, tie every entry to `main`. Check out with `fetch-depth: 0` in sign-app, read each entry's `commit` as well as its tag, and fail unless `git merge-base --is-ancestor \"$commit\" \"$GITHUB_SHA\"` holds and `refs/tags/$tag^{commit}` equals it. Put the check in toleo-ship.yml, not toleo-build.yml, because pull request builds use a merge commit that is not on main. A tag ruleset on `source/app/v*` would help as a second layer."
       },
-      "352e31695b30": {
-        "category": "correctness",
-        "failure_scenario": "`public_key` in source/app/install.sh:146 is empty as shipped, and README.md says the ship stage then fails and the Release stays a draft. Each app release merged in that state (toleo.yml:221 ship-source-app fails) is tagged and stays in `unfinished`. The next release push or workflow_dispatch passes all of them plus the pending one to this job (toleo.yml:150-152). The loop at line 294 builds each from scratch, the job reaches 45 minutes and is cancelled before the upload step. The tag and ship jobs are skipped, the list stays the same, and each retry repeats it.",
-        "fingerprint": "352e31695b30",
-        "issue": "The app job has one fixed 45-minute limit, but it builds every pending and unfinished release of the app one after another. Each one is a cold pnpm install, a release Tauri build and two smoke tests in a fresh worktree that is deleted afterwards. The time grows with the number of releases in the plan and the limit does not. Once the plan is long enough, every rerun cancels at the same point and no release of the app can be finished, the newest included. How many entries that takes depends on the build time, which was not measured.",
-        "origin": "introduced",
-        "path": ".github/workflows/toleo-build.yml",
-        "roots": [
-          5080656028
-        ],
-        "severity": "AMBER",
-        "start_line": 228,
-        "suggestion": "Build each entry in its own matrix job with its own limit, or share one CARGO_TARGET_DIR across the entries, or scale the limit with the number of entries. Failing before the tag stage while `public_key` is empty would also stop unfinished releases from piling up."
+      "fingerprint": "1376f94ef009",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "35668d6098a00835476fb255499b638cdca5642d",
+        "fingerprints": [
+          "56db8e05e268",
+          "95845a6a8270"
+        ]
       },
-      "4098e4700b9a": {
+      "line": 90,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": ".github/workflows/toleo-ship.yml",
+      "reachable_by": null,
+      "reason": "The unconfirmed step is false. toleo v0.6.1 builds and signs only what the release plan on main names. It takes the release commit from main's history, never from a tag, refuses the plan unless that commit is on main, and refuses the whole release when a planned tag points elsewhere.",
+      "risk": null,
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": "9ceeed0ff7c0ab4699e801a5c865bb84f8adcc4d",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/ci-build.yml:13-17"
+      ],
+      "finding": {
         "category": "correctness:test-coverage",
         "failure_scenario": "An edit to the `minisign -S`/`-V` flags in toleo-ship.yml, or to the pinned minisign URL, checksum or archive member in install.sh, is wrong for the real tool. test-app-install still passes, because install_test.sh replaces both the binary and `minisign_sha256`, and the release build matrix never calls toleo-ship.yml. The pull request merges. The next release tags source/app/vX.Y.Z and then fails in sign-app, or it publishes a release that install.sh refuses on every Mac.",
         "fingerprint": "4098e4700b9a",
@@ -686,7 +697,98 @@
         "start_line": 14,
         "suggestion": "In a pull request job, make a throwaway key with the pinned minisign, sign a checksums.txt and verify it with the same arguments install.sh uses, on the macOS runner. Otherwise limit the comment to the build stage."
       },
-      "9b911a44b80d": {
+      "fingerprint": "4098e4700b9a",
+      "fix_files": [
+        ".github/workflows/ci-build.yml"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 14,
+      "loses": "The maintainer reads green checks as proof that signing works and learns otherwise in a real release.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": ".github/workflows/ci-build.yml",
+      "reachable_by": ".github/workflows/ci-build.yml:14",
+      "reason": "The comment claims only that a pull request runs the build stage, and says signing runs in a release.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a comment",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/toleo.yml:114",
+        ".github/workflows/toleo.yml:135-141",
+        ".github/workflows/toleo.yml:150-152",
+        ".github/workflows/toleo-build.yml:97-98",
+        ".github/workflows/ci-build.yml:159-170"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "`public_key` in source/app/install.sh:146 is empty as shipped, and README.md says the ship stage then fails and the Release stays a draft. Each app release merged in that state (toleo.yml:221 ship-source-app fails) is tagged and stays in `unfinished`. The next release push or workflow_dispatch passes all of them plus the pending one to this job (toleo.yml:150-152). The loop at line 294 builds each from scratch, the job reaches 45 minutes and is cancelled before the upload step. The tag and ship jobs are skipped, the list stays the same, and each retry repeats it.",
+        "fingerprint": "352e31695b30",
+        "issue": "The app job has one fixed 45-minute limit, but it builds every pending and unfinished release of the app one after another. Each one is a cold pnpm install, a release Tauri build and two smoke tests in a fresh worktree that is deleted afterwards. The time grows with the number of releases in the plan and the limit does not. Once the plan is long enough, every rerun cancels at the same point and no release of the app can be finished, the newest included. How many entries that takes depends on the build time, which was not measured.",
+        "origin": "introduced",
+        "path": ".github/workflows/toleo-build.yml",
+        "roots": [
+          5080656028
+        ],
+        "severity": "AMBER",
+        "start_line": 228,
+        "suggestion": "Build each entry in its own matrix job with its own limit, or share one CARGO_TARGET_DIR across the entries, or scale the limit with the number of entries. Failing before the tag stage while `public_key` is empty would also stop unfinished releases from piling up."
+      },
+      "fingerprint": "352e31695b30",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 228,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": ".github/workflows/toleo-build.yml",
+      "reachable_by": null,
+      "reason": "The list cannot grow: toleo reads only the one release plan file at HEAD and refuses a file that releases a module twice, so the app job builds at most one entry.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "2b641229393d6be3003c21b486164f3e749a7e50",
+        "time": "2026-12-29T01:26:45Z"
+      },
+      "accepted_by": "our threat model needs to state: as long as the app is downloaded from our repo, and the signature verified we trust it, that's because the private key is only available through an environment restricted to main, which requires a PR approval",
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:183"
+      ],
+      "finding": {
         "category": "security:threat-model-change",
         "failure_scenario": "A holder of a `contents: write` token deletes the newest `source/app/vX.Y.Z` releases after a security fix ships. The maintainer sets up a new Mac with the documented `curl ... | sh`. `latest_version` returns the older vulnerable release. Its signature and trusted comment are valid for its own tag, `refuse_downgrade` returns early because no app is installed, and the vulnerable build is installed with no warning.",
         "fingerprint": "9b911a44b80d",
@@ -699,70 +801,156 @@
         "severity": "AMBER",
         "start_line": 136,
         "suggestion": "Have the owner confirm these risks explicitly. If they are accepted, move them into the 'Accepted risks' table with a reason and an 'as long as' condition."
-      }
-    },
-    "head": "535d005a8d4095840c17650370674cc3dbf81556",
-    "locks": {
-      "0bf739533776": {
-        "category": "correctness",
-        "finding": "yes",
-        "harm": "silent",
-        "needs": "Two runs of the script install into the same folder at the same time (source/app/install.sh:178); One run's existence check and move straddle the other run's rename (source/app/install.sh:217)",
-        "origin": "introduced",
-        "severity": "AMBER"
       },
-      "0f0cd6dfbfd7": {
+      "fingerprint": "9b911a44b80d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "35668d6098a00835476fb255499b638cdca5642d",
+        "fingerprints": [
+          "56db8e05e268",
+          "95845a6a8270"
+        ]
+      },
+      "line": 136,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner trusts a verified release from this repository; the threat model lists the risk as accepted.",
+      "risk": "Whoever can delete releases, or turn one into a draft, can make the script install an older signed release on a Mac without the app or with an unreadable version.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "2b641229393d6be3003c21b486164f3e749a7e50",
+        "time": "2026-12-29T01:26:47Z"
+      },
+      "accepted_by": "our threat model needs to state: as long as the app is downloaded from our repo, and the signature verified we trust it, that's because the private key is only available through an environment restricted to main, which requires a PR approval",
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:182"
+      ],
+      "finding": {
         "category": "security:threat-model",
-        "finding": "yes",
-        "harm": "security",
-        "not_dismissed": "yes",
+        "failure_scenario": "A dependency's install script runs in the app job of toleo-build.yml, which holds no secret, and changes factory-app_darwin_arm64.tar.gz and checksums.txt before the upload. The tag stage attaches the same files, so the `cmp` in toleo-ship.yml passes, sign-app signs them and install.sh installs them on the maintainer's Mac. Under the edited document this is settled as a remaining risk, with no condition that would reopen it.",
+        "fingerprint": "0f0cd6dfbfd7",
+        "issue": "The change edits the threat model to accept new residual risks. review-notes/threat-model.md says a newly accepted risk is a finding, so that the owner confirms it. The two loosened points are: a compromised job of the release run can have its own app build signed by the release key, and whoever can delete or un-publish releases can make the script install an older signed release on a Mac without a readable installed version. They are stated as remaining, outside the `Accepted risks` table, so they lack the `Why it is accepted` and `Holds as long as` conditions that every other accepted risk has. The people concerned already hold code execution in a release job, or write access to releases.",
         "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "1376f94ef009": {
-        "category": "security:release-signing-provenance",
-        "finding": "yes",
-        "harm": "security",
-        "origin": "introduced",
-        "severity": "RED"
-      },
-      "352e31695b30": {
-        "category": "correctness",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "4098e4700b9a": {
-        "category": "correctness:test-coverage",
-        "finding": "yes",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "9b911a44b80d": {
-        "category": "security:threat-model-change",
-        "finding": "yes",
-        "harm": "security",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "AMBER"
-      }
-    },
-    "pass": 4,
-    "review_base": "35668d6098a00835476fb255499b638cdca5642d",
-    "started": "2026-12-29T01:10:44Z",
-    "step": "pass",
-    "violations": [
-      {
-        "at": "2026-12-29T01:27:08Z",
-        "errors": [
-          "commit 2b641229393d is in this step's range and neither a reported fix nor other_commits names it"
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5080656040
         ],
-        "head": "2b641229393d6be3003c21b486164f3e749a7e50"
-      }
-    ]
-  },
+        "severity": "AMBER",
+        "start_line": 139,
+        "suggestion": "Have the owner confirm both, and record them in the `Accepted risks` table with a reason and the condition each holds under."
+      },
+      "fingerprint": "0f0cd6dfbfd7",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "35668d6098a00835476fb255499b638cdca5642d",
+        "fingerprints": [
+          "56db8e05e268",
+          "95845a6a8270"
+        ]
+      },
+      "line": 139,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner trusts a verified release from this repository; the threat model lists the risk as accepted.",
+      "risk": "A dependency or tool that turns hostile in the release run gets its build signed and installed.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/install.sh:177-197",
+        "source/app/install.sh:217-220"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The documented command (source/app/README.md:6) is started in two terminals. Both runs verify their downloads in separate `.factory-install.<pid>` folders. Run A moves the old app aside at line 218. Run B evaluates `[ -e \"$app\" ]` at line 217, finds nothing and skips its own move. Run A moves its new app into place at line 220. Run B then runs `mv \"$work/new/Factory.app\" \"$app\"`; `$app` is now a directory, so the bundle lands at /Applications/Factory.app/Factory.app. Run B prints that Factory is installed.",
+        "fingerprint": "0bf739533776",
+        "issue": "The swap checks that the destination is free and then uses a plain `mv`, with no lock between two runs of the script. If the bundle appears between the check and the move, `mv` puts the new bundle inside the existing one, as Factory.app/Factory.app, and succeeds. The script then reports success although the new build was not installed, and the installed bundle holds a foreign item at its root, which breaks its code signature seal.",
+        "origin": "introduced",
+        "path": "source/app/install.sh",
+        "roots": [
+          5080656046
+        ],
+        "severity": "AMBER",
+        "start_line": 217,
+        "suggestion": "Take one lock per install folder before the swap, for example a fixed-name `mkdir \"$folder/.factory-install\"` that fails when another run holds it, instead of a work folder named by pid only."
+      },
+      "fingerprint": "0bf739533776",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 217,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "Two runs of the script install into the same folder at the same time",
+          "line": "source/app/install.sh:178"
+        },
+        {
+          "condition": "One run's existence check and move straddle the other run's rename",
+          "line": "source/app/install.sh:217"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Each run spends nearly all its time downloading and verifying in its own folder, so two runs rarely meet the gap.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "source/app/install.sh",
+      "reachable_by": null,
+      "reason": "It needs two overlapping installs and one run's step to fall in the instant between the other's two renames. No user data is touched, and running the script again replaces the whole app.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    }
+  ],
+  "max": 5,
+  "open": null,
   "origin_base": "894f1c39fe0dc8c03dc44ab6241dff07a273c80f",
   "phase": "pr",
   "steps": [
@@ -813,6 +1001,33 @@
       "head_before": "35668d6098a00835476fb255499b638cdca5642d",
       "pass": 3,
       "recorded": "2026-12-29T01:07:08Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "9ceeed0ff7c0ab4699e801a5c865bb84f8adcc4d",
+        "2b641229393d6be3003c21b486164f3e749a7e50"
+      ],
+      "fingerprints": [
+        "0bf739533776",
+        "0f0cd6dfbfd7",
+        "1376f94ef009",
+        "352e31695b30",
+        "4098e4700b9a",
+        "9b911a44b80d"
+      ],
+      "head_after": "2b641229393d6be3003c21b486164f3e749a7e50",
+      "head_before": "535d005a8d4095840c17650370674cc3dbf81556",
+      "other_commits": [
+        {
+          "commit": "2b641229393d6be3003c21b486164f3e749a7e50",
+          "reason": "The threat model lists the two risks the owner accepted and states why a signed release is trusted."
+        }
+      ],
+      "pass": 4,
+      "recorded": "2026-12-29T01:27:23Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
