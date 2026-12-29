@@ -73,6 +73,11 @@ The contract, held by `npm test` in `contracts/rest-api` where a rule can be che
 - **Invariant:** every object schema refuses properties it does not define, and every answer and error
   code has an example (`rules.js`).
 
+The web UI:
+
+- **Invariant:** no screen calls `fetch`. It reads and acts on the Factory through the hooks in
+  `source/app/ui/src/api/queries.ts`.
+
 ## Boundaries
 
 - **The Mac app** is a page, a shell and a daemon. The page reaches the shell through the Tauri host in

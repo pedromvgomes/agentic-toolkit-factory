@@ -30,7 +30,7 @@ mock data is on. The web UI also runs in a browser. There, a stand-in keeps its 
 somebody is signed in, which nothing in the page writes. In the app, the shell keeps whether mock data
 is on and the appearance in `settings.json`, and "Open at login" is a LaunchAgent. None of these is a
 secret. The stand-in and the shell also keep the choice of repositories, a list of repository names for mock
-data and one for the real Factory. The app cannot sign in.
+data and one for the real Factory, which are not secret either. The app cannot sign in.
 
 The page reads its data and sends its actions through the daemon, so the data it shows is made up. Without mock data it has
 no address to call, and every read fails.
