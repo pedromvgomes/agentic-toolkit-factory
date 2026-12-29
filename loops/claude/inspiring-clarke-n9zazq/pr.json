@@ -1,0 +1,17 @@
+{
+  "branch": "claude/inspiring-clarke-n9zazq",
+  "created": "2026-12-29T06:56:58Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "e779b53c478ae4bcd6656742d9f7177dbbbf39b4",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-29T06:56:58Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
