@@ -256,6 +256,52 @@ func repositories(value any) []string {
 	return found
 }
 
+// The mock data has every covered repository listed, and some within reach that are not covered.
+func TestCasesAgreeOnTheCoveredRepositories(t *testing.T) {
+	server := serve(t, Cases)
+	type row struct {
+		Repository string `json:"repository"`
+		Covered    bool   `json:"covered"`
+	}
+	var reachable, listed struct {
+		Repositories []row `json:"repositories"`
+	}
+	for path, answer := range map[string]any{
+		"/api/v1/github/repositories": &reachable, "/api/v1/repositories": &listed,
+	} {
+		response, body := call(t, server, http.MethodGet, path, "")
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), answer) != nil {
+			t.Fatalf("%s: %d %s", path, response.StatusCode, body)
+		}
+	}
+	var covered, want []string
+	uncovered := 0
+	for _, row := range reachable.Repositories {
+		if row.Covered {
+			covered = append(covered, row.Repository)
+		} else {
+			uncovered++
+		}
+	}
+	for _, row := range listed.Repositories {
+		want = append(want, row.Repository)
+	}
+	slices.Sort(covered)
+	slices.Sort(want)
+	if !slices.Equal(covered, want) {
+		t.Errorf("covers %v, lists %v", covered, want)
+	}
+	if uncovered < 2 {
+		t.Errorf("%d entries are not covered, want at least 2", uncovered)
+	}
+	// UTF-8 compares byte by byte in code point order.
+	if !slices.IsSortedFunc(reachable.Repositories, func(a, b row) int {
+		return strings.Compare(strings.ToLower(a.Repository), strings.ToLower(b.Repository))
+	}) {
+		t.Errorf("not ordered by repository: %v", reachable.Repositories)
+	}
+}
+
 func TestCasesAnswerAFeatureByItsNumber(t *testing.T) {
 	response, body := call(t, serve(t, Cases), http.MethodGet,
 		"/api/v1/backlog/pedromvgomes/agentic-toolkit/390", "")

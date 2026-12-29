@@ -51,3 +51,19 @@
 - operation: uncoverRepository
   response:
     status: 204
+
+- operation: listGitHubRepositories
+  response:
+    body:
+      accessUrl: https://github.com/apps/agtk-factory/installations/new
+      repositories:
+        - repository: pedromvgomes/agentic-driver
+          covered: true
+        - repository: pedromvgomes/agentic-toolkit
+          covered: true
+        - repository: pedromvgomes/agentic-toolkit-factory
+          covered: true
+        - repository: pedromvgomes/hatua
+          covered: false
+        - repository: pedromvgomes/toleo
+          covered: false
