@@ -1,6 +1,7 @@
 //! The Factory's Mac app: a window with the web UI, an icon in the menu bar, and the daemon it runs.
 
 mod daemon;
+mod github;
 mod only_copy;
 mod settings;
 mod update;
@@ -70,8 +71,10 @@ impl Shell {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct HostState {
-    #[serde(flatten)]
-    settings: Settings,
+    mock_data: bool,
+    appearance: Appearance,
+    /// The choice of the current mode, or none for all.
+    repositories: Option<Vec<String>>,
     open_at_login: bool,
     versions: Versions,
 }
@@ -87,9 +90,11 @@ fn read_state(app: AppHandle, shell: State<'_, Shell>) -> Result<HostState, Stri
     if let Some(line) = shell.supervisor.failure() {
         return Err(line);
     }
-    let settings = shell.settings.lock().unwrap().clone();
+    let mut settings = shell.settings.lock().unwrap().clone();
     Ok(HostState {
-        settings,
+        mock_data: settings.mock_data,
+        appearance: settings.appearance,
+        repositories: settings.choice(settings.mock_data).take(),
         open_at_login: app
             .autolaunch()
             .is_enabled()
@@ -125,6 +130,22 @@ fn set_appearance(
 fn set_open_at_login(on: bool, app: AppHandle) -> Result<(), String> {
     let login = app.autolaunch();
     if on { login.enable() } else { login.disable() }.map_err(|error| error.to_string())
+}
+
+#[tauri::command(async)]
+fn set_repositories(
+    names: Option<Vec<String>>,
+    mock_data: bool,
+    shell: State<'_, Shell>,
+) -> Result<(), String> {
+    let _settings = shell.change(|settings| *settings.choice(mock_data) = names)?;
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn open_github(address: String, shell: State<'_, Shell>) -> Result<bool, String> {
+    let mock_data = shell.settings.lock().unwrap().mock_data;
+    github::open(&address, mock_data, github::in_the_browser)
 }
 
 #[tauri::command(async)]
@@ -170,6 +191,8 @@ fn main() {
             set_mock_data,
             set_appearance,
             set_open_at_login,
+            set_repositories,
+            open_github,
             connection,
             update_state,
             check_for_update,

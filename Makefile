@@ -110,18 +110,44 @@ render-brand: ## Draw the PNGs named in source/brand/renders.json
 
 # ---- source/app/ui ------------------------------------------------------------------------------
 
-.PHONY: install-app-ui dev-app-ui build-app-ui test-app-ui test-app-ui-browser
+.PHONY: install-app-ui generate-app-ui-types build-app-ui-daemon dev-app-ui build-app-ui test-app-ui test-app-ui-browser
+
+# The page's types of the REST API, from the contract's bundle. With --check it writes nothing and
+# fails when the file differs.
+define app_ui_types
+cd source/app/ui
+pnpm --filter app-ui-api-types exec openapi-typescript "$(CURDIR)/contracts/rest-api/openapi.bundle.json" \
+  --output "$(CURDIR)/source/app/ui/src/api/contract.ts" $(1)
+endef
 
 install-app-ui:
 	cd source/app/ui
 	pnpm install --frozen-lockfile
 
-dev-app-ui: ## Serve the Mac app's page on localhost
+# The mock daemon the page calls in a browser. Without cgo, so the binary built on CI's runner also
+# runs in Playwright's image.
+build-app-ui-daemon: export CGO_ENABLED := 0
+build-app-ui-daemon: ## Build the mock daemon that runs beside the page
+	cd source/app/daemon
+	go build -o ../ui/.daemon/agtk-factory-app-daemon .
+
+# The two programs end together: when either ends, or make is stopped, the trap ends the other.
+dev-app-ui: build-app-ui-daemon ## Serve the Mac app's page on localhost, beside a mock daemon
 	cd source/app/ui
-	pnpm run dev
+	.daemon/agtk-factory-app-daemon serve --mock --allow-origin http://localhost:5173 &
+	daemon=$$!
+	node_modules/.bin/vite &
+	page=$$!
+	trap 'kill "$$daemon" "$$page" 2>/dev/null || true' EXIT
+	# `wait -n` is not in the bash of macOS.
+	while kill -0 "$$daemon" 2>/dev/null && kill -0 "$$page" 2>/dev/null; do sleep 1; done
+	exit 1
+
+generate-app-ui-types: ## Write the page's types of the REST API from the contract
+	$(call app_ui_types)
 
 build-app-ui: ## Type check and build source/app/ui
-	cd source/app/ui
+	$(call app_ui_types,--check)
 	pnpm exec tsc --noEmit
 	pnpm run build
 
@@ -130,7 +156,7 @@ test-app-ui: ## Test source/app/ui
 	pnpm test
 
 # On the browsers of this machine. CI starts the same suite inside Playwright's image, isolated.
-test-app-ui-browser: ## Run the browser suite of source/app/ui (PLAYWRIGHT_FLAGS=)
+test-app-ui-browser: build-app-ui-daemon ## Run the browser suite of source/app/ui (PLAYWRIGHT_FLAGS=)
 	cd source/app/ui
 	pnpm run test:browser $(PLAYWRIGHT_FLAGS)
 

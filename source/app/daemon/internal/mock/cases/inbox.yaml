@@ -1,13 +1,16 @@
-# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Every other filter,
-# and every order, is accepted and ignored.
+# The list has a case for each choice of one or two of the repositories agentic-toolkit,
+# agentic-toolkit-factory and agentic-driver: the general case's items of those, in its order, with
+# elsewhere where something waits in the rest. Every other choice answers the general case, and every
+# order is accepted and ignored.
 - operation: getInbox
   response:
     body:
-      github:
+      github: &github
         readAt: '2026-12-14T09:26:00Z'
         reachable: true
-      items:
-        - id: inbox-358
+      items: &items
+        - &358
+          id: inbox-358
           type: decision_to_make
           typeLabel: Decision to make
           state: waiting
@@ -25,7 +28,8 @@
             - kind: answer
               label: Answer
               confirm: false
-        - id: inbox-465
+        - &465
+          id: inbox-465
           type: pr_to_settle
           typeLabel: PR to settle
           state: waiting
@@ -44,7 +48,8 @@
             - kind: settle
               label: Settle
               confirm: false
-        - id: inbox-389
+        - &389
+          id: inbox-389
           type: stopped_item
           typeLabel: Stopped item
           state: stopped
@@ -61,7 +66,8 @@
             - kind: look
               label: Look
               confirm: false
-        - id: inbox-150
+        - &150
+          id: inbox-150
           type: decision_to_make
           typeLabel: Decision to make
           state: waiting
@@ -78,7 +84,8 @@
             - kind: answer
               label: Answer
               confirm: false
-        - id: inbox-401
+        - &401
+          id: inbox-401
           type: plan_to_approve
           typeLabel: Plan to approve
           state: waiting
@@ -96,7 +103,8 @@
             - kind: read_plan
               label: Read plan
               confirm: false
-        - id: inbox-391
+        - &391
+          id: inbox-391
           type: item_to_queue
           typeLabel: Item to queue
           state: waiting
@@ -113,7 +121,8 @@
             - kind: read
               label: Read
               confirm: false
-        - id: inbox-467
+        - &467
+          id: inbox-467
           type: pr_to_settle
           typeLabel: PR to settle
           state: waiting
@@ -131,7 +140,8 @@
             - kind: settle
               label: Settle
               confirm: false
-        - id: inbox-planning-start-execution
+        - &planning-start-execution
+          id: inbox-planning-start-execution
           type: mock_to_check
           typeLabel: Mock to check
           state: waiting
@@ -145,7 +155,8 @@
             - kind: check
               label: Check
               confirm: false
-        - id: inbox-47
+        - &47
+          id: inbox-47
           type: pr_to_settle
           typeLabel: PR to settle
           state: stopped
@@ -167,7 +178,8 @@
             - kind: send_for_fixes
               label: Have it fixed
               confirm: false
-        - id: inbox-59
+        - &59
+          id: inbox-59
           type: pr_to_merge
           typeLabel: PR to merge
           state: ready
@@ -185,7 +197,8 @@
             - kind: merge
               label: Merge
               confirm: false
-        - id: inbox-48
+        - &48
+          id: inbox-48
           type: pr_to_merge
           typeLabel: PR to merge
           state: ready
@@ -203,7 +216,8 @@
             - kind: merge
               label: Merge
               confirm: false
-        - id: inbox-37
+        - &37
+          id: inbox-37
           type: pr_to_merge
           typeLabel: PR to merge
           state: ready
@@ -221,7 +235,8 @@
             - kind: merge
               label: Merge
               confirm: true
-        - id: inbox-464
+        - &464
+          id: inbox-464
           type: pr_to_merge
           typeLabel: PR to merge
           state: ready
@@ -239,7 +254,8 @@
             - kind: review_release
               label: Review release
               confirm: true
-        - id: inbox-324
+        - &324
+          id: inbox-324
           type: feature_to_detail
           typeLabel: Feature to detail
           state: waiting
@@ -256,7 +272,8 @@
             - kind: start_session
               label: Start session
               confirm: false
-        - id: inbox-359
+        - &359
+          id: inbox-359
           type: feature_to_detail
           typeLabel: Feature to detail
           state: waiting
@@ -273,7 +290,8 @@
             - kind: start_session
               label: Start session
               confirm: false
-        - id: inbox-360
+        - &360
+          id: inbox-360
           type: feature_to_detail
           typeLabel: Feature to detail
           state: waiting
@@ -290,7 +308,8 @@
             - kind: start_session
               label: Start session
               confirm: false
-        - id: inbox-392
+        - &392
+          id: inbox-392
           type: item_to_queue
           typeLabel: Item to queue
           state: waiting
@@ -307,7 +326,8 @@
             - kind: read
               label: Read
               confirm: false
-        - id: inbox-393
+        - &393
+          id: inbox-393
           type: item_to_queue
           typeLabel: Item to queue
           state: waiting
@@ -329,126 +349,133 @@
   request:
     query:
       repository:
+        - pedromvgomes/agentic-toolkit
+  response:
+    body:
+      github: *github
+      items:
+        - *358
+        - *465
+        - *389
+        - *150
+        - *401
+        - *391
+        - *467
+        - *464
+        - *324
+        - *359
+        - *360
+        - *392
+        - *393
+      elsewhere:
+        needsYou: 5
+        mostBlocking: *planning-start-execution
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit-factory
+            needsYou: 5
+          - repository: pedromvgomes/agentic-driver
+            needsYou: 0
+
+- operation: getInbox
+  request:
+    query:
+      repository:
         - pedromvgomes/agentic-toolkit-factory
   response:
     body:
-      github:
-        readAt: '2026-12-14T09:26:00Z'
-        reachable: true
+      github: *github
       items:
-        - id: inbox-planning-start-execution
-          type: mock_to_check
-          typeLabel: Mock to check
-          state: waiting
-          repository: pedromvgomes/agentic-toolkit-factory
-          title: Start an Execution
-          reason: planning session is waiting
-          since: '2026-12-14T09:18:00Z'
-          holdsUpItems: 0
-          executionId: exec-plan-start
-          actions:
-            - kind: check
-              label: Check
-              confirm: false
-        - id: inbox-47
-          type: pr_to_settle
-          typeLabel: PR to settle
-          state: stopped
-          repository: pedromvgomes/agentic-toolkit-factory
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 47
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
-          headCommit: 47c3d847c3d847c3d847c3d847c3d847c3d847c3
-          title: Bump vipengele cli core from 0.1.0 to 0.4.0
-          headline: 'The build failed: an option was renamed'
-          reason: build failed
-          since: '2026-12-13T11:02:00Z'
-          holdsUpItems: 1
-          actions:
-            - kind: settle
-              label: Settle
-              confirm: false
-            - kind: send_for_fixes
-              label: Have it fixed
-              confirm: false
-        - id: inbox-59
-          type: pr_to_merge
-          typeLabel: PR to merge
-          state: ready
-          repository: pedromvgomes/agentic-toolkit-factory
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 59
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
-          headCommit: 59e0f259e0f259e0f259e0f259e0f259e0f259e0
-          title: Copy the Initiative, Feature and Stub terms
-          reason: all green
-          since: '2026-12-14T08:30:00Z'
-          holdsUpItems: 0
-          actions:
-            - kind: merge
-              label: Merge
-              confirm: false
-        - id: inbox-48
-          type: pr_to_merge
-          typeLabel: PR to merge
-          state: ready
-          repository: pedromvgomes/agentic-toolkit-factory
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 48
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
-          headCommit: 48a7b448a7b448a7b448a7b448a7b448a7b448a7
-          title: Bump vipengele cli spec from 0.1.0 to 0.3.1
-          reason: all green
-          since: '2026-12-13T09:45:00Z'
-          holdsUpItems: 0
-          actions:
-            - kind: merge
-              label: Merge
-              confirm: false
-        - id: inbox-37
-          type: pr_to_merge
-          typeLabel: PR to merge
-          state: ready
-          repository: pedromvgomes/agentic-toolkit-factory
-          pullRequest:
-            repository: pedromvgomes/agentic-toolkit-factory
-            number: 37
-            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
-          headCommit: 37d5c137d5c137d5c137d5c137d5c137d5c137d5
-          title: Bump setup-go from 7.0.0 to 7.1.0
-          reason: high risk
-          since: '2026-12-13T08:20:00Z'
-          holdsUpItems: 0
-          actions:
-            - kind: merge
-              label: Merge
-              confirm: true
+        - *planning-start-execution
+        - *47
+        - *59
+        - *48
+        - *37
       elsewhere:
         needsYou: 13
-        mostBlocking:
-          id: inbox-358
-          type: decision_to_make
-          typeLabel: Decision to make
-          state: waiting
-          repository: pedromvgomes/agentic-toolkit
-          issue:
-            repository: pedromvgomes/agentic-toolkit
-            number: 358
-            url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
-          title: May a Feature be queued while an item is a stub?
-          reason: session is waiting
-          since: '2026-12-14T09:14:00Z'
-          holdsUpItems: 0
-          executionId: exec-358
-          actions:
-            - kind: answer
-              label: Answer
-              confirm: false
+        mostBlocking: *358
         repositories:
           - repository: pedromvgomes/agentic-toolkit
             needsYou: 13
           - repository: pedromvgomes/agentic-driver
             needsYou: 0
+
+- operation: getInbox
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-driver
+  response:
+    body:
+      github: *github
+      items: []
+      elsewhere:
+        needsYou: 18
+        mostBlocking: *358
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit
+            needsYou: 13
+          - repository: pedromvgomes/agentic-toolkit-factory
+            needsYou: 5
+
+- operation: getInbox
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit
+        - pedromvgomes/agentic-toolkit-factory
+  response:
+    body:
+      github: *github
+      items: *items
+
+- operation: getInbox
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit
+        - pedromvgomes/agentic-driver
+  response:
+    body:
+      github: *github
+      items:
+        - *358
+        - *465
+        - *389
+        - *150
+        - *401
+        - *391
+        - *467
+        - *464
+        - *324
+        - *359
+        - *360
+        - *392
+        - *393
+      elsewhere:
+        needsYou: 5
+        mostBlocking: *planning-start-execution
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit-factory
+            needsYou: 5
+
+- operation: getInbox
+  request:
+    query:
+      repository:
+        - pedromvgomes/agentic-toolkit-factory
+        - pedromvgomes/agentic-driver
+  response:
+    body:
+      github: *github
+      items:
+        - *planning-start-execution
+        - *47
+        - *59
+        - *48
+        - *37
+      elsewhere:
+        needsYou: 13
+        mostBlocking: *358
+        repositories:
+          - repository: pedromvgomes/agentic-toolkit
+            needsYou: 13

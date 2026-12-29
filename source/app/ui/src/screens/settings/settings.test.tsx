@@ -1,11 +1,44 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
+import { ApiProvider } from '../../api/provider.tsx'
 import { browserHost, type Host, type UpdateState } from '../../host/index.ts'
 import { Settings } from './settings.tsx'
 
+const textOf = (role: string) =>
+  screen
+    .getAllByRole(role)
+    .map((element) => element.textContent)
+    .join('')
+const announced = () => textOf('alert')
 const reason = 'The settings could not be saved.'
 const failsOnce = () => vi.fn(async () => {}).mockRejectedValueOnce(new Error(reason))
+
+function renderSettings(overrides: Partial<Host>, onStateChange = () => {}) {
+  // The connection stays unread, so that only the host's calls are announced.
+  const fetch = () => new Promise<Response>(() => {})
+  const host = {
+    ...browserHost(),
+    connection: async () => ({ address: 'http://127.0.0.1:5000' }),
+    ...overrides,
+  }
+  render(
+    <ApiProvider host={host} fetch={fetch}>
+      <Settings
+        host={host}
+        state={{
+          mockData: false,
+          signedIn: true,
+          appearance: 'system',
+          openAtLogin: false,
+          versions: { app: 'dev', daemon: 'dev' },
+          repositories: null,
+        }}
+        onStateChange={onStateChange}
+      />
+    </ApiProvider>,
+  )
+}
 
 test.each<{ name: string; failing: (call: () => Promise<void>) => Partial<Host>; role: string; control: string }>([
   { name: 'the appearance', failing: (call) => ({ setAppearance: call }), role: 'radio', control: 'Dark' },
@@ -13,54 +46,26 @@ test.each<{ name: string; failing: (call: () => Promise<void>) => Partial<Host>;
   { name: 'mock data', failing: (call) => ({ setMockData: call }), role: 'switch', control: 'Use mock data' },
 ])('a change to $name that fails announces its reason, until one works', async ({ failing, role, control }) => {
   const onStateChange = vi.fn()
-  render(
-    <Settings
-      host={{ ...browserHost(), ...failing(failsOnce()) }}
-      state={{
-        mockData: false,
-        signedIn: true,
-        appearance: 'system',
-        openAtLogin: false,
-        versions: { app: 'dev', daemon: 'dev' },
-      }}
-      onStateChange={onStateChange}
-    />,
-  )
+  renderSettings(failing(failsOnce()), onStateChange)
   const input = screen.getByRole<HTMLInputElement>(role, { name: control })
-  expect(screen.getByRole('alert').textContent).toBe('')
+  expect(announced()).toBe('')
 
   await userEvent.click(input)
-  await expect.poll(() => screen.getByRole('alert').textContent).toBe(reason)
+  await expect.poll(() => announced()).toBe(reason)
   expect(input.checked).toBe(false)
   expect(onStateChange).not.toHaveBeenCalled()
 
   await userEvent.click(input)
-  await expect.poll(() => screen.getByRole('alert').textContent).toBe('')
+  await expect.poll(() => announced()).toBe('')
 })
 
-function renderUpdates(host: Partial<Host>) {
-  render(
-    <Settings
-      host={{ ...browserHost(), ...host }}
-      state={{
-        mockData: false,
-        signedIn: true,
-        appearance: 'system',
-        openAtLogin: false,
-        versions: { app: '1.0.0', daemon: '1.0.0' },
-      }}
-      onStateChange={() => {}}
-    />,
-  )
-}
-
-const status = () => screen.getByRole('status').textContent
+const status = () => textOf('status')
 const button = (name: string) => screen.queryByRole('button', { name })
 const available: UpdateState = { state: 'available', version: '1.2.3' }
 
 test('checking now offers what it finds, and says when it finds nothing', async () => {
   let found = { state: 'none' } as UpdateState
-  renderUpdates({ updateState: async () => found, checkForUpdate: async () => found })
+  renderSettings({ updateState: async () => found, checkForUpdate: async () => found })
   expect(status()).toBe('')
 
   await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
@@ -74,11 +79,11 @@ test('checking now offers what it finds, and says when it finds nothing', async 
 })
 
 test('a check that fails announces its reason', async () => {
-  renderUpdates({ checkForUpdate: () => Promise.reject(new Error('Looking for an update failed: offline')) })
+  renderSettings({ checkForUpdate: () => Promise.reject(new Error('Looking for an update failed: offline')) })
 
   await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
 
-  await expect.poll(() => screen.getByRole('alert').textContent).toBe('Looking for an update failed: offline')
+  await expect.poll(() => announced()).toBe('Looking for an update failed: offline')
   expect(status()).toBe('')
 })
 
@@ -87,7 +92,7 @@ test('an install shows its progress and why it failed, and can be tried again', 
   const installUpdate = vi.fn(async () => {
     update = { state: 'installing', version: '1.2.3', percent: 40 }
   })
-  renderUpdates({ updateState: async () => update, installUpdate })
+  renderSettings({ updateState: async () => update, installUpdate })
   const install = () => screen.getByRole('button', { name: 'Install update 1.2.3' })
 
   await userEvent.click(await screen.findByRole('button', { name: 'Install update 1.2.3' }))

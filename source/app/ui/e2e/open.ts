@@ -5,6 +5,7 @@ export interface Stored {
   'factory.mockData'?: 'true' | 'false'
   'factory.appearance'?: 'system' | 'light' | 'dark'
   'factory.signedIn'?: 'true'
+  'factory.repositories.mock'?: string
 }
 
 /** Loads the page at an address with the stand-in holding `stored`. */

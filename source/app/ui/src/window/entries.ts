@@ -14,6 +14,7 @@ import {
   SquarePen,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
+import { Repositories } from '../screens/repositories/repositories.tsx'
 import type { ScreenProps } from '../screens/screen.ts'
 import { Settings } from '../screens/settings/settings.tsx'
 
@@ -60,7 +61,7 @@ export const groups: { label?: string; entries: Entry[] }[] = [
       { name: 'Executions', address: '/executions', icon: Play },
       { name: 'Dispatch', address: '/dispatch', icon: ArrowRight },
       { name: 'Usage', address: '/usage', icon: Gauge },
-      { name: 'Repositories', address: '/repositories', icon: Book },
+      { name: 'Repositories', address: '/repositories', icon: Book, screen: Repositories },
       { name: 'Settings', address: '/settings', icon: Settings2, screen: Settings },
     ],
   },

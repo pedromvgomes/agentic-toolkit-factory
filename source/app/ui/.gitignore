@@ -1,6 +1,7 @@
 node_modules/
 coverage/
 dist/
+/.daemon/
 /pictures/
 /test-results/
 /playwright-report/
