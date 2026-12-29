@@ -143,7 +143,7 @@ main() {
   set -eu
   # The key line of the release key's public half, which source/app/README.md says how to make.
   # toleo-ship.yml reads it from this line. While it is empty, no release can be signed or installed.
-  public_key=""
+  public_key="RWSH/s0j2rmkDvC+vZjPFOzMk7tPI8Nmf6v3wWMuO+1aOPXnL9qRc1Nf"
   minisign_url=https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-macos.zip
   minisign_sha256=89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63
   repository=pedromvgomes/agentic-toolkit-factory
