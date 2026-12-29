@@ -1687,6 +1687,19 @@
   "open": null,
   "origin_base": "f114d4b5b295373f3956de6ca78b10b783be0c5a",
   "phase": "pr",
+  "questions": [
+    {
+      "closed": false,
+      "finding": "03e855ae8dfd",
+      "id": "msdfpc5y2w66",
+      "options": [
+        "defer",
+        "direct",
+        "stop"
+      ],
+      "pass": 3
+    }
+  ],
   "steps": [
     {
       "commits": [
