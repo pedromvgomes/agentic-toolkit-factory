@@ -326,7 +326,7 @@ async fn download_and_replace(app: &AppHandle, update: Update) -> Result<(), Str
         .map_err(|error| error.to_string())?
         .map_err(|error| {
             format!(
-                "The app could not be replaced: {error}. To update it with install.sh, run this in a terminal: {INSTALL_COMMAND}"
+                "The app could not be replaced: {error}. To update it with install.sh, run this in a terminal, from an account that can write to the folder the app is in: {INSTALL_COMMAND}"
             )
         })
 }

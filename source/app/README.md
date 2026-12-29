@@ -18,7 +18,8 @@ From then on the app updates itself. A release looks for a newer one when it sta
 hours, and offers it in the menu bar and in Settings, which also has "Check now". Nothing is downloaded
 before you click, and then the app installs the version and restarts. An account that cannot write to
 `/Applications` is asked for an administrator's password. When the app cannot be replaced, it says so
-and gives the command above. A release that has no updater is updated with that command.
+and gives the command above, to run from an account that can write to `/Applications`. A release that has no
+updater is updated with that command.
 [ADR 0019](../../docs/adr/0019-the-mac-app-updates-itself-with-tauris-updater.md) says why.
 
 `Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot
