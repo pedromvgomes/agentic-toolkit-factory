@@ -268,9 +268,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:false-evidence",
+      "check_reason": "narrow now throws when no token is issued, so neither an undefined nor a stale token is probed; the recorded run tested a live token",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "spikes/github-as-maintainer/spike.mjs:253-254",
@@ -483,9 +484,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:least-privilege",
+      "check_reason": "only the maintainer can reach it, with access they already hold; RESULT.md states the excess permissions",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "README.md:24",
@@ -556,13 +558,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "26d2cecc5a808ab7654882c3054ce8bb78678901",
-    "pass": 4,
-    "review_base": null,
-    "started": "2026-12-29T07:10:00Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "782b07e64adac7198e09d9796479595053696b09",
   "phase": "pr",
   "steps": [
@@ -628,6 +624,20 @@
       "pass": 4,
       "recorded": "2026-12-29T07:09:58Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "0292b2628e50",
+        "5a724622ae68"
+      ],
+      "head_after": "26d2cecc5a808ab7654882c3054ce8bb78678901",
+      "head_before": "26d2cecc5a808ab7654882c3054ce8bb78678901",
+      "pass": 4,
+      "recorded": "2026-12-29T07:10:46Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
