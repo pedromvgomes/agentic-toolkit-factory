@@ -1707,28 +1707,19 @@
       "path": "docs/ARCHITECTURE.md",
       "reason": "",
       "severity": "GREEN"
-    }
-  ],
-  "max": 5,
-  "open": {
-    "findings": {
-      "00fd59f4b952": {
-        "body": "**AMBER \u2014 correctness:test-coverage**\n\nNothing tests the state changes that `check`, `install`, `download_and_replace` and `start_installed` make. The tests in this file cover signature verification, choosing a release, paging, the install command and `is_release`. The supervisor's `hold` and `release` are tested alone, but not their use here. The manual checks 8 and 9 in source/app/README.md cover only a successful update.\n\n**Fails when:** Suppose the `if replaced.is_err()` release is dropped or inverted, or `check` overwrites `Installing`. Every automated test still passes. In the app, a cancelled administrator prompt would then leave the supervisor held for the rest of the session: `Event::Want(_) | Event::Retry if self.held => {}` ignores each request, so mock data shows no data until the app is restarted. A check that ends during an install would offer the install a second time.\n\nMove the state transitions and the hold, replace, release sequence into functions that take the replacement as a closure. Test that a failure releases the daemon with the current setting and ends in `Failed`, that a check during `Installing` leaves the state alone, and that a second `install` does nothing.\n\n<sub>reported by unified</sub>\n\n",
-        "category": "correctness:test-coverage",
-        "failure_scenario": "Suppose the `if replaced.is_err()` release is dropped or inverted, or `check` overwrites `Installing`. Every automated test still passes. In the app, a cancelled administrator prompt would then leave the supervisor held for the rest of the session: `Event::Want(_) | Event::Retry if self.held => {}` ignores each request, so mock data shows no data until the app is restarted. A check that ends during an install would offer the install a second time.",
-        "fingerprint": "00fd59f4b952",
-        "issue": "Nothing tests the state changes that `check`, `install`, `download_and_replace` and `start_installed` make. The tests in this file cover signature verification, choosing a release, paging, the install command and `is_release`. The supervisor's `hold` and `release` are tested alone, but not their use here. The manual checks 8 and 9 in source/app/README.md cover only a successful update.",
-        "origin": "introduced",
-        "path": "source/app/shell/src/update.rs",
-        "reviewed_head": "7b40383412b215cdda15fb6516dd57149b086277",
-        "root": 5088101560,
-        "roots": [
-          5088101560
-        ],
-        "severity": "AMBER",
-        "start_line": 340
-      },
-      "03e855ae8dfd": {
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:privilege-escalation",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/update.rs:335-347"
+      ],
+      "finding": {
         "body": "**RED \u2014 security:privilege-escalation**\n\nThe app calls the updater's install without first checking that the account can write to the app and its folder. On a permission error, tauri-plugin-updater falls back to an administrator-authorised move of a bundle unpacked in a folder the account owns. The signature is checked on the downloaded bytes, not on what the privileged move copies, so a program running as the account can swap the bundle and have its own app placed where the account cannot write. The change also adds this to `Accepted risks` in docs/THREAT_MODEL.md. review-notes/threat-model.md makes a newly accepted risk a finding for the owner to confirm. The edit accepts that a standard account's process can cross into a folder other accounts run apps from, which that process could not do before. At the base, install.sh refuses such a folder (`[ -w \"$folder\" ] || die`) and never elevates. Medium confidence: the updater's source could not be fetched here, so the fallback is taken from the change's own THREAT_MODEL row and memory note.\n\n**Fails when:** Factory.app is in /Applications, installed by an administrator, and the maintainer uses a standard account. Trigger: a click on 'Install update' in the menu bar (source/app/shell/src/main.rs:278) or in Settings (main.rs:167). The updater verifies the archive, unpacks it to a temporary folder owned by the account, gets PermissionDenied and shows the administrator prompt. While the prompt waits, a hostile process running as that account replaces the unpacked Factory.app with its own. An administrator types the password for what looks like a legitimate update, and the hostile bundle is moved into /Applications with administrator privileges. Every other account that opens Factory then runs the attacker's code. The attacker gains execution in other accounts, which it did not have.\n\nFollow what install.sh already does: before calling `update.install`, check that the bundle and its parent folder are writable, and if not, return the existing failure text that gives the install.sh command to run from an account that can write there. That removes the prompt on the ordinary path. The memory note says a check before the download only narrows the window, so do it immediately before the install. If the prompt is kept on purpose, the owner should explicitly confirm the new accepted-risk row.\n\n<sub>reported by security</sub>\n\n",
         "category": "security:privilege-escalation",
         "failure_scenario": "Factory.app is in /Applications, installed by an administrator, and the maintainer uses a standard account. Trigger: a click on 'Install update' in the menu bar (source/app/shell/src/main.rs:278) or in Settings (main.rs:167). The updater verifies the archive, unpacks it to a temporary folder owned by the account, gets PermissionDenied and shows the administrator prompt. While the prompt waits, a hostile process running as that account replaces the unpacked Factory.app with its own. An administrator types the password for what looks like a legitimate update, and the hostile bundle is moved into /Applications with administrator privileges. Every other account that opens Factory then runs the attacker's code. The attacker gains execution in other accounts, which it did not have.",
@@ -1744,23 +1735,98 @@
         "severity": "RED",
         "start_line": 340
       },
-      "38bb68705440": {
-        "body": "**AMBER \u2014 correctness**\n\nQuitting while an update is being put in place does not wait for the replacement. The exit handler only ends the supervisor and checks `installed`. The updater's swap runs on a `spawn_blocking` thread that dies with the process. The updater moves the current bundle aside and then moves the new one in, so a process that ends between the two leaves no Factory.app at the install path. The user loses the installed app and has to reinstall it. This contradicts update.rs's module comment, 'What goes wrong leaves the app running'.\n\n**Fails when:** The user clicks 'Install update X'. The download finishes and `download_and_replace` runs `update.install(archive)` on a blocking thread. The user then picks 'Quit Factory' (enabled during an install, main.rs:279), presses Command-Q or logs out. `RunEvent::Exit` calls `supervisor.quit()`, which returns at once because the daemon is already held. `start_installed` sees `installed == false` and returns, and the process exits. If the updater had renamed the old bundle into its temporary folder but not yet renamed the new one into place, /Applications/Factory.app is gone. The window is short, but no code closes it. The updater's two-step swap is from knowledge of tauri-plugin-updater; its source could not be read in this review.\n\nHave the exit handler wait for a replacement in progress, for example on a mutex or flag held around `update.install`. Do not wait on the main thread if the updater needs that thread for its administrator prompt. Alternatively, refuse or defer quitting from the moment the swap starts until it ends.\n\n<sub>reported by unified</sub>\n\n",
-        "category": "correctness",
-        "failure_scenario": "The user clicks 'Install update X'. The download finishes and `download_and_replace` runs `update.install(archive)` on a blocking thread. The user then picks 'Quit Factory' (enabled during an install, main.rs:279), presses Command-Q or logs out. `RunEvent::Exit` calls `supervisor.quit()`, which returns at once because the daemon is already held. `start_installed` sees `installed == false` and returns, and the process exits. If the updater had renamed the old bundle into its temporary folder but not yet renamed the new one into place, /Applications/Factory.app is gone. The window is short, but no code closes it. The updater's two-step swap is from knowledge of tauri-plugin-updater; its source could not be read in this review.",
-        "fingerprint": "38bb68705440",
-        "issue": "Quitting while an update is being put in place does not wait for the replacement. The exit handler only ends the supervisor and checks `installed`. The updater's swap runs on a `spawn_blocking` thread that dies with the process. The updater moves the current bundle aside and then moves the new one in, so a process that ends between the two leaves no Factory.app at the install path. The user loses the installed app and has to reinstall it. This contradicts update.rs's module comment, 'What goes wrong leaves the app running'.",
+      "fingerprint": "03e855ae8dfd",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": "https://github.com/pedromvgomes/agentic-toolkit-factory/issues/193",
+      "line": 340,
+      "loses": "A program of a standard account can get its own app run by other accounts of the Mac.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "msdfpc5y2w66",
+        "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/192#discussion_r5088059503"
+      },
+      "pass": 5,
+      "path": "source/app/shell/src/update.rs",
+      "reachable_by": "source/app/shell/src/main.rs:278",
+      "reason": "The owner answered agtk: defer: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/192#discussion_r5088059503",
+      "risk": null,
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "7b40383412b215cdda15fb6516dd57149b086277",
+        "time": "2026-12-29T16:13:38Z"
+      },
+      "accepted_by": "the owner: chose \"Accept\" for the app reporting no newer version after a release is deleted or drafted; earlier: \"the supply chain is controlled upwards, we have 7 days cooldown on dependabot PR's\"",
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "body": "**AMBER \u2014 security:threat-model-loosened**\n\nThe change widens two risks that were already accepted, and review-notes/threat-model.md asks for the owner to confirm such edits. (1) A hostile dependency's signed build used to reach the Mac only when the maintainer ran install.sh, and only after `codesign --verify --deep --strict`. Now every running app offers it within six hours and installs it on one click with no codesign check. (2) Withholding an update used to affect only a run of install.sh. Now the app also tells the user that no newer version was found. The parties involved already hold the access: a dependency already compiled into the signed build, and somebody who can delete or draft releases. So this is AMBER. The question for the owner is whether the lost codesign check and the wider reach are acceptable. The separate new row about the administrator password is covered by the finding on source/app/shell/src/update.rs.\n\n**Fails when:** A dependency update that turned hostile merges unread and is compiled into the next release, which the release run signs. Each installed app's six-hourly check (source/app/shell/src/update.rs, `watch`) finds the release and shows 'Install update X.Y.Z'. The maintainer clicks, and the build replaces the app and starts, without the codesign step that install.sh:205 runs before it replaces an app. Before the change, the same build ran only if the maintainer chose to run the script again.\n\nHave the owner confirm both widened rows explicitly. If the reach in (1) is not wanted, delay offering a release until it has been public for some time, as the Dependabot cooldown already does for dependencies.\n\n<sub>reported by security</sub>\n\n",
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A dependency update that turned hostile merges unread and is compiled into the next release, which the release run signs. Each installed app's six-hourly check (source/app/shell/src/update.rs, `watch`) finds the release and shows 'Install update X.Y.Z'. The maintainer clicks, and the build replaces the app and starts, without the codesign step that install.sh:205 runs before it replaces an app. Before the change, the same build ran only if the maintainer chose to run the script again.",
+        "fingerprint": "d3dc9f591ca3",
+        "issue": "The change widens two risks that were already accepted, and review-notes/threat-model.md asks for the owner to confirm such edits. (1) A hostile dependency's signed build used to reach the Mac only when the maintainer ran install.sh, and only after `codesign --verify --deep --strict`. Now every running app offers it within six hours and installs it on one click with no codesign check. (2) Withholding an update used to affect only a run of install.sh. Now the app also tells the user that no newer version was found. The parties involved already hold the access: a dependency already compiled into the signed build, and somebody who can delete or draft releases. So this is AMBER. The question for the owner is whether the lost codesign check and the wider reach are acceptable. The separate new row about the administrator password is covered by the finding on source/app/shell/src/update.rs.",
         "origin": "introduced",
-        "path": "source/app/shell/src/main.rs",
+        "path": "docs/THREAT_MODEL.md",
         "reviewed_head": "7b40383412b215cdda15fb6516dd57149b086277",
-        "root": 5088101547,
+        "root": 5088101526,
         "roots": [
-          5088101547
+          5088101526
         ],
         "severity": "AMBER",
-        "start_line": 217
+        "start_line": 223
       },
-      "d3715c036c11": {
+      "fingerprint": "d3dc9f591ca3",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 223,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner decided to live with it.",
+      "risk": "Release write access can make the app report no newer version, and a hostile dependency's signed build is installed on one click without a codesign check.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "7b40383412b215cdda15fb6516dd57149b086277",
+        "time": "2026-12-29T16:13:40Z"
+      },
+      "accepted_by": "the owner: \"if tauri works like that, and apparently that's accept as good, aren't you again inventing a problem ?\", then \"yes\" to accepting the risk",
+      "category": "security",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
         "body": "**AMBER \u2014 security**\n\nThis change adds a newly accepted risk to the threat model, which review-notes/threat-model.md says is a finding for the owner to confirm. The new row accepts that, after an administrator's password is typed, an app is moved with administrator privileges from a folder that any program of the account can write. The change also widens the accepted 'dependency or tool that turns hostile in the release run' row: the app now installs such a build on one click, without the `codesign` check that install.sh runs. The access an attacker already holds is a program running as the same account. What it gains is a bundle of its own in a folder that account cannot write and other accounts run.\n\n**Fails when:** A standard account runs Factory from an /Applications it cannot write to, and clicks the update. The updater verifies the signature, unpacks into a temporary folder the account owns, and macOS asks for an administrator's password. While the prompt waits, a hostile program of that account exchanges the unpacked bundle. The privileged move then places the attacker's app in /Applications, where other accounts, an administrator's included, run it.\n\nThe owner confirms both edits to Accepted risks. Otherwise, check before `update.install` that the account can write to both the bundle and its folder, and report `Failed` with the install.sh command when it cannot. That narrows the case but does not fully close it.\n\n<sub>reported by unified</sub>\n\n",
         "category": "security",
         "failure_scenario": "A standard account runs Factory from an /Applications it cannot write to, and clicks the update. The updater verifies the signature, unpacks into a temporary folder the account owns, and macOS asks for an administrator's password. While the prompt waits, a hostile program of that account exchanges the unpacked bundle. The privileged move then places the attacker's app in /Applications, where other accounts, an administrator's included, run it.",
@@ -1776,90 +1842,177 @@
         "severity": "AMBER",
         "start_line": 222
       },
-      "d3dc9f591ca3": {
-        "body": "**AMBER \u2014 security:threat-model-loosened**\n\nThe change widens two risks that were already accepted, and review-notes/threat-model.md asks for the owner to confirm such edits. (1) A hostile dependency's signed build used to reach the Mac only when the maintainer ran install.sh, and only after `codesign --verify --deep --strict`. Now every running app offers it within six hours and installs it on one click with no codesign check. (2) Withholding an update used to affect only a run of install.sh. Now the app also tells the user that no newer version was found. The parties involved already hold the access: a dependency already compiled into the signed build, and somebody who can delete or draft releases. So this is AMBER. The question for the owner is whether the lost codesign check and the wider reach are acceptable. The separate new row about the administrator password is covered by the finding on source/app/shell/src/update.rs.\n\n**Fails when:** A dependency update that turned hostile merges unread and is compiled into the next release, which the release run signs. Each installed app's six-hourly check (source/app/shell/src/update.rs, `watch`) finds the release and shows 'Install update X.Y.Z'. The maintainer clicks, and the build replaces the app and starts, without the codesign step that install.sh:205 runs before it replaces an app. Before the change, the same build ran only if the maintainer chose to run the script again.\n\nHave the owner confirm both widened rows explicitly. If the reach in (1) is not wanted, delay offering a release until it has been public for some time, as the Dependabot cooldown already does for dependencies.\n\n<sub>reported by security</sub>\n\n",
-        "category": "security:threat-model-loosened",
-        "failure_scenario": "A dependency update that turned hostile merges unread and is compiled into the next release, which the release run signs. Each installed app's six-hourly check (source/app/shell/src/update.rs, `watch`) finds the release and shows 'Install update X.Y.Z'. The maintainer clicks, and the build replaces the app and starts, without the codesign step that install.sh:205 runs before it replaces an app. Before the change, the same build ran only if the maintainer chose to run the script again.",
-        "fingerprint": "d3dc9f591ca3",
-        "issue": "The change widens two risks that were already accepted, and review-notes/threat-model.md asks for the owner to confirm such edits. (1) A hostile dependency's signed build used to reach the Mac only when the maintainer ran install.sh, and only after `codesign --verify --deep --strict`. Now every running app offers it within six hours and installs it on one click with no codesign check. (2) Withholding an update used to affect only a run of install.sh. Now the app also tells the user that no newer version was found. The parties involved already hold the access: a dependency already compiled into the signed build, and somebody who can delete or draft releases. So this is AMBER. The question for the owner is whether the lost codesign check and the wider reach are acceptable. The separate new row about the administrator password is covered by the finding on source/app/shell/src/update.rs.",
+      "fingerprint": "d3715c036c11",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 222,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The owner decided to live with it.",
+      "risk": "A program of the account swaps the unpacked app during the administrator prompt and other accounts run it.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/Cargo.toml:29",
+        "source/app/shell/src/update.rs:340",
+        "source/app/install.sh:151"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\nQuitting while an update is being put in place does not wait for the replacement. The exit handler only ends the supervisor and checks `installed`. The updater's swap runs on a `spawn_blocking` thread that dies with the process. The updater moves the current bundle aside and then moves the new one in, so a process that ends between the two leaves no Factory.app at the install path. The user loses the installed app and has to reinstall it. This contradicts update.rs's module comment, 'What goes wrong leaves the app running'.\n\n**Fails when:** The user clicks 'Install update X'. The download finishes and `download_and_replace` runs `update.install(archive)` on a blocking thread. The user then picks 'Quit Factory' (enabled during an install, main.rs:279), presses Command-Q or logs out. `RunEvent::Exit` calls `supervisor.quit()`, which returns at once because the daemon is already held. `start_installed` sees `installed == false` and returns, and the process exits. If the updater had renamed the old bundle into its temporary folder but not yet renamed the new one into place, /Applications/Factory.app is gone. The window is short, but no code closes it. The updater's two-step swap is from knowledge of tauri-plugin-updater; its source could not be read in this review.\n\nHave the exit handler wait for a replacement in progress, for example on a mutex or flag held around `update.install`. Do not wait on the main thread if the updater needs that thread for its administrator prompt. Alternatively, refuse or defer quitting from the moment the swap starts until it ends.\n\n<sub>reported by unified</sub>\n\n",
+        "category": "correctness",
+        "failure_scenario": "The user clicks 'Install update X'. The download finishes and `download_and_replace` runs `update.install(archive)` on a blocking thread. The user then picks 'Quit Factory' (enabled during an install, main.rs:279), presses Command-Q or logs out. `RunEvent::Exit` calls `supervisor.quit()`, which returns at once because the daemon is already held. `start_installed` sees `installed == false` and returns, and the process exits. If the updater had renamed the old bundle into its temporary folder but not yet renamed the new one into place, /Applications/Factory.app is gone. The window is short, but no code closes it. The updater's two-step swap is from knowledge of tauri-plugin-updater; its source could not be read in this review.",
+        "fingerprint": "38bb68705440",
+        "issue": "Quitting while an update is being put in place does not wait for the replacement. The exit handler only ends the supervisor and checks `installed`. The updater's swap runs on a `spawn_blocking` thread that dies with the process. The updater moves the current bundle aside and then moves the new one in, so a process that ends between the two leaves no Factory.app at the install path. The user loses the installed app and has to reinstall it. This contradicts update.rs's module comment, 'What goes wrong leaves the app running'.",
         "origin": "introduced",
-        "path": "docs/THREAT_MODEL.md",
+        "path": "source/app/shell/src/main.rs",
         "reviewed_head": "7b40383412b215cdda15fb6516dd57149b086277",
-        "root": 5088101526,
+        "root": 5088101547,
         "roots": [
-          5088101526
+          5088101547
         ],
         "severity": "AMBER",
-        "start_line": 223
-      }
+        "start_line": 217
+      },
+      "fingerprint": "38bb68705440",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 217,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The app is on a volume that cannot exchange two folders in one step.",
+          "line": "source/app/install.sh:151"
+        },
+        {
+          "condition": "The process ends between two consecutive renames.",
+          "line": "source/app/shell/src/update.rs:340"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 5,
+      "path": "source/app/shell/src/main.rs",
+      "reachable_by": null,
+      "reason": "The pinned updater exchanges the bundles in one atomic step; two renames are only the fallback on a volume that cannot swap.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     },
-    "head": "7b40383412b215cdda15fb6516dd57149b086277",
-    "locks": {
-      "00fd59f4b952": {
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/shell/src/update.rs:123-130",
+        "source/app/shell/src/update.rs:161-171",
+        "source/app/shell/src/update.rs:341-345"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness:test-coverage**\n\nNothing tests the state changes that `check`, `install`, `download_and_replace` and `start_installed` make. The tests in this file cover signature verification, choosing a release, paging, the install command and `is_release`. The supervisor's `hold` and `release` are tested alone, but not their use here. The manual checks 8 and 9 in source/app/README.md cover only a successful update.\n\n**Fails when:** Suppose the `if replaced.is_err()` release is dropped or inverted, or `check` overwrites `Installing`. Every automated test still passes. In the app, a cancelled administrator prompt would then leave the supervisor held for the rest of the session: `Event::Want(_) | Event::Retry if self.held => {}` ignores each request, so mock data shows no data until the app is restarted. A check that ends during an install would offer the install a second time.\n\nMove the state transitions and the hold, replace, release sequence into functions that take the replacement as a closure. Test that a failure releases the daemon with the current setting and ends in `Failed`, that a check during `Installing` leaves the state alone, and that a second `install` does nothing.\n\n<sub>reported by unified</sub>\n\n",
         "category": "correctness:test-coverage",
-        "finding": "yes",
+        "failure_scenario": "Suppose the `if replaced.is_err()` release is dropped or inverted, or `check` overwrites `Installing`. Every automated test still passes. In the app, a cancelled administrator prompt would then leave the supervisor held for the rest of the session: `Event::Want(_) | Event::Retry if self.held => {}` ignores each request, so mock data shows no data until the app is restarted. A check that ends during an install would offer the install a second time.",
+        "fingerprint": "00fd59f4b952",
+        "issue": "Nothing tests the state changes that `check`, `install`, `download_and_replace` and `start_installed` make. The tests in this file cover signature verification, choosing a release, paging, the install command and `is_release`. The supervisor's `hold` and `release` are tested alone, but not their use here. The manual checks 8 and 9 in source/app/README.md cover only a successful update.",
         "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "01004f866129": {
-        "category": "correctness",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "GREEN"
-      },
-      "03e855ae8dfd": {
-        "category": "security:privilege-escalation",
-        "finding": "yes",
-        "harm": "security",
-        "needs": "",
-        "not_dismissed": "yes",
-        "origin": "introduced",
-        "severity": "RED"
-      },
-      "38bb68705440": {
-        "category": "correctness",
-        "finding": "yes",
-        "harm": "none",
-        "needs": "The app is on a volume that cannot exchange two folders in one step. (source/app/install.sh:151); The process ends between two consecutive renames. (source/app/shell/src/update.rs:340)",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "871a98be7849": {
-        "category": "correctness",
-        "finding": "yes",
-        "origin": "introduced",
-        "severity": "GREEN"
-      },
-      "d3715c036c11": {
-        "category": "security",
-        "finding": "yes",
-        "harm": "security",
-        "origin": "introduced",
-        "severity": "AMBER"
-      },
-      "d3dc9f591ca3": {
-        "category": "security:threat-model-loosened",
-        "finding": "yes",
-        "harm": "security",
-        "origin": "introduced",
-        "severity": "AMBER"
-      }
-    },
-    "pass": 5,
-    "review_base": "d0f03139cc93587c108ce9aacef12e29c7536706",
-    "started": "2026-12-29T16:11:41Z",
-    "step": "pass",
-    "violations": [
-      {
-        "at": "2026-12-29T16:13:20Z",
-        "errors": [
-          "d3dc9f591ca3: dismissed as an accepted risk on evidence the change itself wrote: docs/THREAT_MODEL.md",
-          "d3715c036c11: dismissed as an accepted risk on evidence the change itself wrote: docs/THREAT_MODEL.md"
+        "path": "source/app/shell/src/update.rs",
+        "reviewed_head": "7b40383412b215cdda15fb6516dd57149b086277",
+        "root": 5088101560,
+        "roots": [
+          5088101560
         ],
-        "head": "7b40383412b215cdda15fb6516dd57149b086277"
-      }
-    ]
-  },
+        "severity": "AMBER",
+        "start_line": 340
+      },
+      "fingerprint": "00fd59f4b952",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 340,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Nothing triggers it without a later edit, and no test's name promises the sequence.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 5,
+      "path": "source/app/shell/src/update.rs",
+      "reachable_by": null,
+      "reason": "A case no test covers; the sequence is right at HEAD.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "01004f866129",
+      "fix_files": [],
+      "line": 92,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 5,
+      "path": "source/app/shell/src/update.rs",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "871a98be7849",
+      "fix_files": [],
+      "line": 164,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 5,
+      "path": "source/app/shell/src/update.rs",
+      "reason": "",
+      "severity": "GREEN"
+    }
+  ],
+  "max": 5,
+  "open": null,
   "origin_base": "f114d4b5b295373f3956de6ca78b10b783be0c5a",
   "phase": "pr",
   "questions": [
@@ -1991,6 +2144,23 @@
       "unfixed": [
         "03e855ae8dfd"
       ],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "00fd59f4b952",
+        "03e855ae8dfd",
+        "38bb68705440",
+        "d3715c036c11",
+        "d3dc9f591ca3"
+      ],
+      "head_after": "7b40383412b215cdda15fb6516dd57149b086277",
+      "head_before": "7b40383412b215cdda15fb6516dd57149b086277",
+      "pass": 5,
+      "recorded": "2026-12-29T16:13:44Z",
+      "step": "pass",
+      "unfixed": [],
       "warnings": []
     }
   ],
