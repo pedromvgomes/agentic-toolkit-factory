@@ -6,9 +6,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The contract defines ETag and 304 so that a server cannot leave readAt out; what remains is only a resend.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/rest-api/common.yaml:224-225",
@@ -57,9 +58,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "The shipped cases are right and no test promises to check accessUrl.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/mock/cases/repositories.yaml:2-7",
@@ -106,13 +108,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-29T05:24:55Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "894f1c39fe0dc8c03dc44ab6241dff07a273c80f",
   "phase": "pr",
   "steps": [
@@ -127,6 +123,20 @@
       "pass": 1,
       "recorded": "2026-12-29T05:24:53Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "9b4b3e412eb5",
+        "bb1786c11814"
+      ],
+      "head_after": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
+      "head_before": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
+      "pass": 1,
+      "recorded": "2026-12-29T05:25:34Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
