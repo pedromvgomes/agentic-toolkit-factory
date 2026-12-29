@@ -1672,10 +1672,51 @@
   "max": 5,
   "open": {
     "head": "d0f03139cc93587c108ce9aacef12e29c7536706",
+    "locks": {
+      "0740b694a4c1": {
+        "verdict": "agree"
+      },
+      "07e517e735d7": {
+        "verdict": "agree"
+      },
+      "0e89208ed948": {
+        "verdict": "agree"
+      },
+      "38bb68705440": {
+        "verdict": "agree"
+      },
+      "41047ef87179": {
+        "verdict": "agree"
+      },
+      "6a18183aa273": {
+        "verdict": "agree"
+      },
+      "839880739766": {
+        "verdict": "agree"
+      },
+      "a03ad059e9fb": {
+        "verdict": "agree"
+      },
+      "a26860f0a21d": {
+        "verdict": "agree"
+      },
+      "f5bbcf35ec96": {
+        "verdict": "agree"
+      }
+    },
     "pass": 4,
     "review_base": null,
     "started": "2026-12-29T15:57:00Z",
-    "step": "check"
+    "step": "check",
+    "violations": [
+      {
+        "at": "2026-12-29T15:59:27Z",
+        "errors": [
+          "03e855ae8dfd: received no verdict"
+        ],
+        "head": "d0f03139cc93587c108ce9aacef12e29c7536706"
+      }
+    ]
   },
   "origin_base": "f114d4b5b295373f3956de6ca78b10b783be0c5a",
   "phase": "pr",
