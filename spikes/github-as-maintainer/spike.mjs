@@ -206,7 +206,7 @@ const steps = {
 		const resolved = await graphql(user(), `mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved resolvedBy{login}}}}`,
 			{ id: threads.data.repository.pullRequest.reviewThreads.nodes[0].id });
 		log("resolve review thread", resolved.errors ?? resolved.data.resolveReviewThread.thread);
-		await until("referral", () => state(own.head.sha, "lydite/referral", "failure"));
+		await until("referral", () => state(own.head.sha, "lydite/referral", "pending"));
 		log("statuses before clearing", await statuses(own.head.sha));
 		const clear = await api(user(), "POST", `/repos/${REPO}/issues/${own.number}/comments`, { body: "/lydite clear" });
 		log("/lydite clear", written(clear.status, clear.data));
@@ -228,12 +228,12 @@ const steps = {
 
 		// Merging with no clearance says whether the token carries the maintainer's ruleset bypass.
 		const uncleared = await pull(user(), `uncleared-${Date.now()}.txt`);
-		await until("referral", () => state(uncleared.head.sha, "lydite/referral", "failure"));
-		await merge("merge with a failing required check", uncleared.number);
+		await until("referral", () => state(uncleared.head.sha, "lydite/referral", "pending"));
+		await merge("merge with an unmet required check", uncleared.number);
 
 		const release = await pull(user(), "release.yaml");
 		const head = release.head.sha;
-		await until("referral", () => state(head, "lydite/referral", "failure"));
+		await until("referral", () => state(head, "lydite/referral", "pending"));
 		await must(user(), "POST", `/repos/${REPO}/issues/${release.number}/comments`, { body: "/lydite clear" });
 		await until("release clearance", () => state(head, "lydite/referral", "success"));
 		await until("release ci-gate", () => state(head, "ci-gate", "success"));
@@ -257,6 +257,11 @@ const steps = {
 		log("scoped: issue in the named repository", written(issue.status, issue.data));
 		const other = await api(scoped.data.token, "POST", `/repos/${OTHER_REPO}/issues`, { title: "scoped" });
 		log("scoped: issue in another repository (expect refusal)", written(other.status, other.data));
+		// Anyone can open an issue on a public repository; creating a label needs access to it.
+		for (const [what, repo] of [["named", REPO], ["another (expect refusal)", OTHER_REPO]]) {
+			const label = await api(scoped.data.token, "POST", `/repos/${repo}/labels`, { name: `spike-${Date.now()}`, color: "ededed" });
+			log(`scoped: label in ${what} repository`, { status: label.status, message: label.data.message });
+		}
 		const ref = await api(scoped.data.token, "GET", `/repos/${REPO}/git/ref/heads/main`);
 		const branch = await api(scoped.data.token, "POST", `/repos/${REPO}/git/refs`, {
 			ref: `refs/heads/scoped-${Date.now()}`, sha: ref.data.object?.sha,
