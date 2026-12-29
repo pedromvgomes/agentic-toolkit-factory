@@ -78,6 +78,18 @@
       "time": "2026-12-29T15:56:51Z"
     }
   ],
+  "answers": [
+    {
+      "applied": "2026-12-29T16:07:57Z",
+      "at": "2026-12-29T16:07:31Z",
+      "by": "pedromvgomes",
+      "finding": "03e855ae8dfd",
+      "option": "defer",
+      "passes": 4,
+      "question": "msdfpc5y2w66",
+      "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/192#discussion_r5088059503"
+    }
+  ],
   "branch": "claude/keen-dijkstra-6zucpd",
   "created": "2026-12-29T12:56:34Z",
   "entries": [
@@ -1690,7 +1702,7 @@
   "questions": [
     {
       "bot": "agtk-code-review[bot]",
-      "closed": false,
+      "closed": true,
       "finding": "03e855ae8dfd",
       "id": "msdfpc5y2w66",
       "options": [
