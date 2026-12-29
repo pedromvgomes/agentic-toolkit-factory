@@ -1,10 +1,10 @@
 import './repository-choice.css'
 import { Button, Checkbox, Popover, Typography } from '@vipengele/react-ui'
 import { Book, ChevronDown } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { components } from '../api/contract.ts'
 import type { Host } from '../host/index.ts'
-import { type Choice, shownName, toggled } from './choice.ts'
+import { type Choice, effectiveChoice, shownName, toggled } from './choice.ts'
 import { needYou } from './counts.ts'
 import { useHostCall } from './use-host-call.ts'
 
@@ -27,9 +27,34 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
   const root = useRef<HTMLDivElement>(null)
   const names = covered?.map((row) => row.repository) ?? []
 
+  // `kept` follows a press only after a save and a read, so the next press starts from `wanted`.
+  const wanted = useRef(kept)
+  const saved = useRef(kept)
+  const unread = useRef(false)
+  const pending = useRef(0)
+  const lastSave = useRef(Promise.resolve(true))
+
+  useEffect(() => {
+    if (pending.current === 0) wanted.current = saved.current = kept
+  }, [kept])
+
   async function choose(choice: Choice) {
-    const worked = await attempt(() => host.setRepositories(choice))
-    if (worked) onStateChange()
+    wanted.current = choice
+    pending.current += 1
+    // One after another, so that the newest choice is the one that stays saved.
+    lastSave.current = lastSave.current.then(() => attempt(() => host.setRepositories(choice)))
+    const worked = await lastSave.current
+    pending.current -= 1
+    if (worked) {
+      saved.current = choice
+      unread.current = true
+    }
+    if (pending.current === 0) {
+      wanted.current = saved.current
+      // Also when the newest save failed after an earlier one worked, which the window does not show yet.
+      if (unread.current) onStateChange()
+      unread.current = false
+    }
     return worked
   }
 
@@ -92,7 +117,7 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
                     name={shownName(repository, names)}
                     count={needsYou}
                     checked={!chosen || chosen.includes(repository)}
-                    onChange={() => choose(toggled(chosen, names, repository))}
+                    onChange={() => choose(toggled(effectiveChoice(wanted.current, names), names, repository))}
                   />
                 ))}
               </div>

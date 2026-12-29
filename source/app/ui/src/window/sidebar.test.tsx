@@ -26,18 +26,17 @@ interface Setup {
   mockData?: boolean
   /** By the end of the address: `inbox`, `inbox?repository=…`, `repositories` or `connection`. */
   answers?: Record<string, Answer>
+  /** Runs before the choice is kept, which it is not when this fails. */
   setRepositories?: (names: string[] | null) => Promise<void>
 }
 
 /** The sidebar over a host that keeps the choice in memory, and a daemon that gives these answers. */
 function renderSidebar({ kept = null, mockData = false, answers = {}, setRepositories }: Setup = {}) {
   let repositories = kept
-  const set = vi.fn(
-    setRepositories ??
-      (async (names: string[] | null) => {
-        repositories = names
-      }),
-  )
+  const set = vi.fn(async (names: string[] | null) => {
+    await setRepositories?.(names)
+    repositories = names
+  })
   const host = { ...browserHost(), connection: async () => ({ address: 'http://127.0.0.1:5000' }), setRepositories: set }
   const all: Record<string, Answer> = {
     inbox: () => json(inbox()),
@@ -142,6 +141,48 @@ test('a choice that cannot be kept says why and changes nothing', async () => {
 
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('The settings could not be saved.'))
   expect(boxes()).toEqual([true, true, true, true])
+})
+
+/** Opens the menu over a host whose saves wait, and unticks a and then b. */
+async function untickTwoWhileSaving() {
+  const saves: PromiseWithResolvers<void>[] = []
+  const { set } = renderSidebar({
+    setRepositories: () => {
+      const save = Promise.withResolvers<void>()
+      saves.push(save)
+      return save.promise
+    },
+  })
+  await waitFor(async () => expect((await control('All repositories')).disabled).toBe(false))
+  await userEvent.click(await control('All repositories'))
+  await userEvent.click(await box('a, 13 need you'))
+  await userEvent.click(await box('b, 5 need you'))
+  expect(set).toHaveBeenCalledExactlyOnceWith(['o/b', 'o/c'])
+  return { set, saves }
+}
+
+test('a box pressed while an earlier press is being saved adds to that press', async () => {
+  const { set, saves } = await untickTwoWhileSaving()
+
+  await act(async () => saves[0].resolve())
+  await waitFor(() => expect(set).toHaveBeenCalledTimes(2))
+  await act(async () => saves[1].resolve())
+
+  expect(set).toHaveBeenLastCalledWith(['o/c'])
+  await waitFor(() => expect(boxes()).toEqual([false, false, false, true]))
+})
+
+test('when the newest of two presses cannot be saved, the earlier one is shown and the next starts from it', async () => {
+  const { set, saves } = await untickTwoWhileSaving()
+
+  await act(async () => saves[0].resolve())
+  await waitFor(() => expect(set).toHaveBeenCalledTimes(2))
+  await act(async () => saves[1].reject(new Error('The settings could not be saved.')))
+
+  await waitFor(() => expect(boxes()).toEqual([false, false, true, true]))
+  expect(screen.getByRole('alert').textContent).toBe('The settings could not be saved.')
+  await userEvent.click(await box('c, 0 need you'))
+  expect(set).toHaveBeenLastCalledWith(['o/b'])
 })
 
 test('what waits elsewhere has a line, and "Show all" chooses all', async () => {

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './app.tsx'
@@ -130,6 +130,30 @@ test('the appearance chosen in Settings is kept and applied to the page', async 
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Dark' }).checked).toBe(true)
   expect(localStorage.getItem('factory.appearance')).toBe('dark')
   expect(screen.getByRole('radio', { name: 'Light' })).toBeDefined()
+})
+
+test('an answer about the state that a later read overtook is ignored', async () => {
+  window.location.hash = '#/settings'
+  localStorage.setItem('factory.signedIn', 'true')
+  const host = browserHost()
+  const release: (() => void)[] = []
+  let hold = false
+  const readState = async () => {
+    const state = await host.readState()
+    if (hold) await new Promise<void>((resolve) => release.push(resolve))
+    return state
+  }
+  render(<App host={{ ...host, readState }} />)
+  const dark = await screen.findByRole('radio', { name: 'Dark' })
+  hold = true
+  await userEvent.click(dark)
+  await userEvent.click(screen.getByRole('radio', { name: 'Light' }))
+  await expect.poll(() => release.length).toBe(2)
+
+  await act(async () => release[1]())
+  await act(async () => release[0]())
+
+  expect(document.querySelector('.factory-root')?.getAttribute('data-vpg-mode')).toBe('light')
 })
 
 test('Settings shows the versions, and keeps whether the app opens at login', async () => {
