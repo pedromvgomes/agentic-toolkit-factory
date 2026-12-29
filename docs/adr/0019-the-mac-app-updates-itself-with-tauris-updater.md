@@ -13,5 +13,5 @@ the one that started it.
 
 Consequences: the public key is in two files, `install.sh` and `tauri.conf.json`, and an installed app
 accepts only the key it was built with, so after a change of key the script installs the next release.
-The updater runs no `codesign` check. An account that cannot write to the app's folder is asked for an
+The updater runs no `codesign` check. An account that cannot write to the app or its folder is asked for an
 administrator's password. A release without an updater cannot update itself.
