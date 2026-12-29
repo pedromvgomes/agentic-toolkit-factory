@@ -1,0 +1,17 @@
+{
+  "branch": "claude/funny-ptolemy-v2yw7k",
+  "created": "2026-12-29T04:15:17Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "b18b8bdd04c4b015ebfb6e93b48c37c73df5c4cd",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-29T04:15:17Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
