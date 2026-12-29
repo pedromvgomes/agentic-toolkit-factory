@@ -110,7 +110,15 @@ render-brand: ## Draw the PNGs named in source/brand/renders.json
 
 # ---- source/app/ui ------------------------------------------------------------------------------
 
-.PHONY: install-app-ui dev-app-ui build-app-ui test-app-ui test-app-ui-browser
+.PHONY: install-app-ui generate-app-ui-types dev-app-ui build-app-ui test-app-ui test-app-ui-browser
+
+# The page's types of the REST API, from the contract's bundle. With --check it writes nothing and
+# fails when the file differs.
+define app_ui_types
+cd source/app/ui
+pnpm --filter app-ui-api-types exec openapi-typescript "$(CURDIR)/contracts/rest-api/openapi.bundle.json" \
+  --output "$(CURDIR)/source/app/ui/src/api/contract.ts" $(1)
+endef
 
 install-app-ui:
 	cd source/app/ui
@@ -120,8 +128,11 @@ dev-app-ui: ## Serve the Mac app's page on localhost
 	cd source/app/ui
 	pnpm run dev
 
+generate-app-ui-types: ## Write the page's types of the REST API from the contract
+	$(call app_ui_types)
+
 build-app-ui: ## Type check and build source/app/ui
-	cd source/app/ui
+	$(call app_ui_types,--check)
 	pnpm exec tsc --noEmit
 	pnpm run build
 

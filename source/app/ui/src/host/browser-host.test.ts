@@ -25,8 +25,12 @@ test('opening at login is kept, and loads nothing again', async () => {
   expect(reload).not.toHaveBeenCalled()
 })
 
-test('a browser has no daemon to connect to', async () => {
+test('a browser calls the mock daemon without a credential on mock data, and has no other', async () => {
   expect(await browserHost().connection()).toBeNull()
+
+  await browserHost(() => {}).setMockData(true)
+
+  expect(await browserHost().connection()).toEqual({ address: 'http://127.0.0.1:4710' })
 })
 
 test('mock data and the appearance are kept', async () => {

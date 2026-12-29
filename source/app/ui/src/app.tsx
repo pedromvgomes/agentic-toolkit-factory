@@ -2,6 +2,7 @@ import './app.css'
 import { Button, Typography } from '@vipengele/react-ui'
 import { useCallback, useEffect, useState } from 'react'
 import { HashRouter } from 'react-router'
+import { ApiProvider } from './api/provider.tsx'
 import type { Host, HostState } from './host/index.ts'
 import { SignIn } from './screens/sign-in/sign-in.tsx'
 import { Theme } from './theme/index.ts'
@@ -38,9 +39,11 @@ export function App({ host }: { host: Host }) {
   return (
     <Theme appearance={state.appearance}>
       {state.mockData || state.signedIn ? (
-        <HashRouter>
-          <AppWindow host={host} state={state} onStateChange={readState} />
-        </HashRouter>
+        <ApiProvider host={host}>
+          <HashRouter>
+            <AppWindow host={host} state={state} onStateChange={readState} />
+          </HashRouter>
+        </ApiProvider>
       ) : (
         <SignIn host={host} onSignedIn={readState} />
       )}

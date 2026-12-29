@@ -33,8 +33,9 @@ export function browserHost(reload = () => window.location.reload()): Host {
     async setOpenAtLogin(on) {
       localStorage.setItem(openAtLoginKey, String(on))
     },
+    // The mock daemon asks for no credential. A browser has no address for the real Factory.
     async connection() {
-      return null
+      return localStorage.getItem(mockDataKey) === 'true' ? { address: 'http://127.0.0.1:4710' } : null
     },
   }
 }

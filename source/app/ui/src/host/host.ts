@@ -10,10 +10,10 @@ export interface HostState {
   versions: { app: string; daemon: string }
 }
 
-/** Where the daemon listens, and the credential it asks of a request. Never logged or stored. */
+/** Where the daemon listens, and the credential it asks of a request, if any. Never logged or stored. */
 export interface Connection {
   address: string
-  credential: string
+  credential?: string
 }
 
 /** All that the page reaches outside itself. A shell may answer later, so every call is asynchronous. */
@@ -27,6 +27,6 @@ export interface Host {
   setAppearance(appearance: Appearance): Promise<void>
   /** Kept. */
   setOpenAtLogin(on: boolean): Promise<void>
-  /** `null` where no daemon runs. */
+  /** `null` where there is no daemon to call. */
   connection(): Promise<Connection | null>
 }
