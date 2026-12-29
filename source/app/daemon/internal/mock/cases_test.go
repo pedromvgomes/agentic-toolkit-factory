@@ -256,6 +256,53 @@ func repositories(value any) []string {
 	return found
 }
 
+// A repository is either covered or not, so the two lists share none, and some are not covered.
+func TestCasesAgreeOnTheCoveredRepositories(t *testing.T) {
+	server := serve(t, Cases)
+	list := func(query string, covered bool) []string {
+		t.Helper()
+		response, body := call(t, server, http.MethodGet, "/api/v1/repositories"+query, "")
+		var answer struct {
+			Repositories []struct {
+				Repository string `json:"repository"`
+				Covered    *bool  `json:"covered"`
+			} `json:"repositories"`
+		}
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &answer) != nil {
+			t.Fatalf("%q: %d %s", query, response.StatusCode, body)
+		}
+		var names []string
+		for _, row := range answer.Repositories {
+			if row.Covered == nil || *row.Covered != covered {
+				t.Errorf("%q: %s does not say covered is %t", query, row.Repository, covered)
+			}
+			names = append(names, row.Repository)
+		}
+		return names
+	}
+	listed, uncovered := list("", true), list("?covered=false", false)
+	if explicit := list("?covered=true", true); !slices.Equal(explicit, listed) {
+		t.Errorf("covered=true lists %v, its absence %v", explicit, listed)
+	}
+	if len(listed) == 0 {
+		t.Error("no repository is covered")
+	}
+	if len(uncovered) < 2 {
+		t.Errorf("%d repositories are not covered, want at least 2", len(uncovered))
+	}
+	for _, repository := range uncovered {
+		if slices.Contains(listed, repository) {
+			t.Errorf("%s is both covered and not", repository)
+		}
+	}
+	// UTF-8 compares byte by byte in code point order.
+	if !slices.IsSortedFunc(uncovered, func(a, b string) int {
+		return strings.Compare(strings.ToLower(a), strings.ToLower(b))
+	}) {
+		t.Errorf("not ordered by repository: %v", uncovered)
+	}
+}
+
 func TestCasesAnswerAFeatureByItsNumber(t *testing.T) {
 	response, body := call(t, serve(t, Cases), http.MethodGet,
 		"/api/v1/backlog/pedromvgomes/agentic-toolkit/390", "")
