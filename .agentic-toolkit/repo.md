@@ -52,8 +52,9 @@ redefined in this repo.
   and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
   `dist/` in place, which the `Makefile` targets build.
 - `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
-  components, built with Vite. It takes its colours from `source/brand/palette.json`. `README.md` says
-  how to run it.
+  components, built with Vite. It takes its colours from `source/brand/palette.json`. It reads the REST
+  API through `src/api/`, whose `contract.ts` is generated from the contract's bundle: after the bundle
+  changes, run `gmake generate-app-ui-types`, or `gmake build-app-ui` fails. `README.md` says how to run it.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
@@ -89,7 +90,7 @@ gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
 gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or smoke-app
 gmake build-factory   # one stage of one project; every project has its own targets
-gmake dev-app-ui      # serves the Mac app's page
+gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
 gmake build-app-shell # checks formatting, lints and builds the Rust project; Linux needs Tauri's packages
 gmake test-app-shell  # its tests
