@@ -80,6 +80,18 @@
   color: inherit;
 }
 
+.sidebar .vpg-side-nav-label {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.count {
+  color: var(--vpg-ink-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--vpg-font-weight-semibold);
+}
+
 .sidebar .vpg-side-nav-section-heading {
   padding: 0 10px;
   font-size: 0.8125rem;
@@ -98,6 +110,31 @@
   color: var(--vpg-ink-muted);
   font-size: 0.8125rem;
   line-height: 1.45;
+}
+
+.sidebar-foot > p {
+  margin: 0;
+}
+
+.sidebar-foot a {
+  color: inherit;
+}
+
+.sidebar-foot .sidebar-read {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: start;
+  white-space: normal;
+}
+
+.sidebar-read > svg {
+  flex: none;
 }
 
 /* The panel's colour is a button's, so a hovered button in it takes a tint that shows on it. */

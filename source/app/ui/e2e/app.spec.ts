@@ -77,5 +77,6 @@ test('the page asks no address but its own, and the mock daemon on mock data', a
     urls.filter((url) => !url.startsWith('data:') && new URL(url).origin !== origin)
   expect(foreign([...asked.slice(0, beforeMockData), ...asked.slice(afterMockData)])).toEqual([])
   const onMockData = foreign(asked.slice(beforeMockData, afterMockData))
+  expect(onMockData).not.toHaveLength(0)
   expect(onMockData.filter((url) => new URL(url).origin !== 'http://127.0.0.1:4710')).toEqual([])
 })

@@ -4,11 +4,14 @@ import { useConnect } from './provider.tsx'
 
 const context = (name: string) => ExecutionContext.root().newUnitOfWork(name)
 
-/** The inbox of these repositories, or of every covered one. */
-export function useInbox(repositories?: string[]) {
+/** The inbox of these repositories, or of every covered one. Nothing is read while it is not `enabled`. */
+export function useInbox(repositories?: string[], enabled = true) {
   const connect = useConnect()
   return useQuery({
     queryKey: ['inbox', repositories ?? null],
+    enabled,
+    // Dropped once no screen shows it, so that a choice made again does not show its counts of back then.
+    gcTime: 0,
     queryFn: async ({ signal }) => {
       const api = await connect()
       const request = api.get('/api/v1/inbox').query({ repository: repositories }).signal(signal)

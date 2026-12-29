@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from '@vipengele/react-ui'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
+import { ApiProvider } from '../api/provider.tsx'
 import { browserHost } from '../host/index.ts'
 import { AppWindow } from './app-window.tsx'
 
@@ -25,18 +26,20 @@ const entries = [
 const renderAt = (address: string, host = browserHost(), mockData = false) =>
   render(
     <MemoryRouter initialEntries={[address]}>
-      <AppWindow
-        host={host}
-        state={{
-          mockData,
-          signedIn: true,
-          appearance: 'system',
-          openAtLogin: false,
-          versions: { app: 'dev', daemon: 'dev' },
-          repositories: null,
-        }}
-        onStateChange={() => {}}
-      />
+      <ApiProvider host={host}>
+        <AppWindow
+          host={host}
+          state={{
+            mockData,
+            signedIn: true,
+            appearance: 'system',
+            openAtLogin: false,
+            versions: { app: 'dev', daemon: 'dev' },
+            repositories: null,
+          }}
+          onStateChange={() => {}}
+        />
+      </ApiProvider>
     </MemoryRouter>,
   )
 
