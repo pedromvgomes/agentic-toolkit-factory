@@ -84,3 +84,25 @@ export function useGitHubConnection() {
     },
   })
 }
+
+/** Starts connecting or renewing the connection. Answers the address to open in the browser. */
+export function useStartGitHubConnection() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async () => {
+      const api = await connect()
+      const request = api.post('/api/v1/github/connection/authorizations')
+      return (await request.send(context('start-github-connection'))).body
+    },
+  })
+}
+
+export function useEndGitHubConnection() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async () => {
+      const api = await connect()
+      await api.delete('/api/v1/github/connection').send(context('end-github-connection'))
+    },
+  })
+}

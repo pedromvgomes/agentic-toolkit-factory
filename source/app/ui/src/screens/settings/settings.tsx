@@ -5,6 +5,7 @@ import type { Appearance } from '../../theme/index.ts'
 import { useHostCall } from '../../window/use-host-call.ts'
 import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
+import { GitHubAccount } from './github-account.tsx'
 
 const appearances: { value: Appearance; label: string }[] = [
   { value: 'system', label: 'Same as the Mac' },
@@ -30,6 +31,9 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
 
   return (
     <Page title="Settings" subtitle="For this Mac, except where it says otherwise">
+      <Section title="Accounts">
+        <GitHubAccount host={host} />
+      </Section>
       <Section title="Appearance">
         <div className="settings-row">
           <span className="settings-name" id={appearanceId}>
