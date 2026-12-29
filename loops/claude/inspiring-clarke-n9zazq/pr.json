@@ -315,16 +315,173 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "conventions:comment-hygiene",
+      "commit": "b2ee07dbb306c296f20663d2fe488aebecef0f00",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "spikes/github-as-maintainer/RESULT.md:9"
+      ],
+      "finding": {
+        "category": "conventions:comment-hygiene",
+        "end_line": 11,
+        "failure_scenario": "A reader opens RESULT.md after ADR 0003 has been superseded, or without access to the issue tracker. The text still compares the App with `docs/adr/0003` and names `#90` as where the replacement is recorded. They cannot tell from the repository which decision is in force, which is the staleness the rule exists to prevent.",
+        "fingerprint": "de58dc2d0793",
+        "issue": "The result document explains the App's permissions by pointing at a ticket number and a pending replacement of an ADR. `review-notes/comments.md` (instructions/comments-describe-code-not-its-history) lists 'PR or ticket numbers' and roadmap words such as 'will be replaced by' as things not to write, and says the rule covers markdown.",
+        "origin": "introduced",
+        "path": "spikes/github-as-maintainer/RESULT.md",
+        "reviewed_head": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
+        "roots": [
+          5082925327
+        ],
+        "severity": "AMBER",
+        "start_line": 10,
+        "suggestion": "State only what was true of the run: the App held contents write, which is more than ADR 0003 gives the Factory App. Leave the decision to the ADR that supersedes 0003, and drop the ticket number."
+      },
+      "fingerprint": "de58dc2d0793",
+      "fix_files": [
+        "spikes/github-as-maintainer/RESULT.md"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "0454101494d7c20ae1065948e57cfc4571f56aa7",
+        "fingerprints": [
+          "f821e7f00bc3"
+        ]
+      },
+      "line": 10,
+      "loses": "a reader is sent to a tracker for a statement that goes stale",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 3,
+      "path": "spikes/github-as-maintainer/RESULT.md",
+      "reachable_by": "spikes/github-as-maintainer/RESULT.md:9",
+      "reason": "removed the sentence naming a ticket",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a documentation correction",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "3f1386246a0590d7185766dc2e6a085521b0109e",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "spikes/github-as-maintainer/README.md:58"
+      ],
+      "finding": {
+        "category": "correctness",
+        "end_line": 302,
+        "failure_scenario": "Case 1: run `node spike.mjs disconnect` when the `/token/scoped` call is refused and no scoped token was saved. `narrow` hits `if (!scoped.data.token) return;`, `tokens.scoped_token` is undefined, and the write is sent with `Bearer undefined`. It logs `scoped token writing after: 401`, the same line as a real revocation. Case 2: after the documented run, the maintainer runs `login` again (README section 3 asks for this for the expiry check) and then `lifetime`, to fill the 'not been run' gap in RESULT.md. `login` saves over `.env.spike` but keeps the `scoped_token` that `disconnect` killed. `lifetime` then logs `scoped token writing after refresh` as 401 and blames the renewal for it. Trigger: the CLI steps documented in spikes/github-as-maintainer/README.md.",
+        "fingerprint": "ba690aff9e44",
+        "issue": "`disconnect` and `lifetime` report the fate of `scoped_token` without checking that it was minted from the current grant, or that it exists. `narrow` returns early without throwing when no scoped token is issued, and `save` merges into the old file, so a stale or missing token is probed. The resulting 401 is logged as proof that ending the connection (or renewing) killed the narrowed token. That is a false answer to one of the questions the spike exists to settle.",
+        "origin": "introduced",
+        "path": "spikes/github-as-maintainer/spike.mjs",
+        "reviewed_head": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
+        "roots": [
+          5082925333
+        ],
+        "severity": "AMBER",
+        "start_line": 296,
+        "suggestion": "Have `narrow` return the token it minted, or fail when there is none, and use that value in `disconnect`. Clear `scoped_token` in `login` (`save({ ...token, scoped_token: undefined })`), so `lifetime` only probes a token from the current grant."
+      },
+      "fingerprint": "ba690aff9e44",
+      "fix_files": [
+        "spikes/github-as-maintainer/spike.mjs"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 296,
+      "loses": "a false answer about a narrowed token surviving renewal",
+      "needs": [
+        {
+          "condition": "lifetime is run after a second login without narrow",
+          "line": "spikes/github-as-maintainer/spike.mjs:272"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 3,
+      "path": "spikes/github-as-maintainer/spike.mjs",
+      "reachable_by": "spikes/github-as-maintainer/README.md:58",
+      "reason": "login drops the old narrowed token; a refused mint fails the step",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a throwaway spike with no tests; node --check passes",
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "840fb1cba883",
+      "fix_files": [],
+      "line": 20,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "spikes/github-as-maintainer/RESULT.md",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "89b23faa3571",
+      "fix_files": [],
+      "line": 36,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "spikes/github-as-maintainer/spike.mjs",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "25767aac679b",
+      "fix_files": [],
+      "line": 152,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "spikes/github-as-maintainer/spike.mjs",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
-    "pass": 3,
-    "review_base": "e3b2bef6fd55123cc5d1ca53b204bb462f8f87e4",
-    "started": "2026-12-29T07:04:53Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "782b07e64adac7198e09d9796479595053696b09",
   "phase": "pr",
   "steps": [
@@ -359,6 +516,23 @@
       "head_before": "e3b2bef6fd55123cc5d1ca53b204bb462f8f87e4",
       "pass": 2,
       "recorded": "2026-12-29T07:02:08Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "b2ee07dbb306c296f20663d2fe488aebecef0f00",
+        "3f1386246a0590d7185766dc2e6a085521b0109e"
+      ],
+      "fingerprints": [
+        "ba690aff9e44",
+        "de58dc2d0793"
+      ],
+      "head_after": "3f1386246a0590d7185766dc2e6a085521b0109e",
+      "head_before": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
+      "pass": 3,
+      "recorded": "2026-12-29T07:06:08Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
