@@ -19,7 +19,7 @@ The run did not record the App's full permission list.
 | Does the token carry the maintainer's ruleset bypass? | Yes. A pull request merges while `lydite/referral` is `pending`. The ruleset gives both the admin role and the maintainer a bypass; which of the two applies is not tested. |
 | What about approving the maintainer's own pull request? | Refused with 422. |
 | Can a session's token be narrowed, and do its writes still count? | Yes, with a limit. It writes as the maintainer, and is refused a label in the other repository and a branch without `contents`. It still opens an issue in the other repository, which is public. A private repository is not tested. |
-| Does it renew, and what does ending the connection do? | It renews without the client secret; the old token then answers 401 and the narrowed token still works. Deleting the grant (204) leaves the user token and the narrowed token answering 401. |
+| Does it renew, and what does ending the connection do? | It renews without the client secret; the old token then answers 401. The narrowed token still answers a read of the public repository with 200, which does not prove it alive; a write with it after a renewal is not tested. Deleting the grant (204) leaves the user token and the narrowed token answering 401. |
 
 Lifetimes reported: user token 8 hours, refresh token 15724799 seconds (about 182 days), narrowed
 token 8 hours. Expiry itself is not observed.

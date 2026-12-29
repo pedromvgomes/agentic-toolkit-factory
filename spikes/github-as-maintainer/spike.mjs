@@ -284,7 +284,8 @@ const steps = {
 		log("old token after refresh", (await api(before.access_token, "GET", "/user")).status);
 		log("new token", (await api(next.access_token, "GET", "/user")).status);
 		if (before.scoped_token) {
-			log("scoped token after refresh", (await api(before.scoped_token, "GET", `/repos/${REPO}`)).status);
+			const write = await api(before.scoped_token, "POST", `/repos/${REPO}/issues`, { title: "after refresh" });
+			log("scoped token writing after refresh", write.status);
 		}
 	},
 
