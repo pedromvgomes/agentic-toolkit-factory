@@ -42,7 +42,7 @@ test('the appearance and mock data are kept over a reload', async ({ page }) => 
   await expect(page.locator('.factory-root')).toHaveAttribute('data-vpg-mode', 'dark')
 })
 
-test('the page asks no address but its own', async ({ context, page, baseURL }) => {
+test('the page asks no address but its own, and the mock daemon on mock data', async ({ context, page, baseURL }) => {
   const asked: string[] = []
   context.on('request', (request) => asked.push(request.url()))
   page.on('websocket', (socket) => asked.push(socket.url()))
@@ -51,6 +51,7 @@ test('the page asks no address but its own', async ({ context, page, baseURL }) 
   await signInButton(page).click()
   await expect(page.getByRole('alert')).toHaveText('Signing in works only in the Mac app.')
 
+  const beforeMockData = asked.length
   await tryMockData(page).click()
   const entries = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
   await expect(entries).toHaveCount(13)
@@ -60,6 +61,7 @@ test('the page asks no address but its own', async ({ context, page, baseURL }) 
   }
   for (const name of ['Dark', 'Light', 'Same as the Mac']) await appearanceSegment(page, name).click()
   await mockDataLabel(page).click()
+  const afterMockData = asked.length
   await page.getByRole('button', { name: 'Use the real Factory' }).click()
   await expect(signInButton(page)).toBeVisible()
 
@@ -71,5 +73,10 @@ test('the page asks no address but its own', async ({ context, page, baseURL }) 
   const origin = new URL(baseURL as string).origin
   expect(asked).not.toHaveLength(0)
   // A `data:` address carries its own content, so nothing is asked for it.
-  expect(asked.filter((url) => !url.startsWith('data:') && new URL(url).origin !== origin)).toEqual([])
+  const foreign = (urls: string[]) =>
+    urls.filter((url) => !url.startsWith('data:') && new URL(url).origin !== origin)
+  expect(foreign([...asked.slice(0, beforeMockData), ...asked.slice(afterMockData)])).toEqual([])
+  const onMockData = foreign(asked.slice(beforeMockData, afterMockData))
+  expect(onMockData).not.toHaveLength(0)
+  expect(onMockData.filter((url) => new URL(url).origin !== 'http://127.0.0.1:4710')).toEqual([])
 })

@@ -1,3 +1,9 @@
+# api-types/ is a package of its own because openapi-typescript does not start on the TypeScript
+# the page compiles with: it gets its own here, under the same lockfile.
+packages:
+  - .
+  - api-types
+
 # Wait a week before installing newly published versions, transitive ones included, so a compromised
 # release has time to be caught and yanked. Minutes.
 minimumReleaseAge: 10080

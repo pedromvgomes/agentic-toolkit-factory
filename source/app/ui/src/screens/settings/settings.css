@@ -40,6 +40,24 @@
   margin: 0;
 }
 
+/* Wraps its text beside the buttons, rather than pushing them under it. */
+.settings-account {
+  flex: 1 1 320px;
+}
+
+.settings-actions {
+  display: flex;
+  gap: var(--vpg-space-2);
+}
+
+.settings-refusal {
+  display: block;
+}
+
+.settings-refusal:not(:empty) {
+  margin-top: var(--vpg-space-3);
+}
+
 .settings-failure {
   margin: 0;
 }

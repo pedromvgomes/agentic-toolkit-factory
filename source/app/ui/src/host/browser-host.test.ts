@@ -10,6 +10,7 @@ test('the first start is on the real Factory, signed out, looking like the compu
     appearance: 'system',
     openAtLogin: false,
     versions: { app: 'dev', daemon: 'dev' },
+    repositories: null,
   })
 })
 
@@ -25,8 +26,12 @@ test('opening at login is kept, and loads nothing again', async () => {
   expect(reload).not.toHaveBeenCalled()
 })
 
-test('a browser has no daemon to connect to', async () => {
+test('a browser calls the mock daemon without a credential on mock data, and has no other', async () => {
   expect(await browserHost().connection()).toBeNull()
+
+  await browserHost(() => {}).setMockData(true)
+
+  expect(await browserHost().connection()).toEqual({ address: 'http://127.0.0.1:4710' })
 })
 
 test('mock data and the appearance are kept', async () => {
@@ -64,3 +69,65 @@ test('somebody is signed in when a browser test says so', async () => {
 
   expect((await browserHost().readState()).signedIn).toBe(true)
 })
+
+test('each mode keeps its own choice of repositories, and loads nothing again', async () => {
+  const reload = vi.fn()
+  const host = browserHost(reload)
+  await host.setRepositories(['a/one'], false)
+  await host.setMockData(true)
+  reload.mockClear()
+
+  expect((await host.readState()).repositories).toBeNull()
+  await host.setRepositories(['a/two', 'a/three'], true)
+  expect((await browserHost().readState()).repositories).toEqual(['a/two', 'a/three'])
+  await host.setRepositories(null, true)
+  expect((await host.readState()).repositories).toBeNull()
+  expect(localStorage.getItem('factory.repositories.mock')).toBeNull()
+  expect(reload).not.toHaveBeenCalled()
+
+  await host.setMockData(false)
+  expect((await host.readState()).repositories).toEqual(['a/one'])
+})
+
+test('a choice is kept for the mode it names, whichever mode is on', async () => {
+  const host = browserHost(() => {})
+  await host.setMockData(true)
+
+  await host.setRepositories(['a/one'], false)
+
+  expect((await host.readState()).repositories).toBeNull()
+  await host.setMockData(false)
+  expect((await host.readState()).repositories).toEqual(['a/one'])
+})
+
+test('an address on GitHub opens in a new tab that cannot reach the page', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+
+  expect(await browserHost().openGitHub('https://github.com/a/b')).toBe(true)
+
+  expect(open.mock.calls).toEqual([['https://github.com/a/b', '_blank', 'noopener']])
+  open.mockRestore()
+})
+
+test('on mock data GitHub is not opened', async () => {
+  const open = vi.spyOn(window, 'open')
+  const host = browserHost(() => {})
+  await host.setMockData(true)
+
+  expect(await host.openGitHub('https://github.com/a/b')).toBe(false)
+
+  expect(open).not.toHaveBeenCalled()
+  open.mockRestore()
+})
+
+test.each(['https://github.com.example.com/a', 'https://someone@github.com/a', 'http://github.com/a'])(
+  '%s is refused',
+  async (address) => {
+    const open = vi.spyOn(window, 'open')
+
+    await expect(browserHost().openGitHub(address)).rejects.toThrow('Only an address on https://github.com/ is opened.')
+
+    expect(open).not.toHaveBeenCalled()
+    open.mockRestore()
+  },
+)

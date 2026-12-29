@@ -1,0 +1,134 @@
+.repositories {
+  position: relative;
+}
+
+/* The button stands in the header, at the end of the title's row. */
+.repositories .page-header {
+  padding-inline-end: 200px;
+}
+
+.repositories .repositories-add {
+  position: absolute;
+  inset: 18px 20px auto auto;
+}
+
+.repositories .page-body p {
+  margin: 0 0 var(--vpg-space-4);
+}
+
+.repositories .repositories-heading {
+  margin: 0;
+  padding: 14px 20px 4px;
+}
+
+.repositories-heading .count {
+  margin-inline-start: 6px;
+  font-size: 0.9375rem;
+}
+
+.repositories-table .vpg-table {
+  font-size: 0.9375rem;
+}
+
+.repositories-table .vpg-table-head {
+  color: var(--vpg-ink-muted);
+  font-size: 0.8125rem;
+}
+
+.repositories-table .vpg-table-head :is(th, td) {
+  border-block-end-color: var(--vpg-border);
+}
+
+.repositories-table :is(th, td):first-child {
+  padding-inline-start: 20px;
+}
+
+.repositories-table :is(th, td):last-child {
+  padding-inline-end: 20px;
+}
+
+.repositories-name,
+.repositories-branch {
+  display: block;
+}
+
+.repositories-branch {
+  color: var(--vpg-ink-muted);
+  font-size: 0.8125rem;
+  font-weight: var(--vpg-font-weight-regular);
+}
+
+.repositories-runs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--vpg-space-2);
+  color: var(--vpg-ink-muted);
+  font-weight: var(--vpg-font-weight-semibold);
+  vertical-align: middle;
+}
+
+.repositories-runs-yes {
+  color: var(--vpg-success);
+}
+
+.repositories-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--vpg-space-3);
+}
+
+.repositories-dialog > :is(p, h2) {
+  margin: 0;
+}
+
+/* An alert stays in the page without text, and then takes no room. */
+.repositories-dialog > [role="alert"]:empty {
+  position: absolute;
+}
+
+.repositories-dialog > .vpg-field-shell,
+.repositories-found {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.repositories-found {
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.repositories-option {
+  display: flex;
+  align-items: center;
+  gap: var(--vpg-space-2);
+  font-weight: var(--vpg-font-weight-medium);
+}
+
+.repositories-option .vpg-radio-button:not(:checked) {
+  border-color: var(--vpg-border-strong);
+}
+
+.repositories-dialog .repositories-meaning {
+  margin: 0;
+  padding-inline-start: calc(var(--vpg-icon-md) + var(--vpg-space-2));
+}
+
+.repositories-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--vpg-space-2);
+  width: 100%;
+}
+
+.repositories-stop {
+  margin-inline-end: auto;
+}
+
+.repositories-refusal {
+  display: block;
+}
+
+.repositories-refusal:not(:empty) {
+  margin-top: var(--vpg-space-3);
+}
