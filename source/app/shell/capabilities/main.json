@@ -9,6 +9,9 @@
     "allow-set-appearance",
     "allow-set-open-at-login",
     "allow-connection",
+    "allow-update-state",
+    "allow-check-for-update",
+    "allow-install-update",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize"
   ]

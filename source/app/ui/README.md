@@ -51,6 +51,11 @@ The Tauri host calls the shell's commands, and no others:
 | `set_appearance` | `{ appearance }` | |
 | `set_open_at_login` | `{ on }` | |
 | `connection` | | `{ address, credential }` of the daemon, or `null` when none runs |
+| `update_state` | | `{ state }`: `none`, or `available`, `installing` or `failed` with a `version`; `installing` adds `percent` (or `null`), `failed` adds `reason` |
+| `check_for_update` | | as `update_state`, after looking for a newer version |
+| `install_update` | | at once; `update_state` tells how the install goes |
+
+Settings asks `update_state` every second while it is open, so the page needs no event permission.
 
 A command that fails rejects with a string, which the host turns into an `Error` with that message. Nobody
 is signed in through this host, and signing in says that this version of the app cannot. The credential is
@@ -60,7 +65,8 @@ The browser host is a stand-in for the Mac app and keeps its state in `localStor
 `factory.mockData` (`true` or `false`), `factory.appearance` (`system`, `light` or `dark`),
 `factory.openAtLogin` (`true` or `false`, off at first) and `factory.signedIn` (`true`, which the page
 never writes: a browser test sets it, or a person in the console). Both of its versions are `dev`, and it
-has no daemon to connect to.
+has no daemon to connect to. It never has an update, and "Check now" says that updates work only in the Mac
+app.
 
 The sidebar's top strip, the bar over the sign-in screen and the screen that says the app could not start
 carry `data-tauri-drag-region`, so they move the Mac window.

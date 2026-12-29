@@ -5,6 +5,7 @@ import type { Appearance } from '../../theme/index.ts'
 import { useHostCall } from '../../window/use-host-call.ts'
 import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
+import { Updates } from './updates.tsx'
 
 const appearances: { value: Appearance; label: string }[] = [
   { value: 'system', label: 'Same as the Mac' },
@@ -70,6 +71,9 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
             onChange={(event) => attempt(() => host.setMockData(event.target.checked))}
           />
         </div>
+      </Section>
+      <Section title="Updates">
+        <Updates host={host} attempt={attempt} />
       </Section>
       {/* Present before it has text, because a screen reader announces a change to it. */}
       <Typography variant="body-sm" role="alert" className="settings-failure">

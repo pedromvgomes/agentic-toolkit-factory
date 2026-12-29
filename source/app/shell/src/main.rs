@@ -3,10 +3,6 @@
 mod daemon;
 mod only_copy;
 mod settings;
-#[allow(
-    dead_code,
-    reason = "the app shows no update, and only the try-out installs one"
-)]
 mod update;
 
 use std::path::PathBuf;
@@ -15,7 +11,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tauri::image::Image;
-use tauri::menu::MenuBuilder;
+use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::PageLoadEvent;
 use tauri::{App, AppHandle, Manager, RunEvent, State, Theme, WebviewWindowBuilder, WindowEvent};
@@ -27,6 +23,9 @@ use update::Updates;
 
 /// The window's label, which `capabilities/main.json` names too.
 const WINDOW: &str = "main";
+
+/// The menu bar icon's id.
+const TRAY: &str = "menu-bar";
 
 /// How long the daemon may take to say its version. The page draws nothing until then.
 const VERSION_PATIENCE: Duration = Duration::from_secs(3);
@@ -133,6 +132,21 @@ fn connection(shell: State<'_, Shell>) -> Option<Connection> {
     shell.supervisor.connection()
 }
 
+#[tauri::command(async)]
+fn update_state(shell: State<'_, Shell>) -> update::State {
+    shell.updates.state()
+}
+
+#[tauri::command]
+async fn check_for_update(app: AppHandle) -> Result<update::State, String> {
+    update::check(&app).await
+}
+
+#[tauri::command(async)]
+fn install_update(app: AppHandle) {
+    update::install(&app);
+}
+
 /// The native window's theme, or none to follow the system.
 fn theme(appearance: Appearance) -> Option<Theme> {
     match appearance {
@@ -156,7 +170,10 @@ fn main() {
             set_mock_data,
             set_appearance,
             set_open_at_login,
-            connection
+            connection,
+            update_state,
+            check_for_update,
+            install_update
         ])
         .setup(set_up)
         .on_window_event(|window, event| {
@@ -229,20 +246,57 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn add_menu_bar_icon(app: &App) -> tauri::Result<()> {
-    let menu = MenuBuilder::new(app)
-        .text("open", "Open Factory")
-        .text("quit", "Quit Factory")
-        .build()?;
-    TrayIconBuilder::new()
+    let menu = menu_bar_menu(app.handle())?;
+    TrayIconBuilder::with_id(TRAY)
         .icon_templated(menu_bar_image())
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_window(app),
+            "update" => update::install(app),
             "quit" => app.exit(0),
             _ => {}
         })
         .build(app)?;
     Ok(())
+}
+
+fn menu_bar_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let mut menu = MenuBuilder::new(app).text("open", "Open Factory");
+    if let Some((text, enabled)) = update_item(&app.state::<Shell>().updates.state()) {
+        let item = MenuItemBuilder::with_id("update", text)
+            .enabled(enabled)
+            .build(app)?;
+        menu = menu.item(&item);
+    }
+    menu.text("quit", "Quit Factory").build()
+}
+
+/// The menu's item about an update: its text, and whether it can be chosen. A failed install can be
+/// tried again.
+fn update_item(state: &update::State) -> Option<(String, bool)> {
+    match state {
+        update::State::None => None,
+        update::State::Available { version } | update::State::Failed { version, .. } => {
+            Some((format!("Install update {version}"), true))
+        }
+        update::State::Installing { version, .. } => {
+            Some((format!("Installing update {version}…"), false))
+        }
+    }
+}
+
+/// Makes the menu bar's menu say what the state of the update is when the main thread gets to it. It
+/// returns at once, unless it is called on the main thread.
+fn show_update(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(tray) = handle.tray_by_id(TRAY) else {
+            return;
+        };
+        if let Err(error) = menu_bar_menu(&handle).and_then(|menu| tray.set_menu(Some(menu))) {
+            eprintln!("the menu bar menu could not be changed: {error}");
+        }
+    });
 }
 
 /// The 18-point mark in the middle of a 22-point square, at two pixels a point. macOS scales a menu
@@ -319,6 +373,28 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("factory-{}-{name}", std::process::id()));
         std::fs::create_dir(&folder).unwrap();
         folder
+    }
+
+    #[test]
+    fn the_menu_offers_an_update_except_while_one_installs() {
+        let version = || "1.2.3".to_owned();
+        let offered = Some(("Install update 1.2.3".to_owned(), true));
+        assert_eq!(update_item(&update::State::None), None);
+        let available = update::State::Available { version: version() };
+        assert_eq!(update_item(&available), offered);
+        let failed = update::State::Failed {
+            version: version(),
+            reason: "no room".to_owned(),
+        };
+        assert_eq!(update_item(&failed), offered);
+        let installing = update::State::Installing {
+            version: version(),
+            percent: Some(40),
+        };
+        assert_eq!(
+            update_item(&installing),
+            Some(("Installing update 1.2.3…".to_owned(), false))
+        );
     }
 
     #[test]

@@ -59,6 +59,22 @@ test('there is no connection while no daemon runs', async () => {
   expect(await tauriHost().connection()).toBeNull()
 })
 
+test('the update is the shell’s, checked and installed by its commands', async () => {
+  const available = { state: 'available', version: '1.2.3' }
+  const calls = shell((command) => (command === 'install_update' ? null : available))
+  const host = tauriHost()
+
+  expect(await host.updateState()).toEqual(available)
+  expect(await host.checkForUpdate()).toEqual(available)
+  await host.installUpdate()
+
+  expect(calls).toEqual([
+    ['update_state', {}],
+    ['check_for_update', {}],
+    ['install_update', {}],
+  ])
+})
+
 test('a command that fails rejects with an Error that has its reason', async () => {
   shell(() => Promise.reject('The settings file cannot be written.'))
 

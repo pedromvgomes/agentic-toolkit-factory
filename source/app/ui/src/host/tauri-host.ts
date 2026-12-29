@@ -1,5 +1,5 @@
 import { type InvokeArgs, invoke } from '@tauri-apps/api/core'
-import type { Connection, Host, HostState } from './host.ts'
+import type { Connection, Host, HostState, UpdateState } from './host.ts'
 
 /** A command of the shell. One that fails rejects with a string, and a screen reads an `Error`'s message. */
 async function command<T = void>(name: string, args?: InvokeArgs): Promise<T> {
@@ -24,5 +24,8 @@ export function tauriHost(): Host {
     setAppearance: (appearance) => command('set_appearance', { appearance }),
     setOpenAtLogin: (on) => command('set_open_at_login', { on }),
     connection: () => command<Connection | null>('connection'),
+    updateState: () => command<UpdateState>('update_state'),
+    checkForUpdate: () => command<UpdateState>('check_for_update'),
+    installUpdate: () => command('install_update'),
   }
 }

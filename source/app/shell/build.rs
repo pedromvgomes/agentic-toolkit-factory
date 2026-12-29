@@ -6,6 +6,9 @@ const COMMANDS: &[&str] = &[
     "set_appearance",
     "set_open_at_login",
     "connection",
+    "update_state",
+    "check_for_update",
+    "install_update",
 ];
 
 fn main() {

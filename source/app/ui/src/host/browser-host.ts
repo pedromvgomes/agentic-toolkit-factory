@@ -36,5 +36,12 @@ export function browserHost(reload = () => window.location.reload()): Host {
     async connection() {
       return null
     },
+    async updateState() {
+      return { state: 'none' }
+    },
+    async checkForUpdate() {
+      throw new Error('Updates work only in the Mac app.')
+    },
+    async installUpdate() {},
   }
 }

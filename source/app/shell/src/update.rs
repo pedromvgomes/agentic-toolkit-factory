@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Url, async_runtime};
 use tauri_plugin_updater::{Result as UpdaterResult, Update, UpdaterExt};
 
-use crate::{Shell, daemon};
+use crate::{Shell, daemon, show_update};
 
 const RELEASES: &str = "https://api.github.com/repos/pedromvgomes/agentic-toolkit-factory/releases";
 
@@ -126,7 +126,11 @@ pub async fn check(app: &AppHandle) -> Result<State, String> {
             });
         found.update = update;
     }
-    Ok(found.state.clone())
+    let state = found.state.clone();
+    // The menu reads the state.
+    drop(found);
+    show_update(app);
+    Ok(state)
 }
 
 /// Starts to install the update that was found, if there is one, and returns at once. `Updates::state`
@@ -145,6 +149,9 @@ pub fn install(app: &AppHandle) {
         version: version.clone(),
         percent: None,
     };
+    // The menu reads the state.
+    drop(found);
+    show_update(app);
     let app = app.clone();
     async_runtime::spawn(async move {
         let result = download_and_replace(&app, update).await;
@@ -157,6 +164,7 @@ pub fn install(app: &AppHandle) {
             Err(reason) => {
                 eprintln!("the update to version {version} failed: {reason}");
                 updates.set(State::Failed { version, reason });
+                show_update(&app);
             }
         }
     });

@@ -29,6 +29,13 @@ test('a browser has no daemon to connect to', async () => {
   expect(await browserHost().connection()).toBeNull()
 })
 
+test('a browser has no update, and says that it cannot look for one', async () => {
+  const host = browserHost()
+
+  expect(await host.updateState()).toEqual({ state: 'none' })
+  await expect(host.checkForUpdate()).rejects.toThrow(new Error('Updates work only in the Mac app.'))
+})
+
 test('mock data and the appearance are kept', async () => {
   const host = browserHost(() => {})
   await host.setMockData(true)
