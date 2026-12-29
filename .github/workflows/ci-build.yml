@@ -10,10 +10,10 @@
 # Every Go module under source/ is built: tidy cleanliness, gofmt, golangci-lint, go vet and go build.
 # The npm package source/brand is type checked, and source/app/ui is type checked and built.
 # The Cargo package source/app/shell is checked and built on Linux.
-# The release's build, toleo-build.yml, runs for source/factory and source/app with a made-up plan of
-# version v0.0.0, so a release needs no step that a pull request has not run. It builds the Mac app on
-# a macOS runner, checks that it starts, ends its daemon and installs, and keeps each module's files
-# as an artifact.
+# The release's build stage, toleo-build.yml, runs for source/factory and source/app with a made-up
+# plan of version v0.0.0, so a pull request runs every step of that stage. It builds the Mac app on a
+# macOS runner, checks that it starts, ends its daemon and installs, and keeps each module's files as
+# an artifact. The stages after it, which tag, sign (toleo-ship.yml) and publish, run only in a release.
 # `toleo check` runs too, so a go.mod that .toleo.yaml neither lists nor excludes fails the pull
 # request that adds it. `toleo repo check` does not: CI installs the newest toleo, and one that
 # renders toleo.yml differently fails every pull request.
