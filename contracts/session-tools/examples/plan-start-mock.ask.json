@@ -1,0 +1,35 @@
+{
+  "run": "exec-plan-start",
+  "kind": "mock",
+  "progress": {
+    "step": "Checking the screen that starts an Execution",
+    "settled": [
+      {
+        "question": "What can be started",
+        "answer": "A Backlog item or a Feature."
+      },
+      {
+        "question": "Where an Execution is started from",
+        "answer": "A button on the item or the Feature."
+      },
+      {
+        "question": "Whether a label has to be touched",
+        "answer": "No. The maintainer starts it without touching one."
+      },
+      {
+        "question": "Whether a start asks to be confirmed",
+        "answer": "No. It can be cancelled while it waits for a slot."
+      },
+      {
+        "question": "What the maintainer sees after the start",
+        "answer": "The queued Execution."
+      }
+    ],
+    "left": 0
+  },
+  "mock": {
+    "title": "Start an Execution",
+    "note": "The button sits beside the item's title.",
+    "file": "/tmp/mocks/start-an-execution.svg"
+  }
+}

@@ -152,6 +152,21 @@ const objectsAreClosed = rule((root, report) => {
   }
 });
 
+// Not every side's regex engine has lookahead or lookbehind: RE2, behind Go's regexp, has neither.
+// The test reads the pattern's text, so an escaped paren before `?=`, as in `\(?=`, is refused too.
+const patternsArePortable = () => ({
+  Schema: {
+    enter(schema, ctx) {
+      if (/\(\?<?[=!]/.test(schema.pattern)) {
+        ctx.report({
+          message: "A pattern has no lookahead or lookbehind: not every side's regex engine compiles one.",
+          location: ctx.location.child('pattern'),
+        });
+      }
+    },
+  },
+});
+
 export default function contractPlugin() {
   return {
     id: 'contract',
@@ -160,6 +175,7 @@ export default function contractPlugin() {
         'answer-has-example': answerHasExample,
         'error-code-has-example': errorCodeHasExample,
         'objects-are-closed': objectsAreClosed,
+        'patterns-are-portable': patternsArePortable,
       },
     },
   };

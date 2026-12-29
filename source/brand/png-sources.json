@@ -1,1 +1,62 @@
-{}
+{
+  "source/app/shell/icons/128x128.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "5adad9ecc2238841c47ffd3048aa5361535dcda69a5c03184ba4c5dd5b3a6c6b"
+  },
+  "source/app/shell/icons/128x128@2x.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "4e3d1e075f5a40ed5db23ada65dc528c36c56135c8eaffd4ed3ffef49f287d07"
+  },
+  "source/app/shell/icons/16x16.png": {
+    "svg": "favicon-16.svg",
+    "sha256": "82ad814e4f06cbbc59b6551c143a2c151eb23de2deabb5926f560ee31b07104f",
+    "pngSha256": "32d781717c6368a76c057d5ad5931d52b1c30f426068ce2b9105fd7121437dc7"
+  },
+  "source/app/shell/icons/16x16@2x.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "1fdb61d51d1741ad8d6ee1c5a1bd3ae6b0bd0a26883638d182bd660c35fc3e13"
+  },
+  "source/app/shell/icons/256x256.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "4e3d1e075f5a40ed5db23ada65dc528c36c56135c8eaffd4ed3ffef49f287d07"
+  },
+  "source/app/shell/icons/256x256@2x.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "086d423d4caefdd4ff68c79ca0f63c1a51c31255fff57fb2f26a315b618434c9"
+  },
+  "source/app/shell/icons/32x32.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "1fdb61d51d1741ad8d6ee1c5a1bd3ae6b0bd0a26883638d182bd660c35fc3e13"
+  },
+  "source/app/shell/icons/32x32@2x.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "affecdcb65dcfcd1e5da720a3fa617427b84e3c6b113477d0616e65b4674b6ca"
+  },
+  "source/app/shell/icons/512x512.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "086d423d4caefdd4ff68c79ca0f63c1a51c31255fff57fb2f26a315b618434c9"
+  },
+  "source/app/shell/icons/512x512@2x.png": {
+    "svg": "app-icon.svg",
+    "sha256": "5d95fa6ca96f314ea895a122ce14d6ade7e27351ac5b9e336415f031d85313ca",
+    "pngSha256": "812ae13111d164054db2448881f662e360e554bbcadef1c6605f4a994cf59dcd"
+  },
+  "source/app/shell/icons/menu-bar.png": {
+    "svg": "mark-one-colour.svg",
+    "sha256": "8ebd07daad2d2ae4a4e02a65b1641dd670ab8b9f05e612e515f2d7c3863bfcba",
+    "pngSha256": "bdc901e40fecd8d13c088a01b2c6b41d47dbc49ca9ba8826e7d8314bd6d2c07b"
+  },
+  "source/app/shell/icons/menu-bar@2x.png": {
+    "svg": "mark-one-colour.svg",
+    "sha256": "8ebd07daad2d2ae4a4e02a65b1641dd670ab8b9f05e612e515f2d7c3863bfcba",
+    "pngSha256": "92d5282b58be47e01afddba5b479808b48665c8deac554f9279d3c9b16a83565"
+  }
+}

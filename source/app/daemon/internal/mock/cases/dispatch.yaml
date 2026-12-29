@@ -1,0 +1,112 @@
+- operation: getDispatch
+  response:
+    body:
+      slots:
+        total: 3
+        free: 1
+      harnesses:
+        - harness: claude
+          label: Claude
+          leases:
+            held: 2
+            total: 3
+        - harness: codex
+          label: Codex
+          leases:
+            held: 0
+            total: 1
+          pause:
+            by: policy
+            reason: The weekly usage limit is nearly reached
+            since: '2026-12-14T08:40:00Z'
+            until: '2026-12-15T00:00:00Z'
+
+- operation: pauseDispatch
+  response:
+    body:
+      slots:
+        total: 3
+        free: 1
+      pause:
+        by: person
+        reason: Paused by you
+        since: '2026-12-14T09:26:00Z'
+      harnesses:
+        - harness: claude
+          label: Claude
+          leases:
+            held: 2
+            total: 3
+        - harness: codex
+          label: Codex
+          leases:
+            held: 0
+            total: 1
+          pause:
+            by: policy
+            reason: The weekly usage limit is nearly reached
+            since: '2026-12-14T08:40:00Z'
+            until: '2026-12-15T00:00:00Z'
+
+- operation: resumeDispatch
+  response:
+    body:
+      slots:
+        total: 3
+        free: 1
+      harnesses:
+        - harness: claude
+          label: Claude
+          leases:
+            held: 2
+            total: 3
+        - harness: codex
+          label: Codex
+          leases:
+            held: 0
+            total: 1
+          pause:
+            by: policy
+            reason: The weekly usage limit is nearly reached
+            since: '2026-12-14T08:40:00Z'
+            until: '2026-12-15T00:00:00Z'
+
+- operation: pauseHarness
+  response:
+    body:
+      slots:
+        total: 3
+        free: 1
+      harnesses:
+        - harness: claude
+          label: Claude
+          leases:
+            held: 2
+            total: 3
+        - harness: codex
+          label: Codex
+          leases:
+            held: 0
+            total: 1
+          pause:
+            by: person
+            reason: Paused by you
+            since: '2026-12-14T09:26:00Z'
+
+- operation: resumeHarness
+  response:
+    body:
+      slots:
+        total: 3
+        free: 1
+      harnesses:
+        - harness: claude
+          label: Claude
+          leases:
+            held: 2
+            total: 3
+        - harness: codex
+          label: Codex
+          leases:
+            held: 0
+            total: 1

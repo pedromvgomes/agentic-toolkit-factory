@@ -19,3 +19,4 @@ rules:
   contract/answer-has-example: error
   contract/error-code-has-example: error
   contract/objects-are-closed: error
+  contract/patterns-are-portable: error

@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "What the page in the app's window may do: call this app's own commands and move the window",
+  "windows": ["main"],
+  "permissions": [
+    "allow-read-state",
+    "allow-set-mock-data",
+    "allow-set-appearance",
+    "allow-set-open-at-login",
+    "allow-connection",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize"
+  ]
+}

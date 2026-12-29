@@ -26,7 +26,7 @@ paths:
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
                     backlogItems: {read_and_queue: 3, needs_detailing: 4, needs_information: 0, blocked: 3, queued: 1, running: 2, in_review: 1, stopped: 2}
-                    executions: {queued: 1, running: 2, succeeded: 2, failed: 0, blocked: 0, lost: 0, cancelled: 0}
+                    executions: {queued: 1, running: 2, waiting: 3, paused: 0, succeeded: 2, failed: 0, blocked: 0, lost: 0, cancelled: 0}
                     pullRequests: {needs_you: 3, moving: 2, ready: 4, held: 1}
                     deferredFindings: {red: 3, amber: 20, green: 0}
                 narrowed:
@@ -34,7 +34,7 @@ paths:
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
                     backlogItems: {read_and_queue: 0, needs_detailing: 0, needs_information: 0, blocked: 2, queued: 0, running: 0, in_review: 0, stopped: 0}
-                    executions: {queued: 0, running: 0, succeeded: 0, failed: 0, blocked: 0, lost: 0, cancelled: 0}
+                    executions: {queued: 0, running: 0, waiting: 1, paused: 0, succeeded: 0, failed: 0, blocked: 0, lost: 0, cancelled: 0}
                     pullRequests: {needs_you: 1, moving: 0, ready: 3, held: 0}
                     deferredFindings: {red: 0, amber: 9, green: 0}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
@@ -66,11 +66,13 @@ schemas:
       executions:
         type: object
         description: Executions per status, over the records kept.
-        required: [queued, running, succeeded, failed, blocked, lost, cancelled]
+        required: [queued, running, waiting, paused, succeeded, failed, blocked, lost, cancelled]
         additionalProperties: false
         properties:
           queued: {type: integer, minimum: 0}
           running: {type: integer, minimum: 0}
+          waiting: {type: integer, minimum: 0}
+          paused: {type: integer, minimum: 0}
           succeeded: {type: integer, minimum: 0}
           failed: {type: integer, minimum: 0}
           blocked: {type: integer, minimum: 0}

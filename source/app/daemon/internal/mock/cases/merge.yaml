@@ -1,0 +1,37 @@
+- operation: holdPullRequest
+  response:
+    body:
+      state: held
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit
+        number: 434
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/434
+      title: Bump mvdan sh from 3.14.1 to 3.15.0
+      headCommit: 434ab9434ab9434ab9434ab9434ab9434ab9434a
+      risk:
+        level: low
+        reason: All checks green
+      hold:
+        reason: until v0.34.0 is out
+        at: '2026-12-14T07:52:00Z'
+      actions:
+        - kind: release_hold
+          label: Release the hold
+          confirm: false
+
+- operation: releasePullRequestHold
+  response:
+    status: 204
+
+- operation: mergePullRequest
+  response:
+    body:
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit
+        number: 464
+        url: https://github.com/pedromvgomes/agentic-toolkit/pull/464
+      mergeCommit: c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff
+      mergedAt: '2026-12-14T09:27:00Z'
+      release:
+        module: source/toolkit
+        version: v0.34.0

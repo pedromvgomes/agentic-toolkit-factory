@@ -1,0 +1,32 @@
+- operation: getGitHubConnection
+  response:
+    body:
+      status: connected
+      account:
+        login: pedromvgomes
+        url: https://github.com/pedromvgomes
+      unavailable: []
+
+- operation: endGitHubConnection
+  response:
+    body:
+      status: not_connected
+      unavailable:
+        - Queuing
+        - Answering
+        - Approving
+        - Merging
+
+- operation: startGitHubConnection
+  response:
+    status: 201
+    body:
+      authorizeUrl: https://github.com/login/oauth/authorize?client_id=Iv1.0123456789abcdef&state=q3J9x0mZtV7cL2bN
+      expiresAt: '2026-12-14T09:36:00Z'
+
+- operation: finishGitHubConnection
+  response:
+    body: |
+      <!doctype html>
+      <title>Connected</title>
+      <p>GitHub is connected. Go back to the app.</p>

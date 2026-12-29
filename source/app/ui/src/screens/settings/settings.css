@@ -1,0 +1,70 @@
+/* A column of section titles beside a column of rows. */
+.settings-section {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 720px);
+  padding: 20px;
+  border-bottom: 1px solid var(--vpg-border);
+}
+
+.settings-section .settings-title {
+  margin: 8px 0 0;
+  font-size: 1.0625rem;
+}
+
+.settings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vpg-space-3);
+  min-height: 40px;
+}
+
+.settings-section .settings-title-hint {
+  margin: 0;
+}
+
+.settings-row + .settings-row {
+  margin-top: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vpg-border);
+}
+
+.settings-name {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: var(--vpg-font-weight-semibold);
+}
+
+.settings-row .settings-hint {
+  margin: 0;
+}
+
+.settings-failure {
+  margin: 0;
+}
+
+/* Takes room only while it has a reason to show. */
+.settings-failure:not(:empty) {
+  padding: 12px 20px;
+}
+
+/* The track has the sidebar's grey, and the chosen segment the colour of a button. */
+.settings-section .vpg-segmented-control {
+  border-color: var(--vpg-factory-sidebar);
+  background-color: var(--vpg-factory-sidebar);
+}
+
+/* The library draws a switch that is off in the panel colour, which hardly shows on the page. */
+.settings-section .vpg-toggle:not(:checked) {
+  border-color: var(--vpg-border-strong);
+  background-color: var(--vpg-border-strong);
+}
+
+.settings-section .vpg-toggle:not(:checked)::before {
+  background-color: var(--vpg-accent-contrast);
+}
+
+.settings-section .vpg-segmented-control-segment {
+  color: var(--vpg-ink);
+}

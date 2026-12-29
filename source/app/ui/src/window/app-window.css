@@ -1,0 +1,111 @@
+.window {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.window-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+/* The library's variables, as the parts inside a grey sidebar need them. */
+.sidebar {
+  --vpg-accent-wash: var(--vpg-factory-selected);
+  --vpg-surface-hover: color-mix(in srgb, var(--vpg-factory-selected) 50%, transparent);
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 224px;
+  border-right: 1px solid var(--vpg-border);
+  background-color: var(--vpg-factory-sidebar);
+}
+
+.sidebar-top {
+  flex: none;
+  padding: 19px 10px 7px;
+}
+
+.sidebar-top-content {
+  display: flex;
+  justify-content: flex-end;
+  height: 26px;
+}
+
+.sidebar .mock-label {
+  gap: 6px;
+  height: 26px;
+  min-height: 26px;
+  border-radius: var(--vpg-radius-full);
+  font-size: var(--vpg-font-size-sm);
+  font-weight: var(--vpg-font-weight-semibold);
+}
+
+.sidebar .vpg-side-nav {
+  flex: 1;
+  gap: 1px;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: 0 10px 10px;
+  border: none;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: var(--vpg-font-weight-medium);
+}
+
+.sidebar .vpg-side-nav-group {
+  gap: 1px;
+}
+
+.sidebar .vpg-side-nav-row {
+  flex: none;
+  min-height: 32px;
+  padding-block: 0;
+  padding-inline: 10px;
+  border-radius: var(--vpg-radius);
+}
+
+.sidebar .vpg-side-nav-item[aria-current="page"] {
+  font-weight: var(--vpg-font-weight-semibold);
+}
+
+.sidebar .vpg-side-nav-icon {
+  color: var(--vpg-ink-muted);
+}
+
+.sidebar .vpg-side-nav-item[aria-current="page"] .vpg-side-nav-icon {
+  color: inherit;
+}
+
+.sidebar .vpg-side-nav-section-heading {
+  padding: 0 10px;
+  font-size: 0.8125rem;
+  line-height: 24px;
+}
+
+.sidebar .vpg-side-nav-section-group:not(:first-child) {
+  margin-top: 9px;
+}
+
+.sidebar-foot {
+  flex: none;
+  margin: 0 10px;
+  padding: 12px 10px 14px;
+  border-top: 1px solid var(--vpg-border);
+  color: var(--vpg-ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+/* The panel's colour is a button's, so a hovered button in it takes a tint that shows on it. */
+.mock-panel {
+  --vpg-surface-hover: color-mix(in srgb, var(--vpg-ink) 6%, var(--vpg-surface-raised));
+  width: 20rem;
+}
+
+.mock-panel .mock-panel-text {
+  margin: 0 0 var(--vpg-space-3);
+}

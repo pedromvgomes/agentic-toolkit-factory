@@ -1,0 +1,53 @@
+- operation: listRepositories
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      repositories:
+        - repository: pedromvgomes/agentic-toolkit
+          url: https://github.com/pedromvgomes/agentic-toolkit
+          defaultBranch: main
+          runsQueuedWork: true
+          starts:
+            - implement
+          tokenWrites:
+            - contents
+            - pull_requests
+          needsYou: 13
+          running: 2
+        - repository: pedromvgomes/agentic-toolkit-factory
+          url: https://github.com/pedromvgomes/agentic-toolkit-factory
+          defaultBranch: main
+          runsQueuedWork: true
+          starts:
+            - implement
+          tokenWrites:
+            - contents
+            - pull_requests
+          needsYou: 5
+          running: 0
+        - repository: pedromvgomes/agentic-driver
+          url: https://github.com/pedromvgomes/agentic-driver
+          defaultBranch: main
+          runsQueuedWork: false
+          starts: []
+          tokenWrites: []
+          needsYou: 0
+          running: 0
+
+- operation: coverRepository
+  response:
+    body:
+      repository: pedromvgomes/agentic-driver
+      url: https://github.com/pedromvgomes/agentic-driver
+      defaultBranch: main
+      runsQueuedWork: false
+      starts: []
+      tokenWrites: []
+      needsYou: 0
+      running: 0
+
+- operation: uncoverRepository
+  response:
+    status: 204

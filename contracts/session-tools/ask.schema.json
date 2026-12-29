@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "description": "Puts one question, plan or mock to the maintainer, with the progress so far. Send the one object that kind names and neither of the other two.",
+  "required": ["run", "kind", "progress"],
+  "additionalProperties": false,
+  "properties": {
+    "run": {"type": "string", "description": "The run id you were given."},
+    "kind": {
+      "type": "string",
+      "enum": ["question", "plan", "mock"],
+      "description": "What you are asking about. Send the object with the same name."
+    },
+    "progress": {
+      "type": "object",
+      "description": "Where the session is. The maintainer reads it beside what you ask.",
+      "required": ["step", "settled", "left"],
+      "additionalProperties": false,
+      "properties": {
+        "step": {"type": "string", "description": "The step you are at, in one short sentence in your own words."},
+        "settled": {
+          "type": "array",
+          "description": "Every decision settled so far, oldest first. Send the whole list each time. Empty when nothing is settled.",
+          "items": {
+            "type": "object",
+            "description": "One settled decision.",
+            "required": ["question", "answer"],
+            "additionalProperties": false,
+            "properties": {
+              "question": {"type": "string", "description": "What had to be decided."},
+              "answer": {"type": "string", "description": "What was decided."}
+            }
+          }
+        },
+        "left": {"type": "integer", "minimum": 0, "description": "About how many decisions are left. An estimate."}
+      }
+    },
+    "question": {
+      "type": "object",
+      "description": "One question with its options. Send it when kind is question.",
+      "required": ["text", "options", "recommended"],
+      "additionalProperties": false,
+      "properties": {
+        "text": {"type": "string", "description": "The question itself."},
+        "background": {
+          "type": "string",
+          "description": "What the maintainer needs to know to answer, in Markdown. Leave it out when there is nothing to add."
+        },
+        "options": {
+          "type": "array",
+          "description": "Two to four answers to choose from. The maintainer can also answer in their own words.",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "description": "One answer to choose.",
+            "required": ["label", "description"],
+            "additionalProperties": false,
+            "properties": {
+              "label": {"type": "string", "description": "The answer in a few words."},
+              "description": {"type": "string", "description": "What choosing it means."}
+            }
+          }
+        },
+        "recommended": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "The position in options of the one you recommend, counted from 0."
+        }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "description": "A plan to approve or send back with notes. Send it when kind is plan.",
+      "required": ["title", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {"type": "string", "description": "What the plan is for, in one line."},
+        "body": {
+          "type": "string",
+          "description": "Everything you will write to GitHub, as one Markdown text."
+        }
+      }
+    },
+    "mock": {
+      "type": "object",
+      "description": "A picture of a screen to approve or send back with notes. Send it when kind is mock.",
+      "required": ["title", "file"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {"type": "string", "description": "What the picture shows, in one line."},
+        "note": {
+          "type": "string",
+          "description": "What you want to say about it. Leave it out when there is nothing to add."
+        },
+        "file": {
+          "type": "string",
+          "pattern": "\\.svg$",
+          "description": "The path of the .svg file on this machine."
+        }
+      }
+    }
+  },
+  "if": {"required": ["kind"], "properties": {"kind": {"const": "question"}}},
+  "then": {"required": ["question"], "properties": {"plan": false, "mock": false}},
+  "else": {
+    "if": {"required": ["kind"], "properties": {"kind": {"const": "plan"}}},
+    "then": {"required": ["plan"], "properties": {"question": false, "mock": false}},
+    "else": {"required": ["mock"], "properties": {"question": false, "plan": false}}
+  }
+}

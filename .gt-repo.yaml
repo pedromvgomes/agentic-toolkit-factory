@@ -21,12 +21,18 @@ dependabot:
     directory: /
   - ecosystem: gomod
     directory: /source/factory
+  - ecosystem: gomod
+    directory: /source/app/daemon
   - ecosystem: npm
     directory: /contracts/rest-api
-  - ecosystem: gomod
-    directory: /source/image
+  - ecosystem: npm
+    directory: /contracts/session-tools
   - ecosystem: npm
     directory: /source/brand
+  - ecosystem: npm
+    directory: /source/app/ui
+  - ecosystem: cargo
+    directory: /source/app/shell
 dependabot_auto_merge:
   enabled: true
 gt_bot_app:

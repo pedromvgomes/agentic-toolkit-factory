@@ -6,9 +6,11 @@
 # It is called by ci-orchestration.yml and must keep `workflow_call`, or the
 # orchestrator loses the stage.
 #
-# Every Go module under source/ is built in its own directory: tidy
-# cleanliness, gofmt, golangci-lint, go vet and go build. The container image of source/image is
-# built and smoke tested when a change reaches it. The npm package source/brand is type checked.
+# Each job sets up its tools and calls targets of the Makefile, so a developer runs the same checks.
+# Every Go module under source/ is built: tidy cleanliness, gofmt, golangci-lint, go vet and go build.
+# The npm package source/brand is type checked, and source/app/ui is type checked and built.
+# The Cargo package source/app/shell is checked and built on Linux. A macOS runner builds the Mac app,
+# checks that it starts and ends its daemon, and keeps its archive as an artifact.
 name: ci-build
 
 on:
@@ -25,10 +27,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [factory, image]
-    defaults:
-      run:
-        working-directory: source/${{ matrix.project }}
+        include:
+          - project: factory
+            dir: source/factory
+          - project: app-daemon
+            dir: source/app/daemon
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,32 +39,20 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: source/${{ matrix.project }}/go.mod
-          cache-dependency-path: source/${{ matrix.project }}/go.mod
+          go-version-file: ${{ matrix.dir }}/go.mod
+          cache-dependency-path: ${{ matrix.dir }}/go.mod
 
-      - name: go mod tidy leaves go.mod and go.sum unchanged
-        run: |
-          go mod tidy
-          git diff --exit-code -- go.mod go.sum
-
-      - name: gofmt reports no file
-        run: test -z "$(gofmt -l .)"
-
-      - name: golangci-lint
+      - name: Install golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
         with:
           version: v2.15.0
-          working-directory: source/${{ matrix.project }}
+          install-only: true
 
-      - run: go vet ./...
-      - run: go build ./...
+      - run: make build-${{ matrix.project }}
 
   brand:
     name: build (brand)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: source/brand
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,44 +60,133 @@ jobs:
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
           cache-dependency-path: source/brand/package-lock.json
 
-      - run: npm ci
-      - run: npx tsc --noEmit
+      - run: make install-brand
+      - run: make build-brand
 
-  # The job runs on every change and builds only when one can alter the image, so it reports a
-  # result either way.
-  image:
-    name: image smoke test
+  app-ui:
+    name: build (app-ui)
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/app/ui/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: source/app/ui/pnpm-lock.yaml
+
+      - run: make install-app-ui
+      - run: make build-app-ui
+
+  app-shell:
+    name: build (app-shell)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: source/app/daemon/go.mod
+          cache-dependency-path: source/app/daemon/go.mod
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/app/ui/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: source/app/ui/pnpm-lock.yaml
+
+      - name: Install Tauri's packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
+
+      # Cargo.toml's rust-version is the one place the toolchain is named.
+      - name: Install Rust
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' source/app/shell/Cargo.toml)
+          rustup toolchain install "$version" --profile minimal --component clippy,rustfmt
+          rustup default "$version"
+
+      - run: make install-app-ui
+      - run: make build-app-shell
+
+  app-mac:
+    name: build (mac app)
+    # An Apple silicon runner.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      # With no base commit to compare against, or one git cannot read, the image is built.
-      - name: Decide whether the change reaches the image
-        id: changes
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-        run: |
-          if [[ -n "$BASE" ]] && git diff --quiet "$BASE" HEAD -- source/image source/factory; then
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "neither source/image nor source/factory changed"
-          else
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: steps.changes.outputs.build == 'true'
         with:
-          go-version-file: source/image/go.mod
-          cache-dependency-path: source/image/go.mod
+          go-version-file: source/app/daemon/go.mod
+          cache-dependency-path: source/app/daemon/go.mod
 
-      - name: Build the image and smoke test it
-        if: steps.changes.outputs.build == 'true'
-        run: source/image/smoke.sh
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/app/ui/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: source/app/ui/pnpm-lock.yaml
+
+      # The Makefile needs a newer GNU make than the one of macOS. The make built here produces the
+      # archive a person installs, so its source is pinned by checksum. build.sh needs no make.
+      - name: Install GNU make
+        env:
+          MAKE_URL: https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz
+          MAKE_SHA256: dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
+        run: |
+          dir="$(mktemp -d "${RUNNER_TEMP}/make.XXXXXX")"
+          archive="${dir}/${MAKE_URL##*/}"
+          curl --fail --silent --show-error --location --proto '=https' --output "$archive" "$MAKE_URL"
+          got="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
+          if [[ "$got" != "$MAKE_SHA256" ]]; then
+            echo "::error::${MAKE_URL##*/} has SHA-256 ${got}, not the pinned ${MAKE_SHA256}"
+            exit 1
+          fi
+          tar -xzf "$archive" -C "$dir" --strip-components=1
+          (cd "$dir" && ./configure --disable-dependency-tracking && ./build.sh)
+          mkdir "${dir}/bin"
+          cp "${dir}/make" "${dir}/bin/gmake"
+          echo "${dir}/bin" >> "$GITHUB_PATH"
+
+      # Cargo.toml's rust-version is the one place the toolchain is named.
+      - name: Install Rust
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' source/app/shell/Cargo.toml)
+          rustup toolchain install "$version" --profile minimal --component clippy,rustfmt
+          rustup default "$version"
+
+      - run: gmake install-app-ui
+      - run: gmake build-app
+      - run: gmake smoke-app
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: factory-app_darwin_arm64
+          path: source/app/shell/target/factory-app_darwin_arm64.tar.gz
+          if-no-files-found: error
+          retention-days: 7

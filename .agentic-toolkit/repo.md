@@ -1,11 +1,11 @@
 # agentic-toolkit-factory
 
 The **Factory** for agentic-toolkit runs agentic-toolkit's Workflow Definitions as Workflow
-Executions: one container per Execution, supervised by a Durable Object, with a fixed number
-running at once. Its first Workflow, "implement backlog item", takes a **Backlog item** from
-`agtk:queued` to an open pull request without a person starting it. Around the Executions the
-Factory keeps the **Backlog** moving: it unblocks items whose **Predecessor**s are done and
-sweeps stalled items back to the queue.
+Executions: one container per Execution, supervised by a Durable Object, with a fixed number of
+slots for what starts from the queue. Its first Workflow, "implement backlog item", takes a
+**Backlog item** from `agtk:queued` to an open pull request without a person starting it. Around the
+Executions the Factory keeps the **Backlog** moving: it unblocks items whose **Predecessor**s are
+done and sweeps stalled items back to the queue.
 
 Read `CONTEXT.md` before naming anything. Its terms (Backlog, Backlog item, Stub, Feature,
 Factory, Dispatcher, Factory App, Predecessor) are copied from agentic-toolkit's `CONTEXT.md`,
@@ -30,8 +30,10 @@ redefined in this repo.
 
 ## Layout
 
-- `source/<project>/` — all code. Each project is its own Go module with its own `go.mod`, or its
-  own npm package with its own `package-lock.json`. Nothing builds at the repo root.
+- `source/<project>/` — the programs and packages. Each project is its own Go module with its own
+  `go.mod`, its own npm package with its own lockfile, or its own Cargo package with its own
+  `Cargo.lock`, and may be nested, as `source/app/daemon` is. The repo root holds no module or package,
+  only the `Makefile` that runs their commands.
   `source/factory` declares the repo path, `github.com/pedromvgomes/agentic-toolkit-factory`, not
   its directory: it ships as release binaries, never through `go get`, so imports need not repeat
   `source/factory`.
@@ -39,20 +41,34 @@ redefined in this repo.
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
+- `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to build it,
+  how to try a pull request's build and what to check on a Mac.
+- `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
+  `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
+  `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. With
+  `--credential-stdin` it reads a credential from the first line of standard input, answers only
+  requests that carry it and ends when that input ends. `version` (`--json`) comes from the framework.
+- `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon
+  and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
+  `dist/` in place, which the `Makefile` targets build.
+- `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
+  components, built with Vite. It takes its colours from `source/brand/palette.json`. `README.md` says
+  how to run it.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
 - `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
-  `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`).
-- `source/image/` — the container image every Execution runs: `bom.json` pins its contents,
-  `Dockerfile` builds it, `smoke.sh` builds and checks it, and `go run . buildargs` turns the bill
-  of materials into build arguments. `publish/` holds the pinned `wrangler` with which
-  `image-publish.yml` pushes it to Cloudflare's registry. `README.md` is the runbook.
+  `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`). `npm test`
+  generates the bundle `openapi.bundle.json`, which is committed. The folder is also a small Go
+  module that embeds the bundle; its Go commands run on `.`.
+- `contracts/session-tools/` — the JSON Schema of what a session sends through `ask` and `finish`,
+  with examples, checked by `npm ci && npm test` there.
 - `spikes/<name>/` — throwaway experiments, not projects: outside `source/`, outside every lydite
   component, not built by CI.
 - `CONTEXT.md` — the glossary.
-- `README.md` — the architecture: components and one Workflow Execution, as diagrams.
-- `docs/adr/` — the decision records.
+- `README.md` — what exists, and the design: components and one Execution, as diagrams.
+- `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
+  `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
 - `.toleo.yaml` — toleo's release configuration; `toleo repo sync` renders `toleo.yml` and the
@@ -63,31 +79,30 @@ redefined in this repo.
   file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the
   repo-resident memory store; see the memory-first exploration instruction).
 
-## Commands (run from `source/<project>`)
+## Commands (run from the repo root)
 
-In a Go module:
-
-```bash
-go build ./...
-go vet ./...
-go test -race -shuffle=on ./...
-gofmt -l .            # prints files gofmt would change; CI fails on any output
-golangci-lint run     # v2, the version pinned in .github/workflows/ci-build.yml
-go mod tidy           # CI fails when this changes go.mod or go.sum
-```
-
-In `source/brand`:
+The root `Makefile` spells every command, and CI calls its targets, so a check runs the same on both
+sides. The exception is the browser suite, which `ci-test.yml` starts inside Playwright's image. It needs GNU Make 4.3 or later: `gmake` on macOS.
 
 ```bash
-npm ci
-npm test
-npx tsc --noEmit
-npm run render        # draws the PNGs named in renders.json
+gmake help            # lists the targets
+gmake install         # installs the packages' dependencies; run it first
+gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or smoke-app
+gmake build-factory   # one stage of one project; every project has its own targets
+gmake dev-app-ui      # serves the Mac app's page
+gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
+gmake build-app-shell # checks formatting, lints and builds the Rust project; Linux needs Tauri's packages
+gmake test-app-shell  # its tests
+gmake build-app       # Factory.app, on an Apple silicon Mac only; then gmake smoke-app
 ```
+
+A new command goes into the `Makefile`, and a workflow calls it there. A new JavaScript or TypeScript
+package uses pnpm, as `source/app/ui` does: `packageManager` in `package.json`, and the install policy, a
+week's wait for a new release among it, in `pnpm-workspace.yaml`.
 
 ## Adding a project
 
 A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
-`.gt-repo.yaml` (`gomod` or `npm`) followed by `gt repo sync`. In `ci-build.yml` and
-`ci-test.yml`, a Go module goes in the `matrix.project` lists and an npm package gets a job of
-its own.
+`.gt-repo.yaml` (`gomod`, `npm` or `cargo`) followed by `gt repo sync`. In `ci-build.yml` and
+`ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
+its own; both call targets the `Makefile` gets for the project.

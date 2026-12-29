@@ -18,14 +18,17 @@ names. Nobody edits a PNG by hand. The package is private and needs Node 24.2 or
 
 ## Colours
 
-`palette.json` holds each colour once, with its meaning, its value on light backgrounds and, where
-it has one, on dark ones. Each colour has one meaning.
+`palette.json` names each colour by its one meaning, with its value on light backgrounds and, where it
+has one, on dark ones. Two names may share a value, so changing one leaves the other as it is.
 
 - Orange needs the maintainer, and nothing else.
 - Graphite and paper carry text, links, running work, progress and usage bars, and notices.
 - Green is ready or done.
 - Red is stopped or failed. `redCrate` is red on crates.
-- Greys are quiet text, borders, lines and the sidebar. They have no dark value.
+- Greys are quiet text (`greyText`), borders (`greyBorder`), lines (`greyLine`), and the sidebar
+  and the bar over the sign-in screen (`greySidebar`).
+- Surfaces are the page (`page`); the sign-in screen, side panels and the foot of a menu
+  (`panel`); buttons and fields (`control`); and the current entry of the sidebar (`selected`).
 - `template` is for the one-colour mark.
 
 There is no blue and no amber. A state always has a symbol and words too, never colour alone.

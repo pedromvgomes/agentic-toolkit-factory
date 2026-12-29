@@ -14,6 +14,12 @@ paths:
     get:
       operationId: getThings
       summary: Get things
+      parameters:
+        - {name: ahead, in: query, description: A lookahead., schema: {type: string, pattern: '^(?=a)a$'}}
+        - {name: notAhead, in: query, description: A negative lookahead., schema: {type: string, pattern: '^(?!a)b$'}}
+        - {name: behind, in: query, description: A lookbehind., schema: {type: string, pattern: '^a(?<=a)$'}}
+        - {name: notBehind, in: query, description: A negative lookbehind., schema: {type: string, pattern: '^b(?<!a)$'}}
+        - {name: named, in: query, description: A named group that Go compiles., schema: {type: string, pattern: '^(?<name>a)$'}}
       responses:
         '200':
           description: An open object, and no example.

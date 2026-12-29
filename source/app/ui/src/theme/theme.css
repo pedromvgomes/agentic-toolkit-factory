@@ -1,0 +1,33 @@
+/* The theme colours only its own root element, so that element fills the window. */
+body {
+  margin: 0;
+}
+
+.factory-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Barlow is bundled up to 600, and the library's bold is 700, which the browser would synthesise. */
+.factory-root .vpg-typography-weight-bold {
+  font-weight: var(--vpg-font-weight-semibold);
+}
+
+/* Buttons are outlined in the border colour; --vpg-border is the fainter colour of lines. */
+.factory-root .vpg-button-secondary {
+  border-color: var(--vpg-border-strong);
+}
+
+/* The library fills a field with the page's colour; here a field has the colour of a button. */
+.factory-root .vpg-field-shell {
+  background-color: var(--vpg-surface-raised);
+}
+
+/* The library derives the accent's hover and press on the root element, so a part with an accent of
+   its own states them too. Both darken in either appearance, which keeps the white text readable. */
+.factory-button-orange {
+  --vpg-accent: var(--vpg-factory-orange);
+  --vpg-accent-hover: oklch(from var(--vpg-factory-orange) calc(l - 0.05) c h);
+  --vpg-accent-press: oklch(from var(--vpg-factory-orange) calc(l - 0.1) c h);
+  --vpg-accent-contrast: var(--vpg-factory-orange-contrast);
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "description": "Ends the session with its report.",
+  "required": ["run", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "run": {"type": "string", "description": "The run id you were given."},
+    "summary": {
+      "type": "string",
+      "description": "The report, in Markdown, with links to what you wrote. When something was refused, say what was refused and what is left undone."
+    }
+  }
+}

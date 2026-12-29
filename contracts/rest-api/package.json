@@ -7,7 +7,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "test": "node --test && redocly bundle openapi.yaml --output dist/openapi.yaml && redocly lint dist/openapi.yaml"
+    "test": "node --test && redocly bundle openapi.yaml --output openapi.bundle.json && redocly lint openapi.bundle.json"
   },
   "devDependencies": {
     "@redocly/cli": "2.95.0"

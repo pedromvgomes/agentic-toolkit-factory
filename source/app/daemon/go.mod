@@ -1,0 +1,34 @@
+module github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon
+
+go 1.27.5
+
+require (
+	github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api v0.0.0
+	go.vipengele.org/cli/core v0.9.0
+	go.vipengele.org/cli/spec v0.4.4
+	go.vipengele.org/commons v0.7.0
+	go.vipengele.org/httpserver v0.4.0
+	go.vipengele.org/httpserver/openapi v0.1.0
+)
+
+require (
+	github.com/getkin/kin-openapi v0.154.0 // indirect
+	github.com/go-openapi/jsonpointer v0.22.5 // indirect
+	github.com/go-openapi/swag/jsonname v0.25.5 // indirect
+	github.com/gorilla/mux v1.8.0 // indirect
+	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
+	github.com/spf13/cobra v1.10.2 // indirect
+	github.com/spf13/pflag v1.1.0 // indirect
+	go.vipengele.org/cli/state v0.1.3 // indirect
+	go.vipengele.org/config v0.2.3 // indirect
+	go.vipengele.org/host v0.1.0 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
+	go.yaml.in/yaml/v4 v4.0.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/term v0.49.0 // indirect
+	golang.org/x/text v0.41.0 // indirect
+)
+
+replace github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api => ../../../contracts/rest-api
