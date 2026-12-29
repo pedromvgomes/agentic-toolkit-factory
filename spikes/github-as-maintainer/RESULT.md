@@ -6,7 +6,7 @@ Run on 2026-12-29 on the maintainer's machine against two public scratch reposit
 
 The App therefore held at least Contents, Issues and Pull requests write during the run: its user
 token created branches, wrote files and merged. That is more than `docs/adr/0003` gives the Factory
-App. The maintainer decided on one GitHub App, and #90 records the decision that replaces that ADR.
+App.
 The run did not record the App's full permission list.
 
 | Question | Verdict |
