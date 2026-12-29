@@ -22,6 +22,7 @@ test.each<{ name: string; failing: (call: () => Promise<void>) => Partial<Host>;
         appearance: 'system',
         openAtLogin: false,
         versions: { app: 'dev', daemon: 'dev' },
+        repositories: null,
       }}
       onStateChange={onStateChange}
     />,

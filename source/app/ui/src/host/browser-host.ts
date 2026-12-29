@@ -8,16 +8,20 @@ const appearanceKey = 'factory.appearance'
 const signedInKey = 'factory.signedIn'
 const openAtLoginKey = 'factory.openAtLogin'
 
+const mockData = () => localStorage.getItem(mockDataKey) === 'true'
+const repositoriesKey = () => `factory.repositories.${mockData() ? 'mock' : 'real'}`
+
 /** The stand-in for a browser, which keeps its state in `localStorage`. */
 export function browserHost(reload = () => window.location.reload()): Host {
   return {
     async readState() {
       return {
-        mockData: localStorage.getItem(mockDataKey) === 'true',
+        mockData: mockData(),
         signedIn: localStorage.getItem(signedInKey) === 'true',
         appearance: (localStorage.getItem(appearanceKey) as Appearance | null) ?? 'system',
         openAtLogin: localStorage.getItem(openAtLoginKey) === 'true',
         versions: { app: 'dev', daemon: 'dev' },
+        repositories: JSON.parse(localStorage.getItem(repositoriesKey()) ?? 'null') as string[] | null,
       }
     },
     async setMockData(on) {
@@ -33,9 +37,19 @@ export function browserHost(reload = () => window.location.reload()): Host {
     async setOpenAtLogin(on) {
       localStorage.setItem(openAtLoginKey, String(on))
     },
+    async setRepositories(names) {
+      if (names) localStorage.setItem(repositoriesKey(), JSON.stringify(names))
+      else localStorage.removeItem(repositoriesKey())
+    },
+    async openGitHub(address) {
+      if (!address.startsWith('https://github.com/')) throw new Error('Only an address on https://github.com/ is opened.')
+      if (mockData()) return false
+      window.open(address, '_blank', 'noopener')
+      return true
+    },
     // The mock daemon asks for no credential. A browser has no address for the real Factory.
     async connection() {
-      return localStorage.getItem(mockDataKey) === 'true' ? { address: 'http://127.0.0.1:4710' } : null
+      return mockData() ? { address: 'http://127.0.0.1:4710' } : null
     },
   }
 }

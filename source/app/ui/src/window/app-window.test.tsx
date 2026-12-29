@@ -1,5 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from '@vipengele/react-ui'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { browserHost } from '../host/index.ts'
@@ -32,6 +33,7 @@ const renderAt = (address: string, host = browserHost(), mockData = false) =>
           appearance: 'system',
           openAtLogin: false,
           versions: { app: 'dev', daemon: 'dev' },
+          repositories: null,
         }}
         onStateChange={() => {}}
       />
@@ -79,6 +81,14 @@ test('an unknown address says so and links to Floor', async () => {
   await userEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Floor' }))
 
   expect(screen.getByRole('heading', { level: 1, name: 'Floor' })).toBeDefined()
+})
+
+test('a short message raised anywhere in the window shows', async () => {
+  renderAt('/floor')
+
+  act(() => void toast('A short message.'))
+
+  expect((await screen.findAllByText('A short message.')).length).toBeGreaterThan(0)
 })
 
 test('leaving mock data that fails announces its reason in the panel, until it works', async () => {

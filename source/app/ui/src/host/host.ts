@@ -8,6 +8,8 @@ export interface HostState {
   /** Whether the app opens by itself when its person logs in. */
   openAtLogin: boolean
   versions: { app: string; daemon: string }
+  /** The repositories chosen in the current mode, or `null` for all. */
+  repositories: string[] | null
 }
 
 /** Where the daemon listens, and the credential it asks of a request, if any. Never logged or stored. */
@@ -27,6 +29,13 @@ export interface Host {
   setAppearance(appearance: Appearance): Promise<void>
   /** Kept. */
   setOpenAtLogin(on: boolean): Promise<void>
+  /** Kept for the current mode only, and loads nothing again. */
+  setRepositories(names: string[] | null): Promise<void>
+  /**
+   * Opens the address in the person's browser and answers `true`. Rejects an address that does not start
+   * with `https://github.com/`. On mock data it opens nothing and answers `false`.
+   */
+  openGitHub(address: string): Promise<boolean>
   /** `null` where there is no daemon to call. */
   connection(): Promise<Connection | null>
 }

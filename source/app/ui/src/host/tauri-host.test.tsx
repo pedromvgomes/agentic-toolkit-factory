@@ -11,6 +11,7 @@ const shellState = {
   appearance: 'dark',
   openAtLogin: true,
   versions: { app: '1.0.0', daemon: '1.0.1' },
+  repositories: ['a/one'],
 }
 
 /** Stands in for the shell's commands, answering each with `answer`, and returns what was called. */
@@ -42,6 +43,21 @@ test('each change is a command of the shell', async () => {
     ['set_mock_data', { on: true }],
     ['set_appearance', { appearance: 'light' }],
     ['set_open_at_login', { on: false }],
+  ])
+})
+
+test('the choice of repositories and an address to open go to the shell', async () => {
+  const calls = shell((command) => (command === 'open_github' ? true : null))
+  const host = tauriHost()
+
+  await host.setRepositories(['a/one'])
+  await host.setRepositories(null)
+  expect(await host.openGitHub('https://github.com/a/b')).toBe(true)
+
+  expect(calls).toEqual([
+    ['set_repositories', { names: ['a/one'] }],
+    ['set_repositories', { names: null }],
+    ['open_github', { address: 'https://github.com/a/b' }],
   ])
 })
 

@@ -1,5 +1,5 @@
 import './app-window.css'
-import { SideNav } from '@vipengele/react-ui'
+import { SideNav, ToastRegion } from '@vipengele/react-ui'
 import { useRef } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router'
 import { NotBuilt } from '../screens/not-built.tsx'
@@ -58,6 +58,7 @@ export function AppWindow(props: ScreenProps) {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      <ToastRegion />
     </div>
   )
 }
