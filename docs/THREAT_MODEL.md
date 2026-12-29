@@ -133,8 +133,8 @@ say who built it.
 - A stored secret that GitHub Actions uses is allowed only in a GitHub environment, and only when
   that environment is protected to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a
   job is not a stored secret.
-- The server's secrets, the Factory App's private key and client secret among them, are stored in
-  Google Secret Manager
+- The server is not built. Its secrets, the Factory App's private key and client secret among them,
+  belong in Google Secret Manager
   ([#8](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/8)), never in the
   repository, a log or an image. The GitHub-environment rule does not cover them.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
