@@ -1,0 +1,17 @@
+{
+  "branch": "docs/single-factory-app",
+  "created": "2026-12-29T07:27:47Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "20f0eb765e14c1074183b8174b0cce30d68f9865",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-29T07:27:47Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
