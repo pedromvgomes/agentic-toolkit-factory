@@ -299,16 +299,308 @@
       "path": "source/app/install.sh",
       "reason": "Changes behaviour. A terminal under Rosetta is refused with a message and nothing is changed.",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:trust-boundary",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/toleo.yml:43-47",
+        ".github/workflows/toleo.yml:89-99",
+        ".github/workflows/toleo.yml:114",
+        ".github/workflows/toleo.yml:127-141",
+        ".github/workflows/toleo.yml:150-152",
+        ".github/workflows/toleo.yml:228-230"
+      ],
+      "finding": {
+        "category": "security:trust-boundary",
+        "failure_scenario": "Entry point: a tag pushed to the repository, read by `toleo publish --plan` at .github/workflows/toleo.yml:114. An actor holding a `contents: write` token or ordinary write access, with `main` protected, pushes a commit to a side branch with malicious app source and tags it `source/app/v99.0.0`, creating no Release. The next release merge, or a workflow_dispatch of toleo from `main` by anybody with write access, lists that tag as unfinished. The plan job accepts it because the tag matches the pattern and the commit is 40 hex digits. The app job sees that tag and commit agree and builds the malicious commit. The tag stage attaches the files to a draft, sign-app signs checksums.txt with trusted comment `source/app/v99.0.0`, and announce publishes it. The next run of install.sh picks 99.0.0 as the highest version, the signature and the version both verify, and the attacker's app is installed and opened.",
+        "fingerprint": "42f675546f5e",
+        "issue": "Nothing between the release plan and the signature requires an app release commit to be on `main`. The only check on an already tagged ('unfinished') release compares the tag with the plan's commit. If the plan took that commit from the tag, the check is a tautology. toleo-ship.yml then checks only the shape of the tag name before signing with MINISIGN_KEY. Somebody who can push a tag but cannot change `main` could therefore get their own source built and signed by the release key, and install.sh would run it on the maintainer's Mac. That contradicts the threat model's claim that whoever has neither the key nor write access to `main` 'cannot get a build of their own installed'. The unconfirmed step is where toleo gets the commit of an unfinished entry: I could not run or read toleo, and rely on toleo.yml:21-23, which says the plan lists 'every tag whose Release is a draft or missing'.",
+        "origin": "introduced",
+        "path": ".github/workflows/toleo-build.yml",
+        "roots": [
+          5080605599
+        ],
+        "severity": "RED",
+        "start_line": 297,
+        "suggestion": "In the sign-app job of toleo-ship.yml, before the key is used, check out with full history and refuse any entry whose `commit` is not an ancestor of the `main` commit the run started from (`git merge-base --is-ancestor \"$commit\" \"$GITHUB_SHA\"`), and whose tag does not resolve to that commit. Checking it in the signing job keeps the build job, which runs the commit's own code, out of the decision. A tag ruleset on `source/app/v*` would complement it."
+      },
+      "fingerprint": "42f675546f5e",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 297,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": ".github/workflows/toleo-build.yml",
+      "reachable_by": null,
+      "reason": "The unconfirmed step is false. toleo v0.6.1 builds only what the release plan merged on main names, never a tag it finds. It takes the release commit from main's history (publish.go, Determine: LastCommitTouching on HEAD), refuses the plan unless that commit is on --branch main (IsAncestor), and refuses the whole release when a planned tag points at another commit (conflicts). A pushed source/app/v99.0.0 is never listed, built or signed.",
+      "risk": null,
+      "severity": "RED",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "performance:unbounded-work-under-fixed-timeout",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/toleo.yml:114",
+        ".github/workflows/toleo.yml:135-141",
+        ".github/workflows/toleo.yml:150-152",
+        ".github/workflows/toleo-build.yml:97-98",
+        ".github/workflows/ci-build.yml:167-169"
+      ],
+      "finding": {
+        "category": "performance:unbounded-work-under-fixed-timeout",
+        "failure_scenario": "install.sh ships with `public_key=\"\"`, so per source/app/README.md:132 every app release fails in the ship stage and stays a draft. toleo.yml lists every tag whose Release is a draft as unfinished, so each further release merged before the key exists adds an entry. With four or five entries, each a cold release build of the Tauri app on a macos-15 runner, the loop passes 45 minutes and the job is cancelled. Adding the key and running the toleo workflow, as the README says, rebuilds all of them and times out again. Nothing is tagged, signed or published.",
+        "fingerprint": "71582bf70cf1",
+        "issue": "The app job has a fixed 45-minute limit, but it builds every pending and unfinished release one after another. Each one gets a fresh worktree with an empty Cargo target folder and no cache, plus the install tests, the UI install and two smoke tests. Once enough releases are unfinished, the job can no longer finish. No release of the app can then be completed, because a rerun rebuilds the same list from the start. Confidence is medium because the time per build was not measured.",
+        "origin": "introduced",
+        "path": ".github/workflows/toleo-build.yml",
+        "roots": [
+          5080605606
+        ],
+        "severity": "AMBER",
+        "start_line": 228,
+        "suggestion": "Build the entries as a matrix, one job per release commit, or share one CARGO_TARGET_DIR between the worktrees of the run so that later entries reuse compiled dependencies. At the least, put the time limit on each entry and not on the whole list."
+      },
+      "fingerprint": "71582bf70cf1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 228,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": ".github/workflows/toleo-build.yml",
+      "reachable_by": null,
+      "reason": "Drafts do not pile up in the list. The plan covers only the release plan file at HEAD, and toleo v0.6.1 rejects a file that releases a module more than once (planfile.go, Validate), so pending plus unfinished is at most one entry of the app. ci-build.yml passes exactly one.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/toleo-build.yml:128-136",
+        ".github/workflows/toleo-build.yml:142-153",
+        ".github/workflows/toleo-build.yml:187-202",
+        ".github/workflows/toleo-build.yml:216",
+        ".github/workflows/toleo.yml:265-275",
+        "source/factory/go.mod:5-21"
+      ],
+      "finding": {
+        "category": "security:accepted-risk",
+        "failure_scenario": "A release run lists both modules. Code executing in the build-source-factory job, which holds no signing key and no write token, waits for the app build to upload and then overwrites the artifact `toleo-assets-source-app` with files of the same names before tag-source-app downloads it. The tag stage compares only file names (.github/workflows/toleo.yml:199-201), so it attaches the forged files to the draft. sign-app downloads the same forged artifact by name (.github/workflows/toleo-ship.yml:109), finds its checksums.txt equal to the draft's, and signs it. install.sh then accepts the forged app on the maintainer's Mac.",
+        "fingerprint": "bbeb85c15ee2",
+        "issue": "The change newly accepts that whatever a compromised job of the release run hands over as the app's build gets the release key's signature. What it loosens is wider than the app's build job. The artifact is fetched by name only, so any job of the run could supply it, including build-source-factory, whose token has only `contents: read`. The signature is the one control install.sh relies on, so the owner should confirm this acceptance. Attackers who come in through a vetted dependency are already covered by an existing accepted risk. The unconfirmed step is that a different job can replace an artifact in the same run with its runtime token.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "roots": [
+          5080605610
+        ],
+        "severity": "AMBER",
+        "start_line": 136,
+        "suggestion": "Have the owner confirm the risk, or narrow it to the app's build job: attest the archive's digest from that job, for example with GitHub's artifact attestations, and have sign-app verify the digest and the producing job before it signs."
+      },
+      "fingerprint": "bbeb85c15ee2",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "35668d6098a00835476fb255499b638cdca5642d",
+        "fingerprints": [
+          "56db8e05e268",
+          "95845a6a8270"
+        ]
+      },
+      "line": 136,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Looked at everything that job executes for something an outsider controls and found nothing: each is pinned by SHA or checksum, or is source and module versions committed on main.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The scenario starts from hostile code that already runs in the factory's build job, and nothing in the code as it ships puts it there: its actions and GoReleaser are pinned by SHA, it takes no cache or pull request text, and it builds a commit of main.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:downgrade",
+      "commit": "535d005a8d4095840c17650370674cc3dbf81556",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/install.sh:83-90",
+        "source/app/install.sh:165"
+      ],
+      "finding": {
+        "category": "security:downgrade",
+        "failure_scenario": "Version 0.5.0 fixes a flaw in 0.4.0 and is installed in /Applications. A job or person with `contents: write`, but no signing key and no write access to main, deletes the 0.5.0 Release or turns it back into a draft. The maintainer runs the update command from source/app/README.md:6. latest_version returns 0.4.0, its signature and its tag comment both verify because it really is 0.4.0, and the script quits 0.5.0 and replaces it with 0.4.0. It prints only 'Factory 0.4.0 is installed', with no warning that this is older.",
+        "fingerprint": "dfab47d6506b",
+        "issue": "The script installs the highest release GitHub lists and never compares it with the version already installed, so it silently downgrades the app when newer releases are missing. The change's edit to docs/THREAT_MODEL.md accepts this as a remaining risk ('Whoever can delete releases can make the script install an older release'). That is a newly accepted risk the owner should confirm under review-notes/threat-model.md. The access needed is `contents: write` on the repository, which any job holding that token has. Such a job cannot sign a build, but it can put an older signed build back on the maintainer's Mac. The question for the owner is whether the gap is worth closing where it starts, in the version choice.",
+        "origin": "introduced",
+        "path": "source/app/install.sh",
+        "roots": [
+          5080605615
+        ],
+        "severity": "AMBER",
+        "start_line": 143,
+        "suggestion": "For a release install, read CFBundleShortVersionString of the installed app, as the end of main already does for the new one, and stop when it is higher than the chosen version. Installing from a folder stays available for a deliberate downgrade. Otherwise, have the owner confirm the accepted risk in docs/THREAT_MODEL.md."
+      },
+      "fingerprint": "dfab47d6506b",
+      "fix_files": [
+        "source/app/install.sh",
+        "source/app/install_test.sh",
+        "docs/THREAT_MODEL.md",
+        "source/app/README.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 143,
+      "loses": "The maintainer: a newer app is silently replaced by an older signed one, and a flaw that was fixed comes back on their Mac.",
+      "needs": [
+        {
+          "condition": "Somebody with contents: write removes the newest release or makes it a draft after it was installed",
+          "line": "source/app/install.sh:60"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 3,
+      "path": "source/app/install.sh",
+      "reachable_by": "source/app/install.sh:60",
+      "reason": "A release older than the installed app is refused before anything is downloaded.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "install_test.sh: a release older than the installed app is refused",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:concurrency",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/install.sh:177-179",
+        "source/app/install.sh:217-220"
+      ],
+      "finding": {
+        "category": "correctness:concurrency",
+        "failure_scenario": "The maintainer starts the documented one-line install (source/app/README.md:6) in two terminals. Run A moves the old app to its work folder. Run B reaches `[ -e \"$app\" ]`, finds nothing and skips the move aside. Run A moves its new app into place. Run B then executes `mv B-work/new/Factory.app /Applications/Factory.app`; the target is now an existing directory, so the bundle lands at /Applications/Factory.app/Factory.app. B prints 'Factory X is installed', and the installed bundle has an unsealed extra item that `codesign --verify --strict` rejects. The restore in clean_up has the same check-then-mv shape.",
+        "fingerprint": "26aad35ffab0",
+        "issue": "The swap checks that Factory.app is absent and then runs a plain `mv` to that path, with nothing excluding a second run of the script. If another run puts its app there in between, `mv` onto an existing directory moves the new bundle inside it. The result is Factory.app/Factory.app, which breaks the installed bundle's sealed contents, yet the script exits 0 and says the app is installed. The work folder is unique per process id, so two runs never notice each other. Confidence is medium because the timing window is short.",
+        "origin": "introduced",
+        "path": "source/app/install.sh",
+        "roots": [
+          5080605618
+        ],
+        "severity": "AMBER",
+        "start_line": 196,
+        "suggestion": "Use one fixed work folder name, such as `$folder/.factory-install`, created with a plain `mkdir` as the lock, so a second run stops with a message. Say in that message how to clear a leftover folder from a killed run."
+      },
+      "fingerprint": "26aad35ffab0",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 196,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "Two runs of the script install into the same folder at the same time",
+          "line": "source/app/install.sh:178"
+        },
+        {
+          "condition": "One run's existence check falls between the other run's two consecutive renames",
+          "line": "source/app/install.sh:217"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/install.sh",
+      "reachable_by": null,
+      "reason": "It needs two overlapping installs and one run's check to fall in the instant between the other's two renames. No user data is touched, and running the script again replaces the whole app.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "performance:missing-deadline",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "0f7e4c0de708",
+      "fix_files": [],
+      "line": 74,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "source/app/install.sh",
+      "reason": "A time limit changes what the script does; nothing has been replaced while it waits, and Ctrl-C cleans up.",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "35668d6098a00835476fb255499b638cdca5642d",
-    "pass": 3,
-    "review_base": "aab74163fdcbce5b4b531b82882ac5b3d59d9f11",
-    "started": "2026-12-29T01:02:17Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "894f1c39fe0dc8c03dc44ab6241dff07a273c80f",
   "phase": "pr",
   "steps": [
@@ -340,6 +632,25 @@
       "head_before": "aab74163fdcbce5b4b531b82882ac5b3d59d9f11",
       "pass": 2,
       "recorded": "2026-12-29T00:47:41Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "535d005a8d4095840c17650370674cc3dbf81556"
+      ],
+      "fingerprints": [
+        "26aad35ffab0",
+        "42f675546f5e",
+        "71582bf70cf1",
+        "bbeb85c15ee2",
+        "dfab47d6506b"
+      ],
+      "head_after": "535d005a8d4095840c17650370674cc3dbf81556",
+      "head_before": "35668d6098a00835476fb255499b638cdca5642d",
+      "pass": 3,
+      "recorded": "2026-12-29T01:07:08Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
