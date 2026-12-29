@@ -11,8 +11,8 @@
 # Make does not track files, so every target is phony and the tools' own caches decide what is redone.
 #
 # GNU make 4.3 or newer: on macOS, `brew install make` provides `gmake`. The tools are Go,
-# golangci-lint, Node.js, npm and pnpm, at the versions ci-build.yml and ci-test.yml set up, and for
-# source/app/shell Rust and, on Linux, the packages Tauri builds on. build-app,
+# golangci-lint, Node.js, npm, pnpm and minisign, at the versions ci-build.yml and ci-test.yml set up,
+# jq, and for source/app/shell Rust and, on Linux, the packages Tauri builds on. build-app,
 # build-app-update-try-out, smoke-app and smoke-app-install run on an Apple silicon Mac only.
 
 MIN_MAKE := 4.3
@@ -48,7 +48,7 @@ ci: ci-build ci-test ## What a pull request is held to, but the browser suite an
 
 ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-rest-api test-session-tools ## The test stage of CI
+ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -357,6 +357,14 @@ smoke-app-install: require-apple-silicon ## Install the built app over itself wh
 
 test-app-install: ## Test source/app/install.sh
 	sh source/app/install_test.sh
+
+# ---- source/app/sign_release.sh -----------------------------------------------------------------
+
+.PHONY: test-app-sign-release
+
+test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
+	command -v "$${MINISIGN:-minisign}" >/dev/null || { echo "::error::minisign is missing: install it, or name it in MINISIGN" >&2; exit 1; }
+	bash source/app/sign_release_test.sh
 
 # ---- contracts ----------------------------------------------------------------------------------
 
