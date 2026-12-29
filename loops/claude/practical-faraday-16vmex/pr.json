@@ -226,9 +226,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:secret-in-process-arguments",
+      "check_reason": "No real OAuth state reaches /usr/bin/open in what ships.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/src/github.rs:13-16",
@@ -277,9 +278,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "performance",
+      "check_reason": "Nothing that ships makes a re-read slow.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/api/query-client.ts:21-24",
@@ -373,13 +375,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "c17f88bb9d83abbdc4b21ac14b427056c6472523",
-    "pass": 3,
-    "review_base": null,
-    "started": "2026-12-29T08:29:43Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "e20130503bc206c5480e464a824154b2107043cb",
   "phase": "pr",
   "steps": [
@@ -437,6 +433,20 @@
       "pass": 3,
       "recorded": "2026-12-29T08:29:40Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "c65ac9597386",
+        "ca0aa7ed432d"
+      ],
+      "head_after": "c17f88bb9d83abbdc4b21ac14b427056c6472523",
+      "head_before": "c17f88bb9d83abbdc4b21ac14b427056c6472523",
+      "pass": 3,
+      "recorded": "2026-12-29T08:30:22Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
