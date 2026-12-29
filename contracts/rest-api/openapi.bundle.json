@@ -3629,7 +3629,7 @@
             "$ref": "#/components/responses/AccountNotAllowed"
           },
           "404": {
-            "description": "The Factory cannot reach such a repository, or it is archived.",
+            "description": "The Factory cannot reach such a repository, or it is archived and not yet covered.",
             "content": {
               "application/problem+json": {
                 "schema": {
