@@ -26,6 +26,8 @@ components:
     dir: source/app/shell
     runner: cargo-nextest
     args: ["--locked"]
+    # clippy compiles the component, so the scan runs the setup too.
+    setup_before_scan: true
     # Each line is a `sh` script of its own, run in the component's directory. The packages are
     # those of Debian and its derivatives, and are installed only where one is missing.
     setup:
