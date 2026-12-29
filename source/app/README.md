@@ -8,7 +8,8 @@ curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factor
 
 [The script](install.sh) needs an Apple silicon Mac and an `/Applications` you can write to. It
 downloads the highest release of the app, checks its signature and puts it in `/Applications`, also
-when that version is already there. An app that is open quits and opens again.
+when that version is already there. An app that is open quits and opens again. It does not replace an
+app with an older release: to go back on purpose, remove `Factory.app` and run the command again.
 
 macOS may ask whether the terminal may change other apps. Allow it: the setting is in System Settings,
 Privacy & Security, App Management.

@@ -120,6 +120,9 @@ themself, with no token. It reads this repository's releases from GitHub's API a
 `source/app/vX.Y.Z` over HTTPS, or takes a build from a folder they name. macOS does not quarantine what
 `curl` downloads. Before it asks an open app to quit and replaces it, the script checks:
 
+- for a release, that the installed app's version is not higher than the release's. It checks this
+  before it downloads the release. It installs an equal version again, and replaces an app whose
+  version it cannot read
 - for a release, that `checksums.txt.minisig` is the release key's signature of `checksums.txt`, and
   that the comment signed with it is the tag of the version being installed
 - the archive's SHA-256 against `checksums.txt`
@@ -135,8 +138,9 @@ cannot get a build of their own installed, nor an old build under a higher versi
 - Whoever can change `main` can change the script, the public key in it and the release build.
 - The signature says that the release run built the files, not that the build was honest. What a
   compromised job of that run hands over as the app's build is signed as built.
-- Whoever can delete releases can make the script install an older release, signed and under its own
-  version.
+- Whoever can delete releases, or turn one into a draft, can make the script install an older
+  release, signed and under its own version, on a Mac without the app or with one whose version the
+  script cannot read.
 
 ## Logs, errors and telemetry
 

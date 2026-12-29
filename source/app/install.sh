@@ -7,6 +7,7 @@
 #
 # A release is installed only when the release key signed its checksums.txt for that version. A build
 # in a folder needs no signature: whoever runs the script names the folder, and so vouches for it.
+# A release never replaces an app of a higher version, whereas a build in a folder replaces any app.
 #
 # The script runs from `main`, whatever the age of the release it installs, so the names of the
 # release's three files never change. Every command is in a function and the last line calls the first
@@ -67,6 +68,25 @@ $(printf '%s\n' "$tags" | sed -n 's|.*"source/app/v\([0-9][0-9]*\.[0-9][0-9]*\.[
     page=$((page + 1))
   done
   printf '%s\n' "$versions" | sed '/^$/d' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
+}
+
+# Prints the version in the Info.plist of the app at $1, and fails when it cannot read the file.
+app_version() {
+  sed -n '/<key>CFBundleShortVersionString<\/key>/{
+n
+s/.*<string>\(.*\)<\/string>.*/\1/p
+}' "$1/Contents/Info.plist" 2>/dev/null
+}
+
+# Ends the script when the installed app has a higher X.Y.Z version than the release's, $version:
+# deleting a release must not put an older one back. An app with no such version is replaced.
+refuse_downgrade() {
+  installed=$(app_version "$app") || return 0
+  printf '%s\n' "$installed" | grep -qx '[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*' || return 0
+  [ "$installed" != "$version" ] || return 0
+  highest=$(printf '%s\n' "$installed" "$version" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+  [ "$highest" != "$installed" ] ||
+    die "Factory $installed is installed, and the highest release, $version, is older: to go back to it on purpose, remove $app and run this again"
 }
 
 # Downloads $1 to the file $2 in the work folder.
@@ -142,6 +162,7 @@ main() {
       die "this script holds no public key to check a release with, so it installs only a build in a folder"
     version=$(latest_version)
     [ -n "$version" ] || die "no release of the app was found"
+    refuse_downgrade
     from=https://github.com/$repository/releases/download/source%2Fapp%2Fv$version
   else
     from=$1
@@ -202,10 +223,7 @@ main() {
     open "$app" || warn "could not open $app, open it yourself"
     reopen=0
   fi
-  installed=$(sed -n '/<key>CFBundleShortVersionString<\/key>/{
-n
-s/.*<string>\(.*\)<\/string>.*/\1/p
-}' "$app/Contents/Info.plist") || installed=
+  installed=$(app_version "$app") || installed=
   echo "Factory${installed:+ $installed} is installed in $folder"
 }
 

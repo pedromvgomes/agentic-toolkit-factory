@@ -416,6 +416,12 @@ expect_installed 0.3.0
 [ ! -s "$case_dir/requests" ] || fail "it used the network"
 [ -f "$case_dir/a build/factory-app_darwin_arm64.tar.gz" ] || fail "it took the build's archive"
 
+new_case "an older build in a folder replaces a newer app"
+write_app "$app" 0.10.0
+write_files "$case_dir/a build" 0.9.0
+run "$case_dir/a build"
+expect_installed 0.9.0
+
 update_case "open failing warns, and the app is installed"
 export FAKE_OPEN_FAILS=1
 run
@@ -431,6 +437,31 @@ write_release 0.9.0
 list_tags 1 source/app/v0.10.0 source/app/v0.9.0
 run
 expect_installed 0.10.0
+
+new_case "a release older than the installed app is refused"
+write_app "$app" 0.10.0
+publish 0.9.0 1
+start_app "$executable"
+app_pid=$last_pid
+run
+[ "$status" = 1 ] || fail "the exit status is not 1"
+says "Factory 0.10.0 is installed, and the highest release, 0.9.0, is older"
+says "remove $app and run this again"
+[ "$(version_of "$app")" = 0.10.0 ] || fail "the installed app is not in place"
+[ "$(ls -A "$folder")" = Factory.app ] || fail "the folder holds more than the app: $(ls -A "$folder")"
+expect_still_running
+[ ! -s "$case_dir/opened" ] || fail "it opened an app that it did not end"
+! grep -q /releases/download/ "$case_dir/requests" || fail "it downloaded from the release"
+
+# A version that is not X.Y.Z, however high its numbers, holds no release back.
+for unreadable in "no Info.plist" 9.0.0-dev; do
+  new_case "an app with $unreadable is replaced"
+  write_app "$app" "$unreadable"
+  [ "$unreadable" != "no Info.plist" ] || rm "$app/Contents/Info.plist"
+  publish 0.2.0 1
+  run
+  expect_installed 0.2.0
+done
 
 new_case "the highest version is found on a later page"
 publish 0.9.0 1
