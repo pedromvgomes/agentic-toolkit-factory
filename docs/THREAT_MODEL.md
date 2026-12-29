@@ -34,9 +34,12 @@ nothing of it is built or planned, so this document does not cover it.
 
 ## What we protect
 
-1. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
+1. The private key and client secret of the Factory App
+   ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)): the key mints tokens that write code in
+   every repository the App is installed on.
+2. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
-2. The release job's write token (`.github/workflows/toleo.yml`): it tags and publishes the
+3. The release job's write token (`.github/workflows/toleo.yml`): it tags and publishes the
    `agtk-factory` binaries.
 
 ## Who is trusted
@@ -78,6 +81,9 @@ The contract defines them, and code that serves them keeps these rules:
   to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
+- Acting as the Factory App, the server takes installation tokens with `issues: write` and
+  `metadata: read` only, each for one repository. It alone holds the App's key and client secret, and
+  no token of the App enters a session (ADR 0019).
 
 ## The Mac app
 
@@ -142,6 +148,7 @@ say who built it.
 | Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
 | CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
+| One GitHub App holds code permissions, so the key the server uses for issue work can also write code in every installed repository | one App is simpler to run than two, for one person's own repositories ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)) | the server alone holds the key and client secret, and takes only issue tokens as the App |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 
