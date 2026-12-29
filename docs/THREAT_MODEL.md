@@ -16,7 +16,8 @@ Outside `spikes/`, which holds throwaway experiments, three things listen on a n
 only code that serves the API; while a developer runs `gmake dev-app-ui`, Vite's
 development server on `localhost`, which serves the files of that project and of `source/brand`; and,
 while the browser suite (`gmake test-app-ui-browser`) runs there, on a developer's machine or in CI, Vite's
-preview server on `127.0.0.1:4173`, which serves the built page from `dist/`. The
+preview server on `127.0.0.1:4173`, which serves the built page from `dist/`. Both
+`gmake` commands also start the daemon, on `127.0.0.1:4710` and without a credential. The
 daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing and connects to nothing. The one credential it can hold is the
 Mac app's, in memory (see [The Mac app](#the-mac-app)). Stored credentials are used only in GitHub
@@ -27,7 +28,11 @@ mock data is on. The web UI also runs in a browser. There, a stand-in keeps its 
 `localStorage`: whether mock data is on, the appearance, whether it opens at login, and whether
 somebody is signed in, which nothing in the page writes. In the app, the shell keeps whether mock data
 is on and the appearance in `settings.json`, and "Open at login" is a LaunchAgent. None of these is a
-secret. The app cannot sign in.
+secret. The stand-in and the shell also keep the choice of repositories, a list of repository names for mock
+data and one for the real Factory. The app cannot sign in.
+
+The page reads its data and sends its actions through the daemon, so the data it shows is made up. Without mock data it has
+no address to call, and every read fails.
 
 The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is dropped:
 nothing of it is built or planned, so this document does not cover it.
@@ -96,13 +101,19 @@ argument or an environment variable.
 The credential does not stop a program that runs as the maintainer and reads the app's memory.
 
 **Without the option.** `serve --mock` alone answers any program on the machine. It is for development
-and tests, on made-up data only.
+and tests, on made-up data only. `gmake dev-app-ui` and the browser suite start it so, and the page in a
+browser calls it without a credential. Each allows one origin, that of the page it serves:
+`http://localhost:5173` (`Makefile`) and `http://127.0.0.1:4173` (`source/app/ui/playwright.config.ts`).
 
 **What the page may do** (`source/app/shell/tauri.conf.json`, `capabilities/main.json`, held by the
 tests in `src/main.rs`):
 
 - It calls the app's own commands and moves the window. It has no shell, file or network permission of
   Tauri.
+- `set_repositories` keeps the list of names it is given in `settings.json`, for the current mode only.
+- `open_github` hands an address, which comes from an answer of the API, to `/usr/bin/open` as one argument, so
+  that the maintainer's browser opens it. It refuses an address that does not start with
+  `https://github.com/`, and on mock data it opens nothing (`source/app/shell/src/github.rs`).
 - Its policy allows its own files, `data:` images, Tauri's own channel and `http://127.0.0.1:*`.
   Inline styles are allowed, because the components write them while the page runs. Inline scripts are
   not.

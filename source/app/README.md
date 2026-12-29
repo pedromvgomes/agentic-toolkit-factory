@@ -10,7 +10,9 @@ sign in. It has three parts:
 | [`daemon`](daemon) | a Go program that answers the [REST API contract](../../contracts/rest-api/README.md) with mock data |
 
 With mock data on, the shell starts the daemon, gives it a new credential on its standard input and
-gives the page the daemon's address and that credential. Closing the window hides it, and the app
+gives the page the daemon's address and that credential. The page reads its data and sends its actions
+through that daemon. In a browser it calls a mock daemon that asks for no credential, which
+`gmake dev-app-ui` starts beside it. Closing the window hides it, and the app
 stays in the menu bar. "Quit Factory" there, or Command-Q, ends the app and the daemon.
 [ADR 0018](../../docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md) says why.
 
@@ -78,8 +80,8 @@ CI does not prove how the app looks or that it opens at login. The maintainer ch
 build before merging a change to the app. The screens to compare with are under
 [Browser tests and pictures](ui/README.md#browser-tests-and-pictures).
 
-1. **Look.** The app opens from Finder with no warning. Sign-in, Floor and Settings look as in the
-   pictures, in light and dark, and the window moves by its top. The window buttons sit well over both
+1. **Look.** The app opens from Finder with no warning. Sign-in, Floor, Repositories and Settings look
+   as in the pictures, in light and dark, and the window moves by its top. The window buttons sit well over both
    the sidebar (in Settings) and the sign-in bar. The menu bar icon is the size of its neighbours.
 2. **The daemon.** This needs a build made on the Mac with `gmake build-app APP_INSPECTOR=1`. Turn
    mock data on, open the web inspector from the page's context menu and paste this in its console:
@@ -98,8 +100,12 @@ build before merging a change to the app. The screens to compare with are under
    has ended, it stays open when it leaves full screen, and closes again. After "Quit Factory",
    `pgrep -f agtk-factory-app-daemon` prints nothing.
 4. **Open at login.** Turned on in Settings, it opens the app after logging out and in.
-5. **A second build.** Unpacked in place of the first, it keeps mock data, the appearance and "Open at
-   login".
+5. **A second build.** Unpacked in place of the first, it keeps mock data, the appearance, the choice of
+   repositories and "Open at login".
+6. **The choice of repositories.** On mock data, with two of the three repositories chosen at the top of the
+   sidebar, "Quit Factory" and opening the app again leaves the same two chosen.
+7. **GitHub on mock data.** "Reconnect…" in Settings opens no browser, and the app says "On mock data, GitHub
+   is not opened."
 
 ## "The app could not start"
 
