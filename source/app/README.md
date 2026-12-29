@@ -227,7 +227,8 @@ CI's build is version `0.0.0`, which never looks for updates, so these need othe
 9. **A released update**, once two releases with the updater exist. Install the older with
    `sh source/app/install.sh <folder>`, where the folder holds its archive and `checksums.txt`,
    click the update, and see the newer version running with its settings kept, one daemon, and no prompt
-   that stops it.
+   that stops it. Do it again with an older app that "Open at login" started: turn that on, log out
+   and in, then click the update. The newer version opens by itself.
 
 ## "The app could not start"
 

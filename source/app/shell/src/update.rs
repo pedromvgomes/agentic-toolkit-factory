@@ -184,9 +184,14 @@ pub fn start_installed(app: &AppHandle) {
     let Some(bundle) = bundle(&shell.daemon) else {
         return;
     };
-    // Without `-n`, `open` turns to this process as long as it runs.
-    if let Err(error) = daemon::spawn(Command::new("/usr/bin/open").arg("-n").arg(bundle)) {
-        eprintln!("the new version could not be started: {error}");
+    // Without `-n`, `open` turns to this process as long as it runs. It is waited for, because
+    // launchd kills what is left of the process group when an app that it started ends.
+    let opened = daemon::spawn(Command::new("/usr/bin/open").arg("-n").arg(bundle))
+        .and_then(|mut process| process.wait());
+    match opened {
+        Ok(status) if status.success() => {}
+        Ok(status) => eprintln!("the new version could not be started: {status}"),
+        Err(error) => eprintln!("the new version could not be started: {error}"),
     }
 }
 
