@@ -160,7 +160,7 @@ const steps = {
 			});
 		} while (token.error === "authorization_pending" || token.error === "slow_down");
 		if (!token.access_token) fail(token.error);
-		save(token);
+		save({ ...token, scoped_token: undefined });
 		log("login", { expires_in: token.expires_in, refresh_token_expires_in: token.refresh_token_expires_in });
 	},
 
@@ -251,7 +251,7 @@ const steps = {
 		});
 		const scoped = await api("app", "POST", `/applications/${CLIENT_ID}/token/scoped`, target({ issues: "write" }));
 		log("scoped token", { status: scoped.status, message: scoped.data.message, expires_at: scoped.data.expires_at });
-		if (!scoped.data.token) return;
+		if (!scoped.data.token) fail("no scoped token was issued");
 		save({ scoped_token: scoped.data.token });
 		const issue = await api(scoped.data.token, "POST", `/repos/${REPO}/issues`, { title: "scoped", body: "scoped" });
 		log("scoped: issue in the named repository", written(issue.status, issue.data));
