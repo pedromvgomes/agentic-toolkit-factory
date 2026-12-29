@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "bcd2663f036a",
+      "head": "f69e02c6b2bb3fe11036ce6f5d62cb76343f7226",
+      "pass": 1,
+      "step": "pass",
+      "time": "2026-12-29T13:00:14Z"
+    }
+  ],
   "branch": "claude/keen-dijkstra-6zucpd",
   "created": "2026-12-29T12:56:34Z",
   "entries": [],
