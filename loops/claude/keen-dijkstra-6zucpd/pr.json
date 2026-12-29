@@ -438,11 +438,192 @@
   ],
   "max": 5,
   "open": {
+    "findings": {
+      "03e855ae8dfd": {
+        "body": "**RED \u2014 security:privilege-escalation**\n\nWhen the account cannot write to the app's location, `update.install` falls back to moving the new bundle with administrator privileges from a temporary folder the account owns. The signature was checked on the in-memory archive, not on the extracted bundle that root moves. Any program of the account can swap that bundle while the password dialog is open and get unsigned code placed where only an administrator could put it, and where other accounts run it. The change also adds this as a newly accepted risk in docs/THREAT_MODEL.md:222. review-notes/threat-model.md says an edit to that document settles nothing about the change, so the owner has to confirm the acceptance. The base document has no such risk, and install.sh refuses a folder it cannot write to and never asks for elevation. The medium confidence is because I could not read tauri-plugin-updater 2.14.1; the fallback is described by this change's own THREAT_MODEL.md, ADR 0019 and memory note. Overlaps with the documentation/architecture axis on the THREAT_MODEL edit.\n\n**Fails when:** Factory.app is in /Applications and the logged-in account is a standard account that cannot write there. The person clicks 'Install update' (source/app/shell/src/main.rs:278 or the `install_update` command at main.rs:167). The updater verifies the archive, unpacks it into a temporary folder owned by the account, gets PermissionDenied on the move, and shows the administrator password prompt. A hostile process already running as that standard account watches the temporary folder and replaces the unpacked Factory.app while the dialog waits. An administrator types their password for what looks like a genuine update, and the attacker's bundle is moved into /Applications. Other accounts, the administrator's included, then run it. The attacker had only the standard account and used another person's credentials to gain code execution in other accounts.\n\nDo what install.sh:159 does: before downloading, refuse when the account cannot write to the bundle or its parent folder, and return the existing 'could not be replaced' message with `install_command`. That removes the prompt in the ordinary case; the remaining window is only a permission change between the check and the install. If the elevated path is wanted, have the owner explicitly confirm the new row in docs/THREAT_MODEL.md.\n\n<sub>reported by security</sub>\n\n",
+        "category": "security:privilege-escalation",
+        "failure_scenario": "Factory.app is in /Applications and the logged-in account is a standard account that cannot write there. The person clicks 'Install update' (source/app/shell/src/main.rs:278 or the `install_update` command at main.rs:167). The updater verifies the archive, unpacks it into a temporary folder owned by the account, gets PermissionDenied on the move, and shows the administrator password prompt. A hostile process already running as that standard account watches the temporary folder and replaces the unpacked Factory.app while the dialog waits. An administrator types their password for what looks like a genuine update, and the attacker's bundle is moved into /Applications. Other accounts, the administrator's included, then run it. The attacker had only the standard account and used another person's credentials to gain code execution in other accounts.",
+        "fingerprint": "03e855ae8dfd",
+        "issue": "When the account cannot write to the app's location, `update.install` falls back to moving the new bundle with administrator privileges from a temporary folder the account owns. The signature was checked on the in-memory archive, not on the extracted bundle that root moves. Any program of the account can swap that bundle while the password dialog is open and get unsigned code placed where only an administrator could put it, and where other accounts run it. The change also adds this as a newly accepted risk in docs/THREAT_MODEL.md:222. review-notes/threat-model.md says an edit to that document settles nothing about the change, so the owner has to confirm the acceptance. The base document has no such risk, and install.sh refuses a folder it cannot write to and never asks for elevation. The medium confidence is because I could not read tauri-plugin-updater 2.14.1; the fallback is described by this change's own THREAT_MODEL.md, ADR 0019 and memory note. Overlaps with the documentation/architecture axis on the THREAT_MODEL edit.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/update.rs",
+        "reviewed_head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+        "root": 5086104964,
+        "roots": [
+          5086104964
+        ],
+        "severity": "RED",
+        "start_line": 335
+      },
+      "28b07703ca24": {
+        "body": "**AMBER \u2014 correctness**\n\nAn install started from the menu bar fails without telling the user. The menu draws `Failed` exactly as `Available`, and the reason goes only to standard error and to the Settings screen. A user who works from the menu bar sees the item return to \"Install update X\" with no sign that it failed. They never see the recovery command, although source/app/README.md says that when the app cannot be replaced \"it says so and gives the command above\".\n\n**Fails when:** The window is closed, so it is hidden (main.rs:204-205). The user clicks \"Install update 1.2.3\" in the menu bar (main.rs:278). The download fails, or the user cancels the administrator prompt. `install` sets `State::Failed` and calls `show_update` (update.rs:167-169), and `update_item` returns the same text and enabled flag as before the click. No window, notification or menu text mentions the failure, so the user clicks again and gets the same result.\n\nGive `Failed` its own menu text, such as \"Update 1.2.3 failed, try again\". On a failure, also show the window at Settings, where the reason and command are.\n\n<sub>reported by unified</sub>\n\n",
+        "category": "correctness",
+        "failure_scenario": "The window is closed, so it is hidden (main.rs:204-205). The user clicks \"Install update 1.2.3\" in the menu bar (main.rs:278). The download fails, or the user cancels the administrator prompt. `install` sets `State::Failed` and calls `show_update` (update.rs:167-169), and `update_item` returns the same text and enabled flag as before the click. No window, notification or menu text mentions the failure, so the user clicks again and gets the same result.",
+        "fingerprint": "28b07703ca24",
+        "issue": "An install started from the menu bar fails without telling the user. The menu draws `Failed` exactly as `Available`, and the reason goes only to standard error and to the Settings screen. A user who works from the menu bar sees the item return to \"Install update X\" with no sign that it failed. They never see the recovery command, although source/app/README.md says that when the app cannot be replaced \"it says so and gives the command above\".",
+        "origin": "introduced",
+        "path": "source/app/shell/src/main.rs",
+        "reviewed_head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+        "root": 5086104988,
+        "roots": [
+          5086104988
+        ],
+        "severity": "AMBER",
+        "start_line": 304
+      },
+      "38bb68705440": {
+        "body": "**AMBER \u2014 correctness**\n\nQuitting does not wait for an install that is replacing the bundle. The Exit handler ends the supervisor, sees `installed` is still false and lets the process end. The `spawn_blocking` thread running `update.install(archive)` is cut off wherever it is. If the updater has moved the old bundle aside but not yet put the new one in place, Factory.app is missing from its folder and must be reinstalled by script. If an administrator prompt is open, the prompt outlives the app: the bundle is replaced after the quit and no new version starts. The one step not confirmed is the updater's move order, because its source could not be read here. The change's own notes describe it as a swap of the bundle.\n\n**Fails when:** The user clicks \"Install update 1.2.3\" and the download finishes. `download_and_replace` (update.rs:330-342) runs `update.install` on a blocking thread. During the swap the user picks \"Quit Factory\", which stays enabled while installing (main.rs:279, 294), or logs out, or install.sh sends SIGTERM. For the menu and logout, `RunEvent::Exit` runs `supervisor.quit()`, which returns at once because the daemon is already held. `start_installed` then returns early at update.rs:180 because `installed` is false. The process exits with the swap half done, and the app is not at its path at the next launch.\n\nTrack the replacement step, for example with a mutex held around `update.install`, and have the Exit handler wait for it before the process ends. `start_installed` can then also see an install that completed during the quit. Alternatively, disable Quit and prevent `ExitRequested` for the duration of the swap.\n\n<sub>reported by unified</sub>\n\n",
+        "category": "correctness",
+        "failure_scenario": "The user clicks \"Install update 1.2.3\" and the download finishes. `download_and_replace` (update.rs:330-342) runs `update.install` on a blocking thread. During the swap the user picks \"Quit Factory\", which stays enabled while installing (main.rs:279, 294), or logs out, or install.sh sends SIGTERM. For the menu and logout, `RunEvent::Exit` runs `supervisor.quit()`, which returns at once because the daemon is already held. `start_installed` then returns early at update.rs:180 because `installed` is false. The process exits with the swap half done, and the app is not at its path at the next launch.",
+        "fingerprint": "38bb68705440",
+        "issue": "Quitting does not wait for an install that is replacing the bundle. The Exit handler ends the supervisor, sees `installed` is still false and lets the process end. The `spawn_blocking` thread running `update.install(archive)` is cut off wherever it is. If the updater has moved the old bundle aside but not yet put the new one in place, Factory.app is missing from its folder and must be reinstalled by script. If an administrator prompt is open, the prompt outlives the app: the bundle is replaced after the quit and no new version starts. The one step not confirmed is the updater's move order, because its source could not be read here. The change's own notes describe it as a swap of the bundle.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/main.rs",
+        "reviewed_head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+        "root": 5086104984,
+        "roots": [
+          5086104984
+        ],
+        "severity": "AMBER",
+        "start_line": 217
+      },
+      "41047ef87179": {
+        "body": "**AMBER \u2014 performance**\n\nThe process-start lock is held for the whole of `update.install`, which includes unpacking and, as the comment above the block says, a wait for an administrator's password. That wait has no limit. Meanwhile every other `daemon::spawn` caller blocks, and the synchronous `command(async)` handlers that call it each hold a runtime worker thread. The daemon is also held, so on mock data the page has no data until the prompt is answered.\n\n**Fails when:** The app is in a folder the account cannot write. The user clicks install, the administrator prompt appears, and they leave it open or it is hidden behind another window. They click a GitHub link in the page. `open_github` (main.rs:146-149) calls `github::in_the_browser`, which calls `daemon::spawn` (github.rs:24) and blocks on `ONE_AT_A_TIME`. The link does nothing, each further click blocks another thread, and all the pages open at once when the prompt closes.\n\nThe daemon is already gone after `hold()`, so no daemon pipe is being created during the install. Consider whether the lock is needed for the whole install, or have `open_github` use a bounded wait and report that an update is being installed.\n\n<sub>reported by unified</sub>\n\n",
+        "category": "performance",
+        "failure_scenario": "The app is in a folder the account cannot write. The user clicks install, the administrator prompt appears, and they leave it open or it is hidden behind another window. They click a GitHub link in the page. `open_github` (main.rs:146-149) calls `github::in_the_browser`, which calls `daemon::spawn` (github.rs:24) and blocks on `ONE_AT_A_TIME`. The link does nothing, each further click blocks another thread, and all the pages open at once when the prompt closes.",
+        "fingerprint": "41047ef87179",
+        "issue": "The process-start lock is held for the whole of `update.install`, which includes unpacking and, as the comment above the block says, a wait for an administrator's password. That wait has no limit. Meanwhile every other `daemon::spawn` caller blocks, and the synchronous `command(async)` handlers that call it each hold a runtime worker thread. The daemon is also held, so on mock data the page has no data until the prompt is answered.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/update.rs",
+        "reviewed_head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+        "root": 5086105001,
+        "roots": [
+          5086105001
+        ],
+        "severity": "AMBER",
+        "start_line": 335
+      },
+      "839880739766": {
+        "body": "**AMBER \u2014 correctness:test-coverage**\n\nNo test covers the line that replaces the unsigned manifest's address with the one GitHub lists, although docs/THREAT_MODEL.md states it as a security rule. The state handling in `check` and `install`, and the hold, replace, release order in `download_and_replace`, are also untested. The existing tests call `newer`, `releases` and `Update::verify` separately and never `find`, so they pass whether or not this wiring is correct.\n\n**Fails when:** A later edit drops `update.download_url = archive;` or swaps the pair that `newer` returns when it is destructured in `find`. `cargo test` still passes, because `found()` checks only `newer` and `verify()` builds its own updater. The shipped app then sends its download request to whatever `url` the unsigned latest.json names, which anyone able to replace a release asset can choose.\n\nLet `find` take the releases address, and run it against the existing `serve` helper with a manifest whose `url` differs from the listed asset. Assert that the resulting `download_url` is the listed one. Add a test that a failed install leaves the state `Failed` and releases the daemon.\n\n<sub>reported by unified</sub>\n\n",
+        "category": "correctness:test-coverage",
+        "failure_scenario": "A later edit drops `update.download_url = archive;` or swaps the pair that `newer` returns when it is destructured in `find`. `cargo test` still passes, because `found()` checks only `newer` and `verify()` builds its own updater. The shipped app then sends its download request to whatever `url` the unsigned latest.json names, which anyone able to replace a release asset can choose.",
+        "fingerprint": "839880739766",
+        "issue": "No test covers the line that replaces the unsigned manifest's address with the one GitHub lists, although docs/THREAT_MODEL.md states it as a security rule. The state handling in `check` and `install`, and the hold, replace, release order in `download_and_replace`, are also untested. The existing tests call `newer`, `releases` and `Update::verify` separately and never `find`, so they pass whether or not this wiring is correct.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/update.rs",
+        "reviewed_head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+        "root": 5086104991,
+        "roots": [
+          5086104991
+        ],
+        "severity": "AMBER",
+        "start_line": 227
+      },
+      "a03ad059e9fb": {
+        "body": "**AMBER \u2014 security:threat-model-loosened**\n\nThe threat model edit loosens two existing guarantees, which review-notes/threat-model.md requires to be raised for the owner to confirm. First, the base document requires `codesign --verify --deep --strict` on the unpacked Factory.app before it is replaced; the in-app path installs without that check, and the accepted-risk row on a hostile release build is widened to say so. Second, the accepted-risk row on withheld updates is widened so that the app may report that no newer version was found when one was withheld. Whoever can cause the first already controls the release run of `main`, whose output is signed; whoever can cause the second already has write access to the repository's releases. Neither gains access they lack, so the question is whether the owner accepts these gaps where they start.\n\n**Fails when:** A release run of `main` packs a Factory.app whose bundle seal is broken, for example because a build tool altered a file after signing. sign_release.sh checks only the archive's SHA-256 and the minisign signature, so it signs the archive. install.sh:205 would stop with 'codesign did not verify Factory.app' and leave the old app in place. The in-app updater, reached by one click through source/app/shell/src/update.rs:335, verifies only the minisign signature and replaces the working app with the broken or altered bundle.\n\nAsk the owner to confirm both loosened statements. To keep the first guarantee, unpack the archive and run the same `codesign --verify --deep --strict` as install.sh in the release's macOS build job, on the exact archive that is later signed, and state that in the threat model.\n\n<sub>reported by security</sub>\n\n",
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A release run of `main` packs a Factory.app whose bundle seal is broken, for example because a build tool altered a file after signing. sign_release.sh checks only the archive's SHA-256 and the minisign signature, so it signs the archive. install.sh:205 would stop with 'codesign did not verify Factory.app' and leave the old app in place. The in-app updater, reached by one click through source/app/shell/src/update.rs:335, verifies only the minisign signature and replaces the working app with the broken or altered bundle.",
+        "fingerprint": "a03ad059e9fb",
+        "issue": "The threat model edit loosens two existing guarantees, which review-notes/threat-model.md requires to be raised for the owner to confirm. First, the base document requires `codesign --verify --deep --strict` on the unpacked Factory.app before it is replaced; the in-app path installs without that check, and the accepted-risk row on a hostile release build is widened to say so. Second, the accepted-risk row on withheld updates is widened so that the app may report that no newer version was found when one was withheld. Whoever can cause the first already controls the release run of `main`, whose output is signed; whoever can cause the second already has write access to the repository's releases. Neither gains access they lack, so the question is whether the owner accepts these gaps where they start.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+        "root": 5086104973,
+        "roots": [
+          5086104973
+        ],
+        "severity": "AMBER",
+        "start_line": 163
+      },
+      "c138cd50c35e": {
+        "body": "**AMBER \u2014 security:threat-model**\n\nThe change adds a newly accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. It accepts that the updater can move a bundle into place with administrator privileges from a folder the account can write, so a program of that account can substitute its own app. The attacker already runs code as the account. What they gain is a write into a folder the account cannot write, which other accounts run from. The neighbouring row is also widened: the app now installs a build without the `codesign` check that install.sh runs.\n\n**Fails when:** A hostile program running as a non-administrator account waits until the maintainer clicks install and the updater asks for an administrator's password. After the signature is verified and the archive unpacked, it swaps the unpacked bundle in the account-owned temporary folder. The administrator types the password, and the swapped app lands in /Applications, where other accounts open it.\n\nThe owner should confirm the acceptance explicitly. Otherwise, check before `update.install` that the app and its folder are writable, and fail with the existing install command when they are not. The change's own memory note says this narrows the window but does not close it.\n\n<sub>reported by unified</sub>\n\n",
+        "category": "security:threat-model",
+        "failure_scenario": "A hostile program running as a non-administrator account waits until the maintainer clicks install and the updater asks for an administrator's password. After the signature is verified and the archive unpacked, it swaps the unpacked bundle in the account-owned temporary folder. The administrator types the password, and the swapped app lands in /Applications, where other accounts open it.",
+        "fingerprint": "c138cd50c35e",
+        "issue": "The change adds a newly accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. It accepts that the updater can move a bundle into place with administrator privileges from a folder the account can write, so a program of that account can substitute its own app. The attacker already runs code as the account. What they gain is a write into a folder the account cannot write, which other accounts run from. The neighbouring row is also widened: the app now installs a build without the `codesign` check that install.sh runs.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+        "root": 5086104979,
+        "roots": [
+          5086104979
+        ],
+        "severity": "AMBER",
+        "start_line": 222
+      }
+    },
     "head": "0db653be06c94f60545c02c3f0def6ba1026954c",
+    "locks": {
+      "03e855ae8dfd": {
+        "category": "security:privilege-escalation",
+        "finding": "yes",
+        "harm": "security",
+        "origin": "introduced",
+        "severity": "RED"
+      },
+      "28b07703ca24": {
+        "category": "correctness",
+        "finding": "yes",
+        "harm": "silent",
+        "needs": "The download or replacement fails. (source/app/shell/src/update.rs:166)",
+        "not_dismissed": "yes",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "2cfe51f5980e": {
+        "category": "correctness",
+        "finding": "yes",
+        "origin": "introduced",
+        "severity": "GREEN"
+      },
+      "38bb68705440": {
+        "category": "correctness",
+        "finding": "yes",
+        "harm": "none",
+        "needs": "The app is on a volume that cannot exchange two folders in one step. (source/app/install.sh:151); The process ends between two consecutive renames. (source/app/shell/src/update.rs:335)",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "41047ef87179": {
+        "category": "performance",
+        "finding": "yes",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "839880739766": {
+        "category": "correctness:test-coverage",
+        "finding": "yes",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "a03ad059e9fb": {
+        "category": "security:threat-model-loosened",
+        "finding": "yes",
+        "harm": "security",
+        "origin": "introduced",
+        "severity": "AMBER"
+      },
+      "c138cd50c35e": {
+        "category": "security:threat-model",
+        "finding": "yes",
+        "harm": "security",
+        "origin": "introduced",
+        "severity": "AMBER"
+      }
+    },
     "pass": 2,
     "review_base": "f69e02c6b2bb3fe11036ce6f5d62cb76343f7226",
     "started": "2026-12-29T13:05:18Z",
-    "step": "pass"
+    "step": "pass",
+    "violations": [
+      {
+        "at": "2026-12-29T13:08:48Z",
+        "errors": [
+          "c138cd50c35e: dismissed as an accepted risk on evidence the change itself wrote: docs/THREAT_MODEL.md"
+        ],
+        "head": "3957f50a65cfa9642208698eaed6d2d13c2a014f"
+      }
+    ]
   },
   "origin_base": "f114d4b5b295373f3956de6ca78b10b783be0c5a",
   "phase": "pr",
