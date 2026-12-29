@@ -2,11 +2,26 @@
 # versions, releases and tags. Each module takes the defaults unless its entry
 # says otherwise. Written by "toleo init", which never rewrites it.
 version: 1
+pipeline:
+  stages:
+    ship:
+      permissions:
+        # toleo-ship.yml uploads the signature of the app's checksums.txt to the draft Release.
+        contents: write
 modules:
   - path: source/factory
     language: go
-    # Released as plain vX.Y.Z tags, the only module in the repo.
+    # Released as plain vX.Y.Z tags.
     tag_prefix: ""
     # Shipped as the agtk-factory binaries toleo-build.yml builds with GoReleaser, not resolved
     # by the go command (the declared module path is the repo, not source/factory).
     distribution: assets
+  - path: source/app
+    language: generic
+    # Shipped as the Mac app's archive and its checksums, released as source/app/vX.Y.Z tags.
+    distribution: assets
+# Go modules that are not released on their own. The daemon ships inside the app, but a commit that
+# touches only an excluded folder counts for no module: `toleo release --force source/app` releases it.
+exclude:
+  - contracts/rest-api
+  - source/app/daemon

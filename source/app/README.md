@@ -1,5 +1,19 @@
 # The Mac app
 
+Install `Factory.app`, or update it, with one command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh
+```
+
+[The script](install.sh) needs an Apple silicon Mac and an `/Applications` you can write to. It
+downloads the highest release of the app, checks its signature and puts it in `/Applications`, also
+when that version is already there. An app that is open quits and opens again. It does not replace an
+app with an older release: to go back on purpose, remove `Factory.app` and run the command again.
+
+macOS may ask whether the terminal may change other apps. Allow it: the setting is in System Settings,
+Privacy & Security, App Management.
+
 `Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot
 sign in. It has three parts:
 
@@ -28,10 +42,12 @@ Rust toolchain for `aarch64-apple-darwin`. The versions are in `go.mod` of `daem
 gmake install-app-ui
 gmake build-app
 gmake smoke-app
+gmake smoke-app-install
 ```
 
 `build-app` writes `source/app/shell/target/release/bundle/macos/Factory.app`, signs it ad hoc and
-packs it as `source/app/shell/target/factory-app_darwin_arm64.tar.gz`. Its inputs:
+packs it as `source/app/shell/target/factory-app_darwin_arm64.tar.gz`, with its SHA-256 in
+`checksums.txt` beside it. Its inputs:
 
 | Input | Does |
 |---|---|
@@ -39,10 +55,20 @@ packs it as `source/app/shell/target/factory-app_darwin_arm64.tar.gz`. Its input
 | `APP_INSPECTOR=1` | adds the web inspector |
 
 `smoke-app` starts the built app with a home folder of its own, and checks that its daemon refuses a
-caller with no credential and ends with the app.
+caller with no credential and ends with the app. `smoke-app-install` installs the built app into a
+temporary folder, starts it and installs it again, and checks that the first one ends and the settings
+stay. It takes the same `APP_VERSION` as the build.
 
-On Linux, `build-app` and `smoke-app` do not run. These do, with the Rust components `clippy` and
-`rustfmt`, and Tauri's packages installed:
+To install a build made on the Mac, which needs no signature:
+
+```bash
+sh source/app/install.sh source/app/shell/target
+```
+
+`gmake test-app-install` tests the script, on Linux and on a Mac.
+
+On Linux, `build-app`, `smoke-app` and `smoke-app-install` do not run. These do, with the Rust
+components `clippy` and `rustfmt`, and Tauri's packages installed:
 
 ```bash
 sudo apt-get install libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
@@ -52,11 +78,12 @@ gmake build-app-shell test-app-shell
 
 ## Try a pull request's build
 
-CI builds the app for each pull request, in the job `build (mac app)`, and keeps it for 7 days as the
-artifact `factory-app_darwin_arm64`. The build runs the pull request's code as you.
+CI builds the app for each pull request as a release does, as version `0.0.0`, in the job
+`build / release build (source/app) / app`, and keeps it for 7 days as the artifact
+`toleo-assets-source-app`. **A pull request's build runs that pull request's code as you.**
 
-Fetch it with `gh`: macOS quarantines what a browser downloads. Quit Factory first. In a clone of the
-repository, with the pull request's number:
+Fetch it with `gh`: macOS quarantines what a browser downloads. In a clone of the repository, with the
+pull request's number:
 
 ```bash
 number=123
@@ -69,10 +96,69 @@ Take the id of a run that built the app:
 ```bash
 run=123456789
 folder="$(mktemp -d)"
-gh run download "$run" --name factory-app_darwin_arm64 --dir "$folder"
-rm -rf /Applications/Factory.app
-tar -xzf "$folder/factory-app_darwin_arm64.tar.gz" -C /Applications
+gh run download "$run" --name toleo-assets-source-app --dir "$folder"
+sh source/app/install.sh "$folder/source/app/v0.0.0"
 ```
+
+## Release it
+
+[toleo](https://github.com/pedromvgomes/toleo) releases the app as the module `source/app`, on a
+version of its own, with tags `source/app/vX.Y.Z`. On a clean `main` that is up to date with `origin`:
+
+```bash
+toleo release
+```
+
+It opens a release pull request. Merging it builds the app on a macOS runner, tags it, signs it and
+publishes a GitHub Release with `factory-app_darwin_arm64.tar.gz`, `checksums.txt` and
+`checksums.txt.minisig`.
+
+`toleo release` offers `agtk-factory` too. To leave it out:
+
+```bash
+toleo release --skip source/factory
+```
+
+A commit counts for the app when it touches `source/app` outside `daemon`. After a change to `daemon`,
+`contracts/rest-api` or `source/brand` alone, `toleo status` calls the app clean. To release it as a
+new patch version:
+
+```bash
+toleo release --force source/app
+```
+
+### The release key
+
+The ship stage ([`toleo-ship.yml`](../../.github/workflows/toleo-ship.yml)) signs `checksums.txt` with
+[minisign](https://jedisct1.github.io/minisign/), with the tag as the signed comment, and uploads the
+signature to the draft Release. `install.sh` installs a release only when that signature verifies with
+its `public_key` and names the version it installs. While `public_key` is empty, the ship stage fails,
+the Release stays a draft and the script installs only a build in a folder.
+
+The owner makes the key once, on their own machine (`brew install minisign`), outside the repository:
+
+```bash
+minisign -G -W -p factory-app.pub -s factory-app.key
+```
+
+`-W` makes a key without a password, which the sign step needs.
+
+1. In the repository's settings, under Environments, make the environment `release` and limit its
+   deployment branches to `main`.
+2. Store the whole secret key file as the secret `MINISIGN_KEY` of that environment:
+
+   ```bash
+   gh secret set MINISIGN_KEY --env release <factory-app.key
+   ```
+
+3. Put the second line of `factory-app.pub`, the one that starts with `RW`, between the quotes of
+   `public_key=""` in `install.sh`, and merge that to `main`.
+4. Move `factory-app.key` to offline storage, or delete it. GitHub does not show a secret again, so
+   without a copy a lost secret means a new key.
+
+A new key replaces both halves. The script then refuses the releases the old key signed, so make a
+release right after. To finish a release that failed while a half was missing, run the `toleo` workflow
+from `main`.
 
 ## Checks on a Mac
 
@@ -100,8 +186,9 @@ build before merging a change to the app. The screens to compare with are under
    has ended, it stays open when it leaves full screen, and closes again. After "Quit Factory",
    `pgrep -f agtk-factory-app-daemon` prints nothing.
 4. **Open at login.** Turned on in Settings, it opens the app after logging out and in.
-5. **A second build.** Unpacked in place of the first, it keeps mock data, the appearance, the choice of
-   repositories and "Open at login".
+5. **A second build.** Installed with the script over the first while that one is open, the app quits
+   and opens again, with no warning and no password. It keeps mock data, the appearance, the choice of
+   repositories and "Open at login", and Settings shows the second build's version for the app and the daemon.
 6. **The choice of repositories.** On mock data, with two of the three repositories chosen at the top of the
    sidebar, "Quit Factory" and opening the app again leaves the same two chosen.
 7. **GitHub on mock data.** "Reconnect…" in Settings opens no browser, and the app says "On mock data, GitHub

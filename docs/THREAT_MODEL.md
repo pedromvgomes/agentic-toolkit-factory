@@ -8,7 +8,8 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
 executes nothing; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
-(`source/app/shell`); the REST API
+(`source/app/shell`) and the script
+that installs it (`source/app/install.sh`); the REST API
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
@@ -41,8 +42,10 @@ nothing of it is built or planned, so this document does not cover it.
 
 1. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
-2. The release job's write token (`.github/workflows/toleo.yml`): it tags and publishes the
-   `agtk-factory` binaries.
+2. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
+   `agtk-factory` binaries and the Mac app.
+3. The secret key that signs the Mac app's releases, held in the GitHub environment `release`: what it
+   signs, `install.sh` installs on the maintainer's Mac.
 
 ## Who is trusted
 
@@ -120,8 +123,39 @@ tests in `src/main.rs`):
 - The web inspector is only in a build made with `APP_INSPECTOR=1`.
 
 **Signature.** The app is signed ad hoc, with no Apple Developer membership and no notarization
-([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), so the signature does not
-say who built it.
+([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), so that signature does not
+say who built it. The release key's signature does, as the next paragraphs say.
+
+**Installing and updating** (`source/app/install.sh`). The maintainer runs the script from `main` as
+themself, with no token. It reads this repository's releases from GitHub's API and downloads the highest
+`source/app/vX.Y.Z` over HTTPS, or takes a build from a folder they name. macOS does not quarantine what
+`curl` downloads. Before it asks an open app to quit and replaces it, the script checks:
+
+- for a release, that the installed app's version is not higher than the release's. It checks this
+  before it downloads the release. It installs an equal version again, and replaces an app whose
+  version it cannot read
+- for a release, that `checksums.txt.minisig` is the release key's signature of `checksums.txt`, and
+  that the comment signed with it is the tag of the version being installed
+- the archive's SHA-256 against `checksums.txt`
+- `codesign --verify --deep --strict` on the unpacked `Factory.app`
+
+The script holds the public key. It verifies with minisign 0.12, which it downloads and runs only when
+the archive has the SHA-256 the script pins. While the script holds no public key, it installs no
+release. A build in a folder needs no signature: the maintainer names the folder.
+
+**What is trusted.** A release downloaded from this repository whose signature verifies is trusted. The
+secret key reaches a job only through the environment `release`, which is limited to `main`, and `main`
+changes only through a pull request whose required checks pass. No approval of that pull request is
+required.
+
+Dependabot's updates are trusted too, in a signed release included: a new release of a dependency waits
+seven days (`cooldown` in `.github/dependabot.yml`) before an update is opened for it, which is time for
+a bad one to be found and withdrawn.
+
+So whoever can publish a release here, but has neither the secret key nor a way to change `main`, cannot
+get a build of their own installed, nor an old build under a higher version. Whoever can change `main`
+can change the script, the public key in it and the release build. What the signature leaves open is
+under [Accepted risks](#accepted-risks).
 
 ## Logs, errors and telemetry
 
@@ -138,6 +172,13 @@ say who built it.
 - A stored secret is allowed only in a GitHub environment, and only when that environment is protected
   to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a job is not a stored secret.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
+- The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
+  and its token reads the repository's content only. It builds without caches.
+- The key that signs the Mac app's releases is the secret `MINISIGN_KEY` of the environment `release`,
+  which is protected to `main`. It has no password. Only the sign step of
+  `.github/workflows/toleo-ship.yml` reads it, and removes the file it writes it to. That job signs the
+  `checksums.txt` that the same run built, not the one on the draft Release, which any job with
+  `contents` write can replace.
 
 ## Mechanisms to reuse
 
@@ -150,9 +191,11 @@ say who built it.
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
 | The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, the image of the browser suite below and Tauri's Linux packages below |
-| Dependabot's patch and minor updates merge unread | a release has been public for a while before it merges | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
+| Dependabot's patch and minor updates merge unread | Dependabot's updates are trusted: a release has been public for seven days before an update is opened for it, which is time for a bad one to be found and withdrawn | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
-| CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
+| CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. A release it publishes lacks the release key's signature, so `install.sh` refuses it: it reaches the maintainer's Mac only through a change to `main` | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
+| A dependency or tool that turns hostile in the release run, a Dependabot update that merged unread included, gets its build signed, and `install.sh` installs it | the signature says that the release run of `main` built the files, not that the build was honest, and a verified release from this repository is trusted | the key stays in the environment `release`, limited to `main`; the app's build job holds no secret and uses no cache; its actions and downloads stay pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version; the conditions on Dependabot's updates above hold |
+| Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read. They can also withhold an update: the script then installs the version a Mac already has again and does not say that a newer one existed | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
 
