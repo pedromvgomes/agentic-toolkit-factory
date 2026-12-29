@@ -368,7 +368,7 @@ fn new_credential() -> io::Result<String> {
 /// Held while a process starts.
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
-/// Starts a process. Every process of the app starts here, one at a time: macOS creates a pipe and
+/// Starts a process. Every process of the app starts here or inside `in_place_of_spawn`, one at a time: macOS creates a pipe and
 /// keeps it from other processes in two steps, and a process started between them would hold the
 /// daemon's standard input open after the app is gone.
 pub fn spawn(command: &mut Command) -> io::Result<Child> {

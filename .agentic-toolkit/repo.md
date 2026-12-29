@@ -80,7 +80,8 @@ redefined in this repo.
   action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
   `toleo-build.yml` builds both modules at the release commit, `agtk-factory` with GoReleaser on Linux
   and the app on macOS, and `ci-build.yml` calls it on pull requests. `toleo-ship.yml` signs the app's
-  `checksums.txt` with minisign; `install.sh` holds the public key.
+  `checksums.txt` and archive with minisign and writes `latest.json`; `install.sh` and
+  `shell/tauri.conf.json` hold the public key.
 - `.lydite/` — what lydite builds, tests, scans and gates: one component per project.
 - `.agentic-toolkit/` — agentic-toolkit's namespace: `manifest.yaml` (the entry manifest), this
   file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the
@@ -98,6 +99,7 @@ gmake install         # installs the packages' dependencies; run it first
 gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or the smoke tests
 gmake build-factory   # one stage of one project; every project has its own targets
 gmake dev-app-ui      # serves the Mac app's page
+gmake test-app-sign-release   # tests the release signing script, with minisign
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
 gmake build-app-shell # checks formatting, lints and builds the Rust project; Linux needs Tauri's packages
 gmake test-app-shell  # its tests
