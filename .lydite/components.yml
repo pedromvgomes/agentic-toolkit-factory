@@ -26,7 +26,7 @@ components:
     dir: source/app/shell
     runner: cargo-nextest
     args: ["--locked"]
-    # clippy compiles the component, so the scan runs the setup too.
+    # Clippy compiles the shell too, so the scan needs what the setup makes.
     setup_before_scan: true
     # Each line is a `sh` script of its own, run in the component's directory. The packages are
     # those of Debian and its derivatives, and are installed only where one is missing.
@@ -73,7 +73,3 @@ excludes:
   - "contracts/rest-api/*.js"
   # The session tools' schema tests are the whole check, which `npm test` runs.
   - "contracts/session-tools/*.js"
-  # No runner takes shell scripts. install_test.sh is the install script's whole check, which
-  # `make test-app-install` runs.
-  - "source/app/install.sh"
-  - "source/app/install_test.sh"
