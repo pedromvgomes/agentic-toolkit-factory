@@ -1,146 +1,17 @@
 {
   "branch": "feat/backlog-182-github-repositories",
-  "created": "2026-12-29T05:24:06Z",
-  "entries": [
-    {
-      "acceptance": null,
-      "accepted_by": null,
-      "category": "correctness",
-      "check_reason": "The contract defines ETag and 304 so that a server cannot leave readAt out; what remains is only a resend.",
-      "commit": null,
-      "decision": "dismiss",
-      "dismissal_check": "agree",
-      "escalation": null,
-      "evidence": [
-        "contracts/rest-api/common.yaml:224-225",
-        "contracts/rest-api/common.yaml:231-232",
-        "contracts/rest-api/domains/repositories.yaml:11-13",
-        "contracts/rest-api/domains/repositories.yaml:40-42"
-      ],
-      "finding": {
-        "category": "correctness",
-        "failure_scenario": "A client calls GET /api/v1/repositories?covered=false at 09:26 and stores the ETag and readAt 09:26. It repeats the call at 09:30 with If-None-Match, and GitHub's list is unchanged. A server that hashes the body has readAt 09:30, so the ETag differs and it resends the whole unpaged list every time. A server that ignores readAt answers 304, and the client goes on showing 09:26 as the read time although GitHub was read at 09:30. The entry point is the public route. No server for real data exists in the tree yet; the only implementation is the mock, whose readAt is fixed and so hides the conflict.",
-        "fingerprint": "bb1786c11814",
-        "issue": "With covered=false the body must hold a readAt equal to the time of this very request, while the same operation still offers If-None-Match, ETag and 304 (\"The answer the caller holds is current\"). The two promises conflict. An ETag over the body changes on every request, so 304 is never answered. An ETag that leaves readAt out lets a 304 leave the caller with an older readAt that contradicts this description. The contract does not say which applies, so conditional requests are either useless or misleading on the one list that has no paging.",
-        "origin": "introduced",
-        "path": "contracts/rest-api/domains/repositories.yaml",
-        "reviewed_head": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
-        "roots": [
-          5082235368
-        ],
-        "severity": "AMBER",
-        "start_line": 42
-      },
-      "fingerprint": "bb1786c11814",
-      "fix_files": [],
-      "gap_because": null,
-      "harm": "none",
-      "issue": null,
-      "line": 42,
-      "loses": null,
-      "needs": null,
-      "no_gain": false,
-      "no_gain_because": null,
-      "not_worth_because": "The caller always gets a correct, current list; the only cost is resending a list of repository names. No server for real data and no client calling this route or reading readAt exists in the tree.",
-      "not_worth_fixing": true,
-      "origin": "introduced",
-      "outcome": "dismissed",
-      "pass": 1,
-      "path": "contracts/rest-api/domains/repositories.yaml",
-      "reachable_by": null,
-      "reason": "The contract's own definitions of ETag and 304 settle it: readAt is part of the answer, so a new read is a new answer.",
-      "risk": null,
-      "severity": "AMBER",
-      "test": null,
-      "tracked": null
-    },
-    {
-      "acceptance": null,
-      "accepted_by": null,
-      "category": "correctness:test-coverage",
-      "check_reason": "The shipped cases are right and no test promises to check accessUrl.",
-      "commit": null,
-      "decision": "dismiss",
-      "dismissal_check": "agree",
-      "escalation": null,
-      "evidence": [
-        "source/app/daemon/internal/mock/cases/repositories.yaml:2-7",
-        "source/app/daemon/internal/mock/cases/repositories.yaml:42-52",
-        "source/app/daemon/internal/mock/cases_test.go:259-260",
-        "contracts/rest-api/domains/repositories.yaml:35"
-      ],
-      "finding": {
-        "category": "correctness:test-coverage",
-        "failure_scenario": "Somebody edits source/app/daemon/internal/mock/cases/repositories.yaml and drops the accessUrl line from the covered=false case, or pastes it into the general case. TestCasesFitTheContract still accepts the case because accessUrl is optional and allowed in both forms. TestCasesAgreeOnTheCoveredRepositories still passes because its struct has no such member. The daemon's mock then serves an uncovered list without the link the maintainer needs to give the GitHub App more repositories, or a covered list that breaks the contract, with every check green.",
-        "fingerprint": "9b4b3e412eb5",
-        "issue": "accessUrl is new behaviour tied to covered=false, but nothing checks it. The schema lists only github and repositories as required, and the rule \"Present with covered=false only\" exists only in prose. The new test decodes only repositories and ignores accessUrl, so it passes whether the field is missing from the uncovered answer or wrongly present in the covered one. The harm is limited to a mock that misleads the app built against it.",
-        "origin": "introduced",
-        "path": "source/app/daemon/internal/mock/cases_test.go",
-        "reviewed_head": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
-        "roots": [
-          5082235370
-        ],
-        "severity": "AMBER",
-        "start_line": 270
-      },
-      "fingerprint": "9b4b3e412eb5",
-      "fix_files": [],
-      "gap_because": null,
-      "harm": "none",
-      "issue": null,
-      "line": 270,
-      "loses": null,
-      "needs": null,
-      "no_gain": false,
-      "no_gain_because": null,
-      "not_worth_because": "Only a later wrong edit to the case file would break it. Both mock cases follow the accessUrl rule and no app code reads the field.",
-      "not_worth_fixing": true,
-      "origin": "introduced",
-      "outcome": "dismissed",
-      "pass": 1,
-      "path": "source/app/daemon/internal/mock/cases_test.go",
-      "reachable_by": null,
-      "reason": "The committed cases are right, and no test's name or comment promises to check accessUrl.",
-      "risk": null,
-      "severity": "AMBER",
-      "test": null,
-      "tracked": null
-    }
-  ],
+  "created": "2026-12-29T05:49:38Z",
+  "entries": [],
   "max": 5,
-  "open": null,
-  "origin_base": "894f1c39fe0dc8c03dc44ab6241dff07a273c80f",
+  "open": {
+    "head": "c53f3f3fc7a55f2427a4ac6fede0a61c281a147f",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-29T05:49:38Z",
+    "step": "pass"
+  },
   "phase": "pr",
-  "steps": [
-    {
-      "commits": [],
-      "fingerprints": [
-        "9b4b3e412eb5",
-        "bb1786c11814"
-      ],
-      "head_after": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
-      "head_before": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
-      "pass": 1,
-      "recorded": "2026-12-29T05:24:53Z",
-      "step": "pass",
-      "unfixed": [],
-      "warnings": []
-    },
-    {
-      "commits": [],
-      "fingerprints": [
-        "9b4b3e412eb5",
-        "bb1786c11814"
-      ],
-      "head_after": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
-      "head_before": "db99a5a06309ef68c6335dd5d58e1148aff1d99c",
-      "pass": 1,
-      "recorded": "2026-12-29T05:25:34Z",
-      "step": "check",
-      "unfixed": [],
-      "warnings": []
-    }
-  ],
+  "steps": [],
   "unreliable": null,
   "version": 1
 }
