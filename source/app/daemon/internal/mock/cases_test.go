@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"reflect"
 	"slices"
 	"strings"
@@ -49,7 +50,8 @@ func TestCasesNarrowToOneRepository(t *testing.T) {
 		if body == general {
 			t.Errorf("%s: narrowed answers the general case", path)
 		}
-		if other, _ := get(path + "?" + several); other != general {
+		// The inbox has a case for each choice of repositories.
+		if other, _ := get(path + "?" + several); path != "/api/v1/inbox" && other != general {
 			t.Errorf("%s: several repositories do not answer the general case", path)
 		}
 		// elsewhere is about the repositories left out.
@@ -67,6 +69,90 @@ func TestCasesNarrowToOneRepository(t *testing.T) {
 			if repository != factory {
 				t.Errorf("%s: narrowed holds an entry of %s", path, repository)
 			}
+		}
+	}
+}
+
+func TestCasesNarrowTheInboxToEveryChoiceOfRepositories(t *testing.T) {
+	const toolkit = "pedromvgomes/agentic-toolkit"
+	const factory = "pedromvgomes/agentic-toolkit-factory"
+	const driver = "pedromvgomes/agentic-driver"
+	type elsewhere struct {
+		NeedsYou     int            `json:"needsYou"`
+		MostBlocking map[string]any `json:"mostBlocking"`
+		Repositories []struct {
+			Repository string `json:"repository"`
+			NeedsYou   int    `json:"needsYou"`
+		} `json:"repositories"`
+	}
+	type inbox struct {
+		GitHub    map[string]any   `json:"github"`
+		Items     []map[string]any `json:"items"`
+		Elsewhere *elsewhere       `json:"elsewhere"`
+	}
+	server := serve(t, Cases)
+	get := func(path string, answer any) {
+		t.Helper()
+		response, body := call(t, server, http.MethodGet, path, "")
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), answer) != nil {
+			t.Fatalf("%s: %d %s", path, response.StatusCode, body)
+		}
+	}
+	var general inbox
+	get("/api/v1/inbox", &general)
+	var covered struct {
+		Repositories []struct {
+			Repository string `json:"repository"`
+			NeedsYou   int    `json:"needsYou"`
+		} `json:"repositories"`
+	}
+	get("/api/v1/repositories", &covered)
+	for _, chosen := range [][]string{
+		{toolkit}, {factory}, {driver}, {toolkit, factory}, {toolkit, driver}, {factory, driver},
+	} {
+		query := url.Values{"repository": chosen}.Encode()
+		var answer inbox
+		get("/api/v1/inbox?"+query, &answer)
+		var want, rest []map[string]any
+		for _, item := range general.Items {
+			if repository, _ := item["repository"].(string); slices.Contains(chosen, repository) {
+				want = append(want, item)
+			} else {
+				rest = append(rest, item)
+			}
+		}
+		if !slices.EqualFunc(answer.Items, want, func(a, b map[string]any) bool { return reflect.DeepEqual(a, b) }) {
+			t.Errorf("%s: holds %v, want %v", query, answer.Items, want)
+		}
+		if !reflect.DeepEqual(answer.GitHub, general.GitHub) {
+			t.Errorf("%s: github is %v", query, answer.GitHub)
+		}
+		var left, counted []string
+		needsYou := 0
+		for _, row := range covered.Repositories {
+			if !slices.Contains(chosen, row.Repository) {
+				left = append(left, fmt.Sprint(row.Repository, " ", row.NeedsYou))
+				needsYou += row.NeedsYou
+			}
+		}
+		if needsYou != len(rest) {
+			t.Errorf("%s: listRepositories counts %d left out, the general case holds %d", query, needsYou, len(rest))
+		}
+		if answer.Elsewhere == nil {
+			if len(rest) > 0 {
+				t.Errorf("%s: no elsewhere, %d items are left out", query, len(rest))
+			}
+			continue
+		}
+		for _, row := range answer.Elsewhere.Repositories {
+			counted = append(counted, fmt.Sprint(row.Repository, " ", row.NeedsYou))
+		}
+		if answer.Elsewhere.NeedsYou != needsYou || !slices.Equal(counted, left) {
+			t.Errorf("%s: elsewhere counts %d as %v, want %d as %v",
+				query, answer.Elsewhere.NeedsYou, counted, needsYou, left)
+		}
+		if len(rest) == 0 || !reflect.DeepEqual(answer.Elsewhere.MostBlocking, rest[0]) {
+			t.Errorf("%s: mostBlocking is %v", query, answer.Elsewhere.MostBlocking)
 		}
 	}
 }
