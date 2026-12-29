@@ -211,16 +211,114 @@
       "path": "spikes/github-as-maintainer/workflows/clearance.yml",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:evidence-mismatch",
+      "commit": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "spikes/github-as-maintainer/results.log:31"
+      ],
+      "finding": {
+        "category": "correctness:evidence-mismatch",
+        "end_line": 31,
+        "failure_scenario": "A reader opens results.log line 31, sees `scoped token after refresh: 200`, and looks in spike.mjs `lifetime` for the call behind it. The only scoped-token call there is a write (POST /repos/REPO/issues), so they read 200 as the write result and conclude that a narrowed token survives a renewal. The run only did a read of a public repository, which RESULT.md itself says proves nothing. Trigger: the documented use in README.md, where results.log is the evidence RESULT.md is written from.",
+        "fingerprint": "515d673a34f5",
+        "issue": "The committed log holds an entry the committed spike.mjs cannot produce. `lifetime` in spike.mjs logs `scoped token writing after refresh` from a POST to create an issue, not `scoped token after refresh` from a read. The script was changed after the run, and RESULT.md's `What was run` section does not say so. A reader who relies on the script to know what each answer means is misled about how this one was obtained, and the renewal question the script now asks has no recorded answer.",
+        "origin": "introduced",
+        "path": "spikes/github-as-maintainer/results.log",
+        "reviewed_head": "e3b2bef6fd55123cc5d1ca53b204bb462f8f87e4",
+        "roots": [
+          5082893685
+        ],
+        "severity": "AMBER",
+        "start_line": 31,
+        "suggestion": "Rerun `narrow` then `lifetime` with the committed script and commit the new entries, or state in RESULT.md's `What was run` that `lifetime` ran with an earlier check that read the repository, and that the committed script writes instead."
+      },
+      "fingerprint": "515d673a34f5",
+      "fix_files": [
+        "spikes/github-as-maintainer/RESULT.md"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 31,
+      "loses": "a reader takes the 200 for a write",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "spikes/github-as-maintainer/results.log",
+      "reachable_by": "spikes/github-as-maintainer/README.md:63",
+      "reason": "What was run did not say the entry came from an earlier check",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a documentation correction",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:false-evidence",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "spikes/github-as-maintainer/spike.mjs:253-254",
+        "spikes/github-as-maintainer/spike.mjs:296-297",
+        "spikes/github-as-maintainer/results.log:32-40"
+      ],
+      "finding": {
+        "category": "correctness:false-evidence",
+        "end_line": 301,
+        "failure_scenario": "The maintainer runs `login` then `disconnect` (entry point: spike.mjs argv, README step 3) with a wrong CLIENT_SECRET or an App without Issues permission. POST /applications/.../token/scoped is refused, `narrow` returns early at `if (!scoped.data.token) return;`, and no scoped_token is saved. `disconnect` continues, `api(undefined, \"POST\", ...)` sends `Bearer undefined`, GitHub answers 401, and results.log gets `scoped token writing after: 401`, the same line as a real revocation. If `narrow` ran earlier, the stale token from that run is used instead.",
+        "fingerprint": "0292b2628e50",
+        "issue": "`disconnect` ignores whether `narrow` obtained a fresh narrowed token. When it did not, the later check sends `Bearer undefined`, or a stale token saved by an earlier step, and logs the resulting 401 as proof that deleting the grant killed the narrowed token. The spike then records a security conclusion about revocation that it never tested.",
+        "origin": "introduced",
+        "path": "spikes/github-as-maintainer/spike.mjs",
+        "reviewed_head": "e3b2bef6fd55123cc5d1ca53b204bb462f8f87e4",
+        "roots": [
+          5082893691
+        ],
+        "severity": "AMBER",
+        "start_line": 293,
+        "suggestion": "Have `narrow` return the token it obtained, and make `disconnect` fail when there is none. Also write with the token just before deleting the grant, so the 401 is compared with a known 201."
+      },
+      "fingerprint": "0292b2628e50",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 293,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Only a person running this throwaway spike by hand reaches it, only after their own wrong secret or setup, and the log records the refusal just before the 401. The recorded run obtained a live narrowed token.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "spikes/github-as-maintainer/spike.mjs",
+      "reachable_by": null,
+      "reason": "the failed mint is logged just above the 401, and the recorded run did test a live narrowed token",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "e3b2bef6fd55123cc5d1ca53b204bb462f8f87e4",
-    "pass": 2,
-    "review_base": "e779b53c478ae4bcd6656742d9f7177dbbbf39b4",
-    "started": "2026-12-29T07:01:26Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "782b07e64adac7198e09d9796479595053696b09",
   "phase": "pr",
   "steps": [
@@ -239,6 +337,22 @@
       "head_before": "e779b53c478ae4bcd6656742d9f7177dbbbf39b4",
       "pass": 1,
       "recorded": "2026-12-29T06:58:13Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "4ff71f1d29304928fa43eaaaa120b0308ea33f38"
+      ],
+      "fingerprints": [
+        "0292b2628e50",
+        "515d673a34f5"
+      ],
+      "head_after": "4ff71f1d29304928fa43eaaaa120b0308ea33f38",
+      "head_before": "e3b2bef6fd55123cc5d1ca53b204bb462f8f87e4",
+      "pass": 2,
+      "recorded": "2026-12-29T07:02:08Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
