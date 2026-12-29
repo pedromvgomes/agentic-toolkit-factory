@@ -4,7 +4,6 @@
 //! Nothing is downloaded before `install` is called. What goes wrong leaves the app running.
 
 use std::fs::File;
-use std::path::Path;
 use std::process::Command;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,7 +11,6 @@ use std::thread;
 use std::time::Duration;
 
 use reqwest::{Client, ClientBuilder};
-use rustix::fs::{Access, access};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Url, async_runtime};
@@ -182,18 +180,14 @@ pub fn start_installed(app: &AppHandle) {
         return;
     }
     let _ = app.state::<File>().unlock();
-    let Some(bundle) = bundle(&shell) else {
+    // The daemon is in Factory.app/Contents/MacOS.
+    let Some(bundle) = shell.daemon.ancestors().nth(3) else {
         return;
     };
     // Without `-n`, `open` turns to this process as long as it runs.
     if let Err(error) = daemon::spawn(Command::new("/usr/bin/open").arg("-n").arg(bundle)) {
         eprintln!("the new version could not be started: {error}");
     }
-}
-
-/// Factory.app, which has the daemon in Contents/MacOS.
-fn bundle(shell: &Shell) -> Option<&Path> {
-    shell.daemon.ancestors().nth(3)
 }
 
 /// Whether `version` is one that a release can have: `0.0.0` and `0.0.0-dev` are builds without one.
@@ -293,27 +287,10 @@ fn newer(releases: Vec<Release>, current: &Version) -> UpdaterResult<Option<(Url
     Ok(Some((address(MANIFEST)?, address(ARCHIVE_ASSET)?)))
 }
 
-/// Fails when this account cannot write to `bundle` and to the folder it is in. macOS needs both to
-/// move a folder into another one. Without either, the updater asks for an administrator's password
-/// and moves the new app as root from a folder where any program of this account can exchange it.
-fn replaceable(bundle: &Path) -> Result<(), String> {
-    for path in [bundle.parent().unwrap_or(bundle), bundle] {
-        access(path, Access::WRITE_OK).map_err(|error| {
-            format!(
-                "This account cannot write to {}: {error}. Update the app from an account that can.",
-                path.display()
-            )
-        })?;
-    }
-    Ok(())
-}
-
 /// Puts the new app in this one's place, or says why it could not. The daemon runs again after a
 /// failure.
 async fn download_and_replace(app: &AppHandle, update: Update) -> Result<(), String> {
-    let shell = app.state::<Shell>();
-    replaceable(bundle(&shell).ok_or("The app is not in a bundle.")?)?;
-    let updates = &shell.updates;
+    let updates = &app.state::<Shell>().updates;
     let mut received = 0;
     let archive = update
         .download(
@@ -330,7 +307,7 @@ async fn download_and_replace(app: &AppHandle, update: Update) -> Result<(), Str
         .map_err(|error| format!("The download failed: {error}"))?;
 
     let app = app.clone();
-    // It waits for the daemon to end and unpacks the archive.
+    // It may wait for an administrator's password.
     let replaced = async_runtime::spawn_blocking(move || {
         let shell = app.state::<Shell>();
         // First, because the supervisor may be waiting in `spawn`.
@@ -356,10 +333,8 @@ async fn download_and_replace(app: &AppHandle, update: Update) -> Result<(), Str
 
 #[cfg(test)]
 mod tests {
-    use std::fs::{self, Permissions};
     use std::io::{BufRead, BufReader, Write};
     use std::net::TcpListener;
-    use std::os::unix::fs::PermissionsExt;
     use std::thread::JoinHandle;
 
     use base64::Engine;
@@ -532,25 +507,6 @@ mod tests {
         ] {
             assert_eq!(is_release(&version.parse().unwrap()), expected, "{version}");
         }
-    }
-
-    #[test]
-    fn an_app_is_replaceable_only_when_the_account_can_write_to_it_and_to_its_folder() {
-        let folder =
-            std::env::temp_dir().join(format!("factory-app-replaceable-{}", std::process::id()));
-        let bundle = folder.join("Factory.app");
-        fs::create_dir_all(&bundle).unwrap();
-        assert_eq!(replaceable(&bundle), Ok(()));
-
-        for locked in [&folder, &bundle] {
-            fs::set_permissions(locked, Permissions::from_mode(0o555)).unwrap();
-            let result = replaceable(&bundle);
-            // Root writes to it all the same.
-            let writes = fs::create_dir(locked.join("probe")).is_ok();
-            fs::set_permissions(locked, Permissions::from_mode(0o755)).unwrap();
-            assert_eq!(result.is_ok(), writes, "{}", locked.display());
-        }
-        fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

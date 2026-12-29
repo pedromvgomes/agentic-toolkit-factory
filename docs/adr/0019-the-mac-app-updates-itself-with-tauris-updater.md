@@ -13,8 +13,5 @@ the one that started it.
 
 Consequences: the public key is in two files, `install.sh` and `tauri.conf.json`, and an installed app
 accepts only the key it was built with, so after a change of key the script installs the next release.
-The updater runs no `codesign` check. When the account may not replace the app, it asks for an
-administrator's password and moves the new app as root from a folder where any program of that account
-can exchange it. So the app refuses the update, before it downloads anything, when the account cannot
-write to both the app and the folder it is in. Such an account updates from another one, as with the
-script. A release without an updater cannot update itself.
+The updater runs no `codesign` check. An account that cannot write to the app's folder is asked for an
+administrator's password. A release without an updater cannot update itself.
