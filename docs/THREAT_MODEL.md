@@ -110,7 +110,7 @@ tests in `src/main.rs`):
 
 - It calls the app's own commands and moves the window. It has no shell, file or network permission of
   Tauri.
-- `set_repositories` keeps the list of names it is given in `settings.json`, for the current mode only.
+- `set_repositories` keeps the list of names it is given in `settings.json`, for the one mode the call names.
 - `open_github` hands an address, which comes from an answer of the API, to `/usr/bin/open` as one argument, so
   that the maintainer's browser opens it. It refuses an address that does not start with
   `https://github.com/`, and on mock data it opens nothing (`source/app/shell/src/github.rs`).

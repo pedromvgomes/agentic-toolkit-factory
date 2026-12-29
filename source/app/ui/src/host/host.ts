@@ -29,8 +29,8 @@ export interface Host {
   setAppearance(appearance: Appearance): Promise<void>
   /** Kept. */
   setOpenAtLogin(on: boolean): Promise<void>
-  /** Kept for the current mode only, and loads nothing again. */
-  setRepositories(names: string[] | null): Promise<void>
+  /** Kept for the mode `mockData` names, which is the one the page shows, and loads nothing again. */
+  setRepositories(names: string[] | null, mockData: boolean): Promise<void>
   /**
    * Opens the address in the person's browser and answers `true`. Rejects an address that does not start
    * with `https://github.com/`. On mock data it opens nothing and answers `false`.

@@ -50,13 +50,13 @@ test('the choice of repositories and an address to open go to the shell', async 
   const calls = shell((command) => (command === 'open_github' ? true : null))
   const host = tauriHost()
 
-  await host.setRepositories(['a/one'])
-  await host.setRepositories(null)
+  await host.setRepositories(['a/one'], true)
+  await host.setRepositories(null, false)
   expect(await host.openGitHub('https://github.com/a/b')).toBe(true)
 
   expect(calls).toEqual([
-    ['set_repositories', { names: ['a/one'] }],
-    ['set_repositories', { names: null }],
+    ['set_repositories', { names: ['a/one'], mockData: true }],
+    ['set_repositories', { names: null, mockData: false }],
     ['open_github', { address: 'https://github.com/a/b' }],
   ])
 })

@@ -72,7 +72,7 @@ The Tauri host calls the shell's commands, and no others:
 | `set_mock_data` | `{ on }` | the shell loads the window again |
 | `set_appearance` | `{ appearance }` | |
 | `set_open_at_login` | `{ on }` | |
-| `set_repositories` | `{ names }`, `null` for all | kept for the current mode only |
+| `set_repositories` | `{ names, mockData }`, `names` being `null` for all | kept for the mode `mockData` names only |
 | `open_github` | `{ address }` | `true` once the browser has it, `false` on mock data, where nothing is opened. Refuses an address that does not start with `https://github.com/` |
 | `connection` | | `{ address, credential }` of the daemon, or `null` when none runs |
 

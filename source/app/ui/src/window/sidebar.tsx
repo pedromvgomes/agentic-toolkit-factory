@@ -33,6 +33,7 @@ export function Sidebar({ host, state, onStateChange }: ScreenProps) {
       </div>
       <RepositoryChoice
         host={host}
+        mockData={state.mockData}
         kept={state.repositories}
         covered={rows}
         chosen={chosen}

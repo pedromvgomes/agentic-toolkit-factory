@@ -33,7 +33,7 @@ interface Setup {
 /** The sidebar over a host that keeps the choice in memory, and a daemon that gives these answers. */
 function renderSidebar({ kept = null, mockData = false, answers = {}, setRepositories }: Setup = {}) {
   let repositories = kept
-  const set = vi.fn(async (names: string[] | null) => {
+  const set = vi.fn(async (names: string[] | null, _mockData: boolean) => {
     await setRepositories?.(names)
     repositories = names
   })
@@ -111,11 +111,11 @@ test('the menu is used with the keyboard', async () => {
   await userEvent.tab()
   await userEvent.keyboard(' ')
   await waitFor(() => expect(boxes()).toEqual([false, false, true, true]))
-  expect(set).toHaveBeenLastCalledWith(['o/b', 'o/c'])
+  expect(set).toHaveBeenLastCalledWith(['o/b', 'o/c'], false)
 
   await userEvent.keyboard(' ')
   await waitFor(() => expect(boxes()).toEqual([true, true, true, true]))
-  expect(set).toHaveBeenLastCalledWith(null)
+  expect(set).toHaveBeenLastCalledWith(null, false)
 
   await userEvent.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -128,8 +128,18 @@ test('"All repositories" in the menu chooses all', async () => {
 
   await userEvent.click(await box('All repositories, 18 need you'))
 
-  expect(set).toHaveBeenLastCalledWith(null)
+  expect(set).toHaveBeenLastCalledWith(null, false)
   await waitFor(() => expect(boxes()).toEqual([true, true, true, true]))
+})
+
+test.each([false, true])('a press is saved for the mode the page shows, mock data %s', async (mockData) => {
+  const { set } = renderSidebar({ mockData })
+  await waitFor(async () => expect((await control('All repositories')).disabled).toBe(false))
+  await userEvent.click(await control('All repositories'))
+
+  await userEvent.click(await box('a, 13 need you'))
+
+  expect(set).toHaveBeenCalledExactlyOnceWith(['o/b', 'o/c'], mockData)
 })
 
 test('a choice that cannot be kept says why and changes nothing', async () => {
@@ -157,7 +167,7 @@ async function untickTwoWhileSaving() {
   await userEvent.click(await control('All repositories'))
   await userEvent.click(await box('a, 13 need you'))
   await userEvent.click(await box('b, 5 need you'))
-  expect(set).toHaveBeenCalledExactlyOnceWith(['o/b', 'o/c'])
+  expect(set).toHaveBeenCalledExactlyOnceWith(['o/b', 'o/c'], false)
   return { set, saves }
 }
 
@@ -168,7 +178,7 @@ test('a box pressed while an earlier press is being saved adds to that press', a
   await waitFor(() => expect(set).toHaveBeenCalledTimes(2))
   await act(async () => saves[1].resolve())
 
-  expect(set).toHaveBeenLastCalledWith(['o/c'])
+  expect(set).toHaveBeenLastCalledWith(['o/c'], false)
   await waitFor(() => expect(boxes()).toEqual([false, false, false, true]))
 })
 
@@ -182,7 +192,7 @@ test('when the newest of two presses cannot be saved, the earlier one is shown a
   await waitFor(() => expect(boxes()).toEqual([false, false, true, true]))
   expect(screen.getByRole('alert').textContent).toBe('The settings could not be saved.')
   await userEvent.click(await box('c, 0 need you'))
-  expect(set).toHaveBeenLastCalledWith(['o/b'])
+  expect(set).toHaveBeenLastCalledWith(['o/b'], false)
 })
 
 test('a box shows its press while it is being saved, and pressing it again takes the press back', async () => {
@@ -206,7 +216,7 @@ test('a box shows its press while it is being saved, and pressing it again takes
   await waitFor(() => expect(set).toHaveBeenCalledTimes(2))
   await act(async () => saves[1].resolve())
 
-  expect(set).toHaveBeenLastCalledWith(null)
+  expect(set).toHaveBeenLastCalledWith(null, false)
   await waitFor(() => expect(boxes()).toEqual([true, true, true, true]))
 })
 
@@ -219,7 +229,7 @@ test('what waits elsewhere has a line, and "Show all" chooses all', async () => 
 
   await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
 
-  expect(set).toHaveBeenCalledExactlyOnceWith(null)
+  expect(set).toHaveBeenCalledExactlyOnceWith(null, false)
   await waitFor(() => expect(screen.queryByText(/elsewhere/)).toBeNull())
   expect(document.activeElement).toBe(await control('All repositories'))
 })

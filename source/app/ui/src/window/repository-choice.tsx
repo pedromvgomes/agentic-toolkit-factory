@@ -10,6 +10,8 @@ import { useHostCall } from './use-host-call.ts'
 
 interface RepositoryChoiceProps {
   host: Host
+  /** The mode the page shows, which each save names. */
+  mockData: boolean
   /** As the host keeps it, which may name repositories that are not covered. */
   kept: Choice
   /** Absent until they are read. */
@@ -21,7 +23,7 @@ interface RepositoryChoiceProps {
 }
 
 /** The control that narrows the window to some repositories, and the line on what that leaves out. */
-export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onStateChange }: RepositoryChoiceProps) {
+export function RepositoryChoice({ host, mockData, kept, covered, chosen, elsewhere, onStateChange }: RepositoryChoiceProps) {
   const [open, setOpen] = useState(false)
   const [failure, attempt] = useHostCall()
   const root = useRef<HTMLDivElement>(null)
@@ -51,7 +53,7 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
     want(choice)
     pending.current += 1
     // One after another, so that the newest choice is the one that stays saved.
-    lastSave.current = lastSave.current.then(() => attempt(() => host.setRepositories(choice)))
+    lastSave.current = lastSave.current.then(() => attempt(() => host.setRepositories(choice, mockData)))
     const worked = await lastSave.current
     pending.current -= 1
     if (worked) {

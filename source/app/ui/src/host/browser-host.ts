@@ -9,7 +9,7 @@ const signedInKey = 'factory.signedIn'
 const openAtLoginKey = 'factory.openAtLogin'
 
 const mockData = () => localStorage.getItem(mockDataKey) === 'true'
-const repositoriesKey = () => `factory.repositories.${mockData() ? 'mock' : 'real'}`
+const repositoriesKey = (mock: boolean) => `factory.repositories.${mock ? 'mock' : 'real'}`
 
 /** The stand-in for a browser, which keeps its state in `localStorage`. */
 export function browserHost(reload = () => window.location.reload()): Host {
@@ -21,7 +21,7 @@ export function browserHost(reload = () => window.location.reload()): Host {
         appearance: (localStorage.getItem(appearanceKey) as Appearance | null) ?? 'system',
         openAtLogin: localStorage.getItem(openAtLoginKey) === 'true',
         versions: { app: 'dev', daemon: 'dev' },
-        repositories: JSON.parse(localStorage.getItem(repositoriesKey()) ?? 'null') as string[] | null,
+        repositories: JSON.parse(localStorage.getItem(repositoriesKey(mockData())) ?? 'null') as string[] | null,
       }
     },
     async setMockData(on) {
@@ -37,9 +37,9 @@ export function browserHost(reload = () => window.location.reload()): Host {
     async setOpenAtLogin(on) {
       localStorage.setItem(openAtLoginKey, String(on))
     },
-    async setRepositories(names) {
-      if (names) localStorage.setItem(repositoriesKey(), JSON.stringify(names))
-      else localStorage.removeItem(repositoriesKey())
+    async setRepositories(names, mock) {
+      if (names) localStorage.setItem(repositoriesKey(mock), JSON.stringify(names))
+      else localStorage.removeItem(repositoriesKey(mock))
     },
     async openGitHub(address) {
       if (!address.startsWith('https://github.com/')) throw new Error('Only an address on https://github.com/ is opened.')

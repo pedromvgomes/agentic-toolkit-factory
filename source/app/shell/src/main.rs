@@ -88,7 +88,7 @@ fn read_state(app: AppHandle, shell: State<'_, Shell>) -> Result<HostState, Stri
     Ok(HostState {
         mock_data: settings.mock_data,
         appearance: settings.appearance,
-        repositories: settings.choice().take(),
+        repositories: settings.choice(settings.mock_data).take(),
         open_at_login: app
             .autolaunch()
             .is_enabled()
@@ -127,8 +127,12 @@ fn set_open_at_login(on: bool, app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
-fn set_repositories(names: Option<Vec<String>>, shell: State<'_, Shell>) -> Result<(), String> {
-    let _settings = shell.change(|settings| *settings.choice() = names)?;
+fn set_repositories(
+    names: Option<Vec<String>>,
+    mock_data: bool,
+    shell: State<'_, Shell>,
+) -> Result<(), String> {
+    let _settings = shell.change(|settings| *settings.choice(mock_data) = names)?;
     Ok(())
 }
 

@@ -40,9 +40,9 @@ impl Repositories {
 }
 
 impl Settings {
-    /// The choice of the current mode.
-    pub fn choice(&mut self) -> &mut Option<Vec<String>> {
-        if self.mock_data {
+    /// The choice made on mock data, or the one made on the real Factory.
+    pub fn choice(&mut self, mock_data: bool) -> &mut Option<Vec<String>> {
+        if mock_data {
             &mut self.repositories.mock
         } else {
             &mut self.repositories.real
@@ -116,13 +116,17 @@ mod tests {
     #[test]
     fn a_choice_made_on_mock_data_leaves_the_real_one() {
         let mut settings = Settings::default();
-        *settings.choice() = Some(vec!["a/real".into()]);
+        *settings.choice(false) = Some(vec!["a/real".into()]);
         settings.mock_data = true;
-        assert_eq!(*settings.choice(), None);
-        *settings.choice() = Some(vec!["a/mock".into()]);
-        *settings.choice() = None;
+        assert_eq!(*settings.choice(true), None);
+        *settings.choice(true) = Some(vec!["a/mock".into()]);
+        *settings.choice(true) = None;
         settings.mock_data = false;
-        assert_eq!(*settings.choice(), Some(vec!["a/real".into()]));
+        assert_eq!(*settings.choice(false), Some(vec!["a/real".into()]));
+        // A save from a page that shows mock data, which arrives after the mode has changed.
+        *settings.choice(true) = Some(vec!["a/late".into()]);
+        assert_eq!(*settings.choice(false), Some(vec!["a/real".into()]));
+        assert_eq!(*settings.choice(true), Some(vec!["a/late".into()]));
     }
 
     #[test]
