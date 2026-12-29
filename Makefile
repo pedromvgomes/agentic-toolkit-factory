@@ -12,8 +12,8 @@
 #
 # GNU make 4.3 or newer: on macOS, `brew install make` provides `gmake`. The tools are Go,
 # golangci-lint, Node.js, npm and pnpm, at the versions ci-build.yml and ci-test.yml set up, and for
-# source/app/shell Rust and, on Linux, the packages Tauri builds on. build-app, smoke-app and
-# smoke-app-install run on an Apple silicon Mac only.
+# source/app/shell Rust and, on Linux, the packages Tauri builds on. build-app,
+# build-app-update-try-out, smoke-app and smoke-app-install run on an Apple silicon Mac only.
 
 MIN_MAKE := 4.3
 ifneq ($(MIN_MAKE),$(firstword $(sort $(MIN_MAKE) $(MAKE_VERSION))))
@@ -136,10 +136,11 @@ test-app-ui-browser: ## Run the browser suite of source/app/ui (PLAYWRIGHT_FLAGS
 
 # ---- source/app/shell ---------------------------------------------------------------------------
 
-.PHONY: build-app-daemon-binary build-app-shell test-app-shell require-apple-silicon build-app smoke-app smoke-app-install
+.PHONY: build-app-daemon-binary build-app-shell test-app-shell require-apple-silicon build-app build-app-update-try-out smoke-app smoke-app-install
 
 APP_BUNDLE := source/app/shell/target/release/bundle/macos/Factory.app
 APP_ARCHIVE := source/app/shell/target/factory-app_darwin_arm64.tar.gz
+APP_TRY_OUT := source/app/shell/target/update-try-out
 
 # The shell compiles only with the daemon's binary and the page's dist/ in place. Tauri finds the
 # binary by the target triple in its name.
@@ -155,6 +156,7 @@ build-app-shell: build-app-daemon-binary build-app-ui ## Check and build source/
 	cd source/app/shell
 	cargo fmt --check
 	cargo clippy --locked --all-targets -- -D warnings
+	cargo clippy --locked --all-targets --features update-try-out -- -D warnings
 	cargo build --locked
 
 test-app-shell: build-app-daemon-binary build-app-ui ## Test source/app/shell
@@ -167,28 +169,77 @@ require-apple-silicon:
 	  exit 1
 	fi
 
+# What the recipes that build Factory.app share: it builds the app and packs it as `archive`. A recipe
+# sets `archive`, `config`, the JSON laid over tauri.conf.json, and `features`, an array of options for
+# Tauri, before it calls this.
+define build_bundle
+triple="$$(rustc --print host-tuple)"
+if [ "$$triple" != aarch64-apple-darwin ]; then
+  echo "::error::rustc builds for $$triple; the Mac app needs an aarch64-apple-darwin toolchain" >&2
+  exit 1
+fi
+cd source/app/shell
+# The bash of macOS calls an empty array unbound, hence the `+` expansion.
+../ui/node_modules/.bin/tauri build --config "$$config" \
+  $${features[@]+"$${features[@]}"} -- --locked
+cd "$(CURDIR)"
+codesign --verify --deep --strict "$(APP_BUNDLE)"
+# COPYFILE_DISABLE keeps the tar of macOS from adding a `._` file beside a file with attributes.
+COPYFILE_DISABLE=1 tar -czf "$$archive" -C "$(dir $(APP_BUNDLE))" Factory.app
+# install.sh looks the archive up in this file by its bare name.
+cd "$$(dirname "$$archive")"
+shasum -a 256 "$$(basename "$$archive")" >checksums.txt
+cd "$(CURDIR)"
+endef
+
 # require-apple-silicon comes first, so that nothing is built on another machine. GOARCH holds for the
 # daemon too: a Go toolchain for Intel builds one for Intel under the Apple silicon name.
 build-app: export GOARCH := arm64
 build-app: require-apple-silicon build-app-daemon-binary build-app-ui ## Build Factory.app and its archive, on a Mac (APP_VERSION= APP_INSPECTOR=1)
-	triple="$$(rustc --print host-tuple)"
-	if [ "$$triple" != aarch64-apple-darwin ]; then
-	  echo "::error::rustc builds for $$triple; the Mac app needs an aarch64-apple-darwin toolchain" >&2
-	  exit 1
-	fi
+	archive="$(APP_ARCHIVE)"
+	config='{"version":"$(APP_VERSION)"}'
 	features=()
 	if [ "$(APP_INSPECTOR)" = 1 ]; then features=(--features inspector); fi
-	cd source/app/shell
-	# The bash of macOS calls an empty array unbound, hence the `+` expansion.
-	../ui/node_modules/.bin/tauri build --config '{"version":"$(APP_VERSION)"}' \
-	  $${features[@]+"$${features[@]}"} -- --locked
-	cd "$(CURDIR)"
-	codesign --verify --deep --strict "$(APP_BUNDLE)"
-	# COPYFILE_DISABLE keeps the tar of macOS from adding a `._` file beside a file with attributes.
-	COPYFILE_DISABLE=1 tar -czf "$(APP_ARCHIVE)" -C "$(dir $(APP_BUNDLE))" Factory.app
-	# install.sh looks the archive up in this file by its bare name.
-	cd "$(dir $(APP_ARCHIVE))"
-	shasum -a 256 "$(notdir $(APP_ARCHIVE))" >checksums.txt
+	$(build_bundle)
+
+# Shows whether macOS lets the app replace itself. The recipe makes the key and names the endpoint, and
+# build-app takes neither, so no release is built with them. The versions are low, so that install.sh
+# puts a release back over them.
+build-app-update-try-out: export GOARCH := arm64
+build-app-update-try-out: require-apple-silicon build-app-ui ## Build two versions of the app, one updating itself to the other, on a Mac
+	command -v minisign >/dev/null || { echo "::error::minisign is missing: brew install minisign" >&2; exit 1; }
+	folder="$(CURDIR)/$(APP_TRY_OUT)"
+	mkdir -p "$$folder/served"
+	minisign -G -W -f -p "$$folder/key.pub" -s "$$folder/key" >/dev/null
+	public_key="$$(openssl base64 -A -in "$$folder/key.pub")"
+	address=http://127.0.0.1:4175
+	features=(--features update-try-out)
+	for version in 0.0.1 0.0.2; do
+	  $(MAKE) build-app-daemon-binary APP_VERSION="$$version"
+	  mkdir -p "$$folder/served/$$version"
+	  archive="$$folder/served/$$version/$(notdir $(APP_ARCHIVE))"
+	  config='{"version":"'"$$version"'","plugins":{"updater":{"pubkey":"'"$$public_key"'","endpoints":["'"$$address"'/latest.json"],"dangerousInsecureTransportProtocol":true}}}'
+	  $(build_bundle)
+	done
+	minisign -S -s "$$folder/key" -m "$$archive" -x "$$folder/signature" -t "version:$$version"
+	signature="$$(openssl base64 -A -in "$$folder/signature")"
+	echo '{"version":"'"$$version"'","url":"'"$$address/$$version/$(notdir $(APP_ARCHIVE))"'","signature":"'"$$signature"'"}' >"$$folder/served/latest.json"
+	# Quoted line by line: make takes the indent off a recipe's lines.
+	printf '%s\n' \
+	  "" \
+	  "Versions 0.0.1 and 0.0.2 are built. 0.0.1 updates itself as soon as it opens, and then quits." \
+	  "" \
+	  "1. Quit Factory, and serve the update in a terminal of its own:" \
+	  "     python3 -m http.server 4175 --bind 127.0.0.1 --directory \"$$folder/served\"" \
+	  "2. Install 0.0.1 over the app in /Applications and open it. Note what macOS asks:" \
+	  "     sh source/app/install.sh \"$$folder/served/0.0.1\"" \
+	  "     open --stderr \"$$folder/log\" /Applications/Factory.app" \
+	  "3. When it has quit, read what it did. It should have installed version 0.0.2:" \
+	  "     cat \"$$folder/log\"" \
+	  "4. Open it again. It should open with no warning, and Settings should show version 0.0.2:" \
+	  "     open /Applications/Factory.app" \
+	  "5. Put the released app back:" \
+	  "     curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh"
 
 # What the recipes that start a built app share. The app runs with a home of its own, so it reads and
 # writes no settings of the developer's, and an app of theirs that is open does not take its place.

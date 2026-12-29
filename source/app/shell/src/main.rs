@@ -3,6 +3,7 @@
 mod daemon;
 mod only_copy;
 mod settings;
+mod update;
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, Once, OnceLock};
@@ -143,6 +144,7 @@ fn main() {
         .build();
     tauri::Builder::default()
         .plugin(autostart)
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             read_state,
             set_mock_data,
@@ -212,6 +214,8 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     add_menu_bar_icon(app)?;
     // The first window opens when this is settled.
     app.state::<Shell>().supervisor.want(mock_data);
+    #[cfg(feature = "update-try-out")]
+    update::try_out(app.handle());
     Ok(())
 }
 
