@@ -17,7 +17,7 @@ Most of the design below is not built. The repository holds:
 |---|---|
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
-| [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs and updates it |
+| [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
 | [`source/factory`](source/factory) | the `agtk-factory` command, whose `run` returns an error |
 | [`source/brand`](source/brand/README.md) | the icon |
 
@@ -116,6 +116,7 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0015](docs/adr/0015-the-rest-api-is-shaped-by-resources.md): the REST API is shaped by resources, not by screens.
 - [ADR 0016](docs/adr/0016-the-mac-apps-daemon-owns-the-sign-in.md): the Mac app's daemon owns the sign-in.
 - [ADR 0017](docs/adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md): the Mac app is a Tauri shell, installed by a script.
+- [ADR 0019](docs/adr/0019-the-mac-app-updates-itself-with-tauris-updater.md): the Mac app updates itself with Tauri's updater.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
@@ -164,12 +165,13 @@ lydite test --dir .
 | Module | Tag | Its GitHub Release carries |
 |---|---|---|
 | `source/factory` | `vX.Y.Z` | the `agtk-factory` archives for linux and darwin (amd64, arm64) and their `checksums.txt` |
-| `source/app` | `source/app/vX.Y.Z` | the Mac app's archive, its `checksums.txt` and the signature `checksums.txt.minisig`, which [the install script](source/app/README.md) downloads and checks |
+| `source/app` | `source/app/vX.Y.Z` | the Mac app's archive, its `checksums.txt`, the signatures `checksums.txt.minisig` and `factory-app_darwin_arm64.tar.gz.minisig`, and `latest.json`, which [the install script and the app](source/app/README.md) download and check |
 
 toleo opens a release pull request from the Conventional Commit history, and merging it runs the build
 stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: tests and
 GoReleaser ([`source/factory/.goreleaser.yaml`](source/factory/.goreleaser.yaml)) for `agtk-factory`,
 the build and smoke tests on macOS for the app. toleo then tags, the ship stage
-([`toleo-ship.yml`](.github/workflows/toleo-ship.yml)) signs the app's checksums, and toleo publishes.
+([`toleo-ship.yml`](.github/workflows/toleo-ship.yml)) signs the app's checksums and archive
+and writes `latest.json`, and toleo publishes.
 Nobody pushes a tag. A pull request title is release-note text, because squash merge makes it the commit
 subject.
