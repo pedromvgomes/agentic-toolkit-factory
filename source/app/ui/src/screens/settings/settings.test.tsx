@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { ApiProvider } from '../../api/provider.tsx'
 import { browserHost, type Host, type UpdateState } from '../../host/index.ts'
 import { Settings } from './settings.tsx'
@@ -78,6 +78,29 @@ test('checking now offers what it finds, and says when it finds nothing', async 
   expect(button('Install update 1.2.3')).not.toBeNull()
 })
 
+test('a check says it is looking until it is answered', async () => {
+  renderSettings({ checkForUpdate: () => new Promise<UpdateState>(() => {}) })
+
+  await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
+
+  await expect.poll(status).toBe('Looking for a newer version…')
+})
+
+test('a check that fails takes back that no newer version was found', async () => {
+  const checkForUpdate = vi
+    .fn<Host['checkForUpdate']>()
+    .mockResolvedValueOnce({ state: 'none' })
+    .mockRejectedValueOnce(new Error(reason))
+  renderSettings({ checkForUpdate })
+  await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
+  await expect.poll(status).toBe('No newer version was found.')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Check now' }))
+
+  await expect.poll(() => announced()).toBe(reason)
+  expect(status()).toBe('')
+})
+
 test('a check that fails announces its reason', async () => {
   renderSettings({ checkForUpdate: () => Promise.reject(new Error('Looking for an update failed: offline')) })
 
@@ -111,4 +134,24 @@ test('an install shows its progress and why it failed, and can be tried again', 
 
   await userEvent.click(install())
   expect(installUpdate).toHaveBeenCalledTimes(2)
+})
+
+test('an install shows as started without waiting for the page to ask again', async () => {
+  // The interval never fires, so only the install itself can bring the new state.
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  let update = available as UpdateState
+  renderSettings({
+    updateState: async () => update,
+    installUpdate: async () => {
+      update = { state: 'installing', version: '1.2.3', percent: null }
+    },
+  })
+  await expect.poll(status).toBe('Version 1.2.3 is available.')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Install update 1.2.3' }))
+
+  await expect.poll(status).toBe('Installing version 1.2.3. The app starts again when it is done.')
 })

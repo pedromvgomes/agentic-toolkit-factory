@@ -23,7 +23,6 @@ export function Updates({ host, attempt }: { host: Host; attempt: (call: () => P
 
   async function check() {
     setChecking(true)
-    setChecked(false)
     const answered = await attempt(async () => setUpdate(await host.checkForUpdate()))
     setChecked(answered)
     setChecking(false)
