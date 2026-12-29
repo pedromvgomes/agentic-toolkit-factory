@@ -10,7 +10,7 @@ Run on 2026-12-29 on the maintainer's machine against two public scratch reposit
 | Does resolving a review thread work? | Yes. `resolvedBy` is the maintainer. |
 | Does `/lydite clear` clear a referral? | Yes. `lydite/referral` goes from `pending` to `success`, although the comment names the App. |
 | Does approving and merging work? | Yes. A bot's pull request is approved as the maintainer, and `merged_by` is the maintainer. The ruleset requires no approval, so whether this approval satisfies a required review is not tested. |
-| Do a release pull request's workflows start on merge? | Yes. The `push` run starts with the maintainer as triggering actor, and succeeds. |
+| Do a release pull request's workflows start on merge? | Yes. The `push` run starts with the maintainer as triggering actor. |
 | Does the token carry the maintainer's ruleset bypass? | Yes. A pull request merges while `lydite/referral` is `pending`. The ruleset gives both the admin role and the maintainer a bypass; which of the two applies is not tested. |
 | What about approving the maintainer's own pull request? | Refused with 422. |
 | Can a session's token be narrowed, and do its writes still count? | Yes, with a limit. It writes as the maintainer, and is refused a label in the other repository and a branch without `contents`. It still opens an issue in the other repository, which is public. A private repository is not tested. |
