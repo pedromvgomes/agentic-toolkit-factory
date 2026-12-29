@@ -4,6 +4,11 @@ Run on 2026-12-29 on the maintainer's machine against two public scratch reposit
 `agtk-factory-app` GitHub App itself, installed on them, rather than a throwaway App.
 `results.log` holds every answer.
 
+The App therefore held at least Contents, Issues and Pull requests write during the run: its user
+token created branches, wrote files and merged. That is more than `docs/adr/0003` gives the Factory
+App. The maintainer decided on one GitHub App, and #90 records the decision that replaces that ADR.
+The run did not record the App's full permission list.
+
 | Question | Verdict |
 | --- | --- |
 | Are the author, the editor and the queuer each reported as a User, and does `agtk backlog verify` trust the item? | Yes. All three are `User` `pedromvgomes`, and verify trusts the item. REST also names the App in `performed_via_github_app`. |
