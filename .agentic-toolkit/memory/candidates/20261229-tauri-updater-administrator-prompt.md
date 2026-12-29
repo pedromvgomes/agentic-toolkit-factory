@@ -1,7 +1,8 @@
 ---
 about: "tauri-plugin-updater on macOS falls back to an administrator prompt, with no option to turn it off"
 saw:
-  - "reading tauri-plugin-updater 2.14.1 src/updater.rs while reviewing the Mac app's self-update"
+  - "source/app/shell/src/update.rs"
+  - "docs/THREAT_MODEL.md"
 ---
 
 `Update::install` swaps the bundle with the account's rights and, on any PermissionDenied, runs the
