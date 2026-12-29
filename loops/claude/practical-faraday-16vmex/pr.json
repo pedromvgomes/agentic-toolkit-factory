@@ -1,17 +1,148 @@
 {
   "branch": "claude/practical-faraday-16vmex",
   "created": "2026-12-29T07:52:49Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "fb7164be9b2a49809ff912b355ea9a4aa007da07",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "On mock data in the Mac app, the maintainer presses \"Use the real Factory\" (mock-data-label.tsx:26). `set_mock_data(false)` saves `mock_data = false` and returns, and `supervisor.want(false)` then ends the daemon, for which `Limits::end` allows up to 6 seconds, before `settled` reloads the window. The page still shows the mock sidebar. A box pressed now, or a second save still queued in `lastSave` in repository-choice.tsx, calls `set_repositories`. `settings.choice()` now returns `repositories.real`, so the mock choice replaces the real one in settings.json. Both commands are also `async`, so two sent close together can take the settings lock in either order.",
+        "fingerprint": "e8265a93eff8",
+        "issue": "`set_repositories` writes to whichever mode is current when the shell runs it, not to the mode the page showed when the box was pressed. `set_mock_data` changes the stored mode at once, but the page is loaded again only after the daemon has ended. A choice saved in between overwrites the other mode's stored choice. This breaks the documented rule that each mode keeps its own choice, and the maintainer's real choice is lost silently.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/main.rs",
+        "reviewed_head": "ceca7670ff46121e19d748c93e726450b7380ed0",
+        "roots": [
+          5083298592
+        ],
+        "severity": "AMBER",
+        "start_line": 131
+      },
+      "fingerprint": "e8265a93eff8",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "line": 131,
+      "loses": "The choice made on mock data is not kept and a real choice nobody made is written.",
+      "needs": [
+        {
+          "condition": "A save is sent or queued between the switch of the mode and the reload",
+          "line": "source/app/shell/src/daemon.rs:188"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/shell/src/main.rs",
+      "reachable_by": "source/app/ui/src/window/repository-choice.tsx:56",
+      "reason": "Each save names the mode its page showed, so neither a switch under way nor the lock order can put it in the other mode's field.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "source/app/ui/src/host/browser-host.test.ts: a choice is kept for the mode it names, whichever mode is on",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/command/serve/serve.go:48-50",
+        "source/app/daemon/internal/mock/server.go:23-27",
+        "source/app/shell/src/daemon.rs:21-29",
+        "source/app/ui/src/host/browser-host.ts:51-53"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The maintainer opens \"Add a repository\u2026\" (repositories.tsx) and presses Add, and the PUT answers 200 or 409 at once. `onSettled` then reads again the inbox, the covered list, the connection and `GET /repositories?covered=false`, which the contract says is read from GitHub at each request. If GitHub or the daemon is slow or never answers one of these, `cover.isPending` stays true. The button keeps saying \"Adding\u2026\", `onOpenChange={() => cover.isPending || onClose()}` ignores Escape, Cancel is aria-disabled, and neither the refusal text nor `onSuccess: onClose` runs. In the same way, \"Reconnect\u2026\" in github-account.tsx opens the browser only after all the reads have ended, because `open(authorizeUrl)` is in the mutate-level `onSuccess`.",
+        "fingerprint": "f9611f6981e6",
+        "issue": "The cache-wide `onSettled` returns the promise of `client.invalidateQueries()`. TanStack Query awaits that callback before it marks a mutation as succeeded or failed, and the promise settles only once every active query has been read again. So each action stays pending, and its success or refusal stays hidden, until the slowest unrelated read ends. The dialogs refuse Cancel and Escape while `isPending`, so a slow or hung read traps the maintainer in a dialog for an action that already finished. The query client sets no deadline on reads. Medium confidence because I could not read the default timeout of `@vipengele/ts-core-http`.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/api/query-client.ts",
+        "reviewed_head": "ceca7670ff46121e19d748c93e726450b7380ed0",
+        "roots": [
+          5083298597
+        ],
+        "severity": "AMBER",
+        "start_line": 21
+      },
+      "fingerprint": "f9611f6981e6",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 21,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Every server the page can call was searched: only serve --mock. No shipped read depends on GitHub or a remote server, so nothing supplies a slow read.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/app/ui/src/api/query-client.ts",
+      "reachable_by": null,
+      "reason": "An action does wait for the re-reads, but the only server the page can reach is the mock daemon, which answers every read from memory on loopback.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "9fc2722b1214",
+      "fix_files": [],
+      "line": 14,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "source/app/ui/src/api/refusal.tsx",
+      "reason": "A misleading message only, and the fix is a new error class: more than a sweep of a comment, doc line or name.",
+      "severity": "GREEN"
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "ceca7670ff46121e19d748c93e726450b7380ed0",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-29T07:52:49Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "e20130503bc206c5480e464a824154b2107043cb",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "fb7164be9b2a49809ff912b355ea9a4aa007da07"
+      ],
+      "fingerprints": [
+        "e8265a93eff8",
+        "f9611f6981e6"
+      ],
+      "head_after": "fb7164be9b2a49809ff912b355ea9a4aa007da07",
+      "head_before": "ceca7670ff46121e19d748c93e726450b7380ed0",
+      "pass": 1,
+      "recorded": "2026-12-29T07:56:30Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
