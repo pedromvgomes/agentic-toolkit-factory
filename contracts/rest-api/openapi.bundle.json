@@ -3442,20 +3442,31 @@
     "/api/v1/repositories": {
       "get": {
         "operationId": "listRepositories",
-        "summary": "The covered repositories, their settings and what waits and runs in each",
-        "description": "Lists every covered repository.",
+        "summary": "The repositories, covered or not, and what the Factory does in each covered one",
+        "description": "Lists every covered repository, archived ones included. With covered=false it lists instead every repository that the Factory's GitHub App and the maintainer's connection both reach and the Factory does not cover, archived ones left out. That list is one answer with no cursor, so that an app searches it by name, and is read from GitHub at each request: 409 and 503 are answered only with covered=false.",
         "x-features": [
           61,
           95
         ],
         "parameters": [
           {
+            "name": "covered",
+            "in": "query",
+            "required": false,
+            "description": "Whether to list the repositories the Factory covers or those it does not.",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "example": false
+          },
+          {
             "$ref": "#/components/parameters/IfNoneMatch"
           }
         ],
         "responses": {
           "200": {
-            "description": "The covered repositories.",
+            "description": "The repositories asked for.",
             "headers": {
               "ETag": {
                 "$ref": "#/components/headers/ETag"
@@ -3472,18 +3483,27 @@
                   "additionalProperties": false,
                   "properties": {
                     "github": {
-                      "$ref": "#/components/schemas/GitHubRead"
+                      "$ref": "#/components/schemas/GitHubRead",
+                      "description": "With covered=false, readAt is the time of this request's read and reachable is true."
+                    },
+                    "accessUrl": {
+                      "type": "string",
+                      "format": "uri",
+                      "pattern": "^https://github\\.com/",
+                      "description": "Where the maintainer gives the GitHub App access to more repositories. Present with covered=false only."
                     },
                     "repositories": {
                       "type": "array",
+                      "description": "With covered=false, ordered by repository, comparing names in lower case, code point by code point.",
                       "items": {
-                        "$ref": "#/components/schemas/Repository"
+                        "$ref": "#/components/schemas/RepositoryRow"
                       }
                     }
                   }
                 },
                 "examples": {
                   "covered": {
+                    "summary": "Every covered repository.",
                     "value": {
                       "github": {
                         "readAt": "2026-12-14T09:26:00Z",
@@ -3492,6 +3512,7 @@
                       "repositories": [
                         {
                           "repository": "pedromvgomes/agentic-toolkit",
+                          "covered": true,
                           "url": "https://github.com/pedromvgomes/agentic-toolkit",
                           "defaultBranch": "main",
                           "runsQueuedWork": true,
@@ -3507,6 +3528,7 @@
                         },
                         {
                           "repository": "pedromvgomes/agentic-toolkit-factory",
+                          "covered": true,
                           "url": "https://github.com/pedromvgomes/agentic-toolkit-factory",
                           "defaultBranch": "main",
                           "runsQueuedWork": true,
@@ -3522,6 +3544,7 @@
                         },
                         {
                           "repository": "pedromvgomes/agentic-driver",
+                          "covered": true,
                           "url": "https://github.com/pedromvgomes/agentic-driver",
                           "defaultBranch": "main",
                           "runsQueuedWork": false,
@@ -3529,6 +3552,26 @@
                           "tokenWrites": [],
                           "needsYou": 0,
                           "running": 0
+                        }
+                      ]
+                    }
+                  },
+                  "uncovered": {
+                    "summary": "covered=false",
+                    "value": {
+                      "github": {
+                        "readAt": "2026-12-14T09:26:00Z",
+                        "reachable": true
+                      },
+                      "accessUrl": "https://github.com/apps/agtk-factory/installations/new",
+                      "repositories": [
+                        {
+                          "repository": "pedromvgomes/hatua",
+                          "covered": false
+                        },
+                        {
+                          "repository": "pedromvgomes/toleo",
+                          "covered": false
                         }
                       ]
                     }
@@ -3548,6 +3591,12 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/GitHubNotUsable"
+          },
+          "503": {
+            "$ref": "#/components/responses/GitHubUnreachable"
           }
         }
       }
@@ -3606,6 +3655,7 @@
                   "lists_only": {
                     "value": {
                       "repository": "pedromvgomes/agentic-driver",
+                      "covered": true,
                       "url": "https://github.com/pedromvgomes/agentic-driver",
                       "defaultBranch": "main",
                       "runsQueuedWork": false,
@@ -3994,105 +4044,6 @@
                 }
               }
             }
-          },
-          "503": {
-            "$ref": "#/components/responses/GitHubUnreachable"
-          }
-        }
-      }
-    },
-    "/api/v1/github/repositories": {
-      "get": {
-        "operationId": "listGitHubRepositories",
-        "summary": "The repositories the Factory can cover, and which of them it covers",
-        "description": "Holds every repository that the Factory's GitHub App and the maintainer's connection both reach, in one answer and with no cursor, so that an app searches it by name. An archived repository is left out, covered or not. The list is read from GitHub at each request.",
-        "x-features": [
-          61
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/IfNoneMatch"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The repositories within reach.",
-            "headers": {
-              "ETag": {
-                "$ref": "#/components/headers/ETag"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "accessUrl",
-                    "repositories"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "accessUrl": {
-                      "type": "string",
-                      "format": "uri",
-                      "pattern": "^https://github\\.com/",
-                      "description": "Where the maintainer gives the GitHub App access to more repositories."
-                    },
-                    "repositories": {
-                      "type": "array",
-                      "description": "Ordered by repository, comparing names in lower case, code point by code point.",
-                      "items": {
-                        "$ref": "#/components/schemas/GitHubRepository"
-                      }
-                    }
-                  }
-                },
-                "examples": {
-                  "reachable": {
-                    "value": {
-                      "accessUrl": "https://github.com/apps/agtk-factory/installations/new",
-                      "repositories": [
-                        {
-                          "repository": "pedromvgomes/agentic-driver",
-                          "covered": true
-                        },
-                        {
-                          "repository": "pedromvgomes/agentic-toolkit",
-                          "covered": true
-                        },
-                        {
-                          "repository": "pedromvgomes/agentic-toolkit-factory",
-                          "covered": true
-                        },
-                        {
-                          "repository": "pedromvgomes/hatua",
-                          "covered": false
-                        },
-                        {
-                          "repository": "pedromvgomes/toleo",
-                          "covered": false
-                        }
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "304": {
-            "$ref": "#/components/responses/NotModified"
-          },
-          "400": {
-            "$ref": "#/components/responses/InvalidRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthenticated"
-          },
-          "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
-          },
-          "409": {
-            "$ref": "#/components/responses/GitHubNotUsable"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -13010,8 +12961,10 @@
       },
       "Repository": {
         "type": "object",
+        "description": "A covered repository.",
         "required": [
           "repository",
+          "covered",
           "url",
           "defaultBranch",
           "runsQueuedWork",
@@ -13024,6 +12977,10 @@
         "properties": {
           "repository": {
             "$ref": "#/components/schemas/RepositoryName"
+          },
+          "covered": {
+            "type": "boolean",
+            "const": true
           },
           "url": {
             "type": "string",
@@ -13067,6 +13024,35 @@
           }
         }
       },
+      "UncoveredRepository": {
+        "type": "object",
+        "description": "A repository the Factory can cover and does not.",
+        "required": [
+          "repository",
+          "covered"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "repository": {
+            "$ref": "#/components/schemas/RepositoryName"
+          },
+          "covered": {
+            "type": "boolean",
+            "const": false
+          }
+        }
+      },
+      "RepositoryRow": {
+        "description": "A repository in the list, shaped by whether the Factory covers it.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Repository"
+          },
+          {
+            "$ref": "#/components/schemas/UncoveredRepository"
+          }
+        ]
+      },
       "Connection": {
         "type": "object",
         "required": [
@@ -13107,23 +13093,6 @@
             "items": {
               "type": "string"
             }
-          }
-        }
-      },
-      "GitHubRepository": {
-        "type": "object",
-        "required": [
-          "repository",
-          "covered"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "repository": {
-            "$ref": "#/components/schemas/RepositoryName"
-          },
-          "covered": {
-            "type": "boolean",
-            "description": "Whether the Factory covers the repository."
           }
         }
       },

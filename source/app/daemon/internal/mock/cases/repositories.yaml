@@ -6,6 +6,7 @@
         reachable: true
       repositories:
         - repository: pedromvgomes/agentic-toolkit
+          covered: true
           url: https://github.com/pedromvgomes/agentic-toolkit
           defaultBranch: main
           runsQueuedWork: true
@@ -17,6 +18,7 @@
           needsYou: 13
           running: 2
         - repository: pedromvgomes/agentic-toolkit-factory
+          covered: true
           url: https://github.com/pedromvgomes/agentic-toolkit-factory
           defaultBranch: main
           runsQueuedWork: true
@@ -28,6 +30,7 @@
           needsYou: 5
           running: 0
         - repository: pedromvgomes/agentic-driver
+          covered: true
           url: https://github.com/pedromvgomes/agentic-driver
           defaultBranch: main
           runsQueuedWork: false
@@ -36,10 +39,27 @@
           needsYou: 0
           running: 0
 
+- operation: listRepositories
+  request:
+    query:
+      covered: false
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      accessUrl: https://github.com/apps/agtk-factory/installations/new
+      repositories:
+        - repository: pedromvgomes/hatua
+          covered: false
+        - repository: pedromvgomes/toleo
+          covered: false
+
 - operation: coverRepository
   response:
     body:
       repository: pedromvgomes/agentic-driver
+      covered: true
       url: https://github.com/pedromvgomes/agentic-driver
       defaultBranch: main
       runsQueuedWork: false
@@ -51,19 +71,3 @@
 - operation: uncoverRepository
   response:
     status: 204
-
-- operation: listGitHubRepositories
-  response:
-    body:
-      accessUrl: https://github.com/apps/agtk-factory/installations/new
-      repositories:
-        - repository: pedromvgomes/agentic-driver
-          covered: true
-        - repository: pedromvgomes/agentic-toolkit
-          covered: true
-        - repository: pedromvgomes/agentic-toolkit-factory
-          covered: true
-        - repository: pedromvgomes/hatua
-          covered: false
-        - repository: pedromvgomes/toleo
-          covered: false

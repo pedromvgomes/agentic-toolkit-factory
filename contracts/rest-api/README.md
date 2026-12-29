@@ -88,18 +88,17 @@ something implements the contract.
   needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The summary and the
   Executions carry none, since the inbox answers it.
 - A list that grows without bound takes `../common.yaml#/parameters/Cursor` and answers
-  `nextCursor` while there is more. `GET /api/v1/github/repositories` is the exception: it has no
-  cursor, since an app searches the whole list.
+  `nextCursor` while there is more. `GET /api/v1/repositories?covered=false` is the
+  exception: it has no cursor, since an app searches the whole list.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
   `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback is the exception.
 - Each answer is read on its own, so counts in two answers can disagree until both are read again.
   A client counts what needs the maintainer, by type, from the inbox's items, so that a count
   agrees with the list beside it. The
   summary's totals are not the inbox's count.
-- An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`.
-  `GET /api/v1/github/repositories` is the exception: it carries none, since it is refused when
-  GitHub does not answer. An action on GitHub answers `GitHubNotUsable` and `GitHubUnreachable`.
-  `GET /api/v1/github/repositories` is a read that answers both.
+- An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
+  answers `GitHubNotUsable` and `GitHubUnreachable`. `GET /api/v1/repositories?covered=false` is a
+  read that answers both, since it is read from GitHub at each request.
 - A field that holds Markdown or GitHub comment text is a `../common.yaml#/schemas/Markdown`,
   which says how a client renders it. Any other string is plain text and is never rendered as
   markup.
