@@ -1,0 +1,22 @@
+# Opens a pull request whose author is a Bot, for the maintainer's token to approve.
+name: bot-pr
+on:
+  issues:
+    types: [labeled]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  open:
+    if: github.event.label.name == 'spike:bot-pr' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: bot-${{ github.run_id }}
+        run: |
+          sha=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          gh api "repos/$REPO/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$sha"
+          gh api -X PUT "repos/$REPO/contents/$BRANCH.txt" -f branch="$BRANCH" -f message="chore: bot" -f content="$(echo bot | base64)"
+          gh api "repos/$REPO/pulls" -f title="chore: bot" -f head="$BRANCH" -f base=main

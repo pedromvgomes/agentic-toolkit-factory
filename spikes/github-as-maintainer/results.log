@@ -1,0 +1,40 @@
+2026-12-29T05:43:06.610Z setup: "done"
+2026-12-29T06:03:30.149Z login: {"expires_in":28800,"refresh_token_expires_in":15724799}
+2026-12-29T06:03:41.316Z issue created: {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":"agtk-factory-app"}
+2026-12-29T06:03:42.071Z issue edited: {"status":200}
+2026-12-29T06:03:48.284Z agtk:queued applied: {"status":200}
+2026-12-29T06:03:48.889Z GraphQL record: {"author":{"__typename":"User","login":"pedromvgomes"},"userContentEdits":{"nodes":[{"editor":{"__typename":"User","login":"pedromvgomes"}},{"editor":{"__typename":"User","login":"pedromvgomes"}}]},"timelineItems":{"nodes":[{"actor":{"__typename":"User","login":"pedromvgomes"},"label":{"name":"agtk:queued"}}]}}
+2026-12-29T06:03:51.215Z agtk backlog verify: {"trusted":true,"first":"sha256 1fb9f4097256db2d7b1e13aff79cee44339891a31c556b9cf6093885773b3618"}
+2026-12-29T06:04:03.242Z own pull request opened: {"number":2,"author":{"login":"pedromvgomes","type":"User"}}
+2026-12-29T06:04:03.875Z approve own pull request: {"status":422,"message":"Unprocessable Entity","app":null}
+2026-12-29T06:04:05.584Z review comment: {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":null}
+2026-12-29T06:04:06.767Z resolve review thread: {"isResolved":true,"resolvedBy":{"login":"pedromvgomes"}}
+2026-12-29T06:06:08.482Z own pull request opened: {"number":3,"author":{"login":"pedromvgomes","type":"User"}}
+2026-12-29T06:06:09.120Z approve own pull request: {"status":422,"message":"Unprocessable Entity","app":null}
+2026-12-29T06:06:10.898Z review comment: {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":null}
+2026-12-29T06:06:12.083Z resolve review thread: {"isResolved":true,"resolvedBy":{"login":"pedromvgomes"}}
+2026-12-29T06:06:48.724Z statuses before clearing: [["lydite/referral","pending"],["lydite / lydite / mutation (${{ matrix.shard.name }})","skipped"],["lydite / lydite / test (${{ matrix.shard.name }})","skipped"],["lydite / lydite / mutation merge","failure"],["lydite / lydite / merge","failure"],["lydite / lydite / referral",null],["lydite / lydite / mutation declined","skipped"],["lydite / lydite / queue","skipped"],["lydite / lydite / plan","failure"],["lydite / lydite / scan","failure"],["lydite / lydite / evidence","success"],["ci-gate","success"]]
+2026-12-29T06:06:49.551Z /lydite clear: {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":"agtk-factory-app"}
+2026-12-29T06:07:14.903Z statuses after clearing: [["lydite/referral","success"],["lydite/clearance","success"],["lydite/referral","pending"],["lydite / lydite / publish","success"],["lydite / lydite / mutation (${{ matrix.shard.name }})","skipped"],["lydite / lydite / test (${{ matrix.shard.name }})","skipped"],["lydite / lydite / mutation merge","failure"],["lydite / lydite / merge","failure"],["lydite / lydite / referral","success"],["lydite / lydite / mutation declined","skipped"],["lydite / lydite / queue","skipped"],["lydite / lydite / plan","failure"],["lydite / lydite / scan","failure"],["lydite / lydite / evidence","success"],["ci-gate","success"]]
+2026-12-29T06:07:18.298Z merge own pull request: {"status":200,"message":"Pull Request successfully merged","merged_by":{"login":"pedromvgomes","type":"User"}}
+2026-12-29T06:07:55.308Z approve a bot's pull request: {"status":200,"user":{"login":"pedromvgomes","type":"User"},"app":null}
+2026-12-29T06:09:36.071Z merge with an unmet required check: {"status":200,"message":"Pull Request successfully merged","merged_by":{"login":"pedromvgomes","type":"User"}}
+2026-12-29T06:11:09.765Z merge release pull request: {"status":200,"message":"Pull Request successfully merged","merged_by":{"login":"pedromvgomes","type":"User"}}
+2026-12-29T06:11:21.271Z release workflow started: {"event":"push","triggering_actor":{"login":"pedromvgomes","type":"User"}}
+2026-12-29T06:11:43.837Z scoped token: {"status":200,"expires_at":"2026-12-29T14:11:43.000Z"}
+2026-12-29T06:11:44.550Z scoped: issue in the named repository: {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":"agtk-factory-app"}
+2026-12-29T06:11:45.183Z scoped: issue in another repository (expect refusal): {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":"agtk-factory-app"}
+2026-12-29T06:11:46.928Z scoped: create a branch without contents (expect refusal): {"status":403,"message":"Resource not accessible by integration"}
+2026-12-29T06:11:49.756Z refresh without the client secret: {"expires_in":28800}
+2026-12-29T06:11:50.923Z old token after refresh: 401
+2026-12-29T06:11:51.543Z new token: 200
+2026-12-29T06:11:52.049Z scoped token after refresh: 200
+2026-12-29T06:12:06.813Z scoped token: {"status":200,"expires_at":"2026-12-29T14:12:06.000Z"}
+2026-12-29T06:12:07.521Z scoped: issue in the named repository: {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":"agtk-factory-app"}
+2026-12-29T06:12:08.248Z scoped: issue in another repository (expect refusal): {"status":201,"user":{"login":"pedromvgomes","type":"User"},"app":"agtk-factory-app"}
+2026-12-29T06:12:08.715Z scoped: label in named repository: {"status":201}
+2026-12-29T06:12:09.107Z scoped: label in another (expect refusal) repository: {"status":403,"message":"Resource not accessible by integration"}
+2026-12-29T06:12:10.044Z scoped: create a branch without contents (expect refusal): {"status":403,"message":"Resource not accessible by integration"}
+2026-12-29T06:12:10.818Z delete grant: 204
+2026-12-29T06:12:11.074Z user token after: 401
+2026-12-29T06:12:11.344Z scoped token writing after: 401
