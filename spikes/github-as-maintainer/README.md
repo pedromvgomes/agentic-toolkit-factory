@@ -55,8 +55,10 @@ node spike.mjs lifetime    # renew
 node spike.mjs disconnect  # delete the grant, then try the tokens
 ```
 
-To see expiry itself, keep a copy of `.env.spike` made after `login`, and 8 hours later try its
-`access_token` on `https://api.github.com/user`.
+Expiry needs a separate `login` after these steps, with neither `lifetime` nor `disconnect` run
+until the check is done, since both end a token early. Try the `access_token` in `.env.spike` on
+`https://api.github.com/user` shortly before its 8 hours are up (expect 200) and again after them
+(expect 401), before cleaning up.
 
 `setup` runs once on a repository. `results.log` holds every answer and no token; commit it, or
 paste it into a session, to have `RESULT.md` written from it.
