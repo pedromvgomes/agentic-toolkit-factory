@@ -20,6 +20,7 @@ tauri-build = { version = "=2.8.1", features = [] }
 getrandom = { version = "0.4", features = ["std"] }
 # The version and the features that tauri-plugin-updater uses: it takes this crate's client.
 reqwest = { version = "=0.13.5", default-features = false, features = ["json", "rustls-no-provider", "system-proxy"] }
+rustix = { version = "1", features = ["fs"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 semver = "1"
 serde = { version = "1", features = ["derive"] }

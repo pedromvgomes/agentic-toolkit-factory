@@ -14,11 +14,12 @@ app with an older release: to go back on purpose, remove `Factory.app` and run t
 macOS may ask whether the terminal may change other apps. Allow it: the setting is in System Settings,
 Privacy & Security, App Management.
 
-From then on the app updates itself. A release looks for a newer one when it starts and every six
-hours, and offers it in the menu bar and in Settings, which also has "Check now". Nothing is downloaded
-before you click, and then the app installs the version and restarts. An account that cannot write to
-`/Applications` is asked for an administrator's password. When the app cannot be replaced, it says so
-and gives the command above. A release that has no updater is updated with that command.
+From then on the app updates itself. A release looks for a newer one when it starts and every six hours,
+and offers it in the menu bar and in Settings, which also has "Check now". Nothing is downloaded before
+you click, and then the app installs the version and restarts. An account that cannot write to both
+`Factory.app` and the folder it is in is told so, and nothing is downloaded. The command above needs the
+same access, so update from an account that has it. When replacing the app fails for another reason, the
+app says so and gives the command above. A release that has no updater is updated with that command.
 [ADR 0019](../../docs/adr/0019-the-mac-app-updates-itself-with-tauris-updater.md) says why.
 
 `Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot

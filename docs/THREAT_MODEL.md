@@ -147,9 +147,13 @@ than its own, the signature verifies with `plugins.updater.pubkey` of `tauri.con
 signed with it names that version (`requireSignedVersion`). So a signed older build is refused under a
 higher version. That key is a second copy of the one in `install.sh`, and a test holds them equal.
 
-The updater runs no `codesign --verify` on what it installs. When the account cannot write to where the
-app is, macOS asks for an administrator's password, and the updater moves the new app into place with
-administrator privileges. The page has no permission of the updater: it calls the app's commands, which
+The updater runs no `codesign --verify` on what it installs. It unpacks the new app in
+a folder the account can write to, and when macOS denies it the move, it asks for an administrator's
+password and moves the app as root. A program of the account could exchange the app while the password
+is asked for. So the app refuses the update, before it downloads anything, when the account cannot write
+to both `Factory.app` and the folder it is in. The check reads the permissions of the two folders: a
+denial that they do not show, such as one by App Management in macOS's privacy settings, still reaches
+the updater's question. The page has no permission of the updater: it calls the app's commands, which
 install only what the app found.
 
 `gmake build-app-update-try-out` builds apps that take a throwaway key and an update over HTTP from
