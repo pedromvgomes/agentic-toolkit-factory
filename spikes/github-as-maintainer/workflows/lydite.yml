@@ -1,0 +1,13 @@
+# Publishes the required `lydite/referral` status, as ci-orchestration.yml's lydite job does.
+name: lydite
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  lydite:
+    uses: pedromvgomes/gt/.github/workflows/reusable-lydite.yml@v5
+    permissions:
+      contents: read
+      statuses: write
+      id-token: write
+      pull-requests: write
