@@ -27,19 +27,28 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
   const root = useRef<HTMLDivElement>(null)
   const names = covered?.map((row) => row.repository) ?? []
 
-  // `kept` follows a press only after a save and a read, so the next press starts from `wanted`.
+  // `kept` follows a press only after a save and a read, so the boxes draw the wanted choice and the next
+  // press starts from it. The ref has it before the next render, the state is what redraws the boxes.
   const wanted = useRef(kept)
+  const [shown, setShown] = useState(kept)
   const saved = useRef(kept)
   const unread = useRef(false)
   const pending = useRef(0)
   const lastSave = useRef(Promise.resolve(true))
 
+  function want(choice: Choice) {
+    wanted.current = choice
+    setShown(choice)
+  }
+
   useEffect(() => {
-    if (pending.current === 0) wanted.current = saved.current = kept
+    if (pending.current !== 0) return
+    saved.current = kept
+    want(kept)
   }, [kept])
 
   async function choose(choice: Choice) {
-    wanted.current = choice
+    want(choice)
     pending.current += 1
     // One after another, so that the newest choice is the one that stays saved.
     lastSave.current = lastSave.current.then(() => attempt(() => host.setRepositories(choice)))
@@ -50,7 +59,7 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
       unread.current = true
     }
     if (pending.current === 0) {
-      wanted.current = saved.current
+      want(saved.current)
       // Also when the newest save failed after an earlier one worked, which the window does not show yet.
       if (unread.current) onStateChange()
       unread.current = false
@@ -69,6 +78,8 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
     if (chosen.length === 1) return shownName(chosen[0], names)
     return `${chosen.length} of ${covered.length} repositories`
   }
+
+  const ticked = effectiveChoice(shown, names)
 
   // Present before it has text, because a screen reader announces a change to it.
   const alert = (
@@ -106,7 +117,7 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
                 <Row
                   name="All repositories"
                   count={covered.reduce((sum, row) => sum + row.needsYou, 0)}
-                  checked={!chosen}
+                  checked={!ticked}
                   onChange={() => choose(null)}
                 />
               </div>
@@ -116,7 +127,7 @@ export function RepositoryChoice({ host, kept, covered, chosen, elsewhere, onSta
                     key={repository}
                     name={shownName(repository, names)}
                     count={needsYou}
-                    checked={!chosen || chosen.includes(repository)}
+                    checked={!ticked || ticked.includes(repository)}
                     onChange={() => choose(toggled(effectiveChoice(wanted.current, names), names, repository))}
                   />
                 ))}

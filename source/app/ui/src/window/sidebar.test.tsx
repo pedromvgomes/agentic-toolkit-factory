@@ -185,6 +185,31 @@ test('when the newest of two presses cannot be saved, the earlier one is shown a
   expect(set).toHaveBeenLastCalledWith(['o/b'])
 })
 
+test('a box shows its press while it is being saved, and pressing it again takes the press back', async () => {
+  const saves: PromiseWithResolvers<void>[] = []
+  const { set } = renderSidebar({
+    setRepositories: () => {
+      const save = Promise.withResolvers<void>()
+      saves.push(save)
+      return save.promise
+    },
+  })
+  await waitFor(async () => expect((await control('All repositories')).disabled).toBe(false))
+  await userEvent.click(await control('All repositories'))
+
+  await userEvent.click(await box('a, 13 need you'))
+  expect(boxes()).toEqual([false, false, true, true])
+  await userEvent.click(await box('a, 13 need you'))
+  expect(boxes()).toEqual([true, true, true, true])
+
+  await act(async () => saves[0].resolve())
+  await waitFor(() => expect(set).toHaveBeenCalledTimes(2))
+  await act(async () => saves[1].resolve())
+
+  expect(set).toHaveBeenLastCalledWith(null)
+  await waitFor(() => expect(boxes()).toEqual([true, true, true, true]))
+})
+
 test('what waits elsewhere has a line, and "Show all" chooses all', async () => {
   const { set } = renderSidebar({
     kept: ['o/b', 'o/c'],
