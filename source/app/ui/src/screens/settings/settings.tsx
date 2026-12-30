@@ -34,7 +34,14 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
   return (
     <Page title="Settings" subtitle="For this Mac, except where it says otherwise">
       <Section title="Accounts">
-        {!state.mockData && <FactoryAccount host={host} email={state.email} onStateChange={onStateChange} />}
+        {!state.mockData && (
+          <FactoryAccount
+            host={host}
+            email={state.email}
+            problem={state.signInProblem}
+            onStateChange={onStateChange}
+          />
+        )}
         <GitHubAccount host={host} />
       </Section>
       <Section title="Appearance">

@@ -158,14 +158,21 @@ test.each([
   { state: 'signed_out', code: 'not_configured', reason: 'No server is set.' },
   { state: 'signed_out', code: 'sign_in_failed', reason: 'The sign-in was not finished in time.' },
   { state: 'signed_out', code: 'server_unreachable', reason: 'The Factory cannot be reached.' },
-  { state: 'signed_in', code: 'sign_in_failed', reason: 'The sign-in with Google was not completed.' },
   { state: 'signed_out', code: 'account_not_allowed', reason: 'This account is not allowed to use the Factory.' },
 ])('a sign-in that ends $state with $code rejects, and the state says why', async ({ state, code, reason }) => {
   const message = code === 'account_not_allowed' ? 'This account is not allowed.' : reason
   daemon([{ state, problem: { code, message } }])
 
   await expect(tauriHost().signIn()).rejects.toStrictEqual(new Error(reason))
-  expect(await tauriHost().readState()).toMatchObject({ signedIn: state === 'signed_in', signInProblem: reason })
+  expect(await tauriHost().readState()).toMatchObject({ signedIn: false, signInProblem: reason })
+})
+
+test('a sign-in that ends signed in with a problem succeeds, and the state has the problem', async () => {
+  const message = 'The sign-in could not be kept in the Keychain.'
+  daemon([{ state: 'signed_in', problem: { code: 'sign_in_failed', message } }])
+
+  await tauriHost().signIn()
+  expect(await tauriHost().readState()).toMatchObject({ signedIn: true, signInProblem: message })
 })
 
 test('signing out asks the daemon, and rejects with why it could not', async () => {

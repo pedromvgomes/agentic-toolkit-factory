@@ -4,9 +4,10 @@ import { expect, test, vi } from 'vitest'
 import { browserHost, type Host } from '../../host/index.ts'
 import { FactoryAccount } from './factory-account.tsx'
 
-function renderAccount(signOut: Host['signOut'], email?: string) {
+function renderAccount(signOut: Host['signOut'], email?: string, problem?: string) {
   const onStateChange = vi.fn()
-  render(<FactoryAccount host={{ ...browserHost(), signOut }} email={email} onStateChange={onStateChange} />)
+  const host = { ...browserHost(), signOut }
+  render(<FactoryAccount host={host} email={email} problem={problem} onStateChange={onStateChange} />)
   return onStateChange
 }
 
@@ -29,6 +30,15 @@ test('an address that is not known yet is asked for', () => {
 
   expect(screen.getByText('Signed in with Google')).toBeDefined()
   expect(onStateChange).toHaveBeenCalledOnce()
+})
+
+test('a problem of the sign-in is shown until a sign-out fails with its own', async () => {
+  renderAccount(() => Promise.reject(new Error('Sign out again.')), 'me@example.com', 'It ends when the app closes.')
+  expect(screen.getByRole('alert').textContent).toBe('It ends when the app closes.')
+
+  await userEvent.click(signOutButton())
+
+  await expect.poll(() => screen.getByRole('alert').textContent).toBe('Sign out again.')
 })
 
 test('a sign-out that fails announces its reason and stays', async () => {

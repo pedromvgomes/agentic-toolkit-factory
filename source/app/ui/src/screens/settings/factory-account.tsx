@@ -7,10 +7,12 @@ import { useHostCall } from '../../window/use-host-call.ts'
 export function FactoryAccount({
   host,
   email,
+  problem,
   onStateChange,
 }: {
   host: Host
   email?: string
+  problem?: string
   onStateChange: () => void
 }) {
   const [failure, attempt] = useHostCall()
@@ -33,7 +35,7 @@ export function FactoryAccount({
         </Typography>
         {/* Present before it has text, because a screen reader announces a change to it. */}
         <Typography variant="body-sm" role="alert" className="settings-hint">
-          {failure}
+          {failure || problem}
         </Typography>
       </div>
       <div className="settings-actions">

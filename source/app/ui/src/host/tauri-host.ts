@@ -66,7 +66,8 @@ export function tauriHost(): Host {
         await new Promise((resolve) => setTimeout(resolve, askEvery))
         now = await session()
       }
-      if (now.problem) throw new Error(reasonOf(now.problem))
+      // A problem beside signed_in is for the state to show: the person is signed in.
+      if (now.problem && now.state !== 'signed_in') throw new Error(reasonOf(now.problem))
     },
     async signOut() {
       await session('DELETE')

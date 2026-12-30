@@ -29,10 +29,12 @@ const (
 )
 
 // vault is a Keychain that holds one secret. It fails every read with locked and every change with err.
+// Before a write it calls writing, if any, and fails the write with its error.
 type vault struct {
 	mu          sync.Mutex
 	value       string
 	locked, err error
+	writing     func() error
 }
 
 func (v *vault) Get(context.Context, string, string) (string, error) {
@@ -48,6 +50,11 @@ func (v *vault) Get(context.Context, string, string) (string, error) {
 }
 
 func (v *vault) Set(_ context.Context, _, _, value string) error {
+	if v.writing != nil {
+		if err := v.writing(); err != nil {
+			return err
+		}
+	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.err == nil {
@@ -312,6 +319,57 @@ func TestASignInIsKeptAcrossARestart(t *testing.T) {
 		if emailOf(bearer) != "me@example.com" {
 			t.Errorf("request %d did not carry an ID token", i)
 		}
+	}
+}
+
+func TestASignInTheKeychainDoesNotKeepSaysSo(t *testing.T) {
+	w := newWorld(t, "")
+	w.vault.fail(errors.New("locked"))
+	w.expect(w.settled(), stateSignedIn, "me@example.com", codeSignInFailed)
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusOK {
+		t.Errorf("%d %s, want it forwarded", answer.Code, answer.Body)
+	}
+}
+
+func TestWhatFollowsASignInThatIsBeingStoredWins(t *testing.T) {
+	for method, want := range map[string]struct{ state, email, holds string }{
+		http.MethodDelete: {stateSignedOut, "", ""},
+		http.MethodPost:   {stateSignedIn, "me@example.com", "token-refresh-2"},
+	} {
+		t.Run(method, func(t *testing.T) {
+			w := newWorld(t, "")
+			storing, release := make(chan struct{}), make(chan struct{})
+			first := true
+			w.vault.writing = func() error {
+				if !first {
+					return nil
+				}
+				first = false
+				close(storing)
+				<-release
+				return errors.New("locked")
+			}
+			w.session(http.MethodPost)
+			<-storing
+			w.expect(w.session(http.MethodGet), stateSigningIn, "", "")
+
+			current := func() *attempt {
+				w.signIn.mu.Lock()
+				defer w.signIn.mu.Unlock()
+				return w.signIn.attempt
+			}
+			before := current()
+			var next sync.WaitGroup
+			next.Go(func() { w.send(method, sessionPath) })
+			eventually(t, method, func() bool { return current() != before })
+			close(release)
+			next.Wait()
+			w.signIn.signIns.Wait()
+			w.expect(w.session(http.MethodGet), want.state, want.email, "")
+			if got := w.vault.holds(); got != want.holds {
+				t.Errorf("the Keychain holds %q, want %q", got, want.holds)
+			}
+		})
 	}
 }
 

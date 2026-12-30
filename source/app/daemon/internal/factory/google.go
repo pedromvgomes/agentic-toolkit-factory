@@ -353,18 +353,30 @@ func (g *Google) signIn(ctx context.Context, a *attempt) {
 	defer cancel()
 	g.mu.Lock()
 	kept := g.attempt == a && problem == nil
-	if g.attempt == a {
-		g.attempt, g.problem = nil, problem
-	}
-	if kept {
+	switch {
+	case kept:
+		// The attempt stays until the Keychain has answered, so that the session says signed_in only
+		// together with what became of the write.
 		g.account, g.unread = signedIn, false
+	case g.attempt == a:
+		g.attempt, g.problem = nil, problem
 	}
 	ended := a.ended
 	g.mu.Unlock()
 
 	switch {
 	case kept:
-		_ = g.store(ctx)
+		err := g.store(ctx)
+		g.mu.Lock()
+		if g.attempt == a {
+			g.attempt = nil
+			// An account that was dropped meanwhile has left its own problem.
+			if err != nil && g.account == signedIn {
+				g.problem = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be kept in the " +
+					"Keychain. It ends when the app closes."}
+			}
+		}
+		g.mu.Unlock()
 	// Any other account that is not kept is left to Google: revoking it would also end another sign-in
 	// of the same person.
 	case signedIn != nil && (ended || problem != nil && problem.Code == codeAccountNotAllowed):
