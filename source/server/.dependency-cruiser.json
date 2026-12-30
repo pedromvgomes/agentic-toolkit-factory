@@ -1,0 +1,100 @@
+// The import check of the whole workspace (docs/adr/0011-*). A Worker or a package keeps a domain in
+// src/domains/<domain>/, and names each of its layers there controller, service, repository or
+// gateway, as a file or a folder.
+{
+  "forbidden": [
+    {
+      "name": "controller-calls-services-only",
+      "comment": "A controller calls a service, never a repository, a gateway or another controller.",
+      "severity": "error",
+      "from": { "path": "/src/domains/([^/]+)/controller[./]" },
+      "to": {
+        "path": "/src/domains/[^/]+/(controller|repository|gateway)[./]",
+        "pathNot": "/src/domains/$1/controller[./]"
+      }
+    },
+    {
+      "name": "nothing-below-imports-a-controller",
+      "severity": "error",
+      "from": { "path": "/src/domains/[^/]+/(service|repository|gateway)[./]" },
+      "to": { "path": "/src/domains/[^/]+/controller[./]" }
+    },
+    {
+      "name": "repositories-and-gateways-import-no-service",
+      "severity": "error",
+      "from": { "path": "/src/domains/[^/]+/(repository|gateway)[./]" },
+      "to": { "path": "/src/domains/[^/]+/service[./]" }
+    },
+    {
+      "name": "repository-imports-no-gateway",
+      "severity": "error",
+      "from": { "path": "/src/domains/[^/]+/repository[./]" },
+      "to": { "path": "/src/domains/[^/]+/gateway[./]" }
+    },
+    {
+      "name": "gateway-imports-no-repository",
+      "severity": "error",
+      "from": { "path": "/src/domains/[^/]+/gateway[./]" },
+      "to": { "path": "/src/domains/[^/]+/repository[./]" }
+    },
+    {
+      "name": "another-domain-only-through-its-service",
+      "comment": "Only a domain's own code reaches its repositories, gateways, controllers and helpers.",
+      "severity": "error",
+      "from": { "path": "^((?:workers|packages)/[^/]+)/src/domains/([^/]+)/" },
+      "to": {
+        "path": "/src/domains/",
+        "pathNot": ["^$1/src/domains/$2/", "/src/domains/[^/]+/service[./]"]
+      }
+    },
+    {
+      "name": "domain-helpers-import-no-layer",
+      "comment": "A file of a domain that is in no layer would carry an import past the layer rules.",
+      "severity": "error",
+      "from": {
+        "path": "/src/domains/[^/]+/",
+        "pathNot": "/src/domains/[^/]+/(controller|service|repository|gateway)[./]"
+      },
+      "to": { "path": "/src/domains/[^/]+/(controller|service|repository|gateway)[./]" }
+    },
+    {
+      "name": "only-the-entry-wires-repositories-and-gateways",
+      "comment": "src/index.ts builds what the services use. Other code outside a domain reaches its controllers and services.",
+      "severity": "error",
+      "from": {
+        "path": "^(workers|packages)/[^/]+/src/",
+        "pathNot": ["/src/domains/", "^(workers|packages)/[^/]+/src/index\\.ts$"]
+      },
+      "to": { "path": "/src/domains/[^/]+/(repository|gateway)[./]" }
+    },
+    {
+      "name": "no-worker-imports-another-worker",
+      "severity": "error",
+      "from": { "path": "^workers/([^/]+)/" },
+      "to": { "path": "^workers/", "pathNot": "^workers/$1/" }
+    },
+    {
+      "name": "no-package-imports-a-worker",
+      "comment": "A package that imports a Worker carries it into every Worker that uses the package.",
+      "severity": "error",
+      "from": { "path": "^packages/" },
+      "to": { "path": "^workers/" }
+    },
+    {
+      "name": "every-import-resolves",
+      "comment": "An import that does not resolve has no path, so no other rule sees it.",
+      "severity": "error",
+      "from": {},
+      "to": { "couldNotResolve": true, "pathNot": "^cloudflare:" }
+    }
+  ],
+  "options": {
+    "doNotFollow": { "path": "node_modules" },
+    "exclude": { "path": "(^|/)test/fixtures/" },
+    "tsPreCompilationDeps": true,
+    "enhancedResolveOptions": {
+      "exportsFields": ["exports"],
+      "conditionNames": ["import", "types", "default"]
+    }
+  }
+}

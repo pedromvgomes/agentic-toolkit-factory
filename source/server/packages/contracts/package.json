@@ -1,0 +1,19 @@
+{
+  "name": "@agtk-factory/contracts",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./rest-api": "./src/rest-api.ts",
+    "./session-tools": "./src/session-tools.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@vitest/coverage-v8": "5.1.2",
+    "json-schema-to-typescript": "15.0.4",
+    "vitest": "5.1.2"
+  }
+}

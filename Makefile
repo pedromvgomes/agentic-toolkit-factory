@@ -42,13 +42,13 @@ help: ## List the targets
 # ---- aggregates ---------------------------------------------------------------------------------
 
 .PHONY: install ci ci-build ci-test
-install: install-brand install-app-ui install-rest-api install-session-tools ## Install every package's dependencies
+install: install-brand install-app-ui install-server install-rest-api install-session-tools ## Install every package's dependencies
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
+ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools ## The test stage of CI
+ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -392,6 +392,40 @@ test-app-install: ## Test source/app/install.sh
 test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 	command -v "$${MINISIGN:-minisign}" >/dev/null || { echo "::error::minisign is missing: install it, or name it in MINISIGN" >&2; exit 1; }
 	bash source/app/sign_release_test.sh
+
+# ---- source/server ------------------------------------------------------------------------------
+
+.PHONY: install-server check-server-imports generate-contracts build-contracts test-contracts
+
+# The server's types of the REST API and of the session tools. With --check it writes nothing and
+# fails when a file differs.
+define server_contracts
+cd source/server
+pnpm --filter @agtk-factory/contracts-api-types exec openapi-typescript \
+  "$(CURDIR)/contracts/rest-api/openapi.bundle.json" \
+  --output "$(CURDIR)/source/server/packages/contracts/src/rest-api.ts" $(1)
+cd packages/contracts
+node scripts/generate-session-tools.ts $(1)
+endef
+
+install-server: ## Install the dependencies of source/server's workspace
+	cd source/server
+	pnpm install --frozen-lockfile
+
+check-server-imports: ## Check that no import in source/server crosses a layer, a domain or a Worker
+	cd source/server
+	node_modules/.bin/depcruise --config .dependency-cruiser.json .
+
+generate-contracts: ## Write the server's types of the REST API and the session tools
+	$(call server_contracts)
+
+build-contracts: check-server-imports ## Type check source/server/packages/contracts, and its generated types
+	$(call server_contracts,--check)
+	pnpm exec tsc --noEmit
+
+test-contracts: ## Test source/server/packages/contracts
+	cd source/server/packages/contracts
+	pnpm test
 
 # ---- contracts ----------------------------------------------------------------------------------
 
