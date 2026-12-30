@@ -1,0 +1,11 @@
+version: 1
+releases:
+  - path: source/app
+    module: source/app
+    version: v0.0.1
+    level: 0
+    tree: 0f9fc6649270f15b326d68af56d1c0f0cb20cd9d
+    reason: changed
+skipped:
+  - path: source/factory
+    reason: deselected when preparing the release
