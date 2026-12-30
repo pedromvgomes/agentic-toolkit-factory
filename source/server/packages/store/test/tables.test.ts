@@ -34,6 +34,7 @@ test("every table of a migration has a writer of its database", async () => {
 test("a table with no writer, or a writer of the other database, is found", async () => {
   expect(await unownedTables(path("fixtures/migrations/"), databases, owners)).toEqual([
     "github: runs",
+    "factory: strays",
     "factory: orphans",
   ]);
 });
