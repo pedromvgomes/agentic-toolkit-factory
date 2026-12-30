@@ -198,6 +198,48 @@ fn a_daemon_switched_off_during_its_start_does_not_stay() {
 }
 
 #[test]
+fn a_held_daemon_is_gone_and_starts_again_only_after_its_release() {
+    let bench = Bench::new("held", Limits::default());
+    bench.start();
+    bench.supervisor.hold();
+    bench.assert_none_runs();
+
+    bench.supervisor.want(true);
+    bench.supervisor.retry();
+    // It returns once the two before it are handled.
+    bench.supervisor.hold();
+    bench.assert_none_runs();
+
+    bench.supervisor.release(true);
+    assert!(bench.settle());
+    bench.running();
+
+    bench.supervisor.hold();
+    bench.supervisor.release(false);
+    assert!(!bench.settle());
+    bench.assert_none_runs();
+
+    bench.supervisor.hold();
+    bench.supervisor.quit();
+    bench.supervisor.hold();
+}
+
+#[test]
+fn no_process_starts_while_other_work_starts_its_own() {
+    let (started, starts) = mpsc::channel();
+    let starting = in_place_of_spawn(|| {
+        let starting = thread::spawn(move || {
+            run(&mut Command::new("true"));
+            started.send(()).unwrap();
+        });
+        assert!(starts.recv_timeout(Duration::from_millis(200)).is_err());
+        starting
+    });
+    starting.join().unwrap();
+    starts.recv().unwrap();
+}
+
+#[test]
 fn a_crashed_daemon_is_replaced_and_its_credential_is_not_used_again() {
     let bench = Bench::new("crash", Limits::default());
     let (first, process) = bench.start();
@@ -420,6 +462,7 @@ fn a_version_that_cannot_be_read_is_unknown_until_it_can() {
         supervisor: Supervisor::new(program.clone(), Limits::default(), || {}),
         daemon: program.clone(),
         daemon_version: OnceLock::new(),
+        updates: Default::default(),
     };
     assert_eq!(shell.daemon_version(), "unknown");
 

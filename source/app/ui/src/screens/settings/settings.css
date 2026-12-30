@@ -67,6 +67,31 @@
   padding: 12px 20px;
 }
 
+/* A reason can hold a command, which has no place to break and is there to be copied. */
+.settings-row .settings-update-status {
+  flex: 1 1 16rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.settings-update-actions {
+  display: flex;
+  gap: var(--vpg-space-3);
+  margin-left: auto;
+}
+
+.settings-update-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--vpg-space-3);
+  margin-top: 8px;
+}
+
+.settings-update-progress .vpg-progress {
+  flex: 1;
+}
+
 /* The track has the sidebar's grey, and the chosen segment the colour of a button. */
 .settings-section .vpg-segmented-control {
   border-color: var(--vpg-factory-sidebar);

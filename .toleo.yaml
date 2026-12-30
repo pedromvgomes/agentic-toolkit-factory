@@ -6,7 +6,7 @@ pipeline:
   stages:
     ship:
       permissions:
-        # toleo-ship.yml uploads the signature of the app's checksums.txt to the draft Release.
+        # toleo-ship.yml uploads the app's signatures and latest.json to the draft Release.
         contents: write
 modules:
   - path: source/factory

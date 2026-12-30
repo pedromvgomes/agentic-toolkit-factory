@@ -14,13 +14,22 @@ app with an older release: to go back on purpose, remove `Factory.app` and run t
 macOS may ask whether the terminal may change other apps. Allow it: the setting is in System Settings,
 Privacy & Security, App Management.
 
+From then on the app updates itself. A release looks for a newer one when it starts and every six
+hours, and offers it in the menu bar and in Settings, which also has "Check now". Nothing is downloaded
+before you click, and then the app installs the version and restarts. An account that cannot write to
+`/Applications` or to `Factory.app` is asked for an administrator's password. When the app cannot be replaced, the menu
+bar says the update failed, and Settings says why and gives the command above, to run from an account that can write to
+both `/Applications` and `Factory.app`. Settings shows only with mock data on. When the app is not in `/Applications`, the
+command it gives names the app's folder. A release that has no updater is updated with that command.
+[ADR 0020](../../docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md) says why.
+
 `Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot
 sign in. It has three parts:
 
 | Part | What it is |
 |---|---|
 | [`ui`](ui/README.md) | the page in the window, which also runs in a browser |
-| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon, "Open at login", and the daemon's process |
+| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon, "Open at login", updates, and the daemon's process |
 | [`daemon`](daemon) | a Go program that answers the [REST API contract](../../contracts/rest-api/README.md) with mock data |
 
 With mock data on, the shell starts the daemon, gives it a new credential on its standard input and
@@ -51,7 +60,7 @@ packs it as `source/app/shell/target/factory-app_darwin_arm64.tar.gz`, with its 
 
 | Input | Does |
 |---|---|
-| `APP_VERSION=1.2.3` | names the version of the app and its daemon, `0.0.0-dev` when not given |
+| `APP_VERSION=1.2.3` | names the version of the app and its daemon, `0.0.0-dev` when not given. `0.0.0` and `0.0.0-dev` never look for updates |
 | `APP_INSPECTOR=1` | adds the web inspector |
 
 `smoke-app` starts the built app with a home folder of its own, and checks that its daemon refuses a
@@ -65,7 +74,13 @@ To install a build made on the Mac, which needs no signature:
 sh source/app/install.sh source/app/shell/target
 ```
 
-`gmake test-app-install` tests the script, on Linux and on a Mac.
+`gmake test-app-install` tests the script, on Linux and on a Mac. `gmake test-app-sign-release` tests
+[`sign_release.sh`](sign_release.sh), which signs a release's files. It needs minisign, on `PATH` or
+named in `MINISIGN`, and `jq`.
+
+On a Mac, `gmake build-app-update-try-out` builds versions 0.0.1 and 0.0.2 with a throwaway key and a
+local address for updates, which `build-app` cannot be given. It needs `brew install minisign`, and
+prints the steps that update one to the other.
 
 On Linux, `build-app`, `smoke-app` and `smoke-app-install` do not run. These do, with the Rust
 components `clippy` and `rustfmt`, and Tauri's packages installed:
@@ -110,8 +125,14 @@ toleo release
 ```
 
 It opens a release pull request. Merging it builds the app on a macOS runner, tags it, signs it and
-publishes a GitHub Release with `factory-app_darwin_arm64.tar.gz`, `checksums.txt` and
-`checksums.txt.minisig`.
+publishes a GitHub Release with these files:
+
+| File | Read by |
+|---|---|
+| `factory-app_darwin_arm64.tar.gz` | `install.sh` and the app |
+| `checksums.txt` and `checksums.txt.minisig` | `install.sh` |
+| `latest.json` | the app: the version and the archive's signature |
+| `factory-app_darwin_arm64.tar.gz.minisig` | the signature that `latest.json` holds, as a file |
 
 `toleo release` offers `agtk-factory` too. To leave it out:
 
@@ -129,11 +150,14 @@ toleo release --force source/app
 
 ### The release key
 
-The ship stage ([`toleo-ship.yml`](../../.github/workflows/toleo-ship.yml)) signs `checksums.txt` with
-[minisign](https://jedisct1.github.io/minisign/), with the tag as the signed comment, and uploads the
-signature to the draft Release. `install.sh` installs a release only when that signature verifies with
-its `public_key` and names the version it installs. While `public_key` is empty, the ship stage fails,
-the Release stays a draft and the script installs only a build in a folder.
+The ship stage ([`toleo-ship.yml`](../../.github/workflows/toleo-ship.yml)) signs with
+[minisign](https://jedisct1.github.io/minisign/) through [`sign_release.sh`](sign_release.sh):
+`checksums.txt`, with the tag as the signed comment, and the archive, with `version:X.Y.Z`. It uploads
+both signatures and `latest.json` to the draft Release. `install.sh` installs a release only when the
+first verifies with its `public_key` and names the version it installs. The app installs one only when
+the second verifies with `plugins.updater.pubkey` in `shell/tauri.conf.json` and names the version.
+While either key is missing, the ship stage fails and the Release stays a draft, and while `public_key`
+is empty, the script installs only a build in a folder.
 
 The owner makes the key once, on their own machine (`brew install minisign`), outside the repository:
 
@@ -152,12 +176,14 @@ minisign -G -W -p factory-app.pub -s factory-app.key
    ```
 
 3. Put the second line of `factory-app.pub`, the one that starts with `RW`, between the quotes of
-   `public_key=""` in `install.sh`, and merge that to `main`.
+   `public_key=""` in `install.sh`, and the output of `openssl base64 -A -in factory-app.pub` in
+   `plugins.updater.pubkey` of `shell/tauri.conf.json`. Merge both to `main`.
 4. Move `factory-app.key` to offline storage, or delete it. GitHub does not show a secret again, so
    without a copy a lost secret means a new key.
 
 A new key replaces both halves. The script then refuses the releases the old key signed, so make a
-release right after. To finish a release that failed while a half was missing, run the `toleo` workflow
+release right after. An installed app refuses the new key's releases: install the next one with the
+script. To finish a release that failed while a half was missing, run the `toleo` workflow
 from `main`.
 
 ## Checks on a Mac
@@ -193,6 +219,16 @@ build before merging a change to the app. The screens to compare with are under
    sidebar, "Quit Factory" and opening the app again leaves the same two chosen.
 7. **GitHub on mock data.** "Reconnect…" in Settings opens no browser, and the app says "On mock data, GitHub
    is not opened."
+
+CI's build is version `0.0.0`, which never looks for updates, so these need other builds:
+
+8. **Replacing itself**, before merging a change to how the app updates. Follow the steps that
+   `gmake build-app-update-try-out` prints. 0.0.1 quits and 0.0.2 opens, with at most one daemon.
+9. **A released update**, once two releases with the updater exist. Install the older with
+   `sh source/app/install.sh <folder>`, where the folder holds its archive and `checksums.txt`,
+   click the update, and see the newer version running with its settings kept, one daemon, and no prompt
+   that stops it. Do it again with an older app that "Open at login" started: turn that on, log out
+   and in, then click the update. The newer version opens by itself.
 
 ## "The app could not start"
 

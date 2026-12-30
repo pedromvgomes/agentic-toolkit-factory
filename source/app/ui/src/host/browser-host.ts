@@ -51,5 +51,12 @@ export function browserHost(reload = () => window.location.reload()): Host {
     async connection() {
       return mockData() ? { address: 'http://127.0.0.1:4710' } : null
     },
+    async updateState() {
+      return { state: 'none' }
+    },
+    async checkForUpdate() {
+      throw new Error('Updates work only in the Mac app.')
+    },
+    async installUpdate() {},
   }
 }

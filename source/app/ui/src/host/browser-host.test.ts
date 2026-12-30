@@ -34,6 +34,13 @@ test('a browser calls the mock daemon without a credential on mock data, and has
   expect(await browserHost().connection()).toEqual({ address: 'http://127.0.0.1:4710' })
 })
 
+test('a browser has no update, and says that it cannot look for one', async () => {
+  const host = browserHost()
+
+  expect(await host.updateState()).toEqual({ state: 'none' })
+  await expect(host.checkForUpdate()).rejects.toThrow(new Error('Updates work only in the Mac app.'))
+})
+
 test('mock data and the appearance are kept', async () => {
   const host = browserHost(() => {})
   await host.setMockData(true)

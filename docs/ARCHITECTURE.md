@@ -7,7 +7,7 @@ are in [CONTEXT.md](../CONTEXT.md), the decisions in [`docs/adr/`](adr/), and wh
 ## Overview
 
 The Factory is meant to run agentic-toolkit's work without a person starting it. The repository holds
-independent projects: a command, the Mac app's daemon, web UI, shell and install script, the API contract, the schemas of
+independent projects: a command, the Mac app's daemon, web UI, shell, install script and release signing script, the API contract, the schemas of
 a session's tools and the icon. They meet in files, not in imports, but for the daemon, which imports the
 Go package that embeds the contract, and the web UI, which imports the palette and a drawing of the icon and
 holds types generated from the contract.
@@ -25,8 +25,9 @@ nothing of it is built or planned.
 | `source/factory` | `agtk-factory`, a CLI. `main.go` builds the app, `internal/command/run` is the `run` command. The framework provides `version` | `go.vipengele.org/cli` |
 | `source/app/daemon` | `agtk-factory-app-daemon`, a CLI. `internal/command/serve` is the `serve` command, `internal/mock` the server that answers the contract from the cases in `internal/mock/cases/`, one file for each domain of the contract | `contracts/rest-api`, through a `replace` in its `go.mod`; `go.vipengele.org/cli` and `go.vipengele.org/httpserver`, whose `openapi` module chooses the case and refuses what the contract does not define |
 | `source/app/ui` | The Mac app's web UI, a private npm package: a page that `vite` serves in development and builds into `dist/`. `src/api/` has the client, the types and the queries that every screen reads through, `src/host/` what the page reaches outside itself, `src/window/` the sidebar and `src/screens/` the screens | `source/brand`, whose `palette.json` and `svg/app-icon.svg` it imports; the bundle of `contracts/rest-api`, from which `src/api/contract.ts` is generated; the daemon's binary, beside the page in development and in the browser suite; TanStack Query; vipengele's TypeScript client; React and vipengele's React packages |
-| `source/app/shell` | The Mac app, a Tauri program in Rust. `main.rs` has the window, the menu bar icon and the page's commands, `daemon.rs` runs the daemon's process, `settings.rs` keeps what the app remembers, `github.rs` opens GitHub in the browser, `only_copy.rs` keeps the app to one copy per user, `capabilities/` and `tauri.conf.json` say what the page may do | The daemon's binary and the page's `dist/`, which the `Makefile` builds into the bundle; PNGs in `icons/` drawn from `source/brand`; Tauri |
+| `source/app/shell` | The Mac app, a Tauri program in Rust. `main.rs` has the window, the menu bar icon and the page's commands, `update.rs` looks for a newer release and installs it with Tauri's updater, `daemon.rs` runs the daemon's process, `settings.rs` keeps what the app remembers, `github.rs` opens GitHub in the browser, `only_copy.rs` keeps the app to one copy per user, `capabilities/` and `tauri.conf.json` say what the page may do | The daemon's binary and the page's `dist/`, which the `Makefile` builds into the bundle; PNGs in `icons/` drawn from `source/brand`; Tauri and `tauri-plugin-updater`; GitHub's releases, with what `toleo-ship.yml` adds to them |
 | `source/app/install.sh` | Installs and updates the Mac app in `/Applications`, from a release or from a folder that holds a build. `install_test.sh` beside it is its test | the two files `build-app` writes, the archive and `checksums.txt`; for a release, also the signature `toleo-ship.yml` makes and minisign, which it downloads; GitHub's releases; what macOS ships |
+| `source/app/sign_release.sh` | Signs one release's `checksums.txt` and archive and writes its `latest.json`. `sign_release_test.sh` beside it is its test | minisign and `jq`; the public keys in `install.sh` and `shell/tauri.conf.json` |
 | `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules. `openapi.bundle.json` is the whole contract in one file, which the Go package beside it embeds | nothing in the repository |
 | `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
 | `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
@@ -53,11 +54,19 @@ The Mac app:
 - **Invariant:** the page calls the daemon itself; the shell forwards no request (ADR 0018).
 - **Invariant:** a daemon that the app starts answers only requests that carry the credential of that
   start (ADR 0018).
-- **Invariant:** a release of the app carries `factory-app_darwin_arm64.tar.gz`, `checksums.txt` and
-  `checksums.txt.minisig` under these names, because the script on `main` installs releases of any age
-  (`Makefile`, `.github/workflows/toleo-ship.yml`, `source/app/install.sh`).
+- **Invariant:** a release of the app carries `factory-app_darwin_arm64.tar.gz`, `checksums.txt`,
+  `checksums.txt.minisig`, `factory-app_darwin_arm64.tar.gz.minisig` and `latest.json` under these
+  names, because the script on `main` and apps already installed read releases of other ages
+  (`Makefile`, `.github/workflows/toleo-ship.yml`, `source/app/install.sh`,
+  `source/app/shell/src/update.rs`).
 - **Invariant:** the script installs a release only when the release key signed its `checksums.txt` for
   that version (`source/app/install.sh`, [threat model](THREAT_MODEL.md#the-mac-app)).
+- **Invariant:** the app installs a release only when the release key signed its archive for that
+  version, and `install.sh` and the app hold the same public key, which a test checks
+  (`source/app/shell/tauri.conf.json`, `source/app/shell/src/update.rs`).
+- **Invariant:** the daemon ends before the app is replaced, and the new app starts through
+  `daemon::spawn` after the one-copy lock is released, never through Tauri's restart
+  (`source/app/shell/src/update.rs`).
 
 The contract, held by `npm test` in `contracts/rest-api` where a rule can be checked:
 
@@ -89,19 +98,22 @@ The web UI:
   for no credential, which `gmake dev-app-ui` and the browser suite start with `serve --mock`. The host
   keeps the choice of repositories, apart for mock data and for the real Factory. The shell keeps
   `settings.json` in the app's configuration folder and registers the login item with macOS.
-  See the [threat model](THREAT_MODEL.md).
+  A release build also connects to GitHub, without a token, to look for a newer version and to download
+  it. See the [threat model](THREAT_MODEL.md).
 - **GitHub Actions** builds, tests and publishes. `ci-*.yml` and the `toleo-build`, `toleo-ship`
   and `toleo-validate` workflows belong to this repository; `gt` renders the rest from
   `.gt-repo.yaml` and `toleo` from `.toleo.yaml`.
-- **GitHub Releases** carries the `agtk-factory` archives, tagged `vX.Y.Z`, and the Mac app's archive,
-  checksums and their signature, tagged `source/app/vX.Y.Z`. `toleo` releases `source/factory` and
+- **GitHub Releases** carries the `agtk-factory` archives, tagged `vX.Y.Z`, and, tagged
+  `source/app/vX.Y.Z`, the Mac app's archive, checksums, their signature, the archive's signature and
+  `latest.json`. `toleo` releases `source/factory` and
   `source/app` each on its own version, both built by `toleo-build.yml`. `toleo-ship.yml` signs the
-  app's checksums and ships nothing for `source/factory`. A release is the merge of the pull request `toleo`
+  app's checksums and archive, writes `latest.json` and ships nothing for `source/factory`. A release is the merge of the pull request `toleo`
   opens; nobody pushes a tag, and no tag triggers a release.
-- **The maintainer's Mac** runs `install.sh` from `main`. It reads the releases from GitHub's API
+- **The maintainer's Mac** runs `install.sh` from `main`, for the first install. It reads the releases from GitHub's API
   without signing in, downloads the highest `source/app/vX.Y.Z`, checks its signature and replaces the app
-  ([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)). Nothing schedules it, and
-  the app has no update check of its own.
+  ([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)). Nothing schedules it. The
+  installed app looks for a newer release when it starts and every six hours, and installs it when the
+  maintainer clicks ([ADR 0020](adr/0020-the-mac-app-updates-itself-with-tauris-updater.md)).
 - **agentic-toolkit** owns the vocabulary and the skills. A shared term changes in its `CONTEXT.md`
   first and is copied here.
 

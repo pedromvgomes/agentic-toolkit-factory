@@ -8,6 +8,9 @@ const COMMANDS: &[&str] = &[
     "set_repositories",
     "open_github",
     "connection",
+    "update_state",
+    "check_for_update",
+    "install_update",
 ];
 
 fn main() {

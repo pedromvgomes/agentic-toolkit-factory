@@ -1,0 +1,4 @@
+# Tauri's and its updater's own dependencies choose the versions of these crates, so a second
+# version of one is nothing this project can remove.
+[bans]
+multiple-versions = "allow"
