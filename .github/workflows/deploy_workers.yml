@@ -64,6 +64,15 @@ jobs:
             echo "::error::the commit of ${TAG} is not on main"
             exit 1
           fi
+          # A tag moved to another commit of main would deploy that commit under this version. The release's
+          # commit is the one that wrote the release plan which lists it.
+          tagged="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          if [[ "$(git log -1 --format=%H "$tagged" -- .toleo/release.yaml)" != "$tagged" ]] ||
+            ! git show "${tagged}:.toleo/release.yaml" | VERSION="v${version}" yq -e \
+              '.releases[] | select(.path == "source/server" and .version == strenv(VERSION))' >/dev/null; then
+            echo "::error::${TAG} is not on the commit that released it"
+            exit 1
+          fi
           git checkout --detach "refs/tags/${TAG}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

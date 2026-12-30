@@ -239,7 +239,8 @@ under [Accepted risks](#accepted-risks).
   secrets, set by the maintainer, never in the repository, a log or a build. Each Worker holds only what it needs: `api` has the sign-in's settings, the others nothing
   ([the runbook](DEPLOY.md)). The GitHub-environment rule does not cover them.
 - `.github/workflows/deploy_workers.yml` deploys the server, when the maintainer dispatches it on `main`,
-  from the newest release tag of `source/server`, whose commit must be on `main`. It reads `CLOUDFLARE_API_TOKEN` of the environment
+  from the newest release tag of `source/server`, whose commit must be on `main` and be the one that wrote
+  the release plan listing that version. It reads `CLOUDFLARE_API_TOKEN` of the environment
   `release`, which edits every Worker and D1 database of its account, so the account holds only the Factory.
   The code of the release, its dependencies among it, runs with that token. Whoever holds it, or runs
   code with it, can replace a Worker and so read every Worker secret. The job uses no cache.
