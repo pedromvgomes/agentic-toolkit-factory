@@ -1,0 +1,17 @@
+{
+  "branch": "claude/zen-albattani-b6ovxx",
+  "created": "2026-12-30T10:51:25Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "772e9f00680d4766351ca327c427fc42223f0c3a",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-30T10:51:25Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
