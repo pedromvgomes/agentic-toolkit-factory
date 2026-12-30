@@ -1,0 +1,17 @@
+{
+  "branch": "claude/nice-allen-2k7v81",
+  "created": "2026-12-30T07:35:14Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "276605596f1659efbd05e875eeb88fd523ff1b6d",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-30T07:35:14Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
