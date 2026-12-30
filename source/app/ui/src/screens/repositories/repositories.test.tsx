@@ -8,8 +8,8 @@ import { Repositories } from './repositories.tsx'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
-const refusal = (code: string, title = 'The title of the answer.') => () =>
-  new Response(JSON.stringify({ title, status: 409, code }), {
+const refusal = (code: string, said: { detail?: string } = { detail: 'The detail of the answer.' }) => () =>
+  new Response(JSON.stringify({ title: 'Conflict', status: 409, code, ...said }), {
     status: 409,
     headers: { 'content-type': 'application/problem+json' },
   })
@@ -273,7 +273,8 @@ const refusals: { name: string; answer: Answer; words: string }[] = [
   { name: 'github_not_connected', answer: refusal('github_not_connected'), words: notConnected },
   { name: 'github_connection_expired', answer: refusal('github_connection_expired'), words: expired },
   { name: 'github_unreachable', answer: refusal('github_unreachable'), words: unreachable },
-  { name: 'an unknown code', answer: refusal('new_code', '<b>No.</b>'), words: '<b>No.</b>' },
+  { name: 'an unknown code', answer: refusal('new_code', { detail: '<b>No.</b>' }), words: '<b>No.</b>' },
+  { name: 'an unknown code without a detail', answer: refusal('new_code', {}), words: 'Conflict' },
   {
     name: 'an answer without a problem',
     answer: () => new Response('', { status: 502 }),

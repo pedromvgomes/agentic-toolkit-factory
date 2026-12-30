@@ -240,11 +240,15 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
   pullRequest:
     parameters:
       - $ref: ../common.yaml#/parameters/Owner
@@ -360,13 +364,17 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           $ref: ../common.yaml#/responses/PullRequestNotFound
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
   files:
     parameters:
       - $ref: ../common.yaml#/parameters/Owner
@@ -412,13 +420,17 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           $ref: ../common.yaml#/responses/PullRequestNotFound
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
   findings:
     parameters:
       - $ref: ../common.yaml#/parameters/Owner
@@ -515,13 +527,17 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           $ref: ../common.yaml#/responses/PullRequestNotFound
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
   history:
     parameters:
       - $ref: ../common.yaml#/parameters/Owner
@@ -569,13 +585,17 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           $ref: ../common.yaml#/responses/PullRequestNotFound
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
   reply:
     parameters:
       - $ref: ../common.yaml#/parameters/Owner
@@ -661,11 +681,11 @@ paths:
                       - {kind: false_positive, label: False positive, confirm: false}
                       - {kind: reply, label: Reply, confirm: false}
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: No such pull request or finding.
           content:
@@ -680,9 +700,11 @@ paths:
                 unevaluatedProperties: false
               examples:
                 pull_request_not_found:
-                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                  value: {title: Not Found, status: 404, code: pull_request_not_found, detail: No such pull request}
                 finding_not_found:
-                  value: {title: No such finding, status: 404, code: finding_not_found}
+                  value: {title: Not Found, status: 404, code: finding_not_found, detail: No such finding}
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -697,13 +719,17 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   resolution:
@@ -768,11 +794,11 @@ paths:
                         provenBy: TestProbeDoesNotFollowARedirect
                     actions: []
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: No such pull request or finding.
           content:
@@ -787,9 +813,11 @@ paths:
                 unevaluatedProperties: false
               examples:
                 pull_request_not_found:
-                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                  value: {title: Not Found, status: 404, code: pull_request_not_found, detail: No such pull request}
                 finding_not_found:
-                  value: {title: No such finding, status: 404, code: finding_not_found}
+                  value: {title: Not Found, status: 404, code: finding_not_found, detail: No such finding}
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -804,15 +832,19 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 finding_not_fixed:
-                  value: {title: No fix answers this finding, status: 409, code: finding_not_fixed}
+                  value: {title: Conflict, status: 409, code: finding_not_fixed, detail: No fix answers this finding}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   acceptedRisk:
@@ -887,11 +919,11 @@ paths:
                         url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
                     actions: []
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: No such pull request or finding.
           content:
@@ -906,9 +938,11 @@ paths:
                 unevaluatedProperties: false
               examples:
                 pull_request_not_found:
-                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                  value: {title: Not Found, status: 404, code: pull_request_not_found, detail: No such pull request}
                 finding_not_found:
-                  value: {title: No such finding, status: 404, code: finding_not_found}
+                  value: {title: Not Found, status: 404, code: finding_not_found, detail: No such finding}
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -923,13 +957,17 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   falsePositive:
@@ -1004,11 +1042,11 @@ paths:
                         url: https://github.com/pedromvgomes/agentic-toolkit/pull/465#discussion_r2009
                     actions: []
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: No such pull request or finding.
           content:
@@ -1023,9 +1061,11 @@ paths:
                 unevaluatedProperties: false
               examples:
                 pull_request_not_found:
-                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                  value: {title: Not Found, status: 404, code: pull_request_not_found, detail: No such pull request}
                 finding_not_found:
-                  value: {title: No such finding, status: 404, code: finding_not_found}
+                  value: {title: Not Found, status: 404, code: finding_not_found, detail: No such finding}
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1040,13 +1080,17 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   resolutions:
@@ -1094,11 +1138,11 @@ paths:
                     resolved: [finding-2, finding-3, finding-4, finding-5, finding-6, finding-7, finding-8, finding-9, finding-10, finding-11, finding-12, finding-13, finding-14, finding-15, finding-16, finding-17, finding-18]
                     counts: {total: 18, open: 1, toAnswer: 1, toAgree: 0, toAgreeProven: 0}
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: No such pull request or finding.
           content:
@@ -1113,9 +1157,11 @@ paths:
                 unevaluatedProperties: false
               examples:
                 pull_request_not_found:
-                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                  value: {title: Not Found, status: 404, code: pull_request_not_found, detail: No such pull request}
                 finding_not_found:
-                  value: {title: No such finding, status: 404, code: finding_not_found}
+                  value: {title: Not Found, status: 404, code: finding_not_found, detail: No such finding}
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1130,15 +1176,19 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 finding_not_fixed:
-                  value: {title: No fix answers this finding, status: 409, code: finding_not_fixed}
+                  value: {title: Conflict, status: 409, code: finding_not_fixed, detail: No fix answers this finding}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   fixes:
@@ -1198,11 +1248,11 @@ paths:
                     activity: {kind: fixing, text: Being fixed}
                     next: Comes to you, or becomes ready to merge
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: No such pull request or finding.
           content:
@@ -1217,9 +1267,11 @@ paths:
                 unevaluatedProperties: false
               examples:
                 pull_request_not_found:
-                  value: {title: No such pull request, status: 404, code: pull_request_not_found}
+                  value: {title: Not Found, status: 404, code: pull_request_not_found, detail: No such pull request}
                 finding_not_found:
-                  value: {title: No such finding, status: 404, code: finding_not_found}
+                  value: {title: Not Found, status: 404, code: finding_not_found, detail: No such finding}
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1234,17 +1286,21 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 nothing_to_fix:
-                  value: {title: There is nothing to fix, status: 409, code: nothing_to_fix}
+                  value: {title: Conflict, status: 409, code: nothing_to_fix, detail: There is nothing to fix}
                 fixes_not_available:
-                  value: {title: No Execution can be started in this repository, status: 409, code: fixes_not_available}
+                  value: {title: Conflict, status: 409, code: fixes_not_available, detail: No Execution can be started in this repository}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   clearance:
@@ -1291,13 +1347,15 @@ paths:
                     clearedBy: pedromvgomes
                     clearedAt: '2026-12-14T09:27:00Z'
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           $ref: ../common.yaml#/responses/PullRequestNotFound
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1312,13 +1370,17 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   approval:
@@ -1359,13 +1421,15 @@ paths:
                     approvedBy: pedromvgomes
                     at: '2026-12-14T09:27:00Z'
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           $ref: ../common.yaml#/responses/PullRequestNotFound
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1380,17 +1444,21 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 findings_open:
-                  value: {title: A finding is still open, status: 409, code: findings_open}
+                  value: {title: Conflict, status: 409, code: findings_open, detail: A finding is still open}
                 approval_needs_other:
-                  value: {title: Someone else has to approve, status: 409, code: approval_needs_other}
+                  value: {title: Conflict, status: 409, code: approval_needs_other, detail: Someone else has to approve}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
   closure:
@@ -1421,13 +1489,15 @@ paths:
         '204':
           description: Done, or already so.
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           $ref: ../common.yaml#/responses/PullRequestNotFound
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1442,13 +1512,17 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The pull request has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
                 pull_request_not_open:
-                  value: {title: The pull request is closed, status: 409, code: pull_request_not_open}
+                  value: {title: Conflict, status: 409, code: pull_request_not_open, detail: The pull request is closed}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
 

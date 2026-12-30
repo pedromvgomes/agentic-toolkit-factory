@@ -27,9 +27,11 @@ paths:
                         leases: {held: 0, total: 1}
                         pause: {by: policy, reason: The weekly usage limit is nearly reached, since: '2026-12-14T08:40:00Z', until: '2026-12-15T00:00:00Z'}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   pause:
     put:
       operationId: pauseDispatch
@@ -54,9 +56,11 @@ paths:
                         label: Codex
                         leases: {held: 0, total: 1}
                         pause: {by: policy, reason: The weekly usage limit is nearly reached, since: '2026-12-14T08:40:00Z', until: '2026-12-15T00:00:00Z'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
     delete:
       operationId: resumeDispatch
       summary: Lift the global pause
@@ -79,9 +83,11 @@ paths:
                         label: Codex
                         leases: {held: 0, total: 1}
                         pause: {by: policy, reason: The weekly usage limit is nearly reached, since: '2026-12-14T08:40:00Z', until: '2026-12-15T00:00:00Z'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   harnessPause:
     parameters:
       - name: harness
@@ -112,9 +118,11 @@ paths:
                         label: Codex
                         leases: {held: 0, total: 1}
                         pause: {by: person, reason: Paused by you, since: '2026-12-14T09:26:00Z'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
     delete:
       operationId: resumeHarness
       summary: Lift one harness's pause
@@ -136,9 +144,11 @@ paths:
                       - harness: codex
                         label: Codex
                         leases: {held: 0, total: 1}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
 
 schemas:
   Harness:

@@ -263,7 +263,7 @@ func TestCasesRefuseAQueryThatBreaksTheMergedRules(t *testing.T) {
 			t.Errorf("%s: %d %s", query, response.StatusCode, body)
 		} else if status == http.StatusBadRequest &&
 			(response.Header.Get("Content-Type") != "application/problem+json" ||
-				json.Unmarshal([]byte(body), &problem) != nil || problem.Code != "invalid_request") {
+				json.Unmarshal([]byte(body), &problem) != nil || problem.Code != "bad_request") {
 			t.Errorf("%s: %s %s", query, response.Header.Get("Content-Type"), body)
 		}
 	}

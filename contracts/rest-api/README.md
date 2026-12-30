@@ -61,8 +61,11 @@ something implements the contract.
   with a tighter natural limit takes that one.
 - Every answer has a schema and an example: one for each success answer and one for each error
   code. The examples form one dataset, so a detail route answers for what a list shows.
-- An error is `application/problem+json`. Its schema composes `Problem` with the codes the route
-  can answer:
+- An error is `application/problem+json`, in the form of `go.vipengele.org/httpserver` and
+  `@vipengele/ts-core-httpserver`: `type`, `title`, `status`, `detail`, `instance`, `code`,
+  `request_id` and, on a 400, `errors`. `title` is the HTTP status phrase and `detail` the
+  sentence. An example leaves out `type`, `instance` and `request_id`; `bad_request`'s shows the
+  whole form. Its schema composes `Problem` with the codes the route can answer:
 
   ```yaml
   schema:
@@ -75,8 +78,28 @@ something implements the contract.
     unevaluatedProperties: false
   examples:
     stale_head:
-      value: {title: The pull request has new commits, status: 409, code: stale_head}
+      value: {title: Conflict, status: 409, code: stale_head, detail: The pull request has new commits}
   ```
+
+- A route lists the refusals a request to it can cause, as these shared responses of
+  `common.yaml`, and a new route lists them too. No lint rule checks the lists.
+
+  | Response | Status and codes | Listed on |
+  |---|---|---|
+  | `BadRequest` | 400 `bad_request` | a route that answers a 400; one with codes of its own composes `bad_request` and `errors` itself |
+  | `Unauthorized` | 401 `unauthorized` | a route that asks for a sign-in |
+  | `Forbidden` | 403 `forbidden`, `forbidden_origin` | a route that asks for a sign-in |
+  | `ForbiddenOrigin` | 403 `forbidden_origin` | a route that asks for no sign-in |
+  | `RequestTimeout` | 408 `request_timeout` | every route |
+  | `BodyTooLarge` | 413 `body_too_large` | a route with a request body |
+  | `UnsupportedMediaType` | 415 `unsupported_media_type` | every route |
+
+  Only the server's library answers 408. A route that declares no request body still answers 408
+  and 415, since a caller can send one to it.
+- Some refusals are a fault or a matter of setup and not an answer of a route, so no route lists
+  them: 404 `not_found` (a path the contract does not have), 405 `method_not_allowed`, 421
+  `misdirected_request`, 500 `internal_error` and 501, which is `not_implemented` from the server
+  and `no_mock_case` from the mock server.
 
 - Every object schema sets `additionalProperties: false`, or `unevaluatedProperties: false` where
   it composes others with `allOf`. A schema composed into others stays open itself. This binds what

@@ -248,6 +248,9 @@ importers:
       '@agtk-factory/store':
         specifier: workspace:*
         version: link:../../packages/store
+      '@vipengele/ts-core-auth':
+        specifier: 0.3.0
+        version: 0.3.0
       '@vipengele/ts-core-host':
         specifier: 0.3.1
         version: 0.3.1
@@ -889,6 +892,10 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@vipengele/ts-core-auth@0.3.0':
+    resolution: {integrity: sha512-qzqg2yKdT9Sj67k9PZJ6cAZPbK8ToVNJmpG8WtOyCC/dB8+tTlWOwoUeO9LUG00qlyG+j4acN1OdIlKNhRI42Q==}
+    engines: {node: '>=24'}
 
   '@vipengele/ts-core-common@0.3.0':
     resolution: {integrity: sha512-S3U2F2AtpiJ88ty0OTq9zcQMQBwlXFYa+N1j7DS92ss12j9JmmZnUoo/HPEJoaGOkU+EkJ+M2fBMPawO8KuX+g==}
@@ -2003,6 +2010,10 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
+
+  '@vipengele/ts-core-auth@0.3.0':
+    dependencies:
+      '@vipengele/ts-core-common': 0.3.0
 
   '@vipengele/ts-core-common@0.3.0': {}
 

@@ -25,7 +25,7 @@ dropped: nothing of it is built or planned.
 | Path | Purpose | Depends on |
 |---|---|---|
 | `source/server` | The server's pnpm workspace, with one lockfile. `.dependency-cruiser.json` is its import check | the packages and Workers below |
-| `source/server/workers/api` | The Worker that answers the REST API. `src/server.ts` builds the server of the whole contract, where an operation marked unimplemented is a 501; `src/index.ts` wires it with an authenticator that admits nobody. It binds both databases and `github-sync` | `contracts/rest-api`'s bundle, `packages/contracts` (types only), `packages/store`, `@vipengele/ts-core-host` and `@vipengele/ts-core-httpserver` |
+| `source/server/workers/api` | The Worker that answers the REST API. `src/server.ts` builds the server of the whole contract, where an operation marked unimplemented is a 501; `src/index.ts` wires it with the sign-in of `src/auth.ts`, which admits one Google account, and `src/domains/version` serves the version. `scripts/google-id-token.ts`, which runs on Node, gets an ID token for that account. It binds both databases and `github-sync` | `contracts/rest-api`'s bundle, `packages/contracts` (types only), `packages/store`, `@vipengele/ts-core-auth`, `@vipengele/ts-core-host` and `@vipengele/ts-core-httpserver` |
 | `source/server/workers/github-sync`, `source/server/workers/sessions` | The Workers that keep the copy of GitHub's data and answer the sessions that run the Actions. Each refuses every request. Both bind both databases | `@vipengele/ts-core-host` |
 | `source/server/packages/store` | The databases: `GITHUB_DB`, for the copy of GitHub's data, and `FACTORY_DB`, for the queue, runs and answers, each a D1 database with its folder under `migrations/`. `src/index.ts` holds the reads of both, `src/api.ts`, `src/github-sync.ts` and `src/sessions.ts` the writes of one Worker each, and `src/tables.ts` the writer of each table | nothing in the workspace |
 | `source/server/packages/github` | The place for the GitHub App's sign-in and its calls to GitHub. It exports nothing | nothing in the workspace |
@@ -118,7 +118,8 @@ The web UI:
 - **The server** is reached over HTTP. Nothing of it is deployed: `gmake dev-server` runs each Worker with
   `wrangler dev` on `localhost`, on ports from 8787, over one local state in `source/server/.wrangler/`, and
   wrangler's dev registry connects the service binding. `gmake build-server` bundles each Worker with a dry
-  run and holds it to Cloudflare's size limit. The server calls no other service. See the
+  run and holds it to Cloudflare's size limit. The only other service the server calls is Google, whose
+  signing keys the `api` Worker fetches. See the
   [threat model](THREAT_MODEL.md#entry-points-of-the-api).
 - **The Mac app** is a page, a shell and a daemon. The page reaches the shell through the Tauri host in
   `source/app/ui/src/host/`, whose commands read and set the app's state, give the daemon's address

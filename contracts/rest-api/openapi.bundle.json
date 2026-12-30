@@ -683,13 +683,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -816,13 +822,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -1209,13 +1221,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       },
@@ -1381,13 +1399,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "Something the body names is not there.",
@@ -1415,21 +1433,26 @@
                 "examples": {
                   "issue_not_found": {
                     "value": {
-                      "title": "No covered repository holds the issue",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "issue_not_found"
+                      "code": "issue_not_found",
+                      "detail": "No covered repository holds the issue"
                     }
                   },
                   "repository_not_available": {
                     "value": {
-                      "title": "The repository is not covered",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "repository_not_available"
+                      "code": "repository_not_available",
+                      "detail": "The repository is not covered"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The session cannot start and nothing is queued.",
@@ -1461,49 +1484,61 @@
                 "examples": {
                   "not_a_feature": {
                     "value": {
-                      "title": "The issue is not a Feature",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "not_a_feature"
+                      "code": "not_a_feature",
+                      "detail": "The issue is not a Feature"
                     }
                   },
                   "nothing_to_detail": {
                     "value": {
-                      "title": "The Feature has nothing to detail",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "nothing_to_detail"
+                      "code": "nothing_to_detail",
+                      "detail": "The Feature has nothing to detail"
                     }
                   },
                   "issue_closed": {
                     "value": {
-                      "title": "The issue is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "issue_closed"
+                      "code": "issue_closed",
+                      "detail": "The issue is closed"
                     }
                   },
                   "untrusted_author": {
                     "value": {
-                      "title": "Somebody without write access wrote or edited the text",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "untrusted_author"
+                      "code": "untrusted_author",
+                      "detail": "Somebody without write access wrote or edited the text"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -2264,16 +2299,22 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/ExecutionNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -2347,16 +2388,22 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/ExecutionNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -2427,16 +2474,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/ExecutionNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The Execution already ended and nothing changes.",
@@ -2463,14 +2513,18 @@
                 "examples": {
                   "execution_finished": {
                     "value": {
-                      "title": "The Execution has already ended",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "execution_finished"
+                      "code": "execution_finished",
+                      "detail": "The Execution has already ended"
                     }
                   }
                 }
               }
             }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -2659,13 +2713,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No such Execution or question.",
@@ -2693,21 +2747,26 @@
                 "examples": {
                   "execution_not_found": {
                     "value": {
-                      "title": "No such Execution",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "execution_not_found"
+                      "code": "execution_not_found",
+                      "detail": "No such Execution"
                     }
                   },
                   "question_not_found": {
                     "value": {
-                      "title": "The Execution has no such question",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "question_not_found"
+                      "code": "question_not_found",
+                      "detail": "The Execution has no such question"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The answer is refused and nothing changes. question_not_open covers a different answer to an answered question, and a first answer to a question that a later one or the Execution's end has closed.",
@@ -2735,21 +2794,29 @@
                 "examples": {
                   "answer_does_not_fit": {
                     "value": {
-                      "title": "The answer does not fit what was asked",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "answer_does_not_fit"
+                      "code": "answer_does_not_fit",
+                      "detail": "The answer does not fit what was asked"
                     }
                   },
                   "question_not_open": {
                     "value": {
-                      "title": "The question is not open",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "question_not_open"
+                      "code": "question_not_open",
+                      "detail": "The question is not open"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "description": "The answer could not be kept, so the client keeps the words.",
@@ -2776,9 +2843,10 @@
                 "examples": {
                   "answer_not_stored": {
                     "value": {
-                      "title": "The answer was not stored",
+                      "title": "Service Unavailable",
                       "status": 503,
-                      "code": "answer_not_stored"
+                      "code": "answer_not_stored",
+                      "detail": "The answer was not stored"
                     }
                   }
                 }
@@ -2841,13 +2909,13 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "There is no picture to give.",
@@ -2876,28 +2944,37 @@
                 "examples": {
                   "execution_not_found": {
                     "value": {
-                      "title": "No such Execution",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "execution_not_found"
+                      "code": "execution_not_found",
+                      "detail": "No such Execution"
                     }
                   },
                   "question_not_found": {
                     "value": {
-                      "title": "The Execution has no such question",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "question_not_found"
+                      "code": "question_not_found",
+                      "detail": "The Execution has no such question"
                     }
                   },
                   "mock_not_available": {
                     "value": {
-                      "title": "The question has no picture",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "mock_not_available"
+                      "code": "mock_not_available",
+                      "detail": "The question has no picture"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -3039,16 +3116,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/ExecutionNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The Execution has ended, or false is sent to one that is not paused. Nothing changes.",
@@ -3075,14 +3155,21 @@
                 "examples": {
                   "execution_not_paused": {
                     "value": {
-                      "title": "The Execution is not paused",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "execution_not_paused"
+                      "code": "execution_not_paused",
+                      "detail": "The Execution is not paused"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -3157,13 +3244,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -3230,13 +3323,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       },
@@ -3296,13 +3395,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -3375,13 +3480,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       },
@@ -3435,13 +3546,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -3591,16 +3708,22 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "$ref": "#/components/responses/GitHubNotUsable"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -3677,13 +3800,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "The Factory cannot reach such a repository, or it is archived and not yet covered.",
@@ -3710,17 +3833,27 @@
                 "examples": {
                   "repository_not_available": {
                     "value": {
-                      "title": "The repository is not available to the Factory",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "repository_not_available"
+                      "code": "repository_not_available",
+                      "detail": "The repository is not available to the Factory"
                     }
                   }
                 }
               }
             }
           },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
           "409": {
             "$ref": "#/components/responses/GitHubNotUsable"
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -3739,13 +3872,19 @@
             "description": "The repository is not covered."
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -3809,13 +3948,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       },
@@ -3851,13 +3996,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -3907,13 +4058,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -4022,10 +4179,16 @@
                       "properties": {
                         "code": {
                           "enum": [
-                            "invalid_request",
+                            "bad_request",
                             "connection_state_invalid",
                             "connection_refused"
                           ]
+                        },
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/FieldError"
+                          }
                         }
                       }
                     }
@@ -4033,30 +4196,42 @@
                   "unevaluatedProperties": false
                 },
                 "examples": {
-                  "invalid_request": {
+                  "bad_request": {
                     "value": {
-                      "title": "Invalid request",
+                      "title": "Bad Request",
                       "status": 400,
-                      "code": "invalid_request"
+                      "code": "bad_request",
+                      "detail": "request is invalid"
                     }
                   },
                   "connection_state_invalid": {
                     "value": {
-                      "title": "This link was already used or has expired",
+                      "title": "Bad Request",
                       "status": 400,
-                      "code": "connection_state_invalid"
+                      "code": "connection_state_invalid",
+                      "detail": "This link was already used or has expired"
                     }
                   },
                   "connection_refused": {
                     "value": {
-                      "title": "GitHub did not grant the connection",
+                      "title": "Bad Request",
                       "status": 400,
-                      "code": "connection_refused"
+                      "code": "connection_refused",
+                      "detail": "GitHub did not grant the connection"
                     }
                   }
                 }
               }
             }
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -4130,13 +4305,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -4233,13 +4414,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "There is no such kind.",
@@ -4266,14 +4447,24 @@
                 "examples": {
                   "unknown_notification_kind": {
                     "value": {
-                      "title": "There is no such kind of notification",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "unknown_notification_kind"
+                      "code": "unknown_notification_kind",
+                      "detail": "There is no such kind of notification"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -4351,13 +4542,22 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       },
@@ -4373,13 +4573,19 @@
             "description": "There are no quiet hours."
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -4480,13 +4686,22 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       },
@@ -4503,13 +4718,19 @@
             "description": "The phone is not registered."
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -5079,13 +5300,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -5321,16 +5548,22 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -5404,16 +5637,22 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -5626,16 +5865,22 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -5718,16 +5963,22 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -5903,13 +6154,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No such pull request or finding.",
@@ -5937,21 +6188,26 @@
                 "examples": {
                   "pull_request_not_found": {
                     "value": {
-                      "title": "No such pull request",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "pull_request_not_found"
+                      "code": "pull_request_not_found",
+                      "detail": "No such pull request"
                     }
                   },
                   "finding_not_found": {
                     "value": {
-                      "title": "No such finding",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "finding_not_found"
+                      "code": "finding_not_found",
+                      "detail": "No such finding"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -5981,35 +6237,45 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -6112,13 +6378,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No such pull request or finding.",
@@ -6146,21 +6412,26 @@
                 "examples": {
                   "pull_request_not_found": {
                     "value": {
-                      "title": "No such pull request",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "pull_request_not_found"
+                      "code": "pull_request_not_found",
+                      "detail": "No such pull request"
                     }
                   },
                   "finding_not_found": {
                     "value": {
-                      "title": "No such finding",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "finding_not_found"
+                      "code": "finding_not_found",
+                      "detail": "No such finding"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -6191,42 +6462,53 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "finding_not_fixed": {
                     "value": {
-                      "title": "No fix answers this finding",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "finding_not_fixed"
+                      "code": "finding_not_fixed",
+                      "detail": "No fix answers this finding"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -6372,13 +6654,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No such pull request or finding.",
@@ -6406,21 +6688,26 @@
                 "examples": {
                   "pull_request_not_found": {
                     "value": {
-                      "title": "No such pull request",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "pull_request_not_found"
+                      "code": "pull_request_not_found",
+                      "detail": "No such pull request"
                     }
                   },
                   "finding_not_found": {
                     "value": {
-                      "title": "No such finding",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "finding_not_found"
+                      "code": "finding_not_found",
+                      "detail": "No such finding"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -6450,35 +6737,45 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -6624,13 +6921,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No such pull request or finding.",
@@ -6658,21 +6955,26 @@
                 "examples": {
                   "pull_request_not_found": {
                     "value": {
-                      "title": "No such pull request",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "pull_request_not_found"
+                      "code": "pull_request_not_found",
+                      "detail": "No such pull request"
                     }
                   },
                   "finding_not_found": {
                     "value": {
-                      "title": "No such finding",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "finding_not_found"
+                      "code": "finding_not_found",
+                      "detail": "No such finding"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -6702,35 +7004,45 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -6837,13 +7149,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No such pull request or finding.",
@@ -6871,21 +7183,26 @@
                 "examples": {
                   "pull_request_not_found": {
                     "value": {
-                      "title": "No such pull request",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "pull_request_not_found"
+                      "code": "pull_request_not_found",
+                      "detail": "No such pull request"
                     }
                   },
                   "finding_not_found": {
                     "value": {
-                      "title": "No such finding",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "finding_not_found"
+                      "code": "finding_not_found",
+                      "detail": "No such finding"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -6916,42 +7233,53 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "finding_not_fixed": {
                     "value": {
-                      "title": "No fix answers this finding",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "finding_not_fixed"
+                      "code": "finding_not_fixed",
+                      "detail": "No fix answers this finding"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -7060,13 +7388,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No such pull request or finding.",
@@ -7094,21 +7422,26 @@
                 "examples": {
                   "pull_request_not_found": {
                     "value": {
-                      "title": "No such pull request",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "pull_request_not_found"
+                      "code": "pull_request_not_found",
+                      "detail": "No such pull request"
                     }
                   },
                   "finding_not_found": {
                     "value": {
-                      "title": "No such finding",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "finding_not_found"
+                      "code": "finding_not_found",
+                      "detail": "No such finding"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -7140,49 +7473,61 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "nothing_to_fix": {
                     "value": {
-                      "title": "There is nothing to fix",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "nothing_to_fix"
+                      "code": "nothing_to_fix",
+                      "detail": "There is nothing to fix"
                     }
                   },
                   "fixes_not_available": {
                     "value": {
-                      "title": "No Execution can be started in this repository",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "fixes_not_available"
+                      "code": "fixes_not_available",
+                      "detail": "No Execution can be started in this repository"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -7263,16 +7608,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -7302,35 +7650,45 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -7404,16 +7762,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -7445,49 +7806,61 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "findings_open": {
                     "value": {
-                      "title": "A finding is still open",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "findings_open"
+                      "code": "findings_open",
+                      "detail": "A finding is still open"
                     }
                   },
                   "approval_needs_other": {
                     "value": {
-                      "title": "Someone else has to approve",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "approval_needs_other"
+                      "code": "approval_needs_other",
+                      "detail": "Someone else has to approve"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -7544,16 +7917,19 @@
             "description": "Done, or already so."
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -7583,35 +7959,45 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -7712,16 +8098,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -7751,35 +8140,45 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -7810,16 +8209,19 @@
             "description": "Done, or already so."
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -7849,35 +8251,42 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -7965,16 +8374,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/PullRequestNotFound"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -8007,56 +8419,69 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The pull request has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The pull request has new commits"
                     }
                   },
                   "pull_request_not_open": {
                     "value": {
-                      "title": "The pull request is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "pull_request_not_open"
+                      "code": "pull_request_not_open",
+                      "detail": "The pull request is closed"
                     }
                   },
                   "not_mergeable": {
                     "value": {
-                      "title": "GitHub does not allow the merge",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "not_mergeable"
+                      "code": "not_mergeable",
+                      "detail": "GitHub does not allow the merge"
                     }
                   },
                   "held": {
                     "value": {
-                      "title": "The pull request is on hold",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "held"
+                      "code": "held",
+                      "detail": "The pull request is on hold"
                     }
                   },
                   "confirmation_required": {
                     "value": {
-                      "title": "This merge needs confirmation",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "confirmation_required"
+                      "code": "confirmation_required",
+                      "detail": "This merge needs confirmation"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -8866,13 +9291,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -9266,13 +9697,13 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No covered repository holds it.",
@@ -9299,14 +9730,21 @@
                 "examples": {
                   "issue_not_found": {
                     "value": {
-                      "title": "No such Initiative, Feature or item",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "issue_not_found"
+                      "code": "issue_not_found",
+                      "detail": "No such Initiative, Feature or item"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -9578,13 +10016,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No covered repository holds it.",
@@ -9611,14 +10049,18 @@
                 "examples": {
                   "issue_not_found": {
                     "value": {
-                      "title": "No such Initiative, Feature or item",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "issue_not_found"
+                      "code": "issue_not_found",
+                      "detail": "No such Initiative, Feature or item"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -9663,42 +10105,47 @@
                 "examples": {
                   "stale_body": {
                     "value": {
-                      "title": "The text has changed since it was read",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_body"
+                      "code": "stale_body",
+                      "detail": "The text has changed since it was read"
                     }
                   },
                   "item_not_stopped": {
                     "value": {
-                      "title": "The item is not stopped",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "item_not_stopped"
+                      "code": "item_not_stopped",
+                      "detail": "The item is not stopped"
                     }
                   },
                   "answer_required": {
                     "value": {
-                      "title": "The item asks a question",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "answer_required"
+                      "code": "answer_required",
+                      "detail": "The item asks a question"
                     }
                   },
                   "passes_required": {
                     "value": {
-                      "title": "The item stopped at the review cap",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "passes_required"
+                      "code": "passes_required",
+                      "detail": "The item stopped at the review cap"
                     }
                   },
                   "passes_not_applicable": {
                     "value": {
-                      "title": "The item did not stop at the review cap",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "passes_not_applicable"
+                      "code": "passes_not_applicable",
+                      "detail": "The item did not stop at the review cap"
                     }
                   },
                   "item_is_stub": {
                     "value": {
-                      "title": "The item is a stub",
+                      "title": "Conflict",
                       "status": 409,
                       "code": "item_is_stub",
                       "detail": "It is a stub: it holds a goal and nothing to implement yet."
@@ -9706,16 +10153,18 @@
                   },
                   "item_needs_information": {
                     "value": {
-                      "title": "The item needs information",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "item_needs_information"
+                      "code": "item_needs_information",
+                      "detail": "The item needs information"
                     }
                   },
                   "items_not_queueable": {
                     "value": {
-                      "title": "Some items cannot be queued",
+                      "title": "Conflict",
                       "status": 409,
                       "code": "items_not_queueable",
+                      "detail": "Some items cannot be queued",
                       "items": [
                         {
                           "issue": {
@@ -9734,35 +10183,45 @@
                   },
                   "initiative_not_queueable": {
                     "value": {
-                      "title": "An Initiative is not queued",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "initiative_not_queueable"
+                      "code": "initiative_not_queueable",
+                      "detail": "An Initiative is not queued"
                     }
                   },
                   "issue_closed": {
                     "value": {
-                      "title": "The issue is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "issue_closed"
+                      "code": "issue_closed",
+                      "detail": "The issue is closed"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -9869,13 +10328,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No covered repository holds it.",
@@ -9902,14 +10361,18 @@
                 "examples": {
                   "issue_not_found": {
                     "value": {
-                      "title": "No such Initiative, Feature or item",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "issue_not_found"
+                      "code": "issue_not_found",
+                      "detail": "No such Initiative, Feature or item"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -9941,49 +10404,61 @@
                 "examples": {
                   "stale_body": {
                     "value": {
-                      "title": "The text has changed since it was read",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_body"
+                      "code": "stale_body",
+                      "detail": "The text has changed since it was read"
                     }
                   },
                   "item_running": {
                     "value": {
-                      "title": "An Execution is working on the item",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "item_running"
+                      "code": "item_running",
+                      "detail": "An Execution is working on the item"
                     }
                   },
                   "issue_closed": {
                     "value": {
-                      "title": "The issue is closed",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "issue_closed"
+                      "code": "issue_closed",
+                      "detail": "The issue is closed"
                     }
                   },
                   "not_an_item": {
                     "value": {
-                      "title": "Only an item is sent back",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "not_an_item"
+                      "code": "not_an_item",
+                      "detail": "Only an item is sent back"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -10065,13 +10540,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No covered repository holds it.",
@@ -10098,14 +10573,18 @@
                 "examples": {
                   "issue_not_found": {
                     "value": {
-                      "title": "No such Initiative, Feature or item",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "issue_not_found"
+                      "code": "issue_not_found",
+                      "detail": "No such Initiative, Feature or item"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -10136,42 +10615,53 @@
                 "examples": {
                   "stale_head": {
                     "value": {
-                      "title": "The branch has new commits",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_head"
+                      "code": "stale_head",
+                      "detail": "The branch has new commits"
                     }
                   },
                   "item_not_stopped": {
                     "value": {
-                      "title": "The item is not stopped",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "item_not_stopped"
+                      "code": "item_not_stopped",
+                      "detail": "The item is not stopped"
                     }
                   },
                   "nothing_committed": {
                     "value": {
-                      "title": "The Execution committed nothing",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "nothing_committed"
+                      "code": "nothing_committed",
+                      "detail": "The Execution committed nothing"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -10230,13 +10720,13 @@
             "description": "Done, or already so."
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No covered repository holds it.",
@@ -10263,14 +10753,18 @@
                 "examples": {
                   "issue_not_found": {
                     "value": {
-                      "title": "No such Initiative, Feature or item",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "issue_not_found"
+                      "code": "issue_not_found",
+                      "detail": "No such Initiative, Feature or item"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -10300,35 +10794,45 @@
                 "examples": {
                   "stale_body": {
                     "value": {
-                      "title": "The text has changed since it was read",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_body"
+                      "code": "stale_body",
+                      "detail": "The text has changed since it was read"
                     }
                   },
                   "item_not_stopped": {
                     "value": {
-                      "title": "The item is not stopped",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "item_not_stopped"
+                      "code": "item_not_stopped",
+                      "detail": "The item is not stopped"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -10770,13 +11274,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -10859,13 +11369,13 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "description": "No covered repository holds it.",
@@ -10892,14 +11402,18 @@
                 "examples": {
                   "finding_not_found": {
                     "value": {
-                      "title": "No such deferred finding",
+                      "title": "Not Found",
                       "status": 404,
-                      "code": "finding_not_found"
+                      "code": "finding_not_found",
+                      "detail": "No such deferred finding"
                     }
                   }
                 }
               }
             }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
           },
           "409": {
             "description": "The action is refused and nothing changes.",
@@ -10929,35 +11443,45 @@
                 "examples": {
                   "stale_body": {
                     "value": {
-                      "title": "The text has changed since it was read",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "stale_body"
+                      "code": "stale_body",
+                      "detail": "The text has changed since it was read"
                     }
                   },
                   "finding_closed": {
                     "value": {
-                      "title": "The issue was closed another way",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "finding_closed"
+                      "code": "finding_closed",
+                      "detail": "The issue was closed another way"
                     }
                   },
                   "github_not_connected": {
                     "value": {
-                      "title": "GitHub is not connected",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_not_connected"
+                      "code": "github_not_connected",
+                      "detail": "GitHub is not connected"
                     }
                   },
                   "github_connection_expired": {
                     "value": {
-                      "title": "The GitHub connection has expired",
+                      "title": "Conflict",
                       "status": 409,
-                      "code": "github_connection_expired"
+                      "code": "github_connection_expired",
+                      "detail": "The GitHub connection has expired"
                     }
                   }
                 }
               }
             }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "503": {
             "$ref": "#/components/responses/GitHubUnreachable"
@@ -11012,13 +11536,19 @@
             "$ref": "#/components/responses/NotModified"
           },
           "400": {
-            "$ref": "#/components/responses/InvalidRequest"
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
-            "$ref": "#/components/responses/Unauthenticated"
+            "$ref": "#/components/responses/Unauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountNotAllowed"
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
           }
         }
       }
@@ -11175,16 +11705,18 @@
             "examples": {
               "github_not_connected": {
                 "value": {
-                  "title": "GitHub is not connected",
+                  "title": "Conflict",
                   "status": 409,
-                  "code": "github_not_connected"
+                  "code": "github_not_connected",
+                  "detail": "GitHub is not connected"
                 }
               },
               "github_connection_expired": {
                 "value": {
-                  "title": "The GitHub connection has expired",
+                  "title": "Conflict",
                   "status": 409,
-                  "code": "github_connection_expired"
+                  "code": "github_connection_expired",
+                  "detail": "The GitHub connection has expired"
                 }
               }
             }
@@ -11216,9 +11748,10 @@
             "examples": {
               "github_unreachable": {
                 "value": {
-                  "title": "GitHub is not answering",
+                  "title": "Service Unavailable",
                   "status": 503,
-                  "code": "github_unreachable"
+                  "code": "github_unreachable",
+                  "detail": "GitHub is not answering"
                 }
               }
             }
@@ -11250,16 +11783,17 @@
             "examples": {
               "pull_request_not_found": {
                 "value": {
-                  "title": "No such pull request",
+                  "title": "Not Found",
                   "status": 404,
-                  "code": "pull_request_not_found"
+                  "code": "pull_request_not_found",
+                  "detail": "No such pull request"
                 }
               }
             }
           }
         }
       },
-      "InvalidRequest": {
+      "BadRequest": {
         "description": "The request holds something the contract does not define.",
         "content": {
           "application/problem+json": {
@@ -11273,8 +11807,14 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "invalid_request"
+                        "bad_request"
                       ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldError"
+                      }
                     }
                   }
                 }
@@ -11282,19 +11822,29 @@
               "unevaluatedProperties": false
             },
             "examples": {
-              "invalid_request": {
+              "bad_request": {
                 "value": {
-                  "title": "Invalid request",
+                  "type": "about:blank",
+                  "title": "Bad Request",
                   "status": 400,
-                  "code": "invalid_request",
-                  "detail": "The query parameter \"sort\" is not defined for this route."
+                  "detail": "The query parameter \"sort\" is not defined for this route.",
+                  "instance": "/api/v1/inbox",
+                  "code": "bad_request",
+                  "request_id": "6f1d3b0a9c8e4f2d8a7b5c4e3f2a1b0c",
+                  "errors": [
+                    {
+                      "in": "query",
+                      "path": "sort",
+                      "message": "is not a declared parameter"
+                    }
+                  ]
                 }
               }
             }
           }
         }
       },
-      "Unauthenticated": {
+      "Unauthorized": {
         "description": "The request carries no valid Google ID token.",
         "content": {
           "application/problem+json": {
@@ -11308,7 +11858,7 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "unauthenticated"
+                        "unauthorized"
                       ]
                     }
                   }
@@ -11317,19 +11867,20 @@
               "unevaluatedProperties": false
             },
             "examples": {
-              "unauthenticated": {
+              "unauthorized": {
                 "value": {
-                  "title": "Not signed in",
+                  "title": "Unauthorized",
                   "status": 401,
-                  "code": "unauthenticated"
+                  "code": "unauthorized",
+                  "detail": "Not signed in"
                 }
               }
             }
           }
         }
       },
-      "AccountNotAllowed": {
-        "description": "The signed-in account is not allowed to use the Factory.",
+      "Forbidden": {
+        "description": "The signed-in account is not allowed to use the Factory, or the Origin is not served.",
         "content": {
           "application/problem+json": {
             "schema": {
@@ -11342,7 +11893,8 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "account_not_allowed"
+                        "forbidden",
+                        "forbidden_origin"
                       ]
                     }
                   }
@@ -11351,11 +11903,160 @@
               "unevaluatedProperties": false
             },
             "examples": {
-              "account_not_allowed": {
+              "forbidden": {
                 "value": {
-                  "title": "Account not allowed",
+                  "title": "Forbidden",
                   "status": 403,
-                  "code": "account_not_allowed"
+                  "code": "forbidden",
+                  "detail": "Account not allowed"
+                }
+              },
+              "forbidden_origin": {
+                "value": {
+                  "title": "Forbidden",
+                  "status": 403,
+                  "code": "forbidden_origin",
+                  "detail": "origin is not allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ForbiddenOrigin": {
+        "description": "The Origin is not served.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "forbidden_origin"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "forbidden_origin": {
+                "value": {
+                  "title": "Forbidden",
+                  "status": 403,
+                  "code": "forbidden_origin",
+                  "detail": "origin is not allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RequestTimeout": {
+        "description": "The request body took too long to arrive.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "request_timeout"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "request_timeout": {
+                "value": {
+                  "title": "Request Timeout",
+                  "status": 408,
+                  "code": "request_timeout",
+                  "detail": "the body took too long to arrive"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BodyTooLarge": {
+        "description": "The request body is too large.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "body_too_large"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "body_too_large": {
+                "value": {
+                  "title": "Request Entity Too Large",
+                  "status": 413,
+                  "code": "body_too_large",
+                  "detail": "request body is too large"
+                }
+              }
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "The request body is of a media type the route does not read.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "unsupported_media_type"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "unsupported_media_type": {
+                "value": {
+                  "title": "Unsupported Media Type",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "detail": "unsupported media type"
                 }
               }
             }
@@ -11387,9 +12088,10 @@
             "examples": {
               "execution_not_found": {
                 "value": {
-                  "title": "No such Execution",
+                  "title": "Not Found",
                   "status": 404,
-                  "code": "execution_not_found"
+                  "code": "execution_not_found",
+                  "detail": "No such Execution"
                 }
               }
             }
@@ -11430,6 +12132,39 @@
             "type": "string",
             "description": "Stable and machine-readable.",
             "pattern": "^[a-z]+(_[a-z]+)*$"
+          },
+          "request_id": {
+            "type": "string",
+            "description": "Identifies the request in the server's logs."
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "description": "One part of a request that is wrong.",
+        "required": [
+          "in",
+          "path",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "in": {
+            "type": "string",
+            "enum": [
+              "path",
+              "query",
+              "header",
+              "cookie",
+              "body"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "The parameter's name, or the JSON pointer of the value in the body. Empty for the whole of it."
+          },
+          "message": {
+            "type": "string"
           }
         }
       },

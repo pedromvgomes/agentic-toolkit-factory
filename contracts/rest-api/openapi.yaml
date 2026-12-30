@@ -143,15 +143,25 @@ components:
       $ref: ./common.yaml#/responses/GitHubUnreachable
     PullRequestNotFound:
       $ref: ./common.yaml#/responses/PullRequestNotFound
-    InvalidRequest:
-      $ref: ./common.yaml#/responses/InvalidRequest
-    Unauthenticated:
-      $ref: ./common.yaml#/responses/Unauthenticated
-    AccountNotAllowed:
-      $ref: ./common.yaml#/responses/AccountNotAllowed
+    BadRequest:
+      $ref: ./common.yaml#/responses/BadRequest
+    Unauthorized:
+      $ref: ./common.yaml#/responses/Unauthorized
+    Forbidden:
+      $ref: ./common.yaml#/responses/Forbidden
+    ForbiddenOrigin:
+      $ref: ./common.yaml#/responses/ForbiddenOrigin
+    RequestTimeout:
+      $ref: ./common.yaml#/responses/RequestTimeout
+    BodyTooLarge:
+      $ref: ./common.yaml#/responses/BodyTooLarge
+    UnsupportedMediaType:
+      $ref: ./common.yaml#/responses/UnsupportedMediaType
   schemas:
     Problem:
       $ref: ./common.yaml#/schemas/Problem
+    FieldError:
+      $ref: ./common.yaml#/schemas/FieldError
     RepositoryName:
       $ref: ./common.yaml#/schemas/RepositoryName
     IssueRef:
