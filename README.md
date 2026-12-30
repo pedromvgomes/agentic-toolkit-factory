@@ -18,7 +18,7 @@ Most of the design below is not built. The repository holds:
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
-| [`source/server`](source/server) | the server's skeleton: three Cloudflare Workers, `api`, `github-sync` and `sessions`, and the packages they share. `api` admits nobody, the other two refuse every request, and the two D1 databases hold no table. Nothing is deployed or released |
+| [`source/server`](source/server) | the server's skeleton: three Cloudflare Workers, `api`, `github-sync` and `sessions`, and the packages they share. `api` admits one Google account and serves only its version, the other two refuse every request, and the two D1 databases hold no table. Nothing is deployed or released |
 | [`source/brand`](source/brand/README.md) | the icon |
 
 The server does none of the Factory's work, and there is no MCP service and no session hook. The planned
@@ -141,6 +141,8 @@ is held to but for the browser suite, the release build, which builds and smoke 
 `toleo check`. [The Mac app's README](source/app/README.md) says what building the app needs.
 `gmake dev-server` runs the server's three Workers on `localhost`, on ports from 8787, and
 `gmake build-server` bundles each and holds it to Cloudflare's size limit, reaching no account.
+[`source/server/workers/api/scripts`](source/server/workers/api/scripts/README.md) says how to sign in to
+the `api` Worker there.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
 [REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The app starts it with
 `--credential-stdin`, and then it answers only requests that carry the app's credential.

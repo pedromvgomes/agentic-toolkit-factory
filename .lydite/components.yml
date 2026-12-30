@@ -64,7 +64,7 @@ components:
   - name: github
     dir: source/server/packages/github
     runner: vitest
-  # A Worker of source/server's workspace. Its tests run in workerd.
+  # A Worker of source/server's workspace. Its tests run in workerd, and its scripts' tests on Node.
   - name: api
     dir: source/server/workers/api
     runner: vitest

@@ -1,2 +1,4 @@
 node_modules/
 .wrangler/
+# Local settings of `wrangler dev`, the allowed address among them.
+.dev.vars*
