@@ -12,6 +12,7 @@
     "@agtk-factory/store": "workspace:*"
   },
   "devDependencies": {
+    "@agtk-factory/contracts": "workspace:*",
     "@cloudflare/vitest-plugin": "1.13.2",
     "@types/node": "26.6.12",
     "@vipengele/ts-core-common": "0.3.0",
