@@ -426,9 +426,11 @@ paths:
                         - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
                         - {repository: pedromvgomes/agentic-driver, needsYou: 0}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   issue:
     parameters:
       - {$ref: '../common.yaml#/parameters/Owner'}
@@ -659,9 +661,9 @@ paths:
                       - {kind: send_back, label: Send back to detailing, confirm: false}
                       - {kind: close, label: Close item, confirm: true}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: No covered repository holds it.
           content:
@@ -676,7 +678,9 @@ paths:
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
-                  value: {title: 'No such Initiative, Feature or item', status: 404, code: issue_not_found}
+                  value: {title: Not Found, status: 404, code: issue_not_found, detail: 'No such Initiative, Feature or item'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   queue:
     parameters:
       - {$ref: '../common.yaml#/parameters/Owner'}
@@ -856,9 +860,9 @@ paths:
                     status: {kind: queued, label: Queued}
                     actions:
                       - {kind: send_back, label: Send back to detailing, confirm: false}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: No covered repository holds it.
           content:
@@ -873,7 +877,8 @@ paths:
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
-                  value: {title: 'No such Initiative, Feature or item', status: 404, code: issue_not_found}
+                  value: {title: Not Found, status: 404, code: issue_not_found, detail: 'No such Initiative, Feature or item'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -904,28 +909,29 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_body:
-                  value: {title: The text has changed since it was read, status: 409, code: stale_body}
+                  value: {title: Conflict, status: 409, code: stale_body, detail: The text has changed since it was read}
                 item_not_stopped:
-                  value: {title: The item is not stopped, status: 409, code: item_not_stopped}
+                  value: {title: Conflict, status: 409, code: item_not_stopped, detail: The item is not stopped}
                 answer_required:
-                  value: {title: The item asks a question, status: 409, code: answer_required}
+                  value: {title: Conflict, status: 409, code: answer_required, detail: The item asks a question}
                 passes_required:
-                  value: {title: The item stopped at the review cap, status: 409, code: passes_required}
+                  value: {title: Conflict, status: 409, code: passes_required, detail: The item stopped at the review cap}
                 passes_not_applicable:
-                  value: {title: The item did not stop at the review cap, status: 409, code: passes_not_applicable}
+                  value: {title: Conflict, status: 409, code: passes_not_applicable, detail: The item did not stop at the review cap}
                 item_is_stub:
                   value:
-                    title: The item is a stub
+                    title: Conflict
                     status: 409
                     code: item_is_stub
                     detail: 'It is a stub: it holds a goal and nothing to implement yet.'
                 item_needs_information:
-                  value: {title: The item needs information, status: 409, code: item_needs_information}
+                  value: {title: Conflict, status: 409, code: item_needs_information, detail: The item needs information}
                 items_not_queueable:
                   value:
-                    title: Some items cannot be queued
+                    title: Conflict
                     status: 409
                     code: items_not_queueable
+                    detail: Some items cannot be queued
                     items:
                       - issue:
                           repository: pedromvgomes/agentic-toolkit
@@ -934,13 +940,15 @@ paths:
                         title: Parse TypeScript declarations
                         queueRefusal: {code: item_is_stub, reason: 'It is a stub: it holds a goal and nothing to implement yet.'}
                 initiative_not_queueable:
-                  value: {title: An Initiative is not queued, status: 409, code: initiative_not_queueable}
+                  value: {title: Conflict, status: 409, code: initiative_not_queueable, detail: An Initiative is not queued}
                 issue_closed:
-                  value: {title: The issue is closed, status: 409, code: issue_closed}
+                  value: {title: Conflict, status: 409, code: issue_closed, detail: The issue is closed}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
         '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
   detailing:
     parameters:
@@ -1023,9 +1031,9 @@ paths:
                     status: {kind: needs_information, label: Needs information}
                     actions: []
                     queueRefusal: {code: item_needs_information, reason: It needs information before it can be built.}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: No covered repository holds it.
           content:
@@ -1040,7 +1048,8 @@ paths:
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
-                  value: {title: 'No such Initiative, Feature or item', status: 404, code: issue_not_found}
+                  value: {title: Not Found, status: 404, code: issue_not_found, detail: 'No such Initiative, Feature or item'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1055,17 +1064,19 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_body:
-                  value: {title: The text has changed since it was read, status: 409, code: stale_body}
+                  value: {title: Conflict, status: 409, code: stale_body, detail: The text has changed since it was read}
                 item_running:
-                  value: {title: An Execution is working on the item, status: 409, code: item_running}
+                  value: {title: Conflict, status: 409, code: item_running, detail: An Execution is working on the item}
                 issue_closed:
-                  value: {title: The issue is closed, status: 409, code: issue_closed}
+                  value: {title: Conflict, status: 409, code: issue_closed, detail: The issue is closed}
                 not_an_item:
-                  value: {title: Only an item is sent back, status: 409, code: not_an_item}
+                  value: {title: Conflict, status: 409, code: not_an_item, detail: Only an item is sent back}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
         '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
   pullRequest:
     parameters:
@@ -1105,9 +1116,9 @@ paths:
                       repository: pedromvgomes/agentic-toolkit
                       number: 470
                       url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/470'
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: No covered repository holds it.
           content:
@@ -1122,7 +1133,8 @@ paths:
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
-                  value: {title: 'No such Initiative, Feature or item', status: 404, code: issue_not_found}
+                  value: {title: Not Found, status: 404, code: issue_not_found, detail: 'No such Initiative, Feature or item'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1137,15 +1149,17 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_head:
-                  value: {title: The branch has new commits, status: 409, code: stale_head}
+                  value: {title: Conflict, status: 409, code: stale_head, detail: The branch has new commits}
                 item_not_stopped:
-                  value: {title: The item is not stopped, status: 409, code: item_not_stopped}
+                  value: {title: Conflict, status: 409, code: item_not_stopped, detail: The item is not stopped}
                 nothing_committed:
-                  value: {title: The Execution committed nothing, status: 409, code: nothing_committed}
+                  value: {title: Conflict, status: 409, code: nothing_committed, detail: The Execution committed nothing}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
         '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
   closure:
     parameters:
@@ -1171,9 +1185,9 @@ paths:
                 value: {bodyHash: 'sha256:389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b389b'}
       responses:
         '204': {description: 'Done, or already so.'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: No covered repository holds it.
           content:
@@ -1188,7 +1202,8 @@ paths:
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
-                  value: {title: 'No such Initiative, Feature or item', status: 404, code: issue_not_found}
+                  value: {title: Not Found, status: 404, code: issue_not_found, detail: 'No such Initiative, Feature or item'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -1203,13 +1218,15 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_body:
-                  value: {title: The text has changed since it was read, status: 409, code: stale_body}
+                  value: {title: Conflict, status: 409, code: stale_body, detail: The text has changed since it was read}
                 item_not_stopped:
-                  value: {title: The item is not stopped, status: 409, code: item_not_stopped}
+                  value: {title: Conflict, status: 409, code: item_not_stopped, detail: The item is not stopped}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
         '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
 
 schemas:

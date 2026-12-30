@@ -59,9 +59,10 @@ test('the choice is kept over a reload, and for its own mode only', async ({ pag
 
 test('a refused change says why and keeps its dialog', async ({ page }) => {
   await answer(page, 'PUT', 'repositories/pedromvgomes/agentic-driver', 503, {
-    title: 'GitHub is not answering',
+    title: 'Service Unavailable',
     status: 503,
     code: 'github_unreachable',
+    detail: 'GitHub is not answering',
   })
   await open(page, { 'factory.mockData': 'true' }, '/#/repositories')
   await page.getByRole('button', { name: 'Change agentic-driver…' }).click()

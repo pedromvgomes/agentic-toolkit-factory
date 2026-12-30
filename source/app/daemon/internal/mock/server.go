@@ -81,7 +81,7 @@ func checked(answer openapi.Handler[any, any]) openapi.Handler[any, any] {
 				broken = "since and cursor require state=merged"
 			}
 			if broken != "" {
-				return nil, &httpserver.Rejection{Status: http.StatusBadRequest, Code: "invalid_request", Message: broken}
+				return nil, &httpserver.Rejection{Status: http.StatusBadRequest, Code: httpserver.CodeBadRequest, Message: broken}
 			}
 		}
 		return answer(ctx, req)

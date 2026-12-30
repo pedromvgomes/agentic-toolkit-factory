@@ -98,13 +98,17 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           $ref: ../common.yaml#/responses/GitHubNotUsable
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
 
@@ -153,11 +157,11 @@ paths:
                     needsYou: 0
                     running: 0
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: The Factory cannot reach such a repository, or it is archived and not yet covered.
           content:
@@ -173,11 +177,18 @@ paths:
               examples:
                 repository_not_available:
                   value:
-                    title: The repository is not available to the Factory
+                    title: Not Found
                     status: 404
                     code: repository_not_available
+                    detail: The repository is not available to the Factory
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
         '409':
           $ref: ../common.yaml#/responses/GitHubNotUsable
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
     delete:
@@ -189,11 +200,15 @@ paths:
         '204':
           description: The repository is not covered.
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
 schemas:
   RepositoryRow:

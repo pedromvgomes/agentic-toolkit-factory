@@ -185,9 +185,11 @@ paths:
                         waitingFor: {kind: mock, since: '2026-12-14T09:18:00Z'}
                         progress: {summary: Checking the screen that starts an Execution, decisions: {settled: 5, left: 0}}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
     post:
       operationId: startExecution
       summary: Start a detailing or a planning session
@@ -306,9 +308,9 @@ paths:
                       since: '2026-12-14T09:18:00Z'
                       title: Start an Execution
                       note: The button sits beside the item's title.
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: Something the body names is not there.
           content:
@@ -323,9 +325,10 @@ paths:
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
-                  value: {title: No covered repository holds the issue, status: 404, code: issue_not_found}
+                  value: {title: Not Found, status: 404, code: issue_not_found, detail: No covered repository holds the issue}
                 repository_not_available:
-                  value: {title: The repository is not covered, status: 404, code: repository_not_available}
+                  value: {title: Not Found, status: 404, code: repository_not_available, detail: The repository is not covered}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The session cannot start and nothing is queued.
           content:
@@ -340,17 +343,19 @@ paths:
                 unevaluatedProperties: false
               examples:
                 not_a_feature:
-                  value: {title: The issue is not a Feature, status: 409, code: not_a_feature}
+                  value: {title: Conflict, status: 409, code: not_a_feature, detail: The issue is not a Feature}
                 nothing_to_detail:
-                  value: {title: The Feature has nothing to detail, status: 409, code: nothing_to_detail}
+                  value: {title: Conflict, status: 409, code: nothing_to_detail, detail: The Feature has nothing to detail}
                 issue_closed:
-                  value: {title: The issue is closed, status: 409, code: issue_closed}
+                  value: {title: Conflict, status: 409, code: issue_closed, detail: The issue is closed}
                 untrusted_author:
-                  value: {title: Somebody without write access wrote or edited the text, status: 409, code: untrusted_author}
+                  value: {title: Conflict, status: 409, code: untrusted_author, detail: Somebody without write access wrote or edited the text}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
         '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
   execution:
     parameters:
@@ -746,10 +751,12 @@ paths:
                     outcome:
                       summary: 'The review loop reached its cap of 5 passes, so no pull request was opened.'
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404': {$ref: '#/responses/ExecutionNotFound'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   transcript:
     parameters:
       - {$ref: '#/parameters/ExecutionId'}
@@ -779,10 +786,12 @@ paths:
                     truncated: false
                     nextCursor: eyJwIjoyfQ
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404': {$ref: '#/responses/ExecutionNotFound'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   cancellation:
     parameters:
       - {$ref: '#/parameters/ExecutionId'}
@@ -819,10 +828,11 @@ paths:
                     sessionIds: []
                     outcome:
                       summary: Cancelled before it started.
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404': {$ref: '#/responses/ExecutionNotFound'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The Execution already ended and nothing changes.
           content:
@@ -837,7 +847,8 @@ paths:
                 unevaluatedProperties: false
               examples:
                 execution_finished:
-                  value: {title: The Execution has already ended, status: 409, code: execution_finished}
+                  value: {title: Conflict, status: 409, code: execution_finished, detail: The Execution has already ended}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   answer:
     parameters:
       - {$ref: '#/parameters/ExecutionId'}
@@ -932,9 +943,9 @@ paths:
                         answer: It is not queued until the Feature is queued again.
                       - question: How the work is split
                         answer: The refusal is one item and the labelling of the items is another.
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: No such Execution or question.
           content:
@@ -949,9 +960,10 @@ paths:
                 unevaluatedProperties: false
               examples:
                 execution_not_found:
-                  value: {title: No such Execution, status: 404, code: execution_not_found}
+                  value: {title: Not Found, status: 404, code: execution_not_found, detail: No such Execution}
                 question_not_found:
-                  value: {title: The Execution has no such question, status: 404, code: question_not_found}
+                  value: {title: Not Found, status: 404, code: question_not_found, detail: The Execution has no such question}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The answer is refused and nothing changes. question_not_open covers a different answer to an answered question, and a first answer to a question that a later one or the Execution's end has closed.
           content:
@@ -966,9 +978,11 @@ paths:
                 unevaluatedProperties: false
               examples:
                 answer_does_not_fit:
-                  value: {title: The answer does not fit what was asked, status: 409, code: answer_does_not_fit}
+                  value: {title: Conflict, status: 409, code: answer_does_not_fit, detail: The answer does not fit what was asked}
                 question_not_open:
-                  value: {title: The question is not open, status: 409, code: question_not_open}
+                  value: {title: Conflict, status: 409, code: question_not_open, detail: The question is not open}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
         '503':
           description: The answer could not be kept, so the client keeps the words.
           content:
@@ -983,7 +997,7 @@ paths:
                 unevaluatedProperties: false
               examples:
                 answer_not_stored:
-                  value: {title: The answer was not stored, status: 503, code: answer_not_stored}
+                  value: {title: Service Unavailable, status: 503, code: answer_not_stored, detail: The answer was not stored}
   mock:
     parameters:
       - {$ref: '#/parameters/ExecutionId'}
@@ -1012,9 +1026,9 @@ paths:
               schema: {type: string}
               example: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80"><rect x="16" y="20" width="180" height="40" rx="8" fill="#2f6f4f"/><text x="36" y="46" fill="#ffffff">Start an Execution</text></svg>'
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: There is no picture to give.
           content:
@@ -1029,11 +1043,13 @@ paths:
                 unevaluatedProperties: false
               examples:
                 execution_not_found:
-                  value: {title: No such Execution, status: 404, code: execution_not_found}
+                  value: {title: Not Found, status: 404, code: execution_not_found, detail: No such Execution}
                 question_not_found:
-                  value: {title: The Execution has no such question, status: 404, code: question_not_found}
+                  value: {title: Not Found, status: 404, code: question_not_found, detail: The Execution has no such question}
                 mock_not_available:
-                  value: {title: The question has no picture, status: 404, code: mock_not_available}
+                  value: {title: Not Found, status: 404, code: mock_not_available, detail: The question has no picture}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   continuation:
     parameters:
       - {$ref: '#/parameters/ExecutionId'}
@@ -1102,10 +1118,11 @@ paths:
                       - question: Which items go with the Feature
                         answer: Every open item under it, in the order their Predecessors give.
                 go_on: {$ref: '#/paths/execution/get/responses/200/content/application~1json/examples/paused'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404': {$ref: '#/responses/ExecutionNotFound'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: 'The Execution has ended, or false is sent to one that is not paused. Nothing changes.'
           content:
@@ -1120,7 +1137,9 @@ paths:
                 unevaluatedProperties: false
               examples:
                 execution_not_paused:
-                  value: {title: The Execution is not paused, status: 409, code: execution_not_paused}
+                  value: {title: Conflict, status: 409, code: execution_not_paused, detail: The Execution is not paused}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
 
 parameters:
   ExecutionId:
@@ -1146,7 +1165,7 @@ responses:
           unevaluatedProperties: false
         examples:
           execution_not_found:
-            value: {title: No such Execution, status: 404, code: execution_not_found}
+            value: {title: Not Found, status: 404, code: execution_not_found, detail: No such Execution}
 
 schemas:
   ActionKind:

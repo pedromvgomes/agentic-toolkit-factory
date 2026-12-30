@@ -153,6 +153,26 @@ schemas:
         type: string
         description: Stable and machine-readable.
         pattern: ^[a-z]+(_[a-z]+)*$
+      request_id:
+        type: string
+        description: Identifies the request in the server's logs.
+
+  FieldError:
+    type: object
+    description: One part of a request that is wrong.
+    required: [in, path, message]
+    additionalProperties: false
+    properties:
+      in:
+        type: string
+        enum: [path, query, header, cookie, body]
+      path:
+        type: string
+        description: >-
+          The parameter's name, or the JSON pointer of the value in the body. Empty for the
+          whole of it.
+      message:
+        type: string
 
 parameters:
   Repository:
@@ -257,14 +277,16 @@ responses:
         examples:
           github_not_connected:
             value:
-              title: GitHub is not connected
+              title: Conflict
               status: 409
               code: github_not_connected
+              detail: GitHub is not connected
           github_connection_expired:
             value:
-              title: The GitHub connection has expired
+              title: Conflict
               status: 409
               code: github_connection_expired
+              detail: The GitHub connection has expired
 
   GitHubUnreachable:
     description: GitHub does not answer, so nothing was changed.
@@ -281,9 +303,10 @@ responses:
         examples:
           github_unreachable:
             value:
-              title: GitHub is not answering
+              title: Service Unavailable
               status: 503
               code: github_unreachable
+              detail: GitHub is not answering
 
   PullRequestNotFound:
     description: No covered repository holds such a pull request.
@@ -300,11 +323,12 @@ responses:
         examples:
           pull_request_not_found:
             value:
-              title: No such pull request
+              title: Not Found
               status: 404
               code: pull_request_not_found
+              detail: No such pull request
 
-  InvalidRequest:
+  BadRequest:
     description: The request holds something the contract does not define.
     content:
       application/problem+json:
@@ -314,17 +338,28 @@ responses:
             - type: object
               properties:
                 code:
-                  enum: [invalid_request]
+                  enum: [bad_request]
+                errors:
+                  type: array
+                  items:
+                    $ref: '#/schemas/FieldError'
           unevaluatedProperties: false
         examples:
-          invalid_request:
+          bad_request:
             value:
-              title: Invalid request
+              type: about:blank
+              title: Bad Request
               status: 400
-              code: invalid_request
               detail: The query parameter "sort" is not defined for this route.
+              instance: /api/v1/inbox
+              code: bad_request
+              request_id: 6f1d3b0a9c8e4f2d8a7b5c4e3f2a1b0c
+              errors:
+                - in: query
+                  path: sort
+                  message: is not a declared parameter
 
-  Unauthenticated:
+  Unauthorized:
     description: The request carries no valid Google ID token.
     content:
       application/problem+json:
@@ -334,17 +369,18 @@ responses:
             - type: object
               properties:
                 code:
-                  enum: [unauthenticated]
+                  enum: [unauthorized]
           unevaluatedProperties: false
         examples:
-          unauthenticated:
+          unauthorized:
             value:
-              title: Not signed in
+              title: Unauthorized
               status: 401
-              code: unauthenticated
+              code: unauthorized
+              detail: Not signed in
 
-  AccountNotAllowed:
-    description: The signed-in account is not allowed to use the Factory.
+  Forbidden:
+    description: The signed-in account is not allowed to use the Factory, or the Origin is not served.
     content:
       application/problem+json:
         schema:
@@ -353,11 +389,98 @@ responses:
             - type: object
               properties:
                 code:
-                  enum: [account_not_allowed]
+                  enum: [forbidden, forbidden_origin]
           unevaluatedProperties: false
         examples:
-          account_not_allowed:
+          forbidden:
             value:
-              title: Account not allowed
+              title: Forbidden
               status: 403
-              code: account_not_allowed
+              code: forbidden
+              detail: Account not allowed
+          forbidden_origin:
+            value:
+              title: Forbidden
+              status: 403
+              code: forbidden_origin
+              detail: origin is not allowed
+
+  ForbiddenOrigin:
+    description: The Origin is not served.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [forbidden_origin]
+          unevaluatedProperties: false
+        examples:
+          forbidden_origin:
+            value:
+              title: Forbidden
+              status: 403
+              code: forbidden_origin
+              detail: origin is not allowed
+
+  RequestTimeout:
+    description: The request body took too long to arrive.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [request_timeout]
+          unevaluatedProperties: false
+        examples:
+          request_timeout:
+            value:
+              title: Request Timeout
+              status: 408
+              code: request_timeout
+              detail: the body took too long to arrive
+
+  BodyTooLarge:
+    description: The request body is too large.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [body_too_large]
+          unevaluatedProperties: false
+        examples:
+          body_too_large:
+            value:
+              title: Request Entity Too Large
+              status: 413
+              code: body_too_large
+              detail: request body is too large
+
+  UnsupportedMediaType:
+    description: The request body is of a media type the route does not read.
+    content:
+      application/problem+json:
+        schema:
+          allOf:
+            - $ref: '#/schemas/Problem'
+            - type: object
+              properties:
+                code:
+                  enum: [unsupported_media_type]
+          unevaluatedProperties: false
+        examples:
+          unsupported_media_type:
+            value:
+              title: Unsupported Media Type
+              status: 415
+              code: unsupported_media_type
+              detail: unsupported media type

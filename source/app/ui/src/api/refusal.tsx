@@ -23,6 +23,10 @@ export function ReadRefusal({ error }: { error: Error }) {
 function wordsOf(error: Error): ReactNode {
   if (!isOpenApiUnexpectedAnswerError(error)) return undefined
   switch (error.problem?.code) {
+    case 'forbidden':
+      return 'This account is not allowed.'
+    case 'unauthorized':
+      return 'You are not signed in.'
     case 'repository_not_available':
       return 'The Factory cannot reach this repository. Give its GitHub App access, then try again.'
     case 'github_not_connected':
@@ -32,6 +36,7 @@ function wordsOf(error: Error): ReactNode {
     case 'github_unreachable':
       return 'GitHub is not answering, so nothing was changed. Try again later.'
   }
-  const title = error.problem?.title
+  const { detail, title } = error.problem ?? {}
+  if (typeof detail === 'string') return detail
   return typeof title === 'string' ? title : `The Factory answered with an error (${error.status}).`
 }
