@@ -38,9 +38,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:contract-completeness",
+      "check_reason": "Both pinned libraries answer 415 before any size limit on a route with no request body.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/rest-api/domains/dispatch.yaml:36-63",
@@ -118,13 +119,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "5945b8a6a5c7d58663f55b98933d55771d474522",
-    "pass": 2,
-    "review_base": null,
-    "started": "2026-12-30T10:58:02Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "15af31d583625b898b41d5fe493d426ead643fb8",
   "phase": "pr",
   "steps": [
@@ -149,6 +144,19 @@
       "pass": 2,
       "recorded": "2026-12-30T10:57:59Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "2a97ba8b5847"
+      ],
+      "head_after": "5945b8a6a5c7d58663f55b98933d55771d474522",
+      "head_before": "5945b8a6a5c7d58663f55b98933d55771d474522",
+      "pass": 2,
+      "recorded": "2026-12-30T10:58:39Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
