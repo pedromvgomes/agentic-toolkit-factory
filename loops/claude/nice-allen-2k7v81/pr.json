@@ -64,9 +64,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:size-gate",
+      "check_reason": "Nothing in the tree reaches the scenario.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "Makefile:397-401",
@@ -113,9 +114,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:validation-gap",
+      "check_reason": "Nothing in the tree reaches the scenario.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/rest-api/rules.js:163-181",
@@ -162,9 +164,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:lint-gap",
+      "check_reason": "Nothing in the tree reaches the scenario.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/rest-api/rules.js:207-212",
@@ -211,9 +214,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "conventions:invariant-rewrite",
+      "check_reason": "Nothing in the tree reaches the scenario.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".lydite/components.yml:55-78",
@@ -260,9 +264,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "Nothing in the tree reaches the scenario.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/server.ts:66-76",
@@ -309,9 +314,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:import-check-gap",
+      "check_reason": "Nothing in the tree reaches the scenario.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/.dependency-cruiser.json:50-59",
@@ -358,9 +364,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:network-exposure",
+      "check_reason": "Nothing in the tree reaches the scenario.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "Makefile:495-508",
@@ -405,13 +412,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "276605596f1659efbd05e875eeb88fd523ff1b6d",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-30T07:37:34Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "99f6ecb5a4ed0ef3abe304239290b2b44ef27bdc",
   "phase": "pr",
   "steps": [
@@ -432,6 +433,25 @@
       "pass": 1,
       "recorded": "2026-12-30T07:37:31Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "014844d0ffdc",
+        "192bd0265e7a",
+        "5ed9c882d4b2",
+        "caac78f89924",
+        "d03a07f833de",
+        "e325562ed202",
+        "fd17bdbb3412"
+      ],
+      "head_after": "276605596f1659efbd05e875eeb88fd523ff1b6d",
+      "head_before": "276605596f1659efbd05e875eeb88fd523ff1b6d",
+      "pass": 1,
+      "recorded": "2026-12-30T07:38:59Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
