@@ -2,9 +2,8 @@
 
 The server's three Workers run on Cloudflare: `agtk-factory-api`, `agtk-factory-github-sync` and
 `agtk-factory-sessions`, with two D1 databases, `agtk-factory-github` for the copy of GitHub's data and
-`agtk-factory` for the queue, runs and answers. Each Worker is at
-`https://<name>.<subdomain>.workers.dev`, on the account's free `workers.dev` subdomain. Only `api` answers
-anything.
+`agtk-factory` for the queue, runs and answers. Only `api` has a public address,
+`https://agtk-factory-api.<subdomain>.workers.dev`, on the account's free `workers.dev` subdomain.
 
 A release of `source/server` deploys nothing. The maintainer dispatches
 [`deploy_workers.yml`](../.github/workflows/deploy_workers.yml) with the release's tag
