@@ -531,7 +531,7 @@ deploy-server: ## Migrate the databases and deploy the Workers; deploy_workers.y
 	  if [ "$$worker" = api ]; then
 	    vars=(--var "APP_VERSION:$$RELEASE_VERSION" --var "APP_COMMIT:$$RELEASE_COMMIT" --var "APP_ALLOWED_HOST:$$API_HOST")
 	  fi
-	  (cd "workers/$$worker" && node_modules/.bin/wrangler deploy --config wrangler.deploy.jsonc "$${vars[@]}")
+	  (cd "workers/$$worker" && node_modules/.bin/wrangler deploy --config wrangler.deploy.jsonc $${vars[@]+"$${vars[@]}"})
 	done
 
 # ---- contracts ----------------------------------------------------------------------------------
