@@ -54,7 +54,7 @@ describe("a Worker that admits the caller", () => {
     ["POST", "/api/v1/version", 405, "method_not_allowed"],
     ["GET", undeclared, 400, "bad_request"],
     ["GET", overLong, 400, "bad_request"],
-    ["GET", "/api/v1/version", 501, "not_implemented"],
+    ["GET", "/api/v1/inbox", 501, "not_implemented"],
   ])("answers %s %s with %i %s", async (method, path, status, code) => {
     expect(await answer(admitting, method, path)).toEqual({ status, code });
   });

@@ -1,6 +1,7 @@
 import type { operations } from "@agtk-factory/contracts/rest-api";
 import { type Authenticator, type Authorizer, HttpServer, RequestRefusedError } from "@vipengele/ts-core-httpserver";
 import contract from "../../../../../contracts/rest-api/openapi.bundle.json";
+import { getVersion } from "./domains/version/controller.ts";
 
 // Every operation of the contract. `satisfies` fails the type check on an operation the contract has
 // and this does not, or the reverse.
@@ -58,13 +59,22 @@ const operationStates = {
   closeStoppedItem: "unimplemented",
   listDeferredFindings: "unimplemented",
   acceptDeferredFinding: "unimplemented",
-  getVersion: "unimplemented",
+  getVersion: "handled",
 } satisfies Record<keyof operations, "handled" | "unimplemented">;
 
-/** The server of the whole REST API. An unimplemented operation is a 501. */
-export function createServer(authenticator: Authenticator, authorizer: Authorizer): HttpServer {
+/**
+ * The server of the whole REST API. An unimplemented operation is a 501. A Worker that was not released has
+ * the version and commit `dev`.
+ */
+export function createServer(
+  authenticator: Authenticator,
+  authorizer: Authorizer,
+  version = "dev",
+  commit = "dev",
+): HttpServer {
   return HttpServer.builder()
     .documents(contract)
+    .handler("GET", "/api/v1/version", getVersion({ version, commit }))
     .catchAll(async (_ctx, { operation }) => {
       if (operationStates[operation.id as keyof operations] === "unimplemented") {
         throw new RequestRefusedError({ status: 501, code: "not_implemented", message: "not implemented" });
