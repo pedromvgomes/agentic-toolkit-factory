@@ -1,0 +1,137 @@
+import { focusManager, useMutation } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { browserHost, type Host } from '../host/index.ts'
+import { ApiProvider } from './provider.tsx'
+import { useCoveredRepositories, useGitHubConnection, useInbox } from './queries.ts'
+
+afterEach(() => {
+  vi.useRealTimers()
+  localStorage.clear()
+})
+
+const address = 'http://127.0.0.1:5000'
+const daemon = (credential?: string): Host => ({
+  ...browserHost(),
+  connection: async () => ({ address, credential }),
+})
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+const fetchOf = (answer: () => Response = () => json({ status: 'connected' })) =>
+  vi.fn(async (_request: string | URL | Request, _init?: RequestInit) => answer())
+
+function render<T>(hook: () => T, host: Host, fetch: ReturnType<typeof fetchOf>) {
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ApiProvider host={host} fetch={fetch}>
+      {children}
+    </ApiProvider>
+  )
+  return renderHook(hook, { wrapper })
+}
+
+/** The requests sent, as `fetch` would send them. */
+const requests = (fetch: ReturnType<typeof fetchOf>) => fetch.mock.calls.map(([input, init]) => new Request(input, init))
+
+test.each([
+  { name: 'a credential', credential: 'secret', header: 'Bearer secret' },
+  { name: 'no credential', credential: undefined, header: null },
+])('a daemon with $name gets that authorization', async ({ credential, header }) => {
+  const fetch = fetchOf()
+  const { result } = render(useGitHubConnection, daemon(credential), fetch)
+
+  await waitFor(() => expect(result.current.data).toEqual({ status: 'connected' }))
+
+  expect(requests(fetch).map((request) => [request.url, request.headers.get('authorization')])).toEqual([
+    [`${address}/api/v1/github/connection`, header],
+  ])
+})
+
+test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
+  { name: 'the inbox of every repository', hook: () => useInbox(), path: '/api/v1/inbox' },
+  {
+    name: 'the inbox of the chosen repositories',
+    hook: () => useInbox(['a', 'b']),
+    path: '/api/v1/inbox?repository=a&repository=b',
+  },
+  { name: 'the covered repositories', hook: () => useCoveredRepositories(), path: '/api/v1/repositories' },
+])('$name is read from its route', async ({ hook, path }) => {
+  const fetch = fetchOf()
+  const { result } = render(hook, daemon(), fetch)
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+  expect(requests(fetch).map((request) => request.url)).toEqual([`${address}${path}`])
+})
+
+test('a failed later read keeps the data', async () => {
+  let status = 200
+  const fetch = fetchOf(() => json({ status: 'connected' }, status))
+  const { result } = render(useGitHubConnection, daemon(), fetch)
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+  status = 500
+  await act(() => result.current.refetch())
+
+  await waitFor(() => expect(result.current.isRefetchError).toBe(true))
+  expect(result.current.data).toEqual({ status: 'connected' })
+})
+
+test('the focus of the window reads again', async () => {
+  const fetch = fetchOf()
+  const { result } = render(useGitHubConnection, daemon(), fetch)
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+  act(() => void window.dispatchEvent(new Event('focus')))
+
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+})
+
+test.each(['focus', 'visibilitychange'])('after one screen gives way to another, %s is heard once', (event) => {
+  const heard = vi.fn()
+  focusManager.subscribe(() => {})()
+  const leave = focusManager.subscribe(heard)
+
+  window.dispatchEvent(new Event(event))
+
+  expect(heard).toHaveBeenCalledTimes(1)
+  leave()
+})
+
+test('an answer is read again after 30 seconds', async () => {
+  vi.useFakeTimers()
+  const fetch = fetchOf()
+  render(useGitHubConnection, daemon(), fetch)
+  await act(() => vi.advanceTimersByTimeAsync(29_000))
+  expect(fetch).toHaveBeenCalledTimes(1)
+
+  await act(() => vi.advanceTimersByTimeAsync(2_000))
+
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+test('an action, a failed one too, reads again', async () => {
+  const fetch = fetchOf()
+  const action = () => Promise.reject(new Error('Refused.'))
+  const { result } = render(
+    () => ({ connection: useGitHubConnection(), action: useMutation({ mutationFn: action }) }),
+    daemon(),
+    fetch,
+  )
+  await waitFor(() => expect(result.current.connection.isSuccess).toBe(true))
+
+  act(() => result.current.action.mutate())
+
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+})
+
+test('the real Factory without an address fails and asks nothing', async () => {
+  const fetch = fetchOf()
+  const { result } = render(useGitHubConnection, browserHost(), fetch)
+
+  await waitFor(() => expect(result.current.error?.message).toBe('The Factory cannot be reached.'))
+
+  expect(fetch).not.toHaveBeenCalled()
+})

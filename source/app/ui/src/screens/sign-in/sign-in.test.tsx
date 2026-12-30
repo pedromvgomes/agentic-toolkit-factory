@@ -10,7 +10,12 @@ const fakeHost = (part: Partial<Host> = {}): Host => ({
   signIn: vi.fn(async () => {}),
   setAppearance: vi.fn(),
   setOpenAtLogin: vi.fn(),
+  setRepositories: vi.fn(),
+  openGitHub: vi.fn(),
   connection: vi.fn(),
+  updateState: vi.fn(),
+  checkForUpdate: vi.fn(),
+  installUpdate: vi.fn(),
   ...part,
 })
 

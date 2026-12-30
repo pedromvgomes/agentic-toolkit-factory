@@ -69,72 +69,30 @@ on:
     outputs:
       assets:
         description: The files the build uploaded, as a JSON array of <tag>/<file> paths; [] for none.
-        value: ${{ jobs.build.outputs.assets }}
+        value: ${{ jobs.app.outputs.assets }}
 
 jobs:
-  build:
+  # The plan is validated whole before anything is built. A module without a build job fails here:
+  # with every build job skipped, the run would succeed with nothing built.
+  plan:
     runs-on: ubuntu-latest
     outputs:
-      assets: ${{ steps.stage.outputs.assets }}
+      entries: ${{ steps.check.outputs.entries }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: source/factory/go.mod
-          cache: false
-
-      # goreleaser v2.20.2 from its upstream release, pinned by the SHA-256 of its archive.
-      - id: install-goreleaser
-        name: Install goreleaser
-        env:
-          GORELEASER_URL: https://github.com/goreleaser/goreleaser/releases/download/v2.20.2/goreleaser_Linux_x86_64.tar.gz
-          GORELEASER_SHA256: f3d24969a7389a46613875711d15a96d8f6ef1553d84c6ace09d69ac1e7d44c0
-        run: |
-          dir="$(mktemp -d "${RUNNER_TEMP}/goreleaser.XXXXXX")"
-          archive="${dir}/${GORELEASER_URL##*/}"
-          curl --fail --silent --show-error --location --proto '=https' --output "$archive" "$GORELEASER_URL"
-          got="$(sha256sum "$archive" | cut -d' ' -f1)"
-          if [[ "$got" != "$GORELEASER_SHA256" ]]; then
-            echo "::error::${GORELEASER_URL##*/} has SHA-256 ${got}, not the pinned ${GORELEASER_SHA256}"
-            exit 1
-          fi
-          tar -xzf "$archive" -C "$dir" goreleaser
-          echo "path=${dir}/goreleaser" >> "$GITHUB_OUTPUT"
-
-      # Every entry of the plan, pending and unfinished, is built at its own release commit in a
-      # detached worktree. The first entry whose tests or build fail fails the step, so the
-      # module's release stops before anything is tagged: skipping a failed entry would let the tag
-      # stage release a version without its files. Every entry is rebuilt at its own release
-      # commit, so a fix merged to the default branch does not change what a workflow_dispatch run
-      # builds: it succeeds only once the failing entry is no longer in the plan (a later release
-      # plan has replaced it) or its release commit builds after an external cause, such as a
-      # flaky test or infrastructure, has passed. The plan is validated whole before anything is
-      # built, and an empty plan is an error.
-      #
-      # The Go suite runs at each release commit, so a failing test fails the build before toleo
-      # tags anything.
-      #
-      # goreleaser builds a tagged checkout, and a pending release has no tag yet: a lightweight tag
-      # at the release commit, local to this job and never pushed, stands in for it. An unfinished
-      # release is already tagged, and its tag must be on the release commit.
-      #
-      # --skip=publish: goreleaser builds the archives and checksums.txt into source/factory/dist
-      # and uploads nothing, so it needs no token. GORELEASER_CURRENT_TAG names the release among
-      # the tags of the commit, which can be several.
-      #
-      # The artifact holds the contents of the staging directory, so its root is `<tag>/`.
-      - id: stage
-        name: Build and stage the release assets
+      - id: check
+        name: Check the plan
         env:
           MODULE: ${{ inputs.module }}
           PENDING: ${{ inputs.pending }}
           UNFINISHED: ${{ inputs.unfinished }}
-          GORELEASER: ${{ steps.install-goreleaser.outputs.path }}
         run: |
+          case "$MODULE" in
+            source/app) tags='^source/app/v[0-9]+\.[0-9]+\.[0-9]+$' form='source/app/vX.Y.Z' ;;
+            *)
+              echo "::error::there is no build for the module ${MODULE//[$'\r\n']/ }"
+              exit 1
+              ;;
+          esac
           entries="$(jq -c -n '(env.PENDING | fromjson) + (env.UNFINISHED | fromjson)')"
           count="$(jq 'length' <<<"$entries")"
           if [[ "$count" -eq 0 ]]; then
@@ -143,12 +101,12 @@ jobs:
           fi
           for ((i = 0; i < count; i++)); do
             if [[ "$(jq -r ".[$i].path" <<<"$entries")" != "$MODULE" ]]; then
-              echo "::error::release ${i} of the plan is not of the module ${MODULE//[$'\r\n']/ }"
+              echo "::error::release ${i} of the plan is not of the module ${MODULE}"
               exit 1
             fi
             tag="$(jq -r ".[$i].tag" <<<"$entries")"
-            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::release ${i} of the plan has a tag that is not vX.Y.Z"
+            if [[ ! "$tag" =~ $tags ]]; then
+              echo "::error::release ${i} of the plan has a tag that is not ${form}"
               exit 1
             fi
             commit="$(jq -r ".[$i].commit" <<<"$entries")"
@@ -157,35 +115,114 @@ jobs:
               exit 1
             fi
           done
+          echo "entries=${entries}" >> "$GITHUB_OUTPUT"
 
+  app:
+    needs: [plan]
+    if: inputs.module == 'source/app'
+    # An Apple silicon runner.
+    runs-on: macos-26
+    timeout-minutes: 45
+    outputs:
+      assets: ${{ steps.stage.outputs.assets }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # No cache, here and below: what a release ships is built from its sources.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: source/app/daemon/go.mod
+          cache: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/app/ui/package.json
+          cache: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      # The Makefile needs a newer GNU make than the one of macOS. The make built here produces the
+      # archive a person installs, so its source is pinned by checksum. build.sh needs no make.
+      - name: Install GNU make
+        env:
+          MAKE_URL: https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz
+          MAKE_SHA256: dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3
+        run: |
+          dir="$(mktemp -d "${RUNNER_TEMP}/make.XXXXXX")"
+          archive="${dir}/${MAKE_URL##*/}"
+          curl --fail --silent --show-error --location --proto '=https' --output "$archive" "$MAKE_URL"
+          got="$(shasum -a 256 "$archive" | cut -d' ' -f1)"
+          if [[ "$got" != "$MAKE_SHA256" ]]; then
+            echo "::error::${MAKE_URL##*/} has SHA-256 ${got}, not the pinned ${MAKE_SHA256}"
+            exit 1
+          fi
+          tar -xzf "$archive" -C "$dir" --strip-components=1
+          (cd "$dir" && ./configure --disable-dependency-tracking && ./build.sh)
+          mkdir "${dir}/bin"
+          cp "${dir}/make" "${dir}/bin/gmake"
+          echo "${dir}/bin" >> "$GITHUB_PATH"
+
+      # Cargo.toml's rust-version is the one place the toolchain is named.
+      - name: Install Rust
+        run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' source/app/shell/Cargo.toml)
+          rustup toolchain install "$version" --profile minimal --component clippy,rustfmt
+          rustup default "$version"
+
+      # Every entry of the plan, pending and unfinished, is built at its own release commit in a
+      # detached worktree. The first one that fails fails the step, so the release stops before
+      # anything is tagged: skipping a failed entry would let the tag stage release a version without
+      # its files. A fix merged to the default branch does not change what a workflow_dispatch run
+      # builds: it succeeds only once the failing entry is no longer in the plan (a later release plan
+      # has replaced it) or its release commit builds after an external cause, such as a flaky test or
+      # infrastructure, has passed.
+      #
+      # The build reads no tag, so none is made for a pending release. An unfinished release is already
+      # tagged, and its tag must be on the release commit: the files would otherwise ship under a tag of
+      # other sources.
+      #
+      # The artifact holds the contents of the staging directory, so its root is `<tag>/`.
+      - id: stage
+        name: Build, try and stage the release assets
+        env:
+          ENTRIES: ${{ needs.plan.outputs.entries }}
+        run: |
+          count="$(jq 'length' <<<"$ENTRIES")"
           root="${RUNNER_TEMP}/toleo-assets"
           for ((i = 0; i < count; i++)); do
-            tag="$(jq -r ".[$i].tag" <<<"$entries")"
-            commit="$(jq -r ".[$i].commit" <<<"$entries")"
+            tag="$(jq -r ".[$i].tag" <<<"$ENTRIES")"
+            commit="$(jq -r ".[$i].commit" <<<"$ENTRIES")"
+            if git rev-parse --quiet --verify "refs/tags/${tag}" >/dev/null &&
+              [[ "$(git rev-parse "${tag}^{commit}")" != "$commit" ]]; then
+              echo "::error::${tag} exists on another commit than the release commit"
+              exit 1
+            fi
             worktree="${RUNNER_TEMP}/toleo-build-${i}"
             git worktree add --detach "$worktree" "$commit"
 
-            go -C "${worktree}/source/factory" test -race ./...
+            version="${tag##*/v}"
+            gmake -C "$worktree" test-app-install
+            gmake -C "$worktree" install-app-ui
+            gmake -C "$worktree" build-app APP_VERSION="$version"
+            gmake -C "$worktree" smoke-app APP_VERSION="$version"
+            gmake -C "$worktree" smoke-app-install APP_VERSION="$version"
 
-            if git rev-parse --quiet --verify "refs/tags/${tag}" >/dev/null; then
-              if [[ "$(git rev-parse "${tag}^{commit}")" != "$commit" ]]; then
-                echo "::error::${tag} exists on another commit than the release commit"
-                exit 1
-              fi
-            else
-              git tag "$tag" "$commit"
-            fi
-
-            (cd "${worktree}/source/factory" && GORELEASER_CURRENT_TAG="$tag" "$GORELEASER" release --clean --skip=publish)
-
-            dist="${worktree}/source/factory/dist"
+            target="${worktree}/source/app/shell/target"
             mkdir -p "${root}/${tag}"
-            cp "${dist}"/agtk-factory_*.tar.gz "${dist}/checksums.txt" "${root}/${tag}/"
+            cp "${target}/factory-app_darwin_arm64.tar.gz" "${target}/checksums.txt" "${root}/${tag}/"
             git worktree remove --force "$worktree" || { rm -rf "$worktree" && git worktree prune; } || echo "::warning::could not remove the worktree ${worktree}"
           done
           echo "dir=${root}" >> "$GITHUB_OUTPUT"
           echo "assets=$(cd "$root" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
 
+      # The tag stage downloads the artifact in the same run, so it is kept only as long as a pull
+      # request's build is wanted for trying.
       - id: upload
         name: Upload the release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -193,3 +230,4 @@ jobs:
           name: ${{ inputs.artifact }}
           path: ${{ steps.stage.outputs.dir }}/
           if-no-files-found: error
+          retention-days: 7

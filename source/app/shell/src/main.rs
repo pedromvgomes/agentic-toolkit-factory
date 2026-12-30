@@ -1,8 +1,10 @@
 //! The Factory's Mac app: a window with the web UI, an icon in the menu bar, and the daemon it runs.
 
 mod daemon;
+mod github;
 mod only_copy;
 mod settings;
+mod update;
 
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, Once, OnceLock};
@@ -10,7 +12,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 use tauri::image::Image;
-use tauri::menu::MenuBuilder;
+use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::PageLoadEvent;
 use tauri::{App, AppHandle, Manager, RunEvent, State, Theme, WebviewWindowBuilder, WindowEvent};
@@ -18,9 +20,13 @@ use tauri_plugin_autostart::ManagerExt;
 
 use daemon::{Connection, Limits, Supervisor};
 use settings::{Appearance, Settings};
+use update::Updates;
 
 /// The window's label, which `capabilities/main.json` names too.
 const WINDOW: &str = "main";
+
+/// The menu bar icon's id.
+const TRAY: &str = "menu-bar";
 
 /// How long the daemon may take to say its version. The page draws nothing until then.
 const VERSION_PATIENCE: Duration = Duration::from_secs(3);
@@ -31,6 +37,7 @@ struct Shell {
     daemon: PathBuf,
     daemon_version: OnceLock<String>,
     supervisor: Supervisor,
+    updates: Updates,
 }
 
 impl Shell {
@@ -64,8 +71,10 @@ impl Shell {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct HostState {
-    #[serde(flatten)]
-    settings: Settings,
+    mock_data: bool,
+    appearance: Appearance,
+    /// The choice of the current mode, or none for all.
+    repositories: Option<Vec<String>>,
     open_at_login: bool,
     versions: Versions,
 }
@@ -81,9 +90,11 @@ fn read_state(app: AppHandle, shell: State<'_, Shell>) -> Result<HostState, Stri
     if let Some(line) = shell.supervisor.failure() {
         return Err(line);
     }
-    let settings = shell.settings.lock().unwrap().clone();
+    let mut settings = shell.settings.lock().unwrap().clone();
     Ok(HostState {
-        settings,
+        mock_data: settings.mock_data,
+        appearance: settings.appearance,
+        repositories: settings.choice(settings.mock_data).take(),
         open_at_login: app
             .autolaunch()
             .is_enabled()
@@ -122,8 +133,39 @@ fn set_open_at_login(on: bool, app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command(async)]
+fn set_repositories(
+    names: Option<Vec<String>>,
+    mock_data: bool,
+    shell: State<'_, Shell>,
+) -> Result<(), String> {
+    let _settings = shell.change(|settings| *settings.choice(mock_data) = names)?;
+    Ok(())
+}
+
+#[tauri::command(async)]
+fn open_github(address: String, shell: State<'_, Shell>) -> Result<bool, String> {
+    let mock_data = shell.settings.lock().unwrap().mock_data;
+    github::open(&address, mock_data, github::in_the_browser)
+}
+
+#[tauri::command(async)]
 fn connection(shell: State<'_, Shell>) -> Option<Connection> {
     shell.supervisor.connection()
+}
+
+#[tauri::command(async)]
+fn update_state(shell: State<'_, Shell>) -> update::State {
+    shell.updates.state()
+}
+
+#[tauri::command]
+async fn check_for_update(app: AppHandle) -> Result<update::State, String> {
+    update::check(&app).await
+}
+
+#[tauri::command(async)]
+fn install_update(app: AppHandle) {
+    update::install(&app);
 }
 
 /// The native window's theme, or none to follow the system.
@@ -143,12 +185,18 @@ fn main() {
         .build();
     tauri::Builder::default()
         .plugin(autostart)
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             read_state,
             set_mock_data,
             set_appearance,
             set_open_at_login,
-            connection
+            set_repositories,
+            open_github,
+            connection,
+            update_state,
+            check_for_update,
+            install_update
         ])
         .setup(set_up)
         .on_window_event(|window, event| {
@@ -163,7 +211,10 @@ fn main() {
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => show_window(app),
             // Every way to quit ends here, logging out included, before the process does.
-            RunEvent::Exit => app.state::<Shell>().supervisor.quit(),
+            RunEvent::Exit => {
+                app.state::<Shell>().supervisor.quit();
+                update::start_installed(app);
+            }
             _ => {}
         });
 }
@@ -193,7 +244,7 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         // At once: quitting through Tauri needs the `Shell`, which a second copy does not have.
         std::process::exit(0);
     };
-    // Kept open for as long as the app runs, and with it the lock.
+    // Kept open for as long as the app runs, and with it the lock, which `update` releases early.
     app.manage(lock);
     let settings_file = folder.join("settings.json");
     let settings = Settings::load(&settings_file);
@@ -208,28 +259,68 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         }),
         daemon,
         daemon_version: OnceLock::new(),
+        updates: Updates::default(),
     });
     add_menu_bar_icon(app)?;
     // The first window opens when this is settled.
     app.state::<Shell>().supervisor.want(mock_data);
+    update::watch(app.handle());
     Ok(())
 }
 
 fn add_menu_bar_icon(app: &App) -> tauri::Result<()> {
-    let menu = MenuBuilder::new(app)
-        .text("open", "Open Factory")
-        .text("quit", "Quit Factory")
-        .build()?;
-    TrayIconBuilder::new()
+    let menu = menu_bar_menu(app.handle())?;
+    TrayIconBuilder::with_id(TRAY)
         .icon_templated(menu_bar_image())
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_window(app),
+            "update" => update::install(app),
             "quit" => app.exit(0),
             _ => {}
         })
         .build(app)?;
     Ok(())
+}
+
+fn menu_bar_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let mut menu = MenuBuilder::new(app).text("open", "Open Factory");
+    if let Some((text, enabled)) = update_item(&app.state::<Shell>().updates.state()) {
+        let item = MenuItemBuilder::with_id("update", text)
+            .enabled(enabled)
+            .build(app)?;
+        menu = menu.item(&item);
+    }
+    menu.text("quit", "Quit Factory").build()
+}
+
+/// The menu's item about an update: its text, and whether it can be chosen. A failed install can be
+/// tried again.
+fn update_item(state: &update::State) -> Option<(String, bool)> {
+    match state {
+        update::State::None => None,
+        update::State::Available { version } => Some((format!("Install update {version}"), true)),
+        update::State::Failed { version, .. } => {
+            Some((format!("Update {version} failed, try again"), true))
+        }
+        update::State::Installing { version, .. } => {
+            Some((format!("Installing update {version}…"), false))
+        }
+    }
+}
+
+/// Makes the menu bar's menu say what the state of the update is when the main thread gets to it. It
+/// returns at once, unless it is called on the main thread.
+fn show_update(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        let Some(tray) = handle.tray_by_id(TRAY) else {
+            return;
+        };
+        if let Err(error) = menu_bar_menu(&handle).and_then(|menu| tray.set_menu(Some(menu))) {
+            eprintln!("the menu bar menu could not be changed: {error}");
+        }
+    });
 }
 
 /// The 18-point mark in the middle of a 22-point square, at two pixels a point. macOS scales a menu
@@ -306,6 +397,31 @@ mod tests {
         let folder = std::env::temp_dir().join(format!("factory-{}-{name}", std::process::id()));
         std::fs::create_dir(&folder).unwrap();
         folder
+    }
+
+    #[test]
+    fn the_menu_offers_an_update_except_while_one_installs() {
+        let version = || "1.2.3".to_owned();
+        let offered = Some(("Install update 1.2.3".to_owned(), true));
+        assert_eq!(update_item(&update::State::None), None);
+        let available = update::State::Available { version: version() };
+        assert_eq!(update_item(&available), offered);
+        let failed = update::State::Failed {
+            version: version(),
+            reason: "no room".to_owned(),
+        };
+        assert_eq!(
+            update_item(&failed),
+            Some(("Update 1.2.3 failed, try again".to_owned(), true))
+        );
+        let installing = update::State::Installing {
+            version: version(),
+            percent: Some(40),
+        };
+        assert_eq!(
+            update_item(&installing),
+            Some(("Installing update 1.2.3…".to_owned(), false))
+        );
     }
 
     #[test]

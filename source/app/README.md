@@ -1,16 +1,42 @@
 # The Mac app
 
+Install `Factory.app`, or update it, with one command:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh
+```
+
+[The script](install.sh) needs an Apple silicon Mac, and no administrator. It downloads the highest
+release of the app, checks its signature and puts it in `~/Applications`, which it creates, also when
+that version is already there. To install it in another folder that you can write to, such as one that
+already holds it, name the folder: `... | FACTORY_APP_FOLDER=/Applications sh`. An app that is open quits and opens again. It does not replace an
+app with an older release: to go back on purpose, remove `Factory.app` and run the command again.
+
+macOS may ask whether the terminal may change other apps. Allow it: the setting is in System Settings,
+Privacy & Security, App Management.
+
+From then on the app updates itself. A release looks for a newer one when it starts and every six
+hours, and offers it in the menu bar and in Settings, which also has "Check now". Nothing is downloaded
+before you click, and then the app installs the version and restarts. An account that cannot write to
+the app's folder or to `Factory.app` is asked for an administrator's password. When the app cannot be replaced, the menu
+bar says the update failed, and Settings says why and gives the command above, to run from an account that can write to
+both the app's folder and `Factory.app`. Settings shows only with mock data on. When the app is not in `~/Applications`, the
+command it gives names the app's folder. A release that has no updater is updated with that command.
+[ADR 0020](../../docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md) says why.
+
 `Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot
 sign in. It has three parts:
 
 | Part | What it is |
 |---|---|
 | [`ui`](ui/README.md) | the page in the window, which also runs in a browser |
-| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon, "Open at login", and the daemon's process |
+| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon, "Open at login", updates, and the daemon's process |
 | [`daemon`](daemon) | a Go program that answers the [REST API contract](../../contracts/rest-api/README.md) with mock data |
 
 With mock data on, the shell starts the daemon, gives it a new credential on its standard input and
-gives the page the daemon's address and that credential. Closing the window hides it, and the app
+gives the page the daemon's address and that credential. The page reads its data and sends its actions
+through that daemon. In a browser it calls a mock daemon that asks for no credential, which
+`gmake dev-app-ui` starts beside it. Closing the window hides it, and the app
 stays in the menu bar. "Quit Factory" there, or Command-Q, ends the app and the daemon.
 [ADR 0018](../../docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md) says why.
 
@@ -26,21 +52,39 @@ Rust toolchain for `aarch64-apple-darwin`. The versions are in `go.mod` of `daem
 gmake install-app-ui
 gmake build-app
 gmake smoke-app
+gmake smoke-app-install
 ```
 
 `build-app` writes `source/app/shell/target/release/bundle/macos/Factory.app`, signs it ad hoc and
-packs it as `source/app/shell/target/factory-app_darwin_arm64.tar.gz`. Its inputs:
+packs it as `source/app/shell/target/factory-app_darwin_arm64.tar.gz`, with its SHA-256 in
+`checksums.txt` beside it. Its inputs:
 
 | Input | Does |
 |---|---|
-| `APP_VERSION=1.2.3` | names the version of the app and its daemon, `0.0.0-dev` when not given |
+| `APP_VERSION=1.2.3` | names the version of the app and its daemon, `0.0.0-dev` when not given. `0.0.0` and `0.0.0-dev` never look for updates |
 | `APP_INSPECTOR=1` | adds the web inspector |
 
 `smoke-app` starts the built app with a home folder of its own, and checks that its daemon refuses a
-caller with no credential and ends with the app.
+caller with no credential and ends with the app. `smoke-app-install` installs the built app into a
+temporary folder, starts it and installs it again, and checks that the first one ends and the settings
+stay. It takes the same `APP_VERSION` as the build.
 
-On Linux, `build-app` and `smoke-app` do not run. These do, with the Rust components `clippy` and
-`rustfmt`, and Tauri's packages installed:
+To install a build made on the Mac, which needs no signature:
+
+```bash
+sh source/app/install.sh source/app/shell/target
+```
+
+`gmake test-app-install` tests the script, on Linux and on a Mac. `gmake test-app-sign-release` tests
+[`sign_release.sh`](sign_release.sh), which signs a release's files. It needs minisign, on `PATH` or
+named in `MINISIGN`, and `jq`.
+
+On a Mac, `gmake build-app-update-try-out` builds versions 0.0.1 and 0.0.2 with a throwaway key and a
+local address for updates, which `build-app` cannot be given. It needs `brew install minisign`, and
+prints the steps that update one to the other.
+
+On Linux, `build-app`, `smoke-app` and `smoke-app-install` do not run. These do, with the Rust
+components `clippy` and `rustfmt`, and Tauri's packages installed:
 
 ```bash
 sudo apt-get install libwebkit2gtk-4.1-dev libxdo-dev libayatana-appindicator3-dev librsvg2-dev
@@ -50,11 +94,12 @@ gmake build-app-shell test-app-shell
 
 ## Try a pull request's build
 
-CI builds the app for each pull request, in the job `build (mac app)`, and keeps it for 7 days as the
-artifact `factory-app_darwin_arm64`. The build runs the pull request's code as you.
+CI builds the app for each pull request as a release does, as version `0.0.0`, in the job
+`build / release build (source/app) / app`, and keeps it for 7 days as the artifact
+`toleo-assets-source-app`. **A pull request's build runs that pull request's code as you.**
 
-Fetch it with `gh`: macOS quarantines what a browser downloads. Quit Factory first. In a clone of the
-repository, with the pull request's number:
+Fetch it with `gh`: macOS quarantines what a browser downloads. In a clone of the repository, with the
+pull request's number:
 
 ```bash
 number=123
@@ -67,10 +112,74 @@ Take the id of a run that built the app:
 ```bash
 run=123456789
 folder="$(mktemp -d)"
-gh run download "$run" --name factory-app_darwin_arm64 --dir "$folder"
-rm -rf /Applications/Factory.app
-tar -xzf "$folder/factory-app_darwin_arm64.tar.gz" -C /Applications
+gh run download "$run" --name toleo-assets-source-app --dir "$folder"
+sh source/app/install.sh "$folder/source/app/v0.0.0"
 ```
+
+## Release it
+
+[toleo](https://github.com/pedromvgomes/toleo) releases the app as the module `source/app`, on a
+version of its own, with tags `source/app/vX.Y.Z`. On a clean `main` that is up to date with `origin`:
+
+```bash
+toleo release
+```
+
+It opens a release pull request. Merging it builds the app on a macOS runner, tags it, signs it and
+publishes a GitHub Release with these files:
+
+| File | Read by |
+|---|---|
+| `factory-app_darwin_arm64.tar.gz` | `install.sh` and the app |
+| `checksums.txt` and `checksums.txt.minisig` | `install.sh` |
+| `latest.json` | the app: the version and the archive's signature |
+| `factory-app_darwin_arm64.tar.gz.minisig` | the signature that `latest.json` holds, as a file |
+
+A commit counts for the app when it touches `source/app` outside `daemon`. After a change to `daemon`,
+`contracts/rest-api` or `source/brand` alone, `toleo status` calls the app clean. To release it as a
+new patch version:
+
+```bash
+toleo release --force source/app
+```
+
+### The release key
+
+The ship stage ([`toleo-ship.yml`](../../.github/workflows/toleo-ship.yml)) signs with
+[minisign](https://jedisct1.github.io/minisign/) through [`sign_release.sh`](sign_release.sh):
+`checksums.txt`, with the tag as the signed comment, and the archive, with `version:X.Y.Z`. It uploads
+both signatures and `latest.json` to the draft Release. `install.sh` installs a release only when the
+first verifies with its `public_key` and names the version it installs. The app installs one only when
+the second verifies with `plugins.updater.pubkey` in `shell/tauri.conf.json` and names the version.
+While either key is missing, the ship stage fails and the Release stays a draft, and while `public_key`
+is empty, the script installs only a build in a folder.
+
+The owner makes the key once, on their own machine (`brew install minisign`), outside the repository:
+
+```bash
+minisign -G -W -p factory-app.pub -s factory-app.key
+```
+
+`-W` makes a key without a password, which the sign step needs.
+
+1. In the repository's settings, under Environments, make the environment `release` and limit its
+   deployment branches to `main`.
+2. Store the whole secret key file as the secret `MINISIGN_KEY` of that environment:
+
+   ```bash
+   gh secret set MINISIGN_KEY --env release <factory-app.key
+   ```
+
+3. Put the second line of `factory-app.pub`, the one that starts with `RW`, between the quotes of
+   `public_key=""` in `install.sh`, and the output of `openssl base64 -A -in factory-app.pub` in
+   `plugins.updater.pubkey` of `shell/tauri.conf.json`. Merge both to `main`.
+4. Move `factory-app.key` to offline storage, or delete it. GitHub does not show a secret again, so
+   without a copy a lost secret means a new key.
+
+A new key replaces both halves. The script then refuses the releases the old key signed, so make a
+release right after. An installed app refuses the new key's releases: install the next one with the
+script. To finish a release that failed while a half was missing, run the `toleo` workflow
+from `main`.
 
 ## Checks on a Mac
 
@@ -78,8 +187,8 @@ CI does not prove how the app looks or that it opens at login. The maintainer ch
 build before merging a change to the app. The screens to compare with are under
 [Browser tests and pictures](ui/README.md#browser-tests-and-pictures).
 
-1. **Look.** The app opens from Finder with no warning. Sign-in, Floor and Settings look as in the
-   pictures, in light and dark, and the window moves by its top. The window buttons sit well over both
+1. **Look.** The app opens from Finder with no warning. Sign-in, Floor, Repositories and Settings look
+   as in the pictures, in light and dark, and the window moves by its top. The window buttons sit well over both
    the sidebar (in Settings) and the sign-in bar. The menu bar icon is the size of its neighbours.
 2. **The daemon.** This needs a build made on the Mac with `gmake build-app APP_INSPECTOR=1`. Turn
    mock data on, open the web inspector from the page's context menu and paste this in its console:
@@ -98,8 +207,23 @@ build before merging a change to the app. The screens to compare with are under
    has ended, it stays open when it leaves full screen, and closes again. After "Quit Factory",
    `pgrep -f agtk-factory-app-daemon` prints nothing.
 4. **Open at login.** Turned on in Settings, it opens the app after logging out and in.
-5. **A second build.** Unpacked in place of the first, it keeps mock data, the appearance and "Open at
-   login".
+5. **A second build.** Installed with the script over the first while that one is open, the app quits
+   and opens again, with no warning and no password. It keeps mock data, the appearance, the choice of
+   repositories and "Open at login", and Settings shows the second build's version for the app and the daemon.
+6. **The choice of repositories.** On mock data, with two of the three repositories chosen at the top of the
+   sidebar, "Quit Factory" and opening the app again leaves the same two chosen.
+7. **GitHub on mock data.** "Reconnect…" in Settings opens no browser, and the app says "On mock data, GitHub
+   is not opened."
+
+CI's build is version `0.0.0`, which never looks for updates, so these need other builds:
+
+8. **Replacing itself**, before merging a change to how the app updates. Follow the steps that
+   `gmake build-app-update-try-out` prints. 0.0.1 quits and 0.0.2 opens, with at most one daemon.
+9. **A released update**, once two releases with the updater exist. Install the older with
+   `sh source/app/install.sh <folder>`, where the folder holds its archive and `checksums.txt`,
+   click the update, and see the newer version running with its settings kept, one daemon, and no prompt
+   that stops it. Do it again with an older app that "Open at login" started: turn that on, log out
+   and in, then click the update. The newer version opens by itself.
 
 ## "The app could not start"
 

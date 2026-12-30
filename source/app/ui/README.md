@@ -8,17 +8,22 @@ browser suite compares with the palette. The package is private. It needs Node 2
 
 ## Try it on a Mac
 
-It runs in a browser, Safari included, and needs no account and nothing else running. The commands of this
-repository are targets of the `Makefile` at its root, for GNU Make 4.3 or later: `brew install make pnpm`
-installs `gmake` and pnpm. At the root of the repository:
+It runs in a browser, Safari included, and needs no account. The commands of this repository are targets of
+the `Makefile` at its root, for GNU Make 4.3 or later: `brew install make pnpm go` installs `gmake`, pnpm and
+Go, which builds the mock daemon. At the root of the repository:
 
 ```bash
 gmake install-app-ui
 gmake dev-app-ui
 ```
 
-Open the address it prints, usually <http://localhost:5173>, and choose "Try it with mock data". "Light or
-dark", "Open at login" and "Use mock data" are in Settings. Neither the browser nor the Mac app can sign in. To see the window of
+`dev-app-ui` builds the [mock daemon](../daemon), starts it on `127.0.0.1:4710` beside the page and ends both
+together. Both ports, 4710 and 5173, have to be free: the daemon admits the page only from
+`http://localhost:5173`.
+
+Open <http://localhost:5173> and choose "Try it with mock data". An action on mock data, such as adding a
+repository, is answered and changes nothing. Neither the browser nor the Mac app can sign in, and without mock
+data every read fails with "The Factory cannot be reached." To see the window of
 somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
 page again; `localStorage.clear()` goes back to the first start:
 
@@ -30,12 +35,29 @@ localStorage.setItem('factory.signedIn', 'true')
 
 ```bash
 gmake test-app-ui           # unit tests, in jsdom
-gmake build-app-ui          # type checks, and writes dist/
-gmake test-app-ui-browser   # builds, serves and tests the page in Chromium and WebKit
+gmake build-app-ui          # checks the generated types, type checks, and writes dist/
+gmake test-app-ui-browser   # builds, serves and tests the page in Chromium and WebKit, beside a mock daemon
 ```
 
 jsdom lays nothing out and works out no colour or size, so no unit test checks one.
 `src/vitest.setup.ts` stands in for what the components call and jsdom lacks.
+
+## Data
+
+Every request goes to the daemon through the client in `src/api/`, and TanStack Query keeps the answers: a
+screen calls a hook of `src/api/queries.ts`, never `fetch`. An answer is read again every 30 seconds while the
+window is visible, when the window gets the focus, after an action, and when the button at the foot of the
+sidebar is pressed.
+
+`src/api/contract.ts` holds the types of the [REST API contract](../../../contracts/rest-api/README.md),
+generated from its bundle and committed. After a change to the contract, write it again:
+
+```bash
+gmake generate-app-ui-types
+```
+
+`gmake build-app-ui` fails when the file differs from the bundle. The generator has a package of its own in
+`api-types/`, because it does not start on the TypeScript version of the page.
 
 ## Hosts
 
@@ -46,11 +68,18 @@ The Tauri host calls the shell's commands, and no others:
 
 | Command | Arguments | Answer |
 |---|---|---|
-| `read_state` | | `{ mockData, appearance, openAtLogin, versions: { app, daemon } }` |
+| `read_state` | | `{ mockData, appearance, openAtLogin, versions: { app, daemon }, repositories }`, the last being the choice of the current mode, or `null` for all |
 | `set_mock_data` | `{ on }` | the shell loads the window again |
 | `set_appearance` | `{ appearance }` | |
 | `set_open_at_login` | `{ on }` | |
+| `set_repositories` | `{ names, mockData }`, `names` being `null` for all | kept for the mode `mockData` names only |
+| `open_github` | `{ address }` | `true` once the browser has it, `false` on mock data, where nothing is opened. Refuses an address that does not start with `https://github.com/` |
 | `connection` | | `{ address, credential }` of the daemon, or `null` when none runs |
+| `update_state` | | `{ state }`: `none`, or `available`, `installing` or `failed` with a `version`; `installing` adds `percent` (or `null`), `failed` adds `reason` |
+| `check_for_update` | | as `update_state`, after looking for a newer version |
+| `install_update` | | at once; `update_state` tells how the install goes |
+
+Settings asks `update_state` every second while it is open, so the page needs no event permission.
 
 A command that fails rejects with a string, which the host turns into an `Error` with that message. Nobody
 is signed in through this host, and signing in says that this version of the app cannot. The credential is
@@ -58,9 +87,12 @@ never logged or stored.
 
 The browser host is a stand-in for the Mac app and keeps its state in `localStorage`:
 `factory.mockData` (`true` or `false`), `factory.appearance` (`system`, `light` or `dark`),
-`factory.openAtLogin` (`true` or `false`, off at first) and `factory.signedIn` (`true`, which the page
-never writes: a browser test sets it, or a person in the console). Both of its versions are `dev`, and it
-has no daemon to connect to.
+`factory.openAtLogin` (`true` or `false`, off at first), `factory.repositories.mock` and
+`factory.repositories.real` (the choice of repositories in each mode, a JSON list, absent for all) and
+`factory.signedIn` (`true`, which the page never writes: a browser test sets it, or a person in the console).
+Both of its versions are `dev`. On mock data it names the daemon at `http://127.0.0.1:4710`, which asks for no
+credential. Without mock data it has no daemon to connect to. It never has an update, and
+"Check now" says that updates work only in the Mac app.
 
 The sidebar's top strip, the bar over the sign-in screen and the screen that says the app could not start
 carry `data-tauri-drag-region`, so they move the Mac window.
@@ -68,7 +100,10 @@ carry `data-tauri-drag-region`, so they move the Mac window.
 ## Browser tests and pictures
 
 The suite in `e2e/` runs on Chromium and on WebKit, the engine of a Mac window. It serves its own
-build on `127.0.0.1:4173`, which has to be free. Install the two browsers once, in
+build on `127.0.0.1:4173`, beside the mock daemon on `127.0.0.1:4710`, and both ports have to be free.
+`gmake test-app-ui-browser` builds the daemon first, with `gmake build-app-ui-daemon`, into `.daemon/`. The
+suite answers in the daemon's place where the mock data has no case: a refused action, and an expired or
+missing GitHub connection. Install the two browsers once, in
 this folder:
 
 ```bash
@@ -83,7 +118,8 @@ pnpm exec playwright install --with-deps chromium webkit
 PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium gmake test-app-ui-browser PLAYWRIGHT_FLAGS=--project=chromium
 ```
 
-CI takes both browsers from Playwright's image.
+CI takes both browsers from Playwright's image, which has no Go, so the job builds the daemon before it
+starts the image.
 [`ci-test.yml`](../../../.github/workflows/ci-test.yml) picks the image of the `@playwright/test`
 version in `package.json`, so a bump of the package needs no separate bump of the image.
 The image is named by a tag, which can be repointed, so CI trusts it with the suite's result and
@@ -97,9 +133,15 @@ differently between machines: open each beside its mockup from the `mockups` bra
 | Pictures | Mockup | What to compare |
 |---|---|---|
 | `sign-in-light` | [`sign-in.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/sign-in.png?raw=true) | the screen |
-| `settings-light` | [`settings.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/settings.png?raw=true) | the section "This app", and "Light or dark" |
-| `floor-mock-data-light`, `floor-signed-in-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar and the "Mock data" label |
+| `settings-light` | [`settings.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/settings.png?raw=true) | the section "This app", "Light or dark", and GitHub under "Accounts" |
+| `repositories-light` | [`repositories.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/repositories.png?raw=true) | the screen, and the counts in the sidebar |
+| `choose-repositories-light` | [`choose.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/choose.png?raw=true) | the sidebar and its menu |
+| `floor-mock-data-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar, its foot and the "Mock data" label |
 | `floor-mock-data-dark` | [`floor-dark.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-dark.png?raw=true) | the sidebar and the colours |
 
-No mockup shows the sign-in screen or Settings in dark: they follow the colours of
+No mockup shows the narrowed sidebar with its menu closed (`narrowed-sidebar`), the dialogs of Repositories
+(`add-repository`, `change-repository`), an expired or missing connection (`settings-expired`,
+`settings-not-connected`) or the window on the real Factory, which cannot be reached (`floor-signed-in`).
+
+No mockup shows the sign-in screen, Settings or Repositories in dark: they follow the colours of
 `source/brand/palette.json`.

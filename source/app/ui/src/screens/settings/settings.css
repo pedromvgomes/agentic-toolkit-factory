@@ -40,6 +40,24 @@
   margin: 0;
 }
 
+/* Wraps its text beside the buttons, rather than pushing them under it. */
+.settings-account {
+  flex: 1 1 320px;
+}
+
+.settings-actions {
+  display: flex;
+  gap: var(--vpg-space-2);
+}
+
+.settings-refusal {
+  display: block;
+}
+
+.settings-refusal:not(:empty) {
+  margin-top: var(--vpg-space-3);
+}
+
 .settings-failure {
   margin: 0;
 }
@@ -47,6 +65,31 @@
 /* Takes room only while it has a reason to show. */
 .settings-failure:not(:empty) {
   padding: 12px 20px;
+}
+
+/* A reason can hold a command, which has no place to break and is there to be copied. */
+.settings-row .settings-update-status {
+  flex: 1 1 16rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.settings-update-actions {
+  display: flex;
+  gap: var(--vpg-space-3);
+  margin-left: auto;
+}
+
+.settings-update-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--vpg-space-3);
+  margin-top: 8px;
+}
+
+.settings-update-progress .vpg-progress {
+  flex: 1;
 }
 
 /* The track has the sidebar's grey, and the chosen segment the colour of a button. */

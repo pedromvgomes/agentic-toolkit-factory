@@ -11,10 +11,6 @@
 # reaches is not scanned. A new project under source/, or a new Go package under
 # contracts/, needs a component here.
 components:
-  - name: factory
-    dir: source/factory
-    runner: go-test
-    args: ["-race", "./..."]
   - name: app-daemon
     dir: source/app/daemon
     runner: go-test
@@ -26,6 +22,8 @@ components:
     dir: source/app/shell
     runner: cargo-nextest
     args: ["--locked"]
+    # Clippy compiles the shell too, so the scan needs what the setup makes.
+    setup_before_scan: true
     # Each line is a `sh` script of its own, run in the component's directory. The packages are
     # those of Debian and its derivatives, and are installed only where one is missing.
     setup:
@@ -71,3 +69,10 @@ excludes:
   - "contracts/rest-api/*.js"
   # The session tools' schema tests are the whole check, which `npm test` runs.
   - "contracts/session-tools/*.js"
+  # No runner takes shell scripts. install_test.sh is the install script's whole check, which
+  # `make test-app-install` runs, and sign_release_test.sh is that of sign_release.sh, which
+  # `make test-app-sign-release` runs.
+  - "source/app/install.sh"
+  - "source/app/install_test.sh"
+  - "source/app/sign_release.sh"
+  - "source/app/sign_release_test.sh"

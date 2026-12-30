@@ -13,4 +13,5 @@ Code in `source/app/shell/src/` that runs in the app and starts a process, direc
 ## Example
 
 `spawn(Command::new(program).args(arguments))`, never `.spawn()`, `.status()` or `.output()` on the
-`Command` itself.
+`Command` itself. Work that starts processes by itself, as the updater does, runs inside
+`in_place_of_spawn`.

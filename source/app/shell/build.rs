@@ -5,7 +5,12 @@ const COMMANDS: &[&str] = &[
     "set_mock_data",
     "set_appearance",
     "set_open_at_login",
+    "set_repositories",
+    "open_github",
     "connection",
+    "update_state",
+    "check_for_update",
+    "install_update",
 ];
 
 fn main() {

@@ -81,8 +81,8 @@ jobs:
       contents: read
     outputs:
       modules: ${{ steps.plan.outputs.modules }}
-      pending-source-factory: ${{ steps.plan.outputs.pending-source-factory }}
-      unfinished-source-factory: ${{ steps.plan.outputs.unfinished-source-factory }}
+      pending-source-app: ${{ steps.plan.outputs.pending-source-app }}
+      unfinished-source-app: ${{ steps.plan.outputs.unfinished-source-app }}
     steps:
       - name: Require the default branch
         env:
@@ -118,7 +118,7 @@ jobs:
         name: Split the plan per module
         env:
           PLAN_FILE: ${{ steps.publish.outputs.file }}
-          CHAINS: '[{"id":"source-factory","path":"source/factory"}]'
+          CHAINS: '[{"id":"source-app","path":"source/app"}]'
         run: |
           # The $names inside the single quotes are jq variables.
           # shellcheck disable=SC2016
@@ -138,20 +138,20 @@ jobs:
               | "pending-\($c.id)=\([$pending[] | select(.path == $c.path)] | tojson)",
                 "unfinished-\($c.id)=\([$unfinished[] | select(.path == $c.path)] | tojson)"' "$PLAN_FILE"
           } >> "$GITHUB_OUTPUT"
-  build-source-factory:
+  build-source-app:
     needs: [plan]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/factory') }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/app') }}
     uses: ./.github/workflows/toleo-build.yml
     permissions:
       contents: read
     with:
-      module: source/factory
-      pending: ${{ needs.plan.outputs.pending-source-factory }}
-      unfinished: ${{ needs.plan.outputs.unfinished-source-factory }}
-      artifact: toleo-assets-source-factory
-  tag-source-factory:
-    needs: [plan, build-source-factory]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build-source-factory.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/factory') }}
+      module: source/app
+      pending: ${{ needs.plan.outputs.pending-source-app }}
+      unfinished: ${{ needs.plan.outputs.unfinished-source-app }}
+      artifact: toleo-assets-source-app
+  tag-source-app:
+    needs: [plan, build-source-app]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build-source-app.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/app') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -172,7 +172,7 @@ jobs:
       - name: Download the built files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: toleo-assets-source-factory
+          pattern: toleo-assets-source-app
           merge-multiple: true
           path: ${{ steps.assets.outputs.dir }}
       # A module whose build uploads nothing has no artifact, and a pattern that matches none
@@ -182,9 +182,9 @@ jobs:
       - name: Check the built files arrived
         env:
           ASSETS_DIR: ${{ steps.assets.outputs.dir }}
-          BUILD_RESULT: ${{ needs.build-source-factory.result }}
-          BUILT_ASSETS: ${{ needs.build-source-factory.outputs.assets }}
-          MODULE: source/factory
+          BUILD_RESULT: ${{ needs.build-source-app.result }}
+          BUILT_ASSETS: ${{ needs.build-source-app.outputs.assets }}
+          MODULE: source/app
         run: |
           if [[ "$BUILD_RESULT" != "success" ]]; then
             echo "::error::the build of ${MODULE} did not succeed (result: ${BUILD_RESULT:-none}), so nothing is tagged."
@@ -214,27 +214,27 @@ jobs:
           GH_TOKEN: ${{ secrets.TOLEO_TOKEN || github.token }}
           ASSETS_DIR: ${{ steps.assets.outputs.dir }}
           DEFAULT_BRANCH: main
-          MODULE: source/factory
+          MODULE: source/app
         run: toleo publish --assets "$ASSETS_DIR" --module "$MODULE" --branch "$DEFAULT_BRANCH"
-  ship-source-factory:
-    needs: [plan, tag-source-factory]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.tag-source-factory.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/factory') }}
+  ship-source-app:
+    needs: [plan, tag-source-app]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.tag-source-app.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/app') }}
     uses: ./.github/workflows/toleo-ship.yml
     permissions:
-      contents: read
+      contents: write
     with:
-      module: source/factory
-      pending: ${{ needs.plan.outputs.pending-source-factory }}
-      unfinished: ${{ needs.plan.outputs.unfinished-source-factory }}
+      module: source/app
+      pending: ${{ needs.plan.outputs.pending-source-app }}
+      unfinished: ${{ needs.plan.outputs.unfinished-source-app }}
     # `inherit` rather than an enumerated `secrets:` block: toleo-ship.yml is the repository's own
     # extension point, which publishes with whatever credentials the repository holds (a registry
     # token, say), and toleo cannot know their names. The callee is this repository's own
     # workflow, so no secret crosses a trust boundary that `inherit` does not already sit inside.
     # nosemgrep: yaml.github-actions.security.secrets-inherit.secrets-inherit
     secrets: inherit
-  announce-source-factory:
-    needs: [plan, ship-source-factory]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.ship-source-factory.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/factory') }}
+  announce-source-app:
+    needs: [plan, ship-source-app]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.ship-source-app.result == 'success' && !contains(needs.*.result, 'failure') && contains(fromJSON(needs.plan.outputs.modules), 'source/app') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -254,23 +254,9 @@ jobs:
           git config --local user.name 'github-actions[bot]'
           git config --local user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git config --local "credential.${GITHUB_SERVER_URL}.helper" '!gh auth git-credential'
-      # --verify runs the Go command, so the job sets up the toolchain the module asks for. The
-      # version is the one the module's manifest declares at this commit, read when the job runs.
-      - id: toolchain
-        name: Read the Go version of the module
-        env:
-          MODULE: source/factory
-        run: |
-          version="$(toleo graph --json | jq -r --arg path "$MODULE" '.data.modules[] | select(.path == $path) | .toolchain.version // empty')"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ steps.toolchain.outputs.version }}
-          cache: false
       - name: Publish and verify the release
         env:
           GH_TOKEN: ${{ secrets.TOLEO_TOKEN || github.token }}
           DEFAULT_BRANCH: main
-          MODULE: source/factory
+          MODULE: source/app
         run: toleo publish --finalize --verify --module "$MODULE" --branch "$DEFAULT_BRANCH"

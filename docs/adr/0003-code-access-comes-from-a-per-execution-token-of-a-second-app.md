@@ -1,5 +1,7 @@
 # Code access comes from a per-Execution token of a second GitHub App
 
+Replaced by [ADR 0019](0019-the-factory-has-one-github-app.md).
+
 ## Context
 
 The Factory does two kinds of GitHub work. It reads and labels Backlog items: unblocking,

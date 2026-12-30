@@ -11,6 +11,7 @@ const shellState = {
   appearance: 'dark',
   openAtLogin: true,
   versions: { app: '1.0.0', daemon: '1.0.1' },
+  repositories: ['a/one'],
 }
 
 /** Stands in for the shell's commands, answering each with `answer`, and returns what was called. */
@@ -45,6 +46,21 @@ test('each change is a command of the shell', async () => {
   ])
 })
 
+test('the choice of repositories and an address to open go to the shell', async () => {
+  const calls = shell((command) => (command === 'open_github' ? true : null))
+  const host = tauriHost()
+
+  await host.setRepositories(['a/one'], true)
+  await host.setRepositories(null, false)
+  expect(await host.openGitHub('https://github.com/a/b')).toBe(true)
+
+  expect(calls).toEqual([
+    ['set_repositories', { names: ['a/one'], mockData: true }],
+    ['set_repositories', { names: null, mockData: false }],
+    ['open_github', { address: 'https://github.com/a/b' }],
+  ])
+})
+
 test('the connection is the daemon’s', async () => {
   const connection = { address: 'http://127.0.0.1:5000', credential: 'secret' }
   const calls = shell(() => connection)
@@ -57,6 +73,22 @@ test('there is no connection while no daemon runs', async () => {
   shell()
 
   expect(await tauriHost().connection()).toBeNull()
+})
+
+test('the update is the shell’s, checked and installed by its commands', async () => {
+  const available = { state: 'available', version: '1.2.3' }
+  const calls = shell((command) => (command === 'install_update' ? null : available))
+  const host = tauriHost()
+
+  expect(await host.updateState()).toEqual(available)
+  expect(await host.checkForUpdate()).toEqual(available)
+  await host.installUpdate()
+
+  expect(calls).toEqual([
+    ['update_state', {}],
+    ['check_for_update', {}],
+    ['install_update', {}],
+  ])
 })
 
 test('a command that fails rejects with an Error that has its reason', async () => {

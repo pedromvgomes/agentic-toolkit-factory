@@ -1,10 +1,15 @@
 # toleo-ship — this file is yours.
 # toleo created it once and will never modify or delete it again.
 #
-# The ship stage of the toleo pipeline: this repository's own publishing, such as pushing to a
-# registry, mirroring or deploying. toleo.yml calls it once for each module the release plan
-# lists, after the module's tags and their draft Releases exist and after the ship of every module
-# it requires, and makes the module's Releases public only after it succeeds.
+# The ship stage of the toleo pipeline: this repository's own publishing. toleo.yml calls it once for
+# each module the release plan lists, after the module's tags and their draft Releases exist and
+# after the ship of every module it requires, and makes the module's Releases public only after it
+# succeeds.
+#
+# For `source/app` it runs source/app/sign_release.sh on the files this run built and uploads what the
+# script makes to the draft Release: checksums.txt.minisig, which source/app/install.sh reads, and
+# factory-app_darwin_arm64.tar.gz.minisig and latest.json, which the app's updater reads. Any
+# other module fails it.
 #
 # toleo-scaffold-contract: 2
 #
@@ -16,20 +21,24 @@
 #   build stage received, of entries with `tag`, `module`, `path`, `version`, `level` and `commit`.
 #   Every one of them is tagged by now.
 # - It holds this repository's credentials: toleo.yml passes it `secrets: inherit`, and grants
-#   its token exactly what pipeline.stages.ship in .toleo.yaml adds to `contents: read`. This
-#   file declares no `permissions:` of its own, so that grant is what its jobs get: to publish
-#   with `id-token: write` or upload to a Release with `contents: write`, add the permission to
-#   pipeline.stages.ship and run `toleo repo sync`.
-# - A step that exports a Go module for its mirror, `toleo go mirror export`, passes the `commit` of
-#   the module's `pending` or `unfinished` entry as `--commit`, so a run repeated after a later
-#   release merged still exports the release it is for.
-# - It is idempotent. A run that fails is finished by running toleo.yml again, which ships every
-#   unfinished release again, so a step that already succeeded must succeed again.
+#   its token exactly what pipeline.stages.ship in .toleo.yaml adds to `contents: read`, which
+#   here is `contents: write`, to upload to the draft Release. This file declares no
+#   `permissions:` of its own, so that grant is what its jobs get.
+# - It is idempotent. A run that fails is finished by running toleo.yml again, which rebuilds every
+#   unfinished release, replaces the files of its draft and ships it again: each run signs its own
+#   files and replaces the signatures and latest.json.
 # - It concludes `success` for every module the plan lists, a module it has nothing to ship for
 #   included. The announce stage runs only after the module's ship succeeded, so a ship whose jobs
 #   all skip stops the module's release as a failed ship would.
-# - It may attach more files to a draft Release, as `gh release upload <tag> <file> --clobber`,
-#   which needs `contents: write` in pipeline.stages.ship.
+#
+# Secrets, all of them secrets of the `release` environment, read only by the sign step:
+#
+#   MINISIGN_KEY
+#       The minisign secret key, the whole of its key file, generated without a password. Its public
+#       half is `public_key` in source/app/install.sh and `plugins.updater.pubkey` in
+#       source/app/shell/tauri.conf.json.
+#
+# No expression is expanded into a script: the scripts read every value from `env:`.
 name: toleo-ship
 
 on:
@@ -49,10 +58,118 @@ on:
         default: '[]'
 
 jobs:
-  ship:
+  # Runs for every module, so one that this file does not know fails with its reason.
+  module:
     runs-on: ubuntu-latest
     steps:
-      - name: Nothing to ship
+      - name: Say what the module ships
         env:
           MODULE: ${{ inputs.module }}
-        run: echo "toleo-ship.yml ships nothing for ${MODULE} beyond its GitHub Release."
+        run: |
+          case "$MODULE" in
+            source/app) echo "${MODULE} ships its signatures and latest.json." ;;
+            *)
+              echo "::error::toleo-ship.yml does not say what ${MODULE} ships"
+              exit 1
+              ;;
+          esac
+
+  sign-app:
+    needs: module
+    if: inputs.module == 'source/app'
+    runs-on: ubuntu-latest
+    # MINISIGN_KEY is a secret of the `release` environment, which only `main` may use.
+    environment: release
+    steps:
+      - id: tags
+        name: Read the releases to sign
+        env:
+          PENDING: ${{ inputs.pending }}
+          UNFINISHED: ${{ inputs.unfinished }}
+        run: |
+          tags="$(jq -c -n '[(env.PENDING | fromjson) + (env.UNFINISHED | fromjson) | .[].tag]')"
+          while read -r tag; do
+            if [[ ! "$tag" =~ ^source/app/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::a release tag is not source/app/vX.Y.Z"
+              exit 1
+            fi
+          done < <(jq -r '.[]' <<<"$tags")
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+
+      # The checkout holds the script that signs, and the public keys the signatures are verified against.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # What is signed comes from this run's build. The files of a draft Release can be replaced with
+      # the token of any job that has `contents: write`. The artifact's root is `<tag>/`.
+      - name: Download the built files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: toleo-assets-source-app
+          path: ${{ runner.temp }}/toleo-assets
+
+      # The tag stage attached the same file to the draft. A draft that holds another one would be
+      # published with a signature that does not verify.
+      # gh finds a draft Release by its tag, which takes the push access contents: write grants.
+      - name: Compare checksums.txt with each draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          while read -r tag; do
+            draft="${RUNNER_TEMP}/toleo-drafts/${tag}"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+              --pattern checksums.txt --dir "$draft"
+            if ! cmp "${RUNNER_TEMP}/toleo-assets/${tag}/checksums.txt" "${draft}/checksums.txt"; then
+              echo "::error::the draft Release of ${tag} does not hold the checksums.txt this run built, so nothing is signed"
+              exit 1
+            fi
+          done < <(jq -r '.[]' <<<"$TAGS")
+
+      # minisign 0.12 from its upstream release, pinned by the SHA-256 of its archive, as
+      # .github/actions/toleo installs it.
+      - id: install-minisign
+        name: Install minisign
+        env:
+          MINISIGN_URL: https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz
+          MINISIGN_SHA256: 9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73
+        run: |
+          dir="$(mktemp -d "${RUNNER_TEMP}/minisign.XXXXXX")"
+          archive="${dir}/${MINISIGN_URL##*/}"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 --output "$archive" "$MINISIGN_URL"
+          got="$(sha256sum "$archive" | cut -d' ' -f1)"
+          if [[ "$got" != "$MINISIGN_SHA256" ]]; then
+            echo "::error::${MINISIGN_URL##*/} has SHA-256 ${got}, not the pinned ${MINISIGN_SHA256}"
+            exit 1
+          fi
+          member="minisign-linux/x86_64/minisign"
+          tar -xzf "$archive" -C "$dir" "$member"
+          chmod +x "${dir}/${member}"
+          echo "path=${dir}/${member}" >> "$GITHUB_OUTPUT"
+
+      # The script keeps the secret key in a file only the runner user can read, for this step only. It
+      # verifies each signature as its reader does, and every release is signed before anything is
+      # uploaded, so a release is never signed by a key that install.sh or the app does not trust.
+      - name: Sign each release and write its latest.json
+        env:
+          MINISIGN: ${{ steps.install-minisign.outputs.path }}
+          MINISIGN_KEY: ${{ secrets.MINISIGN_KEY }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          while read -r tag; do
+            bash source/app/sign_release.sh "${RUNNER_TEMP}/toleo-assets/${tag}" "$tag"
+          done < <(jq -r '.[]' <<<"$TAGS")
+
+      - name: Upload what was made to each draft Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          while read -r tag; do
+            files="${RUNNER_TEMP}/toleo-assets/${tag}"
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+              "${files}/checksums.txt.minisig" \
+              "${files}/factory-app_darwin_arm64.tar.gz.minisig" \
+              "${files}/latest.json"
+          done < <(jq -r '.[]' <<<"$TAGS")
