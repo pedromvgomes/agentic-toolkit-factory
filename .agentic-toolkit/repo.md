@@ -32,7 +32,8 @@ redefined in this repo.
 
 - `source/<project>/` — the programs and packages. Each project is its own Go module with its own
   `go.mod`, its own npm package with its own lockfile, or its own Cargo package with its own
-  `Cargo.lock`, and may be nested, as `source/app/daemon` is. The repo root holds no module or package,
+  `Cargo.lock`, and may be nested, as `source/app/daemon` is. `source/server` is one pnpm workspace of
+  several packages under one lockfile. The repo root holds no module or package,
   only the `Makefile` that runs their commands.
   `source/factory` declares the repo path, `github.com/pedromvgomes/agentic-toolkit-factory`, not
   its directory: it ships as release binaries, never through `go get`, so imports need not repeat
@@ -41,6 +42,15 @@ redefined in this repo.
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
+- `source/server/` — the Factory's server, TypeScript on Cloudflare Workers. Nothing of it is deployed, and
+  toleo does not release it. `workers/api` answers `contracts/rest-api` and admits nobody;
+  `workers/github-sync` and `workers/sessions` refuse every request. `packages/store` holds the two D1
+  databases' migrations, reads and writes: each table has one writer, a Worker writes only through
+  `@agtk-factory/store/<its name>`, and only the store calls a database. `packages/github` is where the
+  GitHub App's sign-in and calls go, and exports nothing. `packages/contracts` holds the types generated
+  from `contracts/`: after the REST bundle or a session tool's schema changes, run
+  `gmake generate-contracts`, or `gmake build-contracts` fails. `.dependency-cruiser.json` is the import
+  check of layers, domains and Workers.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
   A release of the app also updates itself, through Tauri's updater (`shell/src/update.rs`).
@@ -62,7 +72,7 @@ redefined in this repo.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
-- `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
+- `contracts/rest-api/` — the OpenAPI contract between the server and its clients, checked by
   `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`). `npm test`
   generates the bundle `openapi.bundle.json`, which is committed. The folder is also a small Go
   module that embeds the bundle; its Go commands run on `.`.
@@ -99,6 +109,9 @@ gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
 gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or the smoke tests
 gmake build-factory   # one stage of one project; every project has its own targets
+gmake dev-server      # runs the server's three Workers with wrangler on localhost, on ports from 8787
+gmake build-server    # bundles each Worker with a dry run and holds it to Cloudflare's size limit
+gmake check-server-imports   # the import check of source/server
 gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-sign-release   # tests the release signing script, with minisign
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
@@ -117,5 +130,7 @@ week's wait for a new release among it, in `pnpm-workspace.yaml`.
 A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
 `.gt-repo.yaml` (`gomod`, `npm` or `cargo`) followed by `gt repo sync`. In `ci-build.yml` and
 `ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
-its own; both call targets the `Makefile` gets for the project. A new `go.mod` is listed or excluded in
+its own; both call targets the `Makefile` gets for the project. A new package or Worker of `source/server`
+needs its component and its targets, and goes in the `matrix.project` lists of the `server` jobs; the
+workspace has one `.gt-repo.yaml` entry. A new Worker also goes in the `Makefile`'s `SERVER_WORKERS`. A new `go.mod` is listed or excluded in
 `.toleo.yaml`, or `toleo check` fails.
