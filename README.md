@@ -52,7 +52,7 @@ flowchart LR
   Hooks -->|"steps, may I go on?"| Server
   Skill -->|"questions, plan, result"| MCP
   Skill -->|"code, issues, pull requests"| GitHub
-  Server -->|"Factory App: issues only"| GitHub
+  Server -->|"Factory App: issues, and as the maintainer"| GitHub
 ```
 
 - **The server** is the only way to the data. It queues Executions, runs at most three at once, starts
@@ -94,8 +94,9 @@ An implementing Execution ends with an open pull request. Merging is the maintai
 - **Only the maintainer starts work.** A session writes to GitHub as the maintainer's own account, so
   a label alone proves nothing. The server starts only what its own record says was queued or started
   in the app.
-- **The Factory App cannot reach code.** The server acts on GitHub as that App, which holds issue
-  permissions only.
+- **The server touches issues only when it acts as itself.** The Factory has one GitHub App, the
+  Factory App. As that App the server takes tokens with issue permissions only, and it acts as the
+  maintainer through the App's user token.
 - **A skill's rules are followed by a model, not enforced.** A cloud session is less isolated than a
   container of the Factory's own would be, so branch protection, CI and the review of each pull
   request are what bound it.
@@ -116,7 +117,8 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0015](docs/adr/0015-the-rest-api-is-shaped-by-resources.md): the REST API is shaped by resources, not by screens.
 - [ADR 0016](docs/adr/0016-the-mac-apps-daemon-owns-the-sign-in.md): the Mac app's daemon owns the sign-in.
 - [ADR 0017](docs/adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md): the Mac app is a Tauri shell, installed by a script.
-- [ADR 0019](docs/adr/0019-the-mac-app-updates-itself-with-tauris-updater.md): the Mac app updates itself with Tauri's updater.
+- [ADR 0019](docs/adr/0019-the-factory-has-one-github-app.md): the Factory has one GitHub App.
+- [ADR 0020](docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md): the Mac app updates itself with Tauri's updater.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.

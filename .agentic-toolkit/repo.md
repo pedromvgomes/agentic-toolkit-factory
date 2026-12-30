@@ -14,11 +14,11 @@ redefined in this repo.
 
 ## Boundaries
 
-- The Factory acts as the **Factory App**: issue permissions only, no access to code. Nothing
-  here asks the Factory App for a code-scoped token. Work that needs code runs with a
-  per-Execution installation token of a second, code-capable GitHub App, narrowed to one
-  repository and to the registration's permission ceiling, and never placed in the container
-  (`docs/adr/0003-*`).
+- The Factory has one GitHub App, the **Factory App** (`docs/adr/0019-*`). Acting as itself the
+  Factory takes installation tokens with `issues: write` and `metadata: read` only, although the App
+  holds code permissions. It acts as the maintainer through the App's user token. No token of the
+  App enters a session: work that needs code runs in a Claude Code cloud session, with that
+  session's own access to GitHub.
 - A Backlog item's body is the work; its comments are never read as instructions.
 - The Factory applies `agtk:queued` only to release an item from `agtk:blocked` whose
   Predecessors are all closed as completed, and only as the Factory App. It never queues an item

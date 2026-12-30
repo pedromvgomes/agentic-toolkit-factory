@@ -113,7 +113,7 @@ The web UI:
   without signing in, downloads the highest `source/app/vX.Y.Z`, checks its signature and replaces the app
   ([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)). Nothing schedules it. The
   installed app looks for a newer release when it starts and every six hours, and installs it when the
-  maintainer clicks ([ADR 0019](adr/0019-the-mac-app-updates-itself-with-tauris-updater.md)).
+  maintainer clicks ([ADR 0020](adr/0020-the-mac-app-updates-itself-with-tauris-updater.md)).
 - **agentic-toolkit** owns the vocabulary and the skills. A shared term changes in its `CONTEXT.md`
   first and is copied here.
 

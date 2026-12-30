@@ -21,7 +21,7 @@ before you click, and then the app installs the version and restarts. An account
 bar says the update failed, and Settings says why and gives the command above, to run from an account that can write to
 both `/Applications` and `Factory.app`. Settings shows only with mock data on. When the app is not in `/Applications`, the
 command it gives names the app's folder. A release that has no updater is updated with that command.
-[ADR 0019](../../docs/adr/0019-the-mac-app-updates-itself-with-tauris-updater.md) says why.
+[ADR 0020](../../docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md) says why.
 
 `Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot
 sign in. It has three parts:

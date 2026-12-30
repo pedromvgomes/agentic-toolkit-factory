@@ -43,7 +43,10 @@ nothing of it is built or planned, so this document does not cover it.
 
 ## What we protect
 
-1. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
+1. The private key and client secret of the Factory App
+   ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)): the key mints tokens that write code in
+   every repository the App is installed on.
+2. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
 2. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
    `agtk-factory` binaries and the Mac app.
@@ -90,6 +93,9 @@ The contract defines them, and code that serves them keeps these rules:
   to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
+- Acting as the Factory App, the server takes installation tokens with `issues: write` and
+  `metadata: read` only, each for one repository. It alone holds the App's key and client secret, and
+  no token of the App enters a session (ADR 0019).
 
 ## The Mac app
 
@@ -192,8 +198,13 @@ under [Accepted risks](#accepted-risks).
 
 ## Secrets and releases
 
-- A stored secret is allowed only in a GitHub environment, and only when that environment is protected
-  to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a job is not a stored secret.
+- A stored secret that GitHub Actions uses is allowed only in a GitHub environment, and only when
+  that environment is protected to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a
+  job is not a stored secret.
+- The server is not built. Its secrets, the Factory App's private key and client secret among them,
+  belong in Google Secret Manager
+  ([#8](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/8)), never in the
+  repository, a log or an image. The GitHub-environment rule does not cover them.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
 - The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
   and its token reads the repository's content only. It builds without caches.
@@ -218,6 +229,7 @@ under [Accepted risks](#accepted-risks).
 | Dependabot's patch and minor updates merge unread | Dependabot's updates are trusted: a release has been public for seven days before an update is opened for it, which is time for a bad one to be found and withdrawn | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
 | CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. A release it publishes lacks the release key's signature, so `install.sh` and the app refuse it: it reaches the maintainer's Mac only through a change to `main` | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
+| One GitHub App holds code permissions, so the key the server uses for issue work can also write code in every installed repository | one App is simpler to run than two, for one person's own repositories ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)) | the server alone holds the key and client secret, and takes only issue tokens as the App |
 | A dependency or tool that turns hostile in the release run, a Dependabot update that merged unread included, gets its build signed, and `install.sh` and the app install it. The app offers it at its next check and installs it on one click, without the `codesign` check `install.sh` runs | the signature says that the release run of `main` built the files, not that the build was honest, and a verified release from this repository is trusted | the key stays in the environment `release`, limited to `main`; the app's build job holds no secret and uses no cache; its actions and downloads stay pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version; the conditions on Dependabot's updates above hold |
 | When the app's updater cannot move the new app into place, macOS asks for an administrator's password, and the app is moved with administrator privileges from a folder the account can write, where a program of the account could exchange it and so have its own app placed in a folder the account cannot write, which other accounts run. An app installed this way can also stay owned by the account, so a program of the account can change it later | it is how Tauri's updater behaves, and using it takes a hostile program already running as the account and a person typing an administrator's password | the app installs through `tauri-plugin-updater`, and the signature is verified before anything is unpacked |
 | Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read. They can also withhold an update: the script then installs the version a Mac already has again and does not say that a newer one existed, and the app says that it found no newer version | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
