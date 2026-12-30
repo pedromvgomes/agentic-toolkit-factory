@@ -41,6 +41,10 @@ go.vipengele.org/httpserver v0.4.1 h1:s79N+iWLuIh4I6d3gEG68bL2HN8pYHoi07Rxor0+6+
 go.vipengele.org/httpserver v0.4.1/go.mod h1:VV3jPtEZFVDEf/aWVeJ83YbApqJblpqJ1DUijCpst2A=
 go.vipengele.org/httpserver/openapi v0.2.0 h1:QV8ZXOydnQHXXfHIOV+YR/N1xmCLPeeO5t8/HF766Ik=
 go.vipengele.org/httpserver/openapi v0.2.0/go.mod h1:5oG8xwWJbS4/Ypu2OoafOwOrEzmqjOYaCbbTS7iXR/g=
+go.vipengele.org/keychain v0.1.0 h1:3T1MeQ82hu29WZ4yc9VekxrInM13/Lcvo5Z/2vWtOzw=
+go.vipengele.org/keychain v0.1.0/go.mod h1:8Ps+lDcr0hbmzEDh/T7m4YHjLcZp/HJszpwESXYu6Yg=
+go.vipengele.org/oauth v0.1.0 h1:kidoNUNQKR42bUX7CJ8nn44RDTQQBchzl2Kth2NS6yA=
+go.vipengele.org/oauth v0.1.0/go.mod h1:xrKjeLN3MW16kIJfcUfsuqYjbVSbWrwFA6HMsa5GlpQ=
 go.vipengele.org/resilience v0.3.4 h1:VRsfATlX/1sE9JAo2ZttLk+uNss/86jemOyzvIMkhvs=
 go.vipengele.org/resilience v0.3.4/go.mod h1:l8Saz/L8DC6unXB6YX54CAMjTcMCEaSygD2E2OK7520=
 go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=

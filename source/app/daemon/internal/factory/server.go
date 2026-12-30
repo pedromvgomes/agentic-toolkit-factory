@@ -44,41 +44,41 @@ type SignIn interface {
 	// Forget ends the sign-in that source belongs to, because the server does not allow its account.
 	// It leaves a later sign-in alone.
 	Forget(ctx context.Context, source httpclient.TokenSource)
+
+	// Session returns the session now.
+	Session() Session
+
+	// Start starts a sign-in and returns at once. Session tells what becomes of it.
+	Start(ctx context.Context)
+
+	// End signs out, and fails when the sign-in could not be forgotten for good.
+	End(ctx context.Context) error
+
+	// Stop is called once, before the daemon exits and after its last request. It waits for what a
+	// renewal still has to store.
+	Stop(ctx context.Context)
 }
 
-// SignedOut is the SignIn of nobody.
-type SignedOut struct{}
-
-// Source returns nil.
-func (SignedOut) Source() httpclient.TokenSource { return nil }
-
-// Forget does nothing.
-func (SignedOut) Forget(context.Context, httpclient.TokenSource) {}
-
-// New returns the server that forwards /api/v1/ to settings.Server. Every request, but for a CORS
-// preflight from one of origins, needs the bearer token credential returns, and that token is never
-// sent on. A request that carries an Origin header is served only when origins lists it. addr is the
-// loopback address the server is to be served on.
+// New returns the server that forwards /api/v1/ to settings.Server and serves the session of
+// settings.SignIn. Every request, but for a CORS preflight from one of origins, needs the bearer token
+// credential returns, and that token is never sent on. A request that carries an Origin header is served
+// only when origins lists it. addr is the loopback address the server is to be served on.
 func New(
 	ctx context.Context, settings Settings, addr string, origins []string, credential func() string,
 	logger *logging.Logger,
 ) (*http.Server, error) {
-	origin, err := parseOrigin(settings.Server)
+	origin, err := ParseOrigin(settings.Server)
 	if err != nil {
 		return nil, err
 	}
-	client, err := httpclient.New(
-		httpclient.WithLogger(logger),
-		// The client's own filter of this name sends on the correlation ID of the request.
-		httpclient.WithFilter(httpclient.NewFilter("execution-context", httpclient.OrderExecutionContext,
-			func(next httpclient.Transport) httpclient.Transport { return next })),
-	)
+	client, err := newClient(logger)
 	if err != nil {
 		return nil, err
 	}
 	forward := &forwarder{origin: origin, signIn: settings.SignIn, anonymous: client}
 	mux := http.NewServeMux()
 	mux.Handle("/api/v1/", httpserver.Handler(forward.serve))
+	handleSession(mux, settings.SignIn)
 	builder, err := admission.New(mux, addr, origins, logger)
 	if err != nil {
 		return nil, err
@@ -87,9 +87,28 @@ func New(
 		BearerTokenFunc(credential, securityctx.User("app")).Build(ctx)
 }
 
-// parseOrigin returns the URL of server, which is an origin that a token may be sent to: anything but
+// newClient returns a client that sends no token.
+func newClient(logger *logging.Logger) (*httpclient.Client, error) {
+	return httpclient.New(
+		httpclient.WithLogger(logger),
+		// The client's own filter of this name sends on the correlation ID of the request.
+		httpclient.WithFilter(httpclient.NewFilter("execution-context", httpclient.OrderExecutionContext,
+			func(next httpclient.Transport) httpclient.Transport { return next })),
+	)
+}
+
+// clientOf returns client with the tokens of source, which it sends to origin alone.
+func clientOf(client *httpclient.Client, origin *url.URL, source httpclient.TokenSource) (*httpclient.Client, error) {
+	auth, err := httpclient.OAuth2(source, httpclient.WithOAuth2BoundOrigin(origin.String()))
+	if err != nil {
+		return nil, err
+	}
+	return client.With(httpclient.WithFilter(auth))
+}
+
+// ParseOrigin returns the URL of server, which is an origin that a token may be sent to: anything but
 // https would send it in cleartext over the network.
-func parseOrigin(server string) (*url.URL, error) {
+func ParseOrigin(server string) (*url.URL, error) {
 	u, err := url.Parse(server)
 	if err != nil || u.Hostname() == "" || server != u.Scheme+"://"+u.Host {
 		return nil, fmt.Errorf("the server %q is not an origin, such as https://factory.example", server)
@@ -122,11 +141,7 @@ func (f *forwarder) clientOf(source httpclient.TokenSource) (*httpclient.Client,
 	if f.source == source {
 		return f.client, nil
 	}
-	auth, err := httpclient.OAuth2(source, httpclient.WithOAuth2BoundOrigin(f.origin.String()))
-	if err != nil {
-		return nil, err
-	}
-	client, err := f.anonymous.With(httpclient.WithFilter(auth))
+	client, err := clientOf(f.anonymous, f.origin, source)
 	if err != nil {
 		return nil, err
 	}
@@ -171,10 +186,10 @@ func (f *forwarder) serve(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return unreachable(r.Method, err)
 	}
-	if response.StatusCode == http.StatusForbidden && codeOf(answer) == "forbidden" {
+	if notAllowed(response.StatusCode, answer) {
 		f.signIn.Forget(ctx, source)
 		return &httpserver.Rejection{
-			Status: http.StatusForbidden, Code: "account_not_allowed", Message: "This account is not allowed.",
+			Status: http.StatusForbidden, Code: codeAccountNotAllowed, Message: messageNotAllowed,
 		}
 	}
 	copyHeaders(w.Header(), response.Header, "Content-Type", "ETag")
@@ -191,13 +206,13 @@ func copyHeaders(to, from http.Header, names ...string) {
 	}
 }
 
-// codeOf returns the code of a problem, or nothing when body holds none.
-func codeOf(body []byte) string {
+// notAllowed reports whether an answer of the server says that it does not allow the account.
+func notAllowed(status int, body []byte) bool {
 	var problem struct {
 		Code string `json:"code"`
 	}
 	_ = json.Unmarshal(body, &problem)
-	return problem.Code
+	return status == http.StatusForbidden && problem.Code == "forbidden"
 }
 
 func signedOut() error {

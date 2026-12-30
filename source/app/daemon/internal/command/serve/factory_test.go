@@ -15,6 +15,7 @@ import (
 
 	cli "go.vipengele.org/cli/core"
 	"go.vipengele.org/cli/spec"
+	"go.vipengele.org/commons/logging"
 	"go.vipengele.org/httpclient"
 
 	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/factory"
@@ -44,6 +45,7 @@ func (s *source) Token(context.Context) (httpclient.Token, error) {
 
 // signIn is a sign-in that a test starts and that Forget ends.
 type signIn struct {
+	factory.SignedOut
 	mu     sync.Mutex
 	source httpclient.TokenSource
 }
@@ -113,7 +115,7 @@ func (b *backend) authorizations() []string {
 }
 
 func command(server string, who factory.SignIn) *spec.Command {
-	return newCommand(testCases, func(*spec.Invocation) (factory.Settings, error) {
+	return newCommand(testCases, func(*logging.Logger) (factory.Settings, error) {
 		return factory.Settings{Server: server, SignIn: who}, nil
 	})
 }

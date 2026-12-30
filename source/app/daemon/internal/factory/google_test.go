@@ -1,0 +1,513 @@
+package factory
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"go.vipengele.org/commons/logging"
+	"go.vipengele.org/keychain"
+	"go.vipengele.org/oauth"
+)
+
+const (
+	credential = "the-credential-of-the-app-0123456789"
+	page       = "http://localhost:5173"
+	version    = "/api/v1/version"
+)
+
+// vault is a Keychain that holds one secret. It fails every change with err.
+type vault struct {
+	mu    sync.Mutex
+	value string
+	err   error
+}
+
+func (v *vault) Get(context.Context, string, string) (string, error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.value == "" {
+		return "", keychain.ErrNotFound
+	}
+	return v.value, nil
+}
+
+func (v *vault) Set(_ context.Context, _, _, value string) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.err == nil {
+		v.value = value
+	}
+	return v.err
+}
+
+func (v *vault) Delete(context.Context, string, string) error {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.err == nil && v.value == "" {
+		return keychain.ErrNotFound
+	}
+	if v.err == nil {
+		v.value = ""
+	}
+	return v.err
+}
+
+func (v *vault) fail(err error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.err = err
+}
+
+func (v *vault) holds() string {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.value
+}
+
+// output is a log that is written while it is read.
+type output struct {
+	mu   sync.Mutex
+	text bytes.Buffer
+}
+
+func (o *output) Write(p []byte) (int, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.text.Write(p)
+}
+
+func (o *output) String() string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.text.String()
+}
+
+// idToken returns an ID token of email that n tells apart from the others.
+func idToken(email string, n int) string {
+	claims, _ := json.Marshal(map[string]any{"email": email, "exp": time.Now().Add(time.Hour).Unix(), "n": n})
+	return "e30." + base64.RawURLEncoding.EncodeToString(claims) + ".token-signature"
+}
+
+// world is a daemon with a fake Google, Factory, browser and Keychain. A test sets the functions before
+// the requests that reach them.
+type world struct {
+	t                *testing.T
+	google, factory  *httptest.Server
+	handler          http.Handler
+	signIn           *Google
+	vault            *vault
+	log              *output
+	browse           func(callback string) // ends the browser step at callback, which carries a code
+	renew, answer    http.HandlerFunc
+	mu               sync.Mutex
+	issued           int
+	revoked, bearers []string
+	authorizations   []url.Values
+}
+
+// issue answers with new tokens of email, and with refresh as the refresh token unless it is empty.
+func (w *world) issue(rw http.ResponseWriter, email, refresh string) {
+	w.mu.Lock()
+	w.issued++
+	n := w.issued
+	w.mu.Unlock()
+	rw.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(rw).Encode(map[string]any{
+		"access_token": "token-access", "token_type": "Bearer", "expires_in": 3600,
+		"id_token": idToken(email, n), "refresh_token": refresh,
+	})
+}
+
+func (w *world) revocations() []string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return slices.Clone(w.revoked)
+}
+
+// newWorld starts a daemon whose Keychain holds stored. Google signs in me@example.com, renews with no new
+// refresh token, and the Factory answers 200.
+func newWorld(t *testing.T, stored string) *world {
+	t.Helper()
+	w := &world{t: t, vault: &vault{value: stored}, log: &output{}}
+	w.browse = func(callback string) { get(callback) }
+	w.renew = func(rw http.ResponseWriter, _ *http.Request) { w.issue(rw, "me@example.com", "") }
+	w.answer = func(rw http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(rw, "{}") }
+
+	w.google = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		switch {
+		case r.URL.Path == "/revoke":
+			w.mu.Lock()
+			w.revoked = append(w.revoked, r.Form.Get("token"))
+			w.mu.Unlock()
+		case r.Form.Get("grant_type") == "refresh_token":
+			w.renew(rw, r)
+		default:
+			w.issue(rw, "me@example.com", "token-refresh-"+r.Form.Get("code"))
+		}
+	}))
+	w.factory = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		w.mu.Lock()
+		w.bearers = append(w.bearers, r.Header.Get("Authorization"))
+		w.mu.Unlock()
+		w.answer(rw, r)
+	}))
+	w.start()
+	t.Cleanup(func() {
+		w.signIn.Stop(context.Background())
+		w.google.Close()
+		w.factory.Close()
+		for _, secret := range []string{"token-", "@example.com", credential, "the-secret"} {
+			if strings.Contains(w.log.String(), secret) {
+				t.Errorf("the log holds %q: %s", secret, w.log)
+			}
+		}
+	})
+	return w
+}
+
+func get(address string) {
+	if response, err := http.Get(address); err == nil {
+		_ = response.Body.Close()
+	}
+}
+
+// start starts the daemon, again when it has run before.
+func (w *world) start() {
+	w.t.Helper()
+	logger, err := logging.New(logging.Options{Writer: w.log})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	if w.signIn != nil {
+		w.signIn.Stop(w.t.Context())
+	}
+	w.signIn, err = newGoogle(w.factory.URL, oauth.Config{
+		AuthorizationURL: w.google.URL + "/auth", TokenURL: w.google.URL + "/token",
+		RevocationURL: w.google.URL + "/revoke", ClientID: "client",
+	}, "the-secret", w.vault, w.openBrowser, logger)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	server, err := New(w.t.Context(), Settings{Server: w.factory.URL, SignIn: w.signIn}, "127.0.0.1:4710",
+		[]string{page}, func() string { return credential }, logger)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	w.handler = server.Handler
+}
+
+func (w *world) openBrowser(_ context.Context, address string) error {
+	u, err := url.Parse(address)
+	if err != nil {
+		return err
+	}
+	query := u.Query()
+	w.mu.Lock()
+	w.authorizations = append(w.authorizations, query)
+	code := strconv.Itoa(len(w.authorizations))
+	w.mu.Unlock()
+	go w.browse(query.Get("redirect_uri") + "?" + url.Values{"code": {code}, "state": {query.Get("state")}}.Encode())
+	return nil
+}
+
+// send sends a request with the credential.
+func (w *world) send(method, path string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, "http://127.0.0.1:4710"+path, nil)
+	request.Header.Set("Authorization", "Bearer "+credential)
+	recorder := httptest.NewRecorder()
+	w.handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+// session sends method to the session and returns the one it answers.
+func (w *world) session(method string) Session {
+	w.t.Helper()
+	answer := w.send(method, sessionPath)
+	var s Session
+	if err := json.Unmarshal(answer.Body.Bytes(), &s); err != nil || answer.Code != http.StatusOK {
+		w.t.Fatalf("%s: %d %s", method, answer.Code, answer.Body)
+	}
+	return s
+}
+
+// expect checks that s has the state, the email and the code of a problem, each empty for none.
+func (w *world) expect(s Session, state, email, code string) {
+	w.t.Helper()
+	got := ""
+	if s.Problem != nil {
+		got = s.Problem.Code
+	}
+	if s.State != state || s.Email != email || got != code {
+		w.t.Errorf("session = %+v with the problem %q, want %q, %q and %q", s, got, state, email, code)
+	}
+}
+
+// settled signs in and returns the session once the sign-in has ended.
+func (w *world) settled() Session {
+	w.t.Helper()
+	w.expect(w.session(http.MethodPost), stateSigningIn, "", "")
+	w.signIn.signIns.Wait()
+	return w.session(http.MethodGet)
+}
+
+func eventually(t *testing.T, what string, done func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); !done(); time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s did not happen", what)
+		}
+	}
+}
+
+func forbidden(rw http.ResponseWriter, _ *http.Request) {
+	rw.WriteHeader(http.StatusForbidden)
+	_, _ = io.WriteString(rw, `{"code":"forbidden"}`)
+}
+
+func TestASignInIsKeptAcrossARestart(t *testing.T) {
+	w := newWorld(t, "")
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", "")
+	w.expect(w.settled(), stateSignedIn, "me@example.com", "")
+
+	query := w.authorizations[0]
+	if query.Get("scope") != "openid email profile" || query.Get("access_type") != "offline" || query.Get("prompt") != "consent" {
+		t.Errorf("authorization = %v", query)
+	}
+	if got := w.vault.holds(); got != "token-refresh-1" {
+		t.Errorf("the Keychain holds %q, want the refresh token alone", got)
+	}
+	w.start()
+	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusOK {
+		t.Errorf("%d %s, want it forwarded", answer.Code, answer.Body)
+	}
+	w.expect(w.session(http.MethodGet), stateSignedIn, "me@example.com", "")
+	if len(w.bearers) != 2 {
+		t.Errorf("the Factory got %d requests, want the check and the forwarded one", len(w.bearers))
+	}
+	for i, bearer := range w.bearers {
+		if emailOf(bearer) != "me@example.com" {
+			t.Errorf("request %d did not carry an ID token", i)
+		}
+	}
+}
+
+func TestTheSessionNeedsTheCredential(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodDelete} {
+		recorder := httptest.NewRecorder()
+		w.handler.ServeHTTP(recorder, httptest.NewRequest(method, "http://127.0.0.1:4710"+sessionPath, nil))
+		if recorder.Code != http.StatusUnauthorized {
+			t.Errorf("%s: status = %d, want 401", method, recorder.Code)
+		}
+		preflight := httptest.NewRequest(http.MethodOptions, "http://127.0.0.1:4710"+sessionPath, nil)
+		preflight.Header.Set("Origin", page)
+		preflight.Header.Set("Access-Control-Request-Method", method)
+		recorder = httptest.NewRecorder()
+		w.handler.ServeHTTP(recorder, preflight)
+		if !strings.Contains(recorder.Header().Get("Access-Control-Allow-Methods"), method) {
+			t.Errorf("%s: a preflight from the page answers %v", method, recorder.Header())
+		}
+	}
+	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
+}
+
+func TestSigningOutRevokesAndForgets(t *testing.T) {
+	for name, googleAnswers := range map[string]bool{"Google answers": true, "Google is gone": false} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, "token-refresh")
+			if !googleAnswers {
+				w.google.Close()
+			}
+			w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
+			if got := w.vault.holds(); got != "" {
+				t.Errorf("the Keychain holds %q", got)
+			}
+			if got := w.revocations(); googleAnswers && !slices.Equal(got, []string{"token-refresh"}) {
+				t.Errorf("revoked %q", got)
+			}
+			if answer := w.send(http.MethodGet, version); answer.Code != http.StatusUnauthorized {
+				t.Errorf("status = %d, want 401", answer.Code)
+			}
+		})
+	}
+}
+
+func TestASignOutThatLeavesTheTokenInTheKeychainFailsAndCanBeRepeated(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.vault.fail(errors.New("locked"))
+	if answer := w.send(http.MethodDelete, sessionPath); answer.Code != http.StatusInternalServerError {
+		t.Errorf("%d %s, want 500", answer.Code, answer.Body)
+	}
+	w.vault.fail(nil)
+	w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
+	if got := w.vault.holds(); got != "" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+}
+
+func TestASignInTheServerDoesNotTakeIsNotKept(t *testing.T) {
+	for name, tc := range map[string]struct {
+		answer  http.HandlerFunc
+		code    string
+		revoked []string
+	}{
+		"the account is refused": {forbidden, codeAccountNotAllowed, []string{"token-refresh-1"}},
+		"another 403": {func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusForbidden) },
+			codeServerUnreachable, nil},
+		"the token is refused": {func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusUnauthorized) },
+			codeSignInFailed, nil},
+		"no answer": {func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }, codeServerUnreachable, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, "")
+			w.answer = tc.answer
+			w.expect(w.settled(), stateSignedOut, "", tc.code)
+			if got := w.vault.holds(); got != "" {
+				t.Errorf("the Keychain holds %q", got)
+			}
+			if got := w.revocations(); !slices.Equal(got, tc.revoked) {
+				t.Errorf("revoked %q, want %q", got, tc.revoked)
+			}
+		})
+	}
+}
+
+func TestAnAccountRefusedLaterIsRevokedAndForgotten(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.answer = forbidden
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusForbidden {
+		t.Errorf("status = %d, want 403", answer.Code)
+	}
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeAccountNotAllowed)
+	if got := w.vault.holds(); got != "" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+	if got := w.revocations(); !slices.Equal(got, []string{"token-refresh"}) {
+		t.Errorf("revoked %q", got)
+	}
+}
+
+func TestASignInNobodyFinishesEndsAndKeepsTheOneBefore(t *testing.T) {
+	for stored, state := range map[string]string{"": stateSignedOut, "token-refresh": stateSignedIn} {
+		w := newWorld(t, stored)
+		w.browse = func(string) {}
+		w.signIn.timeout = 10 * time.Millisecond
+		w.expect(w.settled(), state, "", codeSignInFailed)
+		if got := w.vault.holds(); got != stored {
+			t.Errorf("the Keychain holds %q, want %q", got, stored)
+		}
+	}
+	if signInTimeout != 5*time.Minute {
+		t.Errorf("a person has %s", signInTimeout)
+	}
+}
+
+func TestASecondSignInReplacesTheFirst(t *testing.T) {
+	w := newWorld(t, "")
+	callbacks := make(chan string, 2)
+	w.browse = func(callback string) { callbacks <- callback }
+	w.session(http.MethodPost)
+	first := <-callbacks
+	w.session(http.MethodPost)
+	second := <-callbacks
+	get(first)
+	w.expect(w.session(http.MethodGet), stateSigningIn, "", "")
+	get(second)
+	w.signIn.signIns.Wait()
+	w.expect(w.session(http.MethodGet), stateSignedIn, "me@example.com", "")
+	if got := w.vault.holds(); got != "token-refresh-2" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+}
+
+func TestASignOutEndsASignInThatIsBeingChecked(t *testing.T) {
+	w := newWorld(t, "")
+	checking := make(chan struct{})
+	release := make(chan struct{})
+	w.answer = func(http.ResponseWriter, *http.Request) {
+		close(checking)
+		<-release
+	}
+	defer close(release)
+	w.session(http.MethodPost)
+	<-checking
+	w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
+	w.signIn.signIns.Wait()
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", "")
+	if got := w.vault.holds(); got != "" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+	if got := w.revocations(); !slices.Equal(got, []string{"token-refresh-1"}) {
+		t.Errorf("revoked %q", got)
+	}
+}
+
+func TestARenewalStoresANewRefreshToken(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.renew = func(rw http.ResponseWriter, _ *http.Request) { w.issue(rw, "me@example.com", "token-refresh-new") }
+	w.send(http.MethodGet, version)
+	if got := w.vault.holds(); got != "token-refresh-new" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+}
+
+func TestOnlyARefusedRenewalForgetsTheSignIn(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.renew = func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusServiceUnavailable) }
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusBadGateway {
+		t.Errorf("status = %d, want 502", answer.Code)
+	}
+	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
+
+	w.renew = func(rw http.ResponseWriter, _ *http.Request) {
+		rw.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(rw, `{"error":"invalid_grant"}`)
+	}
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusUnauthorized {
+		t.Errorf("status = %d, want 401", answer.Code)
+	}
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
+	if got := w.vault.holds(); got != "" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+}
+
+func TestALateRenewalDoesNotRestoreASignInThatEnded(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	renewing := make(chan struct{})
+	release := make(chan struct{})
+	w.renew = func(rw http.ResponseWriter, _ *http.Request) {
+		close(renewing)
+		<-release
+		w.issue(rw, "me@example.com", "token-refresh-new")
+	}
+	var requests sync.WaitGroup
+	requests.Go(func() { w.send(http.MethodGet, version) })
+	<-renewing
+	requests.Go(func() { w.send(http.MethodDelete, sessionPath) })
+	eventually(t, "the sign-out", func() bool { return w.vault.holds() == "" })
+	close(release)
+	requests.Wait()
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", "")
+	if got := w.vault.holds(); got != "" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+	if got := w.revocations(); !slices.Equal(got, []string{"token-refresh-new"}) {
+		t.Errorf("revoked %q, want the token of the renewal", got)
+	}
+}

@@ -33,16 +33,11 @@ const (
 // daemon then acts for the maintainer, so it never admits any program on the machine.
 var ErrNoCredential = errors.New("serve without --mock requires --credential-stdin")
 
-// New returns the "serve" command, whose mock mode answers from cases. Without --mock nobody is
-// signed in, so the server, a name that never resolves, is not called.
-func New(cases fs.FS) *spec.Command {
-	return newCommand(cases, func(*spec.Invocation) (factory.Settings, error) {
-		return factory.Settings{Server: "https://factory.invalid", SignIn: factory.SignedOut{}}, nil
-	})
-}
+// New returns the "serve" command, whose mock mode answers from cases.
+func New(cases fs.FS) *spec.Command { return newCommand(cases, googleSettings) }
 
 // newCommand returns the "serve" command. settings is called only without --mock.
-func newCommand(cases fs.FS, settings func(*spec.Invocation) (factory.Settings, error)) *spec.Command {
+func newCommand(cases fs.FS, settings func(*logging.Logger) (factory.Settings, error)) *spec.Command {
 	mockFlag := spec.BoolFlag("mock", "serve mock data; nothing is stored and no setting is read")
 	portFlag := spec.IntFlag("port", "port on 127.0.0.1; 0 takes a free one", spec.Default(defaultPort))
 	originFlag := spec.StringSliceFlag("allow-origin",
@@ -86,9 +81,14 @@ func newCommand(cases fs.FS, settings func(*spec.Invocation) (factory.Settings, 
 				server, err = mock.New(ctx, cases, addr, origins, credential, logger)
 			} else {
 				var configured factory.Settings
-				if configured, err = settings(inv); err != nil {
+				if configured, err = settings(logger); err != nil {
 					return err
 				}
+				defer func() {
+					stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), drainGrace)
+					defer cancel()
+					configured.SignIn.Stop(stopping)
+				}()
 				server, err = factory.New(ctx, configured, addr, origins, credential, logger)
 			}
 			if err != nil {
