@@ -8,7 +8,8 @@
   },
   "dependencies": {
     "@vipengele/ts-core-host": "0.3.1",
-    "@vipengele/ts-core-httpserver": "0.3.0"
+    "@vipengele/ts-core-httpserver": "0.3.0",
+    "@agtk-factory/store": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.13.2",

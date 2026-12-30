@@ -11,7 +11,7 @@
 # The npm package source/brand is type checked, and source/app/ui is type checked and built.
 # The Cargo package source/app/shell is checked and built on Linux.
 # source/server/packages/contracts is type checked, its generated types are compared with the
-# contracts, source/server/packages/store and github and the Worker source/server/workers/api are type
+# contracts, source/server/packages/store and github and the Workers of source/server/workers are type
 # checked, each Worker is bundled and held to Cloudflare's size limit, and the imports of
 # source/server's workspace are held to their layers.
 # The release's build stage, toleo-build.yml, runs for source/factory and source/app with a made-up
@@ -125,7 +125,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [store, github, api, server]
+        project: [store, github, api, github-sync, sessions, server]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

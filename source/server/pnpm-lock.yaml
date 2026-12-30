@@ -245,6 +245,9 @@ importers:
 
   workers/api:
     dependencies:
+      '@agtk-factory/store':
+        specifier: workspace:*
+        version: link:../../packages/store
       '@vipengele/ts-core-host':
         specifier: 0.3.1
         version: 0.3.1
@@ -261,6 +264,56 @@ importers:
       '@vipengele/ts-core-common':
         specifier: 0.3.0
         version: 0.3.0
+      '@vitest/coverage-istanbul':
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+      wrangler:
+        specifier: 4.177.0
+        version: 4.177.0(vitest@5.1.2)
+
+  workers/github-sync:
+    dependencies:
+      '@agtk-factory/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      '@vipengele/ts-core-host':
+        specifier: 0.3.1
+        version: 0.3.1
+    devDependencies:
+      '@cloudflare/vitest-plugin':
+        specifier: 1.13.2
+        version: 1.13.2(vitest@5.1.2)
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
+      '@vitest/coverage-istanbul':
+        specifier: 5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-istanbul@5.1.2)(@vitest/coverage-v8@5.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+      wrangler:
+        specifier: 4.177.0
+        version: 4.177.0(vitest@5.1.2)
+
+  workers/sessions:
+    dependencies:
+      '@agtk-factory/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      '@vipengele/ts-core-host':
+        specifier: 0.3.1
+        version: 0.3.1
+    devDependencies:
+      '@cloudflare/vitest-plugin':
+        specifier: 1.13.2
+        version: 1.13.2(vitest@5.1.2)
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
       '@vitest/coverage-istanbul':
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)

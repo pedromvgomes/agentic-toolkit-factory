@@ -72,6 +72,14 @@ components:
   - name: api
     dir: source/server/workers/api
     runner: vitest
+  # A Worker of source/server's workspace. Its tests run in workerd.
+  - name: github-sync
+    dir: source/server/workers/github-sync
+    runner: vitest
+  # A Worker of source/server's workspace. Its tests run in workerd.
+  - name: sessions
+    dir: source/server/workers/sessions
+    runner: vitest
   - name: brand
     dir: source/brand
     runner: vitest

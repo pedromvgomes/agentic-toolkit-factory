@@ -46,9 +46,9 @@ install: install-brand install-app-ui install-server install-rest-api install-se
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-server ## The build stage of CI
+ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-github-sync build-sessions build-server ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api ## The test stage of CI
+ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api test-github-sync test-sessions ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -396,10 +396,11 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 # ---- source/server ------------------------------------------------------------------------------
 
 .PHONY: install-server check-server-imports generate-contracts build-contracts test-contracts
-.PHONY: build-store test-store build-github test-github build-api test-api build-server
+.PHONY: build-store test-store build-github test-github build-api test-api build-server dev-server
+.PHONY: build-github-sync test-github-sync build-sessions test-sessions
 
-# The Workers that build-server bundles.
-SERVER_WORKERS := api
+# The Workers that build-server bundles and dev-server runs.
+SERVER_WORKERS := api github-sync sessions
 
 # Cloudflare's limit on a Worker's size, the Free plan's as the Paid one's: 64 MiB uncompressed, with no
 # limit on the compressed size. https://developers.cloudflare.com/workers/platform/limits/#worker-size
@@ -458,6 +459,44 @@ build-api: check-server-imports ## Type check source/server/workers/api
 test-api: ## Test source/server/workers/api, in workerd
 	cd source/server/workers/api
 	pnpm test
+
+build-github-sync: check-server-imports ## Type check source/server/workers/github-sync
+	cd source/server/workers/github-sync
+	pnpm exec tsc --noEmit
+
+test-github-sync: ## Test source/server/workers/github-sync, in workerd
+	cd source/server/workers/github-sync
+	pnpm test
+
+build-sessions: check-server-imports ## Type check source/server/workers/sessions
+	cd source/server/workers/sessions
+	pnpm exec tsc --noEmit
+
+test-sessions: ## Test source/server/workers/sessions, in workerd
+	cd source/server/workers/sessions
+	pnpm test
+
+# One `wrangler dev` per Worker, on ports from 8787 in the order of SERVER_WORKERS, over one local state.
+# Wrangler's dev registry connects the service bindings. They end together: when one ends, or make is
+# stopped, the trap ends the others. Each takes a free inspector port: started together, they race for
+# the default one, and a loser does not start.
+dev-server: export WRANGLER_SEND_METRICS := false
+dev-server: ## Run the Workers of source/server on localhost
+	cd source/server
+	pids=
+	trap 'kill $$pids 2>/dev/null || true' EXIT
+	port=8787
+	for worker in $(SERVER_WORKERS); do
+	  (cd "workers/$$worker" && exec node_modules/.bin/wrangler dev --port "$$port" --inspector-port 0 \
+	    --persist-to ../../.wrangler/state --show-interactive-dev-session=false) &
+	  pids="$$pids $$!"
+	  port=$$((port + 1))
+	done
+	# `wait -n` is not in the bash of macOS.
+	while true; do
+	  for pid in $$pids; do kill -0 "$$pid" 2>/dev/null || exit 1; done
+	  sleep 1
+	done
 
 # A dry run bundles what a deployment uploads, prints its size and reaches no account.
 build-server: export WRANGLER_SEND_METRICS := false
