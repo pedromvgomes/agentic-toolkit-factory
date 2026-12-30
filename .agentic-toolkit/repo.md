@@ -108,6 +108,7 @@ gmake ci              # CI's build-* then test-* targets: not the browser suite,
 gmake build-app-daemon   # one stage of one project; every project has its own targets
 gmake dev-server      # runs the server's three Workers with wrangler on localhost, on ports from 8787
 gmake build-server    # bundles each Worker with a dry run and holds it to Cloudflare's size limit
+gmake deploy-server   # migrates and deploys to Cloudflare; deploy_workers.yml runs it, see docs/DEPLOY.md
 gmake check-server-imports   # the import check of source/server
 gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-sign-release   # tests the release signing script, with minisign
@@ -129,5 +130,8 @@ A new project under `source/` needs a component in `.lydite/components.yml` and 
 `ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
 its own; both call targets the `Makefile` gets for the project. A new package or Worker of `source/server`
 needs its component and its targets, and goes in the `matrix.project` lists of the `server` jobs; the
-workspace has one `.gt-repo.yaml` entry. A new Worker also goes in the `Makefile`'s `SERVER_WORKERS`. A new `go.mod` is listed or excluded in
-`.toleo.yaml`, or `toleo check` fails.
+workspace has one `.gt-repo.yaml` entry. A new Worker also goes in the `Makefile`'s `SERVER_WORKERS` and in
+`deploy-server`'s deploy order, after the Worker its service binding names; a new D1 database goes in that
+target's id substitution and migration list. A new `go.mod` is listed or excluded in
+`.toleo.yaml`, or `toleo check` fails. A new toleo module needs its case in `toleo-build.yml` and
+`toleo-ship.yml`, or its release fails.
