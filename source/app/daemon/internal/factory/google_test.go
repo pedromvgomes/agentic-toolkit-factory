@@ -519,6 +519,19 @@ func TestOnlyARefusedRenewalForgetsTheSignIn(t *testing.T) {
 	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
 
 	w.renew = func(rw http.ResponseWriter, _ *http.Request) {
+		rw.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(rw, `{"error":"invalid_client"}`)
+	}
+	answer := w.send(http.MethodGet, version)
+	if answer.Code != http.StatusBadGateway || !strings.Contains(answer.Body.String(), "google_client_refused") {
+		t.Errorf("%d %s, want 502 google_client_refused", answer.Code, answer.Body)
+	}
+	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
+	if got := w.vault.holds(); got != "token-refresh" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+
+	w.renew = func(rw http.ResponseWriter, _ *http.Request) {
 		rw.WriteHeader(http.StatusBadRequest)
 		_, _ = io.WriteString(rw, `{"error":"invalid_grant"}`)
 	}

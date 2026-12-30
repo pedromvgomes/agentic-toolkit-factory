@@ -178,13 +178,22 @@ func (g *Google) newAccount(refreshToken string) (*account, error) {
 		}),
 		oauth.WithOnRefused(func(ctx context.Context, err *httpclient.TokenRefusedError) {
 			g.logger.WarnContext(ctx, "Google refused to renew the sign-in", "error", err)
-			g.drop(ctx, a, &Problem{Code: codeSignInFailed, Message: "Google has ended the sign-in. Sign in again."})
+			if endsGrant(err) {
+				g.drop(ctx, a, &Problem{Code: codeSignInFailed, Message: "Google has ended the sign-in. Sign in again."})
+			}
 		}))
 	if err != nil {
 		return nil, err
 	}
 	a.source = source
 	return a, nil
+}
+
+// endsGrant reports whether err says that the refresh token cannot be used again. Any other refusal, such
+// as that of a mistyped client secret, leaves it good.
+func endsGrant(err *httpclient.TokenRefusedError) bool {
+	// Google answers unauthorized_client to a refresh token that another client was given.
+	return err.Code == "invalid_grant" || err.Code == "unauthorized_client"
 }
 
 // Token returns a new ID token of the account.

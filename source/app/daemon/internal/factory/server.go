@@ -175,7 +175,10 @@ func (f *forwarder) serve(w http.ResponseWriter, r *http.Request) error {
 
 	response, err := client.RoundTrip(request)
 	if refused := (*httpclient.TokenRefusedError)(nil); errors.As(err, &refused) {
-		return signedOut()
+		if endsGrant(refused) {
+			return signedOut()
+		}
+		return clientRefused(err)
 	}
 	if err != nil {
 		return unreachable(r.Method, err)
@@ -218,6 +221,15 @@ func notAllowed(status int, body []byte) bool {
 func signedOut() error {
 	return &httpserver.Rejection{
 		Status: http.StatusUnauthorized, Code: httpserver.CodeUnauthenticated, Message: "Not signed in",
+	}
+}
+
+// clientRefused is the answer when Google will not renew for the app's client. The sign-in is kept.
+func clientRefused(err error) error {
+	return &httpserver.Rejection{
+		Status: http.StatusBadGateway, Code: "google_client_refused",
+		Message: "Google did not accept the app's client. Check google.client_id and google.client_secret in config.yaml.",
+		Err:     err,
 	}
 }
 
