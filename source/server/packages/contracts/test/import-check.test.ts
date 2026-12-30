@@ -39,6 +39,11 @@ const api = "workers/api/src";
 test.each([
   ["controller-calls-services-only", "domains/merge/controller.ts", "./repository.ts"],
   ["controller-calls-services-only", "domains/merge/controller.ts", "./gateway.ts"],
+  [
+    "controller-calls-services-only",
+    "domains/merge/controller.ts",
+    "../../../../../packages/store/src/index.ts",
+  ],
   ["nothing-below-imports-a-controller", "domains/merge/service.ts", "./controller.ts"],
   ["repositories-and-gateways-import-no-service", "domains/merge/repository.ts", "./service.ts"],
   ["repository-imports-no-gateway", "domains/merge/repository.ts", "./gateway.ts"],

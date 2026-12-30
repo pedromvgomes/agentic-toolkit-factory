@@ -5,12 +5,12 @@
   "forbidden": [
     {
       "name": "controller-calls-services-only",
-      "comment": "A controller calls a service, never a repository, a gateway or another controller.",
+      "comment": "A controller calls a service, never a repository, a gateway, another controller, the store or GitHub.",
       "severity": "error",
       "from": { "path": "/src/domains/([^/]+)/controller[./]" },
       "to": {
-        "path": "/src/domains/[^/]+/(controller|repository|gateway)[./]",
-        "pathNot": "/src/domains/$1/controller[./]"
+        "path": ["/src/domains/[^/]+/(controller|repository|gateway)[./]", "^packages/(store|github)/"],
+        "pathNot": ["/src/domains/$1/controller[./]", "/src/domains/[^/]+/service[./]"]
       }
     },
     {
