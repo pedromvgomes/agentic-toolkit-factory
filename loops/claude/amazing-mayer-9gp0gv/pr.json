@@ -1,17 +1,197 @@
 {
   "branch": "claude/amazing-mayer-9gp0gv",
   "created": "2026-12-30T11:55:26Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:denial-of-service",
+      "commit": "2ae2f1e9ac096b7b3e66a6b5bb88513a48efb467",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:denial-of-service",
+        "failure_scenario": "The maintainer runs the script without a kept refresh token, so signIn() listens on a free 127.0.0.1 port and waits while they answer Google's consent page. Meanwhile a local port scanner, or a web page probing loopback ports with no-cors fetches, sends `GET /` to that port. searchParams.get(\"state\") is null, so the handler answers 400 and still calls resolve(searchParams). The main flow closes the server and throws \"the redirect carries the wrong state\". When the maintainer finishes the consent, Google's redirect gets connection refused and no token is printed. With `GET //`, `new URL(\"//\", redirectUri)` throws in the 'request' listener and the process dies with an uncaught exception.",
+        "fingerprint": "b8894aee4ab3",
+        "issue": "The loopback server treats the first request to `/` as the answer to the sign-in, whatever state it carries. A request without this sign-in's state is not ignored: it resolves the promise, closes the server and makes the script throw. A request target that does not parse, such as `//`, does the same through an uncaught `new URL` exception in the request handler. The writer is any program on the machine or any web page open in its browser, which docs/THREAT_MODEL.md lists as untrusted for this port. They gain only the power to abort the maintainer's sign-in. No code or token leaks and the failure is visible, but the real redirect then meets a closed port.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/scripts/google-id-token.ts",
+        "reviewed_head": "d05a5d8be35ed1c6a7f5378f2b723f857ec5a404",
+        "roots": [
+          5097702682
+        ],
+        "severity": "AMBER",
+        "start_line": 128,
+        "thread_text": "**AMBER \u2014 security:denial-of-service**\n\nThe loopback server treats the first request to `/` as the answer to the sign-in, whatever state it carries. A request without this sign-in's state is not ignored: it resolves the promise, closes the server and makes the script throw. A request target that does not parse, such as `//`, does the same through an uncaught `new URL` exception in the request handler. The writer is any program on the machine or any web page open in its browser, which docs/THREAT_MODEL.md lists as untrusted for this port. They gain only the power to abort the maintainer's sign-in. No code or token leaks and the failure is visible, but the real redirect then meets a closed port.\n\n**Fails when:** The maintainer runs the script without a kept refresh token, so signIn() listens on a free 127.0.0.1 port and waits while they answer Google's consent page. Meanwhile a local port scanner, or a web page probing loopback ports with no-cors fetches, sends `GET /` to that port. searchParams.get(\"state\") is null, so the handler answers 400 and still calls resolve(searchParams). The main flow closes the server and throws \"the redirect carries the wrong state\". When the maintainer finishes the consent, Google's redirect gets connection refused and no token is printed. With `GET //`, `new URL(\"//\", redirectUri)` throws in the 'request' listener and the process dies with an uncaught exception.\n\nResolve only when the state matches. Answer 400 to anything else and keep listening, and also answer 400 to a target that does not parse (for example with `URL.parse`, which returns null). Change the \"refuses a redirect with the wrong state\" test to assert that a later correct redirect still succeeds.\n\n<sub>reported by unified \u00b7 2 instances agreed</sub>\n\n<!-- agtk:finding v1 b8894aee4ab3 -->\n"
+      },
+      "fingerprint": "b8894aee4ab3",
+      "fix_files": [
+        "source/server/workers/api/scripts/google-id-token.ts",
+        "source/server/workers/api/scripts/google-id-token.test.ts"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 128,
+      "loses": "The maintainer signing in loses that sign-in.",
+      "needs": [
+        {
+          "condition": "Another program or page hits the random loopback port while the sign-in waits",
+          "line": "source/server/workers/api/scripts/google-id-token.ts:87"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/server/workers/api/scripts/google-id-token.ts",
+      "reachable_by": "source/server/workers/api/scripts/google-id-token.ts:106",
+      "reason": "A stray request ended the sign-in.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "refuses a redirect with %s",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:authentication",
+      "commit": "e4fc750188b44fb8048630d73b9d733d56b2dbc3",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:authentication",
+        "failure_scenario": "The operator follows scripts/README.md, which asks for \"your account's address\" without restriction, and sets APP_ALLOWED_EMAIL to an address on a custom or Workspace domain. Later the domain lapses, or its administrator gives the address to someone else. The new holder has a Google account with that address, so its `sub` differs but its email is the same and verified. They sign in through an OAuth client listed in APP_GOOGLE_CLIENT_IDS, whose ID is not secret, provided its consent screen admits them. They send the ID token as `Authorization: Bearer` to the api Worker. `verify` returns ok, the principal is added to `admitted`, and the authorizer lets a different Google account in.",
+        "fingerprint": "8b400a9814c9",
+        "issue": "The allowlist identifies the one trusted Google account only by the `email` claim of the token. An email address is reassignable. The stable identifier of a Google account is `sub`. For an address that is neither @gmail.com nor in a Google Workspace domain (no `hd` claim), `email_verified: true` says only that the address was verified when the Google account was made, not that its holder still owns it. ADR 0005 and the threat model trust \"one Google account\", but this check trusts whoever has a Google account that carries the address. That person gets every route of the API. Today that is only the version, but the same authorizer guards every operation of the contract. One step is unconfirmed: the source of `@vipengele/ts-core-auth` 0.3.0 was not available, so whether it also requires `hd` or a Gmail address could not be read. The tests show that a token with neither is accepted: `test/google.ts` signs one for maintainer@example.com without `hd`, and it is served with 200.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/src/auth.ts",
+        "reviewed_head": "d05a5d8be35ed1c6a7f5378f2b723f857ec5a404",
+        "roots": [
+          5097702690
+        ],
+        "severity": "AMBER",
+        "start_line": 29,
+        "thread_text": "**AMBER \u2014 security:authentication**\n\nThe allowlist identifies the one trusted Google account only by the `email` claim of the token. An email address is reassignable. The stable identifier of a Google account is `sub`. For an address that is neither @gmail.com nor in a Google Workspace domain (no `hd` claim), `email_verified: true` says only that the address was verified when the Google account was made, not that its holder still owns it. ADR 0005 and the threat model trust \"one Google account\", but this check trusts whoever has a Google account that carries the address. That person gets every route of the API. Today that is only the version, but the same authorizer guards every operation of the contract. One step is unconfirmed: the source of `@vipengele/ts-core-auth` 0.3.0 was not available, so whether it also requires `hd` or a Gmail address could not be read. The tests show that a token with neither is accepted: `test/google.ts` signs one for maintainer@example.com without `hd`, and it is served with 200.\n\n**Fails when:** The operator follows scripts/README.md, which asks for \"your account's address\" without restriction, and sets APP_ALLOWED_EMAIL to an address on a custom or Workspace domain. Later the domain lapses, or its administrator gives the address to someone else. The new holder has a Google account with that address, so its `sub` differs but its email is the same and verified. They sign in through an OAuth client listed in APP_GOOGLE_CLIENT_IDS, whose ID is not secret, provided its consent screen admits them. They send the ID token as `Authorization: Bearer` to the api Worker. `verify` returns ok, the principal is added to `admitted`, and the authorizer lets a different Google account in.\n\nAlso pin the account's `sub`: add a setting such as APP_ALLOWED_SUBJECT and add the principal to `admitted` only when the verified subject matches, if the verifier's result exposes it. Otherwise, state in scripts/README.md and the threat model that APP_ALLOWED_EMAIL must be an address Google is authoritative for (@gmail.com, or a Workspace domain the maintainer controls).\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 8b400a9814c9 -->\n"
+      },
+      "fingerprint": "8b400a9814c9",
+      "fix_files": [
+        "source/server/workers/api/scripts/README.md",
+        "docs/THREAT_MODEL.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 29,
+      "loses": "Another person's Google account is admitted.",
+      "needs": [
+        {
+          "condition": "The configured address passes to another person while still allowed",
+          "line": "source/server/workers/api/scripts/README.md:21"
+        },
+        {
+          "condition": "That person can obtain a token for one of the Factory's OAuth clients",
+          "line": "source/server/workers/api/src/auth.ts:29"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/server/workers/api/src/auth.ts",
+      "reachable_by": "source/server/workers/api/scripts/README.md:21",
+      "reason": "The account is known by email alone; the documents now restrict which addresses are safe.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a documented condition on the setting",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/workers/api/src/index.ts:12-15",
+        "source/server/workers/api/src/server.ts:69-77",
+        "source/server/workers/api/test/version.test.ts:33-35"
+      ],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Swap the last two arguments to `createServer(authenticator, authorizer, APP_COMMIT, APP_VERSION)`, or misspell `APP_COMMIT` in the destructuring. auth.test.ts checks only status 200 for the allowed account, and version.test.ts never loads index.ts, so every test passes. A Worker given APP_VERSION=0.1.0 and APP_COMMIT=e9077b3 then answers swapped values, or `dev` for the commit, on GET /api/v1/version. I found no current setter of these bindings in the tree, so this first shows when a release sets them.",
+        "fingerprint": "ae7bba868198",
+        "issue": "No test exercises how the deployed entry reads the release's version and commit. test/version.test.ts passes the values straight to createServer, and the tests that load src/index.ts never set APP_VERSION or APP_COMMIT or check the version body. Nothing in the tree sets these bindings for the Worker either (wrangler.jsonc has no `vars`). The suite would stay green if the two arguments were swapped or a binding name were misspelt. The names also fall under the `envPrefix: \"APP\"` that the host reads its settings from, where `defaults` declares only googleClientIds and allowedEmail. What the host does with the extra keys is untested, and I could not read that library here. The harm is a released Worker that reports a wrong version, or `dev`, unnoticed.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/src/index.ts",
+        "reviewed_head": "d05a5d8be35ed1c6a7f5378f2b723f857ec5a404",
+        "roots": [
+          5097702693
+        ],
+        "severity": "AMBER",
+        "start_line": 15,
+        "thread_text": "**AMBER \u2014 correctness:test-coverage**\n\nNo test exercises how the deployed entry reads the release's version and commit. test/version.test.ts passes the values straight to createServer, and the tests that load src/index.ts never set APP_VERSION or APP_COMMIT or check the version body. Nothing in the tree sets these bindings for the Worker either (wrangler.jsonc has no `vars`). The suite would stay green if the two arguments were swapped or a binding name were misspelt. The names also fall under the `envPrefix: \"APP\"` that the host reads its settings from, where `defaults` declares only googleClientIds and allowedEmail. What the host does with the extra keys is untested, and I could not read that library here. The harm is a released Worker that reports a wrong version, or `dev`, unnoticed.\n\n**Fails when:** Swap the last two arguments to `createServer(authenticator, authorizer, APP_COMMIT, APP_VERSION)`, or misspell `APP_COMMIT` in the destructuring. auth.test.ts checks only status 200 for the allowed account, and version.test.ts never loads index.ts, so every test passes. A Worker given APP_VERSION=0.1.0 and APP_COMMIT=e9077b3 then answers swapped values, or `dev` for the commit, on GET /api/v1/version. I found no current setter of these bindings in the tree, so this first shows when a release sets them.\n\nAdd a test that loads src/index.ts with APP_VERSION and APP_COMMIT bound, both in `cloudflare:workers`' env and in the bindings passed to fetch, sends a valid token, and asserts the exact version and commit in the body. That also shows whether the host accepts the two extra APP_ keys.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 ae7bba868198 -->\n"
+      },
+      "fingerprint": "ae7bba868198",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 15,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Nothing sets either binding for the Worker, which is not deployed; a wrong version needs a later edit that breaks correct code.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/server/workers/api/src/index.ts",
+      "reachable_by": null,
+      "reason": "index.ts passes the version and commit in the order createServer declares them.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "d05a5d8be35ed1c6a7f5378f2b723f857ec5a404",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-30T11:55:26Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "6148188595a5335ba55b99f8711a877b4f06c57a",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "2ae2f1e9ac096b7b3e66a6b5bb88513a48efb467",
+        "e4fc750188b44fb8048630d73b9d733d56b2dbc3"
+      ],
+      "fingerprints": [
+        "8b400a9814c9",
+        "ae7bba868198",
+        "b8894aee4ab3"
+      ],
+      "head_after": "e4fc750188b44fb8048630d73b9d733d56b2dbc3",
+      "head_before": "d05a5d8be35ed1c6a7f5378f2b723f857ec5a404",
+      "pass": 1,
+      "recorded": "2026-12-30T11:57:53Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
