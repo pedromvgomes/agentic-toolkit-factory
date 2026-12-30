@@ -1,17 +1,57 @@
 {
   "branch": "claude/zen-albattani-b6ovxx",
   "created": "2026-12-30T10:51:25Z",
-  "entries": [],
+  "entries": [
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "7ffe9aed85cb",
+      "fix_files": [],
+      "line": 68,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "contracts/rest-api/README.md",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "be9bddbbd465",
+      "fix_files": [],
+      "line": 40,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "source/app/ui/src/api/refusal.tsx",
+      "reason": "",
+      "severity": "GREEN"
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "772e9f00680d4766351ca327c427fc42223f0c3a",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-30T10:51:25Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "15af31d583625b898b41d5fe493d426ead643fb8",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [],
+      "fingerprints": [],
+      "head_after": "772e9f00680d4766351ca327c427fc42223f0c3a",
+      "head_before": "772e9f00680d4766351ca327c427fc42223f0c3a",
+      "pass": 1,
+      "recorded": "2026-12-30T10:51:28Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
