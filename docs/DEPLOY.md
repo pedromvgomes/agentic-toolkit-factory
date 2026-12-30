@@ -26,7 +26,9 @@ Only a person can take these steps. They need Node.js 22.18 or later, pnpm, GNU 
    node_modules/.bin/wrangler d1 create agtk-factory
    ```
 
-   Their ids stay out of the repository: the deploy looks them up by name.
+   Their ids stay out of the repository: the deploy looks them up by name. `wrangler login` keeps a
+   credential on the machine that reaches the whole account, so end it with `node_modules/.bin/wrangler
+   logout`.
 3. Create an API token with the account permissions **Workers Scripts: Edit** and **D1: Edit**, on the
    Factory's account only.
 4. In the repository, make sure the environment `release` allows only `main`, and give it:
@@ -49,7 +51,7 @@ Only a person can take these steps. They need Node.js 22.18 or later, pnpm, GNU 
 
 `github-sync` and `sessions` have none. [The sign-in script's README](../source/server/workers/api/scripts/README.md)
 says how to get a client ID and a token. Set each from `source/server/workers/api`, which asks for the value
-instead of taking it on the command line:
+instead of taking it on the command line, between `wrangler login` and `wrangler logout`:
 
 ```bash
 node_modules/.bin/wrangler secret put APP_GOOGLE_CLIENT_IDS
@@ -79,7 +81,7 @@ cause and dispatch the same tag again: applied migrations are skipped, and deplo
 ## Roll back
 
 In the folder of each Worker the bad release reached, list its versions, find the one tagged with the release
-to return to, and name it:
+to return to, and name it, between `wrangler login` and `wrangler logout`:
 
 ```bash
 node_modules/.bin/wrangler versions list

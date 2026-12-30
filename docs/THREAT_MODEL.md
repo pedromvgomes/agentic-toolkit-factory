@@ -28,7 +28,8 @@ start the daemon, on
 daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing and connects to nothing. The one credential it can hold is the
 Mac app's, in memory (see [The Mac app](#the-mac-app)). Stored credentials are used only in GitHub
-Actions, by the deployed `api`, which reads its Worker secrets, and by that script, which keeps a Google refresh token on the machine it runs on.
+Actions, by the deployed `api`, which reads its Worker secrets, by `wrangler` while the maintainer is logged
+in to set up, set a secret or roll back, and by that script, which keeps a Google refresh token on the machine it runs on.
 
 The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon while
 mock data is on. A release of it also connects to GitHub, to look for updates. The web UI also runs in a browser. There, a stand-in keeps its state in
@@ -59,6 +60,8 @@ dropped: nothing of it is built or planned, so this document does not cover it.
    client's secret it mints the ID tokens the API admits.
 5. The Cloudflare API token of the environment `release`: it replaces every Worker, and so reads its
    secrets, and changes both databases.
+6. The credential `wrangler login` keeps on the maintainer's machine until `wrangler logout`: it reaches the
+   whole Cloudflare account.
 
 ## Who is trusted
 
