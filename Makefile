@@ -46,9 +46,9 @@ install: install-brand install-app-ui install-server install-rest-api install-se
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts ## The build stage of CI
+ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts ## The test stage of CI
+ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -396,6 +396,7 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 # ---- source/server ------------------------------------------------------------------------------
 
 .PHONY: install-server check-server-imports generate-contracts build-contracts test-contracts
+.PHONY: build-store test-store build-github test-github
 
 # The server's types of the REST API and of the session tools. With --check it writes nothing and
 # fails when a file differs.
@@ -425,6 +426,22 @@ build-contracts: check-server-imports ## Type check source/server/packages/contr
 
 test-contracts: ## Test source/server/packages/contracts
 	cd source/server/packages/contracts
+	pnpm test
+
+build-store: check-server-imports ## Type check source/server/packages/store
+	cd source/server/packages/store
+	pnpm exec tsc --noEmit
+
+test-store: ## Test source/server/packages/store, its database rules among them
+	cd source/server/packages/store
+	pnpm test
+
+build-github: check-server-imports ## Type check source/server/packages/github
+	cd source/server/packages/github
+	pnpm exec tsc --noEmit
+
+test-github: ## Test source/server/packages/github
+	cd source/server/packages/github
 	pnpm test
 
 # ---- contracts ----------------------------------------------------------------------------------

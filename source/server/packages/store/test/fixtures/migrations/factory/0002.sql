@@ -1,0 +1,3 @@
+DROP TABLE dropped;
+ALTER TABLE steps_new RENAME TO steps;
+CREATE TABLE orphans (id INTEGER PRIMARY KEY);

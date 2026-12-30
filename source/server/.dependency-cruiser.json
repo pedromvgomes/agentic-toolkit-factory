@@ -81,6 +81,23 @@
       "to": { "path": "^workers/" }
     },
     {
+      "name": "writes-only-from-their-writer",
+      "comment": "A writer's writes are its Worker's alone, and the store's own reads and writers do not carry them.",
+      "severity": "error",
+      "from": { "path": "^(?:workers|packages/store/src)/([^/.]+)" },
+      "to": {
+        "path": "^packages/store/src/(api|github-sync|sessions)(\\.ts$|/)",
+        "pathNot": "^packages/store/src/$1(\\.ts$|/)"
+      }
+    },
+    {
+      "name": "no-package-imports-writes",
+      "comment": "A package that imports a writer's writes hands them to every Worker that uses the package.",
+      "severity": "error",
+      "from": { "path": "^packages/", "pathNot": "^packages/store/" },
+      "to": { "path": "^packages/store/src/(api|github-sync|sessions)(\\.ts$|/)" }
+    },
+    {
       "name": "every-import-resolves",
       "comment": "An import that does not resolve has no path, so no other rule sees it.",
       "severity": "error",

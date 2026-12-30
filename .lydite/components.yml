@@ -61,6 +61,13 @@ components:
   - name: contracts
     dir: source/server/packages/contracts
     runner: vitest
+  # The database rules: its tests read the whole workspace's source and run its import check.
+  - name: store
+    dir: source/server/packages/store
+    runner: vitest
+  - name: github
+    dir: source/server/packages/github
+    runner: vitest
   - name: brand
     dir: source/brand
     runner: vitest
