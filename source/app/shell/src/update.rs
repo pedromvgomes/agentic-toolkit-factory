@@ -200,11 +200,11 @@ fn bundle(daemon: &Path) -> Option<&Path> {
     daemon.ancestors().nth(3)
 }
 
-/// `INSTALL_COMMAND` for the app that holds `daemon`. The script installs to /Applications unless
-/// `FACTORY_APP_FOLDER` names another folder.
-fn install_command(daemon: &Path) -> String {
+/// `INSTALL_COMMAND` for the app that holds `daemon`. The script installs to Applications in `home`
+/// unless `FACTORY_APP_FOLDER` names another folder.
+fn install_command(daemon: &Path, home: Option<&Path>) -> String {
     match bundle(daemon).and_then(Path::parent) {
-        Some(folder) if folder != Path::new("/Applications") => {
+        Some(folder) if home.is_none_or(|home| folder != home.join("Applications")) => {
             let folder = folder.to_string_lossy().replace('\'', r"'\''");
             let download = INSTALL_COMMAND.trim_end_matches("sh");
             format!("{download}FACTORY_APP_FOLDER='{folder}' sh")
@@ -329,7 +329,8 @@ async fn download_and_replace(app: &AppHandle, update: Update) -> Result<(), Str
         .await
         .map_err(|error| format!("The download failed: {error}"))?;
 
-    let command = install_command(&app.state::<Shell>().daemon);
+    let home = std::env::var_os("HOME");
+    let command = install_command(&app.state::<Shell>().daemon, home.as_deref().map(Path::new));
     let app = app.clone();
     // It may wait for an administrator's password.
     let replaced = async_runtime::spawn_blocking(move || {
@@ -521,9 +522,19 @@ mod tests {
     }
 
     #[test]
-    fn the_install_command_names_an_app_folder_other_than_applications() {
-        let command = |app: &str| install_command(&Path::new(app).join("Contents/MacOS/daemon"));
-        assert_eq!(command("/Applications/Factory.app"), INSTALL_COMMAND);
+    fn the_install_command_names_an_app_folder_other_than_the_scripts_own() {
+        let command = |app: &str| {
+            let daemon = Path::new(app).join("Contents/MacOS/daemon");
+            install_command(&daemon, Some(Path::new("/Users/neil")))
+        };
+        assert_eq!(
+            command("/Users/neil/Applications/Factory.app"),
+            INSTALL_COMMAND
+        );
+        assert!(
+            command("/Applications/Factory.app")
+                .ends_with("| FACTORY_APP_FOLDER='/Applications' sh")
+        );
         let elsewhere = command("/Users/o'neil/My Apps/Factory.app");
         assert!(elsewhere.starts_with("curl -fsSL https://"));
         assert!(elsewhere.ends_with(r"| FACTORY_APP_FOLDER='/Users/o'\''neil/My Apps' sh"));

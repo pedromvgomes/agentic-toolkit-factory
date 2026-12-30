@@ -1,6 +1,6 @@
 #!/bin/sh
-# Installs or updates Factory.app, the Factory's Mac app, in /Applications, or in the folder that
-# FACTORY_APP_FOLDER names.
+# Installs or updates Factory.app, the Factory's Mac app, in $HOME/Applications, which it creates, or
+# in the folder that FACTORY_APP_FOLDER names, which must exist. It needs no administrator.
 #
 #   curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh
 #   sh install.sh <folder>     installs the build in <folder> instead of downloading a release
@@ -148,7 +148,7 @@ main() {
   minisign_sha256=89000b19535765f9cffc65a65d64a820f433ef6db8020667f7570e06bf6aac63
   repository=pedromvgomes/agentic-toolkit-factory
   archive=factory-app_darwin_arm64.tar.gz
-  folder=${FACTORY_APP_FOLDER:-/Applications}
+  folder=${FACTORY_APP_FOLDER:-$HOME/Applications}
   work=
   lock=
   # 1 from when the script asks a running app to quit until it has opened it again.
@@ -156,6 +156,7 @@ main() {
 
   [ "$(uname -s)" = Darwin ] || die "the app needs macOS"
   [ "$(uname -m)" = arm64 ] || die "the app needs a Mac with Apple silicon"
+  [ -n "${FACTORY_APP_FOLDER:-}" ] || mkdir -p "$folder"
   [ -d "$folder" ] && [ -w "$folder" ] || die "$folder is not a folder you can write to"
   app=$folder/Factory.app
 

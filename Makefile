@@ -257,9 +257,9 @@ build-app-update-try-out: require-apple-silicon build-app-ui ## Build two versio
 	  "" \
 	  "1. Quit Factory, and serve the update in a terminal of its own:" \
 	  "     python3 -m http.server 4175 --bind 127.0.0.1 --directory \"$$folder/served\"" \
-	  "2. Install 0.0.1 over the app in /Applications and open it. Note what macOS asks:" \
+	  "2. Install 0.0.1 over the app in ~/Applications and open it. Note what macOS asks:" \
 	  "     sh source/app/install.sh \"$$folder/served/0.0.1\"" \
-	  "     open --stderr \"$$folder/log\" /Applications/Factory.app" \
+	  "     open --stderr \"$$folder/log\" ~/Applications/Factory.app" \
 	  "3. It should quit and open again by itself with no warning, and Settings should show version 0.0.2." \
 	  "   One app and at most one daemon should run:" \
 	  "     pgrep -lf Factory.app/Contents/MacOS" \
@@ -345,7 +345,7 @@ smoke-app: require-apple-silicon ## Start the built Factory.app and check its da
 	wait_for_daemon_to_end "the daemon still runs 15 seconds after the app was killed"
 	echo "the app started its daemon, which refused a caller with no credential and ended with the app"
 
-# The folder is a temporary one, so the app in /Applications is left alone: install.sh ends only an
+# The folder is a temporary one, so the installed app is left alone: install.sh ends only an
 # app that runs from the folder it installs into.
 smoke-app-install: require-apple-silicon ## Install the built app over itself while it runs, on a Mac (APP_VERSION=)
 	scratch="$$(mktemp -d)"
