@@ -25,4 +25,5 @@ exemptions:
       - source/app/shell/Cargo.lock
       - source/app/ui/package-lock.json
       - source/brand/package-lock.json
+      - source/server/package-lock.json
     versions: patch-and-minor
