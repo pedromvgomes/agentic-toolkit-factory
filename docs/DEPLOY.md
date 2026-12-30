@@ -1,0 +1,108 @@
+# Deploying the server
+
+The server's three Workers run on Cloudflare: `agtk-factory-api`, `agtk-factory-github-sync` and
+`agtk-factory-sessions`, with two D1 databases, `agtk-factory-github` for the copy of GitHub's data and
+`agtk-factory` for the queue, runs and answers. Each Worker is at
+`https://<name>.<subdomain>.workers.dev`, on the account's free `workers.dev` subdomain. Only `api` answers
+anything.
+
+A release of `source/server` deploys nothing. The maintainer dispatches
+[`deploy_workers.yml`](../.github/workflows/deploy_workers.yml) with the release's tag
+([ADR 0012](adr/0012-the-worker-deploys-from-a-toleo-release.md)).
+
+## Set up, once
+
+Only a person can take these steps. They need Node.js 22.18 or later, pnpm, GNU Make 4.3 or later and `jq`.
+
+1. Create a Cloudflare account for the Factory alone, and register its `workers.dev` subdomain (Workers &
+   Pages in the dashboard). An API token reaches every Worker and database of its account, so an account
+   that holds nothing else is what limits the token to the Factory.
+2. Create the databases:
+
+   ```bash
+   gmake install-server
+   cd source/server/workers/api
+   node_modules/.bin/wrangler login
+   node_modules/.bin/wrangler d1 create agtk-factory-github
+   node_modules/.bin/wrangler d1 create agtk-factory
+   ```
+
+   Their ids stay out of the repository: the deploy looks them up by name.
+3. Create an API token with the account permissions **Workers Scripts: Edit** and **D1: Edit**, on the
+   Factory's account only.
+4. In the repository, make sure the environment `release` allows only `main`, and give it:
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | secret | `CLOUDFLARE_API_TOKEN` | the token of step 3 |
+   | secret | `CLOUDFLARE_ACCOUNT_ID` | the account's id |
+   | variable | `API_HOST` | `agtk-factory-api.<subdomain>.workers.dev`, without `https://`; `api` answers 421 on another host name |
+
+5. Make a release (merge the pull request `toleo release` opens) and deploy it, as below.
+6. Set the Workers' secrets. A deploy keeps them, and until they are set `api` refuses everybody.
+
+## Secrets
+
+| Worker | Secret | Value |
+|---|---|---|
+| `api` | `APP_GOOGLE_CLIENT_IDS` | the OAuth client IDs a Google ID token may be issued for, separated by commas |
+| `api` | `APP_ALLOWED_EMAIL` | the one Google account that is let in |
+
+`github-sync` and `sessions` have none. [The sign-in script's README](../source/server/workers/api/scripts/README.md)
+says how to get a client ID and a token. Set each from `source/server/workers/api`, which asks for the value
+instead of taking it on the command line:
+
+```bash
+node_modules/.bin/wrangler secret put APP_GOOGLE_CLIENT_IDS
+node_modules/.bin/wrangler secret put APP_ALLOWED_EMAIL
+```
+
+## Deploy
+
+```bash
+gh workflow run deploy_workers.yml --ref main -f tag=source/server/vX.Y.Z
+```
+
+The workflow migrates both databases, then deploys `github-sync`, `api` and `sessions`, in that order because
+`api` calls `github-sync`. The Workers are not replaced in the same instant, so a migration works with the
+version before it. Only the newest release tag deploys, so running an older deploy again changes nothing. A
+commit that touches only `contracts/` counts for no module: `toleo release --force source/server` releases it.
+
+To check a deploy, ask `GET https://<API_HOST>/api/v1/version` with a Google ID token: it answers the
+release's version and commit.
+
+## When a deploy fails
+
+The steps run in order and stop at the first failure. A migration that fails is rolled back, and those applied
+before it stay. A Worker not yet reached runs the version before, which works with the newer database. Fix the
+cause and dispatch the same tag again: applied migrations are skipped, and deploying a Worker again is safe.
+
+## Roll back
+
+`node_modules/.bin/wrangler rollback` in a Worker's folder puts its previous version back. Run it for each
+of the three, so that their versions do not drift apart. It restores no database: migrations stay, which the
+previous version works with. Then fix forward with a new release. D1's
+[Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) restores a database's data.
+
+## The free plan
+
+The server runs on Cloudflare's free plan, which charges nothing. Past a limit, requests fail until the limit
+resets, at midnight UTC for the daily ones. The limits that matter:
+
+| Limit | Free plan |
+|---|---|
+| Worker requests | 100,000 a day |
+| CPU time of a request | 10 ms |
+| D1 rows read | 5 million a day |
+| D1 rows written | 100,000 a day |
+| D1 storage | 500 MB a database, 5 GB in all |
+
+Cloudflare's pages have the current numbers:
+[Workers](https://developers.cloudflare.com/workers/platform/limits/) and
+[D1](https://developers.cloudflare.com/d1/platform/pricing/). The dashboard shows how close the account is,
+under each Worker's **Metrics** and each database's **Metrics**. A request over a limit is answered with a
+Cloudflare error, such as 1027 for the daily requests or 1102 for CPU time, not with the API's own error.
+The Mac app does not call the server, so it shows nothing of this.
+
+To move to the paid plan, at 5 USD a month, choose **Workers Paid** under **Workers & Pages > Plans** in the
+dashboard. Nothing in the repository changes.

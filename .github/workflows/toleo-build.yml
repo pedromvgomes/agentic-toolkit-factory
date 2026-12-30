@@ -69,7 +69,7 @@ on:
     outputs:
       assets:
         description: The files the build uploaded, as a JSON array of <tag>/<file> paths; [] for none.
-        value: ${{ jobs.app.outputs.assets }}
+        value: ${{ jobs.app.outputs.assets || '[]' }}
 
 jobs:
   # The plan is validated whole before anything is built. A module without a build job fails here:
@@ -88,6 +88,7 @@ jobs:
         run: |
           case "$MODULE" in
             source/app) tags='^source/app/v[0-9]+\.[0-9]+\.[0-9]+$' form='source/app/vX.Y.Z' ;;
+            source/server) tags='^source/server/v[0-9]+\.[0-9]+\.[0-9]+$' form='source/server/vX.Y.Z' ;;
             *)
               echo "::error::there is no build for the module ${MODULE//[$'\r\n']/ }"
               exit 1

@@ -160,12 +160,13 @@ lydite test --dir .
 
 ## Releases
 
-[toleo](https://github.com/pedromvgomes/toleo) releases one module, the Mac app
+[toleo](https://github.com/pedromvgomes/toleo) releases two modules
 ([`.toleo.yaml`](.toleo.yaml)):
 
 | Module | Tag | Its GitHub Release carries |
 |---|---|---|
 | `source/app` | `source/app/vX.Y.Z` | the Mac app's archive, its `checksums.txt`, the signatures `checksums.txt.minisig` and `factory-app_darwin_arm64.tar.gz.minisig`, and `latest.json`, which [the install script and the app](source/app/README.md) download and check |
+| `source/server` | `source/server/vX.Y.Z` | nothing: [`deploy_workers.yml`](.github/workflows/deploy_workers.yml) deploys the tag, as [the runbook](docs/DEPLOY.md) says |
 
 toleo opens a release pull request from the Conventional Commit history, and merging it runs the build
 stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: the app's build and

@@ -13,7 +13,7 @@ imports, but for the daemon, which imports the Go package that embeds the contra
 imports the palette and a drawing of the icon and holds types generated from the contract; and the server,
 whose `api` Worker imports the contract's bundle and which holds types generated from the contract and from
 the session tools' schemas. The daemon only serves mock data. The server in `source/server` is a skeleton of
-three Cloudflare Workers that does none of the Factory's work, and nothing of it is deployed. The web UI
+three Cloudflare Workers that does none of the Factory's work. The web UI
 reads its data and sends its actions through the daemon, on mock data only: without mock data it has no
 server to call.
 
@@ -115,7 +115,8 @@ The web UI:
 
 ## Boundaries
 
-- **The server** is reached over HTTP. Nothing of it is deployed: `gmake dev-server` runs each Worker with
+- **The server** is reached over HTTP. `deploy_workers.yml` deploys it to Cloudflare, as
+  [the runbook](DEPLOY.md) says. `gmake dev-server` runs each Worker with
   `wrangler dev` on `localhost`, on ports from 8787, over one local state in `source/server/.wrangler/`, and
   wrangler's dev registry connects the service binding. `gmake build-server` bundles each Worker with a dry
   run and holds it to Cloudflare's size limit. The only other service the server calls is Google, whose
@@ -136,8 +137,8 @@ The web UI:
   and `toleo-validate` workflows belong to this repository; `gt` renders the rest from
   `.gt-repo.yaml` and `toleo` from `.toleo.yaml`.
 - **GitHub Releases** carries, tagged `source/app/vX.Y.Z`, the Mac app's archive, checksums, their
-  signature, the archive's signature and `latest.json`. `toleo` releases `source/app`, the one module,
-  which `toleo-build.yml` builds. `toleo-ship.yml` signs the app's checksums and archive and writes
+  signature, the archive's signature and `latest.json`. `toleo` releases `source/server`, whose tag
+  carries no files, and `source/app`, which `toleo-build.yml` builds. `toleo-ship.yml` signs the app's checksums and archive and writes
   `latest.json`. A release is the merge of the pull request `toleo` opens; nobody pushes a tag, and no tag triggers a release.
 - **The maintainer's Mac** runs `install.sh` from `main`, for the first install. It reads the releases from GitHub's API
   without signing in, downloads the highest `source/app/vX.Y.Z`, checks its signature and replaces the app

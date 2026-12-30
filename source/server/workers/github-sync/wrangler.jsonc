@@ -4,6 +4,8 @@
   "name": "agtk-factory-github-sync",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
+  // Only the deployed version answers on workers.dev.
+  "preview_urls": false,
   // The ids name local databases only. Each is its own, or the two bindings share one local database.
   "d1_databases": [
     {

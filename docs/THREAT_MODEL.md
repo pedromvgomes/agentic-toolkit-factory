@@ -6,8 +6,8 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 ## What this is and where it runs
 
-The repository holds the server's skeleton (`source/server`), three Cloudflare Workers that are not
-deployed; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+The repository holds the server's skeleton (`source/server`), three Cloudflare Workers that
+`deploy_workers.yml` deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
 (`source/app/shell`) and the script
 that installs it (`source/app/install.sh`) and the one that signs its releases
 (`source/app/sign_release.sh`); the REST API
@@ -232,10 +232,13 @@ under [Accepted risks](#accepted-risks).
 - A stored secret that GitHub Actions uses is allowed only in a GitHub environment, and only when
   that environment is protected to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a
   job is not a stored secret.
-- The server in `source/server` holds no secret and is not deployed. The server's secrets, the Factory App's
-  private key and client secret among them, belong in Google Secret Manager
-  ([#8](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/8)), never in the repository, a log
-  or an image. The GitHub-environment rule does not cover them.
+- The server's secrets are Cloudflare Worker secrets, set by the maintainer, never in the repository, a log
+  or a build. Each Worker holds only what it needs: `api` has the sign-in's settings, the others nothing
+  ([the runbook](DEPLOY.md)). The GitHub-environment rule does not cover them.
+- `.github/workflows/deploy_workers.yml` deploys the server, when the maintainer dispatches it on `main`,
+  from the newest release tag of `source/server`. It reads `CLOUDFLARE_API_TOKEN` of the environment
+  `release`, which edits every Worker and D1 database of its account, so the account holds only the Factory.
+  The code of the release, its dependencies among it, runs with that token. The job uses no cache.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
 - The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
   and its token reads the repository's content only. It builds without caches.

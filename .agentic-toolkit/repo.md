@@ -36,8 +36,8 @@ redefined in this repo.
   `Cargo.lock`, and may be nested, as `source/app/daemon` is. `source/server` is one pnpm workspace of
   several packages under one lockfile. The repo root holds no module or package,
   only the `Makefile` that runs their commands.
-- `source/server/` — the Factory's server, TypeScript on Cloudflare Workers. Nothing of it is deployed, and
-  toleo does not release it. `workers/api` answers `contracts/rest-api`, admits one Google account and serves only the version
+- `source/server/` — the Factory's server, TypeScript on Cloudflare Workers. A release of it
+  deploys nothing; `deploy_workers.yml` deploys its tag, as `docs/DEPLOY.md` says. `workers/api` answers `contracts/rest-api`, admits one Google account and serves only the version
   (`workers/api/scripts/README.md` says how to get its token);
   `workers/github-sync` and `workers/sessions` refuse every request. `packages/store` holds the two D1
   databases' migrations, reads and writes: each table has one writer, a Worker writes only through
@@ -78,12 +78,13 @@ redefined in this repo.
   component, not built by CI.
 - `CONTEXT.md` — the glossary.
 - `README.md` — what exists, and the design: components and one Execution, as diagrams.
+- `docs/DEPLOY.md` — the server's runbook: setup, secrets, deploy, rollback and the free plan's limits.
 - `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
-- `.toleo.yaml` — toleo's release configuration, with one module, `source/app`, tagged
-  `source/app/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
+- `.toleo.yaml` — toleo's release configuration, with two modules, `source/app` and
+  `source/server`, tagged `source/app/vX.Y.Z` and `source/server/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
   action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
   `toleo-build.yml` builds the app at the release commit, on macOS, and `ci-build.yml` calls it on pull
   requests. `toleo-ship.yml` signs the app's
