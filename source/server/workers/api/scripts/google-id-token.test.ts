@@ -70,7 +70,7 @@ async function run(browser: (address: URL) => Promise<unknown> = () => Promise.r
   let visited: Promise<unknown> | undefined;
   child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
     stderr += chunk;
-    const address = /^(http\S+)\n/m.exec(stderr)?.[1];
+    const address = stderr.match(/^(http\S+)\n/m)?.[1];
     if (address !== undefined && visited === undefined) {
       visited = browser(new URL(address));
       visited.catch(() => child.kill());
