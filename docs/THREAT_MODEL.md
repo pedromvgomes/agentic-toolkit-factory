@@ -110,7 +110,10 @@ The server in `source/server` serves no data but its version:
   token that Google signed, that has not expired, whose audience is in `APP_GOOGLE_CLIENT_IDS` and whose
   verified email is `APP_ALLOWED_EMAIL`. While either setting is empty it admits nothing. A valid token of
   another account is a 403 on an operation of the contract, and a 404 or 405 on a path or method the
-  contract does not declare. Any other token, or none, is a 401.
+  contract does not declare. Any other token, or none, is a 401. The address is the whole of the account's
+  identity, so it must be one Google is authoritative for (an `@gmail.com` address, or one in a Google
+  Workspace domain the maintainer controls), and the setting changes before the address or its domain is
+  given up.
 - `GET /api/v1/version` answers the release's version and commit, and every other operation that needs a
   sign-in answers 501. The callback is open and answers 501. `/livez` and `/readyz`, which
   `@vipengele/ts-core-httpserver` answers, are open as the exception above says.

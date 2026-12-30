@@ -21,6 +21,11 @@ APP_GOOGLE_CLIENT_IDS=<client ID>
 APP_ALLOWED_EMAIL=<your address>
 ```
 
+`APP_ALLOWED_EMAIL` must be an address Google is authoritative for: an `@gmail.com` address, or one in a
+Google Workspace domain the maintainer controls. The Worker knows the account by that address alone, so
+whoever holds a Google account with it is let in. Change the setting before the address or its domain is
+given up.
+
 Then, from the repository root, run `gmake dev-server`. The `api` Worker listens on port 8787.
 
 ## Get a token
