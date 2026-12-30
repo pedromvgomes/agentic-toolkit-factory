@@ -23,7 +23,7 @@ const version = "/api/v1/version";
 const undeclared = `${version}?undeclared=1`;
 const overLong = `/api/v1/executions?issue=${"a".repeat(201)}`;
 
-describe("the deployed Worker", () => {
+describe("the deployed Worker without settings", () => {
   test.each([
     ["GET", "/api/v1/version"],
     ["GET", "/api/v1/nothing"],
