@@ -118,13 +118,13 @@ async function signIn(): Promise<string> {
       // Any local program or web page can reach this port, so only a redirect with this sign-in's state ends the wait.
       const answersSignIn = address.searchParams.get("state") === state;
       const refused = !answersSignIn || !address.searchParams.has("code");
+      // The response closes whether its reply is written or the browser drops the connection first.
+      if (answersSignIn) {
+        response.once("close", () => resolve(address.searchParams));
+      }
       response
         .writeHead(refused ? 400 : 200, { "content-type": "text/plain" })
-        .end(refused ? "The sign-in was refused." : "Return to the terminal.", () => {
-          if (answersSignIn) {
-            resolve(address.searchParams);
-          }
-        });
+        .end(refused ? "The sign-in was refused." : "Return to the terminal.");
     });
   });
 
