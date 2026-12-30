@@ -1,7 +1,7 @@
 # Every operation on this repository: install, build, test, check. It is the one place a command is
 # spelled, so a developer and CI run the same thing. The CI stages install the toolchains and call a
 # target; they do not repeat a command, but for the browser suite of source/app/ui, which ci-test.yml
-# starts inside Playwright's image. `toleo check` and the release build of agtk-factory have no target.
+# starts inside Playwright's image. `toleo check` has no target.
 #
 #   gmake help                 list the targets
 #   gmake install              install the packages' dependencies
@@ -46,13 +46,13 @@ install: install-brand install-app-ui install-rest-api install-session-tools ## 
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
+ci-build: build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools ## The test stage of CI
+ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
-.PHONY: build-factory build-app-daemon test-factory test-app-daemon
+.PHONY: build-app-daemon test-app-daemon
 
 # `go mod tidy -diff` fails on a go.mod or go.sum that is not tidy, and writes neither.
 define go_build
@@ -74,14 +74,8 @@ cd $(1)
 go test -race -shuffle=on ./...
 endef
 
-build-factory: ## Check and build source/factory
-	$(call go_build,source/factory)
-
 build-app-daemon: ## Check and build source/app/daemon
 	$(call go_build,source/app/daemon)
-
-test-factory: ## Test source/factory
-	$(call go_test,source/factory)
 
 test-app-daemon: ## Test source/app/daemon
 	$(call go_test,source/app/daemon)

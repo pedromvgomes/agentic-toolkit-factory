@@ -1,11 +1,12 @@
 # agentic-toolkit-factory
 
-The **Factory** for agentic-toolkit runs agentic-toolkit's Workflow Definitions as Workflow
-Executions: one container per Execution, supervised by a Durable Object, with a fixed number of
-slots for what starts from the queue. Its first Workflow, "implement backlog item", takes a
-**Backlog item** from `agtk:queued` to an open pull request without a person starting it. Around the
-Executions the Factory keeps the **Backlog** moving: it unblocks items whose **Predecessor**s are
-done and sweeps stalled items back to the queue.
+The **Factory** for agentic-toolkit runs agentic-toolkit's skills without a person at a terminal. Its
+unit of work is an **Action** (detail, plan, implement or review), and each **Execution** of one is a
+Claude Code cloud session (`docs/adr/0013-*`, `docs/adr/0021-*`). A server is to queue the Executions,
+run at most three at once and supervise them. Implementing takes a **Backlog item** from `agtk:queued`
+to an open pull request. Around the Executions the Factory is to keep the **Backlog** moving by
+unblocking items whose **Predecessor**s are done. The server is not built: the Mac app on mock data, the
+contracts and the icon are what exists. `README.md` has the design.
 
 Read `CONTEXT.md` before naming anything. Its terms (Backlog, Backlog item, Stub, Feature,
 Factory, Dispatcher, Factory App, Predecessor) are copied from agentic-toolkit's `CONTEXT.md`,
@@ -23,8 +24,8 @@ redefined in this repo.
 - The Factory applies `agtk:queued` only to release an item from `agtk:blocked` whose
   Predecessors are all closed as completed, and only as the Factory App. It never queues an item
   that is a stub or that no person has queued or released before. A person with write access
-  queuing an item is what first vouches for its body. An Execution of the "implement backlog
-  item" Workflow dispatches an item only after `agtk backlog verify` trusts it: every author and
+  queuing an item is what first vouches for its body. An implementing
+  Execution works on an item only after `agtk backlog verify` trusts it: every author and
   editor of the body has write access, and nobody edited it after it was queued or released, so
   a release never vouches for a body a person has not read.
 
@@ -34,13 +35,6 @@ redefined in this repo.
   `go.mod`, its own npm package with its own lockfile, or its own Cargo package with its own
   `Cargo.lock`, and may be nested, as `source/app/daemon` is. The repo root holds no module or package,
   only the `Makefile` that runs their commands.
-  `source/factory` declares the repo path, `github.com/pedromvgomes/agentic-toolkit-factory`, not
-  its directory: it ships as release binaries, never through `go get`, so imports need not repeat
-  `source/factory`.
-- `source/factory/` — the Factory's command, `agtk-factory`, a CLI built on `go.vipengele.org/cli`
-  (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
-  the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
-  `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
   A release of the app also updates itself, through Tauri's updater (`shell/src/update.rs`).
@@ -62,7 +56,7 @@ redefined in this repo.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
-- `contracts/rest-api/` — the OpenAPI contract between the Worker and its clients, checked by
+- `contracts/rest-api/` — the OpenAPI contract between the server and its clients, checked by
   `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`). `npm test`
   generates the bundle `openapi.bundle.json`, which is committed. The folder is also a small Go
   module that embeds the bundle; its Go commands run on `.`.
@@ -76,11 +70,11 @@ redefined in this repo.
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
-- `.toleo.yaml` — toleo's release configuration, with two modules: `source/factory`, tagged `vX.Y.Z`,
-  and `source/app`, tagged `source/app/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
+- `.toleo.yaml` — toleo's release configuration, with one module, `source/app`, tagged
+  `source/app/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
   action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
-  `toleo-build.yml` builds both modules at the release commit, `agtk-factory` with GoReleaser on Linux
-  and the app on macOS, and `ci-build.yml` calls it on pull requests. `toleo-ship.yml` signs the app's
+  `toleo-build.yml` builds the app at the release commit, on macOS, and `ci-build.yml` calls it on pull
+  requests. `toleo-ship.yml` signs the app's
   `checksums.txt` and archive with minisign and writes `latest.json`; `install.sh` and
   `shell/tauri.conf.json` hold the public key.
 - `.lydite/` — what lydite builds, tests, scans and gates: one component per project.
@@ -91,14 +85,14 @@ redefined in this repo.
 ## Commands (run from the repo root)
 
 The root `Makefile` spells every command, and CI calls its targets, so a check runs the same on both
-sides. The exceptions are the browser suite, which `ci-test.yml` starts inside Playwright's image,
-`toleo check`, and the release build of `agtk-factory`. It needs GNU Make 4.3 or later: `gmake` on macOS.
+sides. The exceptions are the browser suite, which `ci-test.yml` starts inside Playwright's image, and
+`toleo check`. It needs GNU Make 4.3 or later: `gmake` on macOS.
 
 ```bash
 gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
 gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or the smoke tests
-gmake build-factory   # one stage of one project; every project has its own targets
+gmake build-app-daemon   # one stage of one project; every project has its own targets
 gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-sign-release   # tests the release signing script, with minisign
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit

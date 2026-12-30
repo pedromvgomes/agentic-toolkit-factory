@@ -24,8 +24,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - project: factory
-            dir: source/factory
           - project: app-daemon
             dir: source/app/daemon
     steps:

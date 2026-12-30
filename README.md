@@ -18,7 +18,6 @@ Most of the design below is not built. The repository holds:
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
-| [`source/factory`](source/factory) | the `agtk-factory` command, whose `run` returns an error |
 | [`source/brand`](source/brand/README.md) | the icon |
 
 There is no server, no MCP service and no session hook. The planned work is on the
@@ -42,7 +41,7 @@ flowchart LR
 
   subgraph Cloud["Claude Code cloud session"]
     Skill["agentic-toolkit skill"]
-    Hooks["Hooks: agtk-factory"]
+    Hooks["Hooks"]
   end
 
   Apps -->|"Google sign-in"| Server
@@ -119,6 +118,7 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0017](docs/adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md): the Mac app is a Tauri shell, installed by a script.
 - [ADR 0019](docs/adr/0019-the-factory-has-one-github-app.md): the Factory has one GitHub App.
 - [ADR 0020](docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md): the Mac app updates itself with Tauri's updater.
+- [ADR 0021](docs/adr/0021-the-agtk-factory-command-is-retired.md): the `agtk-factory` command is retired, because no container runs it.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
@@ -134,7 +134,7 @@ governance in [`.gt-repo.yaml`](.gt-repo.yaml)), [agentic-toolkit](https://githu
 `agtk sync`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
 gates declared in [`.lydite/`](.lydite/)).
 
-The programs live under `source/`, one directory per project: Go modules; the npm packages
+The programs live under `source/`, one directory per project: a Go module, `source/app/daemon`; the npm packages
 [`source/brand`](source/brand/README.md), which holds the Factory's icon, and
 [`source/app/ui`](source/app/ui/README.md), the Mac app's web UI; and the Cargo package
 `source/app/shell`, the Mac app's window and menu bar icon. The [`Makefile`](Makefile) holds every
@@ -144,13 +144,10 @@ is held to but for the browser suite, the release build, which builds and smoke 
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
 [REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The app starts it with
 `--credential-stdin`, and then it answers only requests that carry the app's credential.
-[`source/factory`](source/factory) builds `agtk-factory`, a CLI on `go.vipengele.org/cli`. Its
-`run <definition>` command takes a Workflow Definition and returns an error because the Factory has
-no engine to execute one; `version` (`--json`) comes from the framework.
 
 ```sh
 gt clone pedromvgomes/agentic-toolkit-factory   # runs agtk sync through .gt.yaml
-cd source/factory && go test -race ./...
+gmake install && gmake ci
 lydite scan --dir .
 lydite test --dir .
 ```
@@ -161,18 +158,16 @@ lydite test --dir .
 
 ## Releases
 
-[toleo](https://github.com/pedromvgomes/toleo) releases two modules, each on a version of its own
+[toleo](https://github.com/pedromvgomes/toleo) releases one module, the Mac app
 ([`.toleo.yaml`](.toleo.yaml)):
 
 | Module | Tag | Its GitHub Release carries |
 |---|---|---|
-| `source/factory` | `vX.Y.Z` | the `agtk-factory` archives for linux and darwin (amd64, arm64) and their `checksums.txt` |
 | `source/app` | `source/app/vX.Y.Z` | the Mac app's archive, its `checksums.txt`, the signatures `checksums.txt.minisig` and `factory-app_darwin_arm64.tar.gz.minisig`, and `latest.json`, which [the install script and the app](source/app/README.md) download and check |
 
 toleo opens a release pull request from the Conventional Commit history, and merging it runs the build
-stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: tests and
-GoReleaser ([`source/factory/.goreleaser.yaml`](source/factory/.goreleaser.yaml)) for `agtk-factory`,
-the build and smoke tests on macOS for the app. toleo then tags, the ship stage
+stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: the app's build and
+smoke tests on macOS. toleo then tags, the ship stage
 ([`toleo-ship.yml`](.github/workflows/toleo-ship.yml)) signs the app's checksums and archive
 and writes `latest.json`, and toleo publishes.
 Nobody pushes a tag. A pull request title is release-note text, because squash merge makes it the commit

@@ -11,10 +11,6 @@
 # reaches is not scanned. A new project under source/, or a new Go package under
 # contracts/, needs a component here.
 components:
-  - name: factory
-    dir: source/factory
-    runner: go-test
-    args: ["-race", "./..."]
   - name: app-daemon
     dir: source/app/daemon
     runner: go-test
