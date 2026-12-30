@@ -9,13 +9,6 @@ pipeline:
         # toleo-ship.yml uploads the app's signatures and latest.json to the draft Release.
         contents: write
 modules:
-  - path: source/factory
-    language: go
-    # Released as plain vX.Y.Z tags.
-    tag_prefix: ""
-    # Shipped as the agtk-factory binaries toleo-build.yml builds with GoReleaser, not resolved
-    # by the go command (the declared module path is the repo, not source/factory).
-    distribution: assets
   - path: source/app
     language: generic
     # Shipped as the Mac app's archive and its checksums, released as source/app/vX.Y.Z tags.

@@ -20,8 +20,6 @@ dependabot:
   - ecosystem: github-actions
     directory: /
   - ecosystem: gomod
-    directory: /source/factory
-  - ecosystem: gomod
     directory: /source/app/daemon
   - ecosystem: npm
     directory: /contracts/rest-api

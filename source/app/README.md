@@ -134,12 +134,6 @@ publishes a GitHub Release with these files:
 | `latest.json` | the app: the version and the archive's signature |
 | `factory-app_darwin_arm64.tar.gz.minisig` | the signature that `latest.json` holds, as a file |
 
-`toleo release` offers `agtk-factory` too. To leave it out:
-
-```bash
-toleo release --skip source/factory
-```
-
 A commit counts for the app when it touches `source/app` outside `daemon`. After a change to `daemon`,
 `contracts/rest-api` or `source/brand` alone, `toleo status` calls the app clean. To release it as a
 new patch version:

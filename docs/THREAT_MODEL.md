@@ -6,8 +6,7 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 ## What this is and where it runs
 
-The repository holds `agtk-factory` (`source/factory`), a command-line tool whose `run` command
-executes nothing; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+The repository holds the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
 (`source/app/shell`) and the script
 that installs it (`source/app/install.sh`) and the one that signs its releases
 (`source/app/sign_release.sh`); the REST API
@@ -49,7 +48,7 @@ nothing of it is built or planned, so this document does not cover it.
 2. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
 2. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
-   `agtk-factory` binaries and the Mac app.
+   Mac app.
 3. The secret key that signs the Mac app's releases, held in the GitHub environment `release`: what it
    signs, `install.sh` and the app install on the maintainer's Mac.
 
