@@ -14,10 +14,10 @@
 # contracts, source/server/packages/store and github and the Workers of source/server/workers are type
 # checked, each Worker is bundled and held to Cloudflare's size limit, and the imports of
 # source/server's workspace are held to their layers.
-# The release's build stage, toleo-build.yml, runs for source/factory and source/app with a made-up
-# plan of version v0.0.0, so a pull request runs every step of that stage. It builds the Mac app on a
-# macOS runner, checks that it starts, ends its daemon and installs, and keeps each module's files as
-# an artifact. The stages after it, which tag, sign (toleo-ship.yml) and publish, run only in a release.
+# The release's build stage, toleo-build.yml, runs for source/app with a made-up plan of version
+# v0.0.0, so a pull request runs every step of that stage. It builds the Mac app on a macOS runner,
+# checks that it starts, ends its daemon and installs, and keeps its files as an artifact. The stages
+# after it, which tag, sign (toleo-ship.yml) and publish, run only in a release.
 # `toleo check` runs too, so a go.mod that .toleo.yaml neither lists nor excludes fails the pull
 # request that adds it. `toleo repo check` does not: CI installs the newest toleo, and one that
 # renders toleo.yml differently fails every pull request.
@@ -38,8 +38,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - project: factory
-            dir: source/factory
           - project: app-daemon
             dir: source/app/daemon
     steps:
@@ -53,7 +51,7 @@ jobs:
           cache-dependency-path: ${{ matrix.dir }}/go.mod
 
       - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.15.0
           install-only: true
@@ -203,9 +201,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - module: source/factory
-            tag: v0.0.0
-            artifact: toleo-assets-source-factory
           - module: source/app
             tag: source/app/v0.0.0
             artifact: toleo-assets-source-app

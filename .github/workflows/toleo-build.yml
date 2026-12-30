@@ -69,11 +69,11 @@ on:
     outputs:
       assets:
         description: The files the build uploaded, as a JSON array of <tag>/<file> paths; [] for none.
-        value: ${{ jobs.factory.outputs.assets || jobs.app.outputs.assets }}
+        value: ${{ jobs.app.outputs.assets }}
 
 jobs:
-  # The plan is validated whole before anything is built, for both modules. A module without a build
-  # job fails here: with every build job skipped, the run would succeed with nothing built.
+  # The plan is validated whole before anything is built. A module without a build job fails here:
+  # with every build job skipped, the run would succeed with nothing built.
   plan:
     runs-on: ubuntu-latest
     outputs:
@@ -87,7 +87,6 @@ jobs:
           UNFINISHED: ${{ inputs.unfinished }}
         run: |
           case "$MODULE" in
-            source/factory) tags='^v[0-9]+\.[0-9]+\.[0-9]+$' form='vX.Y.Z' ;;
             source/app) tags='^source/app/v[0-9]+\.[0-9]+\.[0-9]+$' form='source/app/vX.Y.Z' ;;
             *)
               echo "::error::there is no build for the module ${MODULE//[$'\r\n']/ }"
@@ -117,108 +116,6 @@ jobs:
             fi
           done
           echo "entries=${entries}" >> "$GITHUB_OUTPUT"
-
-  factory:
-    needs: [plan]
-    if: inputs.module == 'source/factory'
-    runs-on: ubuntu-latest
-    outputs:
-      assets: ${{ steps.stage.outputs.assets }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: source/factory/go.mod
-          cache: false
-
-      # goreleaser v2.20.2 from its upstream release, pinned by the SHA-256 of its archive.
-      - id: install-goreleaser
-        name: Install goreleaser
-        env:
-          GORELEASER_URL: https://github.com/goreleaser/goreleaser/releases/download/v2.20.2/goreleaser_Linux_x86_64.tar.gz
-          GORELEASER_SHA256: f3d24969a7389a46613875711d15a96d8f6ef1553d84c6ace09d69ac1e7d44c0
-        run: |
-          dir="$(mktemp -d "${RUNNER_TEMP}/goreleaser.XXXXXX")"
-          archive="${dir}/${GORELEASER_URL##*/}"
-          curl --fail --silent --show-error --location --proto '=https' --output "$archive" "$GORELEASER_URL"
-          got="$(sha256sum "$archive" | cut -d' ' -f1)"
-          if [[ "$got" != "$GORELEASER_SHA256" ]]; then
-            echo "::error::${GORELEASER_URL##*/} has SHA-256 ${got}, not the pinned ${GORELEASER_SHA256}"
-            exit 1
-          fi
-          tar -xzf "$archive" -C "$dir" goreleaser
-          echo "path=${dir}/goreleaser" >> "$GITHUB_OUTPUT"
-
-      # Every entry of the plan, pending and unfinished, is built at its own release commit in a
-      # detached worktree. The first entry whose tests or build fail fails the step, so the
-      # module's release stops before anything is tagged: skipping a failed entry would let the tag
-      # stage release a version without its files. Every entry is rebuilt at its own release
-      # commit, so a fix merged to the default branch does not change what a workflow_dispatch run
-      # builds: it succeeds only once the failing entry is no longer in the plan (a later release
-      # plan has replaced it) or its release commit builds after an external cause, such as a
-      # flaky test or infrastructure, has passed.
-      #
-      # The Go suite runs at each release commit, so a failing test fails the build before toleo
-      # tags anything.
-      #
-      # goreleaser builds a tagged checkout, and a pending release has no tag yet: a lightweight tag
-      # at the release commit, local to this job and never pushed, stands in for it. An unfinished
-      # release is already tagged, and its tag must be on the release commit.
-      #
-      # --skip=publish: goreleaser builds the archives and checksums.txt into source/factory/dist
-      # and uploads nothing, so it needs no token. GORELEASER_CURRENT_TAG names the release among
-      # the tags of the commit, which can be several.
-      #
-      # The artifact holds the contents of the staging directory, so its root is `<tag>/`.
-      - id: stage
-        name: Build and stage the release assets
-        env:
-          ENTRIES: ${{ needs.plan.outputs.entries }}
-          GORELEASER: ${{ steps.install-goreleaser.outputs.path }}
-        run: |
-          count="$(jq 'length' <<<"$ENTRIES")"
-          root="${RUNNER_TEMP}/toleo-assets"
-          for ((i = 0; i < count; i++)); do
-            tag="$(jq -r ".[$i].tag" <<<"$ENTRIES")"
-            commit="$(jq -r ".[$i].commit" <<<"$ENTRIES")"
-            worktree="${RUNNER_TEMP}/toleo-build-${i}"
-            git worktree add --detach "$worktree" "$commit"
-
-            go -C "${worktree}/source/factory" test -race ./...
-
-            if git rev-parse --quiet --verify "refs/tags/${tag}" >/dev/null; then
-              if [[ "$(git rev-parse "${tag}^{commit}")" != "$commit" ]]; then
-                echo "::error::${tag} exists on another commit than the release commit"
-                exit 1
-              fi
-            else
-              git tag "$tag" "$commit"
-            fi
-
-            (cd "${worktree}/source/factory" && GORELEASER_CURRENT_TAG="$tag" "$GORELEASER" release --clean --skip=publish)
-
-            dist="${worktree}/source/factory/dist"
-            mkdir -p "${root}/${tag}"
-            cp "${dist}"/agtk-factory_*.tar.gz "${dist}/checksums.txt" "${root}/${tag}/"
-            git worktree remove --force "$worktree" || { rm -rf "$worktree" && git worktree prune; } || echo "::warning::could not remove the worktree ${worktree}"
-          done
-          echo "dir=${root}" >> "$GITHUB_OUTPUT"
-          echo "assets=$(cd "$root" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
-
-      # The tag stage downloads the artifact in the same run, so it is kept only as long as a pull
-      # request's build is wanted for trying.
-      - id: upload
-        name: Upload the release assets
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ inputs.artifact }}
-          path: ${{ steps.stage.outputs.dir }}/
-          if-no-files-found: error
-          retention-days: 7
 
   app:
     needs: [plan]
@@ -278,10 +175,17 @@ jobs:
           rustup toolchain install "$version" --profile minimal --component clippy,rustfmt
           rustup default "$version"
 
-      # Every entry is built at its own release commit in a detached worktree, and the first one that
-      # fails fails the step, as in the factory's build. The build reads no tag, so none is made for a
-      # pending release. An unfinished release is already tagged, and its tag must be on the release
-      # commit: the files would otherwise ship under a tag of other sources.
+      # Every entry of the plan, pending and unfinished, is built at its own release commit in a
+      # detached worktree. The first one that fails fails the step, so the release stops before
+      # anything is tagged: skipping a failed entry would let the tag stage release a version without
+      # its files. A fix merged to the default branch does not change what a workflow_dispatch run
+      # builds: it succeeds only once the failing entry is no longer in the plan (a later release plan
+      # has replaced it) or its release commit builds after an external cause, such as a flaky test or
+      # infrastructure, has passed.
+      #
+      # The build reads no tag, so none is made for a pending release. An unfinished release is already
+      # tagged, and its tag must be on the release commit: the files would otherwise ship under a tag of
+      # other sources.
       #
       # The artifact holds the contents of the staging directory, so its root is `<tag>/`.
       - id: stage
@@ -317,6 +221,8 @@ jobs:
           echo "dir=${root}" >> "$GITHUB_OUTPUT"
           echo "assets=$(cd "$root" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
 
+      # The tag stage downloads the artifact in the same run, so it is kept only as long as a pull
+      # request's build is wanted for trying.
       - id: upload
         name: Upload the release assets
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

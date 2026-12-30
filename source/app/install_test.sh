@@ -162,11 +162,13 @@ new_case() {
   unset FAKE_OS FAKE_ARCH FAKE_API_DOWN FAKE_DOWNLOAD_SIGNAL FAKE_CODESIGN_FAILS FAKE_OPEN_FAILS \
     FAKE_MV_1 FAKE_MV_2 FAKE_MV_3 FAKE_PS_FAILS_FROM FOLDER_AS SCRIPT_AS
   case_dir=$(mktemp -d "$root/case.XXXXXX")
+  # A home of the case's own, so no run reaches the real one.
+  export HOME="$case_dir/home"
   # Characters that mean something to a pattern or to a shell are in the path on purpose.
   folder="$case_dir/My Apps (test) [1]+"
   app="$folder/Factory.app"
   executable="$app/Contents/MacOS/factory-app"
-  mkdir "$folder" "$case_dir/pages" "$case_dir/releases"
+  mkdir "$HOME" "$folder" "$case_dir/pages" "$case_dir/releases"
   cp "$root/minisign.zip" "$case_dir/minisign.zip"
   : >"$case_dir/requests"
   : >"$case_dir/opened"
@@ -310,6 +312,15 @@ CASE="$case_dir" FACTORY_APP_FOLDER="$folder" PATH="$root/bin:$PATH" sh <"$scrip
   >"$case_dir/out" 2>&1 || status=$?
 expect_installed 0.2.0
 [ ! -s "$case_dir/opened" ] || fail "it opened an app that was not running"
+
+new_case "without FACTORY_APP_FOLDER it makes Applications in the home folder and installs there"
+publish 0.2.0 1
+folder="$HOME/Applications"
+app="$folder/Factory.app"
+status=0
+(unset FACTORY_APP_FOLDER && CASE="$case_dir" PATH="$root/bin:$PATH" exec sh "$script") \
+  >"$case_dir/out" 2>&1 || status=$?
+expect_installed 0.2.0
 
 new_case "the version that is installed replaces a damaged app"
 write_app "$app" 0.2.0

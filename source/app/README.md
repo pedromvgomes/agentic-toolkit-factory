@@ -6,9 +6,10 @@ Install `Factory.app`, or update it, with one command:
 curl -fsSL https://raw.githubusercontent.com/pedromvgomes/agentic-toolkit-factory/main/source/app/install.sh | sh
 ```
 
-[The script](install.sh) needs an Apple silicon Mac and an `/Applications` you can write to. It
-downloads the highest release of the app, checks its signature and puts it in `/Applications`, also
-when that version is already there. An app that is open quits and opens again. It does not replace an
+[The script](install.sh) needs an Apple silicon Mac, and no administrator. It downloads the highest
+release of the app, checks its signature and puts it in `~/Applications`, which it creates, also when
+that version is already there. To install it in another folder that you can write to, such as one that
+already holds it, name the folder: `... | FACTORY_APP_FOLDER=/Applications sh`. An app that is open quits and opens again. It does not replace an
 app with an older release: to go back on purpose, remove `Factory.app` and run the command again.
 
 macOS may ask whether the terminal may change other apps. Allow it: the setting is in System Settings,
@@ -17,9 +18,9 @@ Privacy & Security, App Management.
 From then on the app updates itself. A release looks for a newer one when it starts and every six
 hours, and offers it in the menu bar and in Settings, which also has "Check now". Nothing is downloaded
 before you click, and then the app installs the version and restarts. An account that cannot write to
-`/Applications` or to `Factory.app` is asked for an administrator's password. When the app cannot be replaced, the menu
+the app's folder or to `Factory.app` is asked for an administrator's password. When the app cannot be replaced, the menu
 bar says the update failed, and Settings says why and gives the command above, to run from an account that can write to
-both `/Applications` and `Factory.app`. Settings shows only with mock data on. When the app is not in `/Applications`, the
+both the app's folder and `Factory.app`. Settings shows only with mock data on. When the app is not in `~/Applications`, the
 command it gives names the app's folder. A release that has no updater is updated with that command.
 [ADR 0020](../../docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md) says why.
 
@@ -133,12 +134,6 @@ publishes a GitHub Release with these files:
 | `checksums.txt` and `checksums.txt.minisig` | `install.sh` |
 | `latest.json` | the app: the version and the archive's signature |
 | `factory-app_darwin_arm64.tar.gz.minisig` | the signature that `latest.json` holds, as a file |
-
-`toleo release` offers `agtk-factory` too. To leave it out:
-
-```bash
-toleo release --skip source/factory
-```
 
 A commit counts for the app when it touches `source/app` outside `daemon`. After a change to `daemon`,
 `contracts/rest-api` or `source/brand` alone, `toleo status` calls the app clean. To release it as a

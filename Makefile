@@ -1,7 +1,7 @@
 # Every operation on this repository: install, build, test, check. It is the one place a command is
 # spelled, so a developer and CI run the same thing. The CI stages install the toolchains and call a
 # target; they do not repeat a command, but for the browser suite of source/app/ui, which ci-test.yml
-# starts inside Playwright's image. `toleo check` and the release build of agtk-factory have no target.
+# starts inside Playwright's image. `toleo check` has no target.
 #
 #   gmake help                 list the targets
 #   gmake install              install the packages' dependencies
@@ -46,13 +46,13 @@ install: install-brand install-app-ui install-server install-rest-api install-se
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-github-sync build-sessions build-server ## The build stage of CI
+ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-github-sync build-sessions build-server ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api test-github-sync test-sessions ## The test stage of CI
+ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api test-github-sync test-sessions ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
-.PHONY: build-factory build-app-daemon test-factory test-app-daemon
+.PHONY: build-app-daemon test-app-daemon
 
 # `go mod tidy -diff` fails on a go.mod or go.sum that is not tidy, and writes neither.
 define go_build
@@ -74,14 +74,8 @@ cd $(1)
 go test -race -shuffle=on ./...
 endef
 
-build-factory: ## Check and build source/factory
-	$(call go_build,source/factory)
-
 build-app-daemon: ## Check and build source/app/daemon
 	$(call go_build,source/app/daemon)
-
-test-factory: ## Test source/factory
-	$(call go_test,source/factory)
 
 test-app-daemon: ## Test source/app/daemon
 	$(call go_test,source/app/daemon)
@@ -257,9 +251,9 @@ build-app-update-try-out: require-apple-silicon build-app-ui ## Build two versio
 	  "" \
 	  "1. Quit Factory, and serve the update in a terminal of its own:" \
 	  "     python3 -m http.server 4175 --bind 127.0.0.1 --directory \"$$folder/served\"" \
-	  "2. Install 0.0.1 over the app in /Applications and open it. Note what macOS asks:" \
+	  "2. Install 0.0.1 over the app in ~/Applications and open it. Note what macOS asks:" \
 	  "     sh source/app/install.sh \"$$folder/served/0.0.1\"" \
-	  "     open --stderr \"$$folder/log\" /Applications/Factory.app" \
+	  "     open --stderr \"$$folder/log\" ~/Applications/Factory.app" \
 	  "3. It should quit and open again by itself with no warning, and Settings should show version 0.0.2." \
 	  "   One app and at most one daemon should run:" \
 	  "     pgrep -lf Factory.app/Contents/MacOS" \
@@ -345,7 +339,7 @@ smoke-app: require-apple-silicon ## Start the built Factory.app and check its da
 	wait_for_daemon_to_end "the daemon still runs 15 seconds after the app was killed"
 	echo "the app started its daemon, which refused a caller with no credential and ended with the app"
 
-# The folder is a temporary one, so the app in /Applications is left alone: install.sh ends only an
+# The folder is a temporary one, so the installed app is left alone: install.sh ends only an
 # app that runs from the folder it installs into.
 smoke-app-install: require-apple-silicon ## Install the built app over itself while it runs, on a Mac (APP_VERSION=)
 	scratch="$$(mktemp -d)"
