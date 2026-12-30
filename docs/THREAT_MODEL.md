@@ -220,7 +220,7 @@ under [Accepted risks](#accepted-risks).
 - The HTTP server of the `api` Worker logs each request's method, path without the query, status and
   duration (`@vipengele/ts-core-httpserver`).
 - The `api` Worker logs why it refuses a token, never the token or the email. The library's records of a
-  request hold the principal's ID, the Google account's `sub`.
+  request hold the principal's ID, a constant that names no account.
 - Every API method that takes an ID assumes it receives an opaque one, so that ID is safe to log.
   Passing an email address, a name or another contact detail as an ID is the caller's error.
 

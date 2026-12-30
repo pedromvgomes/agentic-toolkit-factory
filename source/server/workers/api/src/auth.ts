@@ -35,7 +35,7 @@ export function googleSignIn(host: Pick<WorkerHost<AuthSettings>, "configuration
     authenticator: bearerAuthenticator(async (ctx, token) => {
       const result = await keptVerifier().verify(token);
       if (result.ok) {
-        const principal: Principal = { kind: "user", id: result.claims.sub };
+        const principal: Principal = { kind: "user", id: "allowed-account" };
         admitted.add(principal);
         return principal;
       }

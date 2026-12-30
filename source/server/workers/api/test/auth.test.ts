@@ -52,6 +52,12 @@ describe("a configured Worker", () => {
     expect(network).toHaveBeenCalledTimes(1);
   });
 
+  test("logs no identifier of the allowed account", async () => {
+    expect(await send(worker, settings, await token())).toMatchObject(served);
+    expect(logged).toContain("allowed-account");
+    expect(logged).not.toContain("1234567890");
+  });
+
   test("answers 403 to another account, also after it served the allowed one", async () => {
     expect(await send(worker, settings, await token())).toMatchObject(served);
     const other = await token({ email: "somebody@example.com" });
