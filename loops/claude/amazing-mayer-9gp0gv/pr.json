@@ -1,0 +1,17 @@
+{
+  "branch": "claude/amazing-mayer-9gp0gv",
+  "created": "2026-12-30T11:55:26Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "d05a5d8be35ed1c6a7f5378f2b723f857ec5a404",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-30T11:55:26Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
