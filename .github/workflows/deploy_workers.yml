@@ -59,6 +59,11 @@ jobs:
             echo "::error::the release of ${TAG} is not published"
             exit 1
           fi
+          # Whoever can write a tag need not be able to change `main`, and the tag's code runs with the token.
+          if ! git merge-base --is-ancestor "refs/tags/${TAG}^{commit}" "$GITHUB_SHA"; then
+            echo "::error::the commit of ${TAG} is not on main"
+            exit 1
+          fi
           git checkout --detach "refs/tags/${TAG}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

@@ -236,7 +236,7 @@ under [Accepted risks](#accepted-risks).
   or a build. Each Worker holds only what it needs: `api` has the sign-in's settings, the others nothing
   ([the runbook](DEPLOY.md)). The GitHub-environment rule does not cover them.
 - `.github/workflows/deploy_workers.yml` deploys the server, when the maintainer dispatches it on `main`,
-  from the newest release tag of `source/server`. It reads `CLOUDFLARE_API_TOKEN` of the environment
+  from the newest release tag of `source/server`, whose commit must be on `main`. It reads `CLOUDFLARE_API_TOKEN` of the environment
   `release`, which edits every Worker and D1 database of its account, so the account holds only the Factory.
   The code of the release, its dependencies among it, runs with that token. The job uses no cache.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
