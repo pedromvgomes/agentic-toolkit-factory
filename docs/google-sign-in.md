@@ -22,6 +22,10 @@ The app asks for `openid`, `email` and `profile` only.
 Under **Clients**, create a client of the type **Desktop app** and download its JSON. It holds the
 `client_id` and the `client_secret`. Keep the file outside the repository and `chmod 600` it.
 
+A client used with an `http` loopback `server.url`, as here, is for local development only: whoever listens
+on that port receives the ID token, and every server that lists the client ID accepts it. A deployed server
+gets a Desktop client of its own.
+
 ## 3. The server
 
 Write `source/server/workers/api/.dev.vars`, which git ignores:
@@ -32,8 +36,8 @@ APP_ALLOWED_EMAIL=<your address>
 ```
 
 `APP_GOOGLE_CLIENT_IDS` is the list of client IDs the server accepts, separated by commas. The client ID
-of step 2 goes in it. `APP_ALLOWED_EMAIL` must be an address Google is authoritative for: an `@gmail.com`
-address, or one in a Google Workspace domain you control
+of step 2 goes in it here, and never in that of a deployed server. `APP_ALLOWED_EMAIL` must be an address
+Google is authoritative for: an `@gmail.com` address, or one in a Google Workspace domain you control
 ([why](THREAT_MODEL.md#entry-points-of-the-api)).
 
 At the root of the repository:
@@ -45,6 +49,10 @@ gmake dev-server
 
 The `api` Worker listens on `http://localhost:8787`. Leave it running. After a change to `.dev.vars`,
 start it again.
+
+Before you stop `dev-server`, quit the app with **Quit Factory** in the menu bar, or turn mock data on.
+Otherwise the app keeps sending the ID token to port 8787, where any program on the Mac, another account's
+included, can listen once `dev-server` has stopped.
 
 ## 4. The app's settings
 
@@ -67,7 +75,10 @@ google:
   client_secret: <client secret>
 ```
 
-`server.url` is an origin with no path and no trailing slash: `https`, or `http` on a loopback address.
+`server.url` is an origin with no path and no trailing slash: `https`, or `http` on a loopback address. With
+an `http` loopback address, `client_id` is that of a client for local development only, which no deployed
+server lists, because whoever listens on the port receives the ID token. For a deployed server, use its
+`https` origin and its own Desktop client.
 
 The daemon reads the file once, when it starts. After a change, choose **Quit Factory** in the menu bar
 and open the app again; closing the window leaves the daemon running.

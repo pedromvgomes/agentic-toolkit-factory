@@ -171,7 +171,10 @@ The daemon keeps a sign-in only when the server's `/api/v1/version` takes its ID
 the server answers that the account is not allowed.
 
 The ID token goes to the origin of `server.url` only, which is `https`, or `http` on a loopback address
-(`ParseOrigin` in `internal/factory/server.go`). The app's credential is never sent on.
+(`ParseOrigin` in `internal/factory/server.go`). The app's credential is never sent on. With `http` on a
+loopback address, whatever process holds that port receives the ID token, another account's included once
+`dev-server` stops, and can replay it against any Factory server that lists the same client ID. A client used
+that way is for local development only, and a deployed server gets its own ([runbook](google-sign-in.md)).
 
 **What the daemon stores.** The refresh token is a Keychain item that the daemon reads and writes through
 `/usr/bin/security`, the secret on standard input and never as an argument
@@ -285,7 +288,8 @@ under [Accepted risks](#accepted-risks).
 ## Mechanisms to reuse
 
 - **A caller's credential** on a loopback server is checked by `BearerTokenFunc` of
-  `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/mock/server.go`).
+  `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/factory/server.go`). The
+  `Host` and `Origin` checks both modes share are in `source/app/daemon/internal/admission`.
 - **A request to a Worker** that serves the contract is matched, authenticated, authorised and checked by
   `HttpServer` of `@vipengele/ts-core-httpserver` (`source/server/workers/api/src/server.ts`).
 - **A Google ID token** is checked by `googleSignIn` (`source/server/workers/api/src/auth.ts`), over the
