@@ -33,16 +33,92 @@
       "path": "source/app/ui/src/api/refusal.tsx",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:contract-completeness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "contracts/rest-api/domains/dispatch.yaml:36-63",
+        "source/server/workers/api/src/server.ts:65-77",
+        "source/app/daemon/internal/mock/server.go:41-61",
+        "source/app/daemon/go.mod:10-11",
+        "source/server/pnpm-lock.yaml:905"
+      ],
+      "finding": {
+        "category": "correctness:contract-completeness",
+        "fingerprint": "2a97ba8b5847",
+        "origin": "introduced",
+        "path": "contracts/rest-api/README.md",
+        "reviewed_head": "5945b8a6a5c7d58663f55b98933d55771d474522",
+        "roots": [
+          5097183769
+        ],
+        "severity": "AMBER",
+        "start_line": 98
+      },
+      "fingerprint": "2a97ba8b5847",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 98,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "contracts/rest-api/README.md",
+      "reachable_by": null,
+      "reason": "On a route that declares no request body, both pinned libraries (@vipengele/ts-core-httpserver 0.3.0, go.vipengele.org/httpserver/openapi v0.1.0) answer 415 before any size limit applies, so no server answers 413 there.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness:change-scope",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "4ad0711f8750",
+      "fix_files": [],
+      "line": 28,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 2,
+      "path": ".lydite/exemptions.yml",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "security:merge-gate",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "cedbbac708d8",
+      "fix_files": [],
+      "line": 28,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 2,
+      "path": ".lydite/exemptions.yml",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "5945b8a6a5c7d58663f55b98933d55771d474522",
-    "pass": 2,
-    "review_base": "772e9f00680d4766351ca327c427fc42223f0c3a",
-    "started": "2026-12-30T10:54:24Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "15af31d583625b898b41d5fe493d426ead643fb8",
   "phase": "pr",
   "steps": [
@@ -53,6 +129,19 @@
       "head_before": "772e9f00680d4766351ca327c427fc42223f0c3a",
       "pass": 1,
       "recorded": "2026-12-30T10:51:28Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "2a97ba8b5847"
+      ],
+      "head_after": "5945b8a6a5c7d58663f55b98933d55771d474522",
+      "head_before": "5945b8a6a5c7d58663f55b98933d55771d474522",
+      "pass": 2,
+      "recorded": "2026-12-30T10:57:59Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
