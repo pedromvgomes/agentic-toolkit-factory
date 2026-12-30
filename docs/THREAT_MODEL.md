@@ -14,7 +14,8 @@ that installs it (`source/app/install.sh`) and the one that signs its releases
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, six things listen on a network: the daemon; while a
+Outside `spikes/`, which holds throwaway experiments, seven things listen on a network: the deployed `api`
+Worker, at its public `workers.dev` address (`github-sync` and `sessions` have no public address); the daemon; while a
 developer runs `gmake dev-server`, the server's Workers on `localhost`, on ports from 8787; while a
 developer runs `gmake dev-app-ui`, Vite's development server on `localhost`, which serves the files of that
 project and of `source/brand`; and, while the browser suite (`gmake test-app-ui-browser`) runs there, on a
@@ -27,7 +28,7 @@ start the daemon, on
 daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing and connects to nothing. The one credential it can hold is the
 Mac app's, in memory (see [The Mac app](#the-mac-app)). Stored credentials are used only in GitHub
-Actions, and by that script, which keeps a Google refresh token on the machine it runs on.
+Actions, by the deployed `api`, which reads its Worker secrets, and by that script, which keeps a Google refresh token on the machine it runs on.
 
 The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon while
 mock data is on. A release of it also connects to GitHub, to look for updates. The web UI also runs in a browser. There, a stand-in keeps its state in
@@ -56,6 +57,8 @@ dropped: nothing of it is built or planned, so this document does not cover it.
    signs, `install.sh` and the app install on the maintainer's Mac.
 4. The Google refresh token of the allowed account, which the sign-in script keeps: with the Desktop
    client's secret it mints the ID tokens the API admits.
+5. The Cloudflare API token of the environment `release`: it replaces every Worker, and so reads its
+   secrets, and changes both databases.
 
 ## Who is trusted
 
