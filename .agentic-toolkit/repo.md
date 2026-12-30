@@ -49,8 +49,9 @@ redefined in this repo.
   `@agtk-factory/store/<its name>`, and only the store calls a database. `packages/github` is where the
   GitHub App's sign-in and calls go, and exports nothing. `packages/contracts` holds the types generated
   from `contracts/`: after the REST bundle or a session tool's schema changes, run
-  `gmake generate-contracts`, or `gmake build-contracts` fails. `.dependency-cruiser.json` is the import
-  check of layers, domains and Workers.
+  `gmake generate-contracts`, or `gmake build-contracts` fails. An operation added to or removed from the
+  contract also changes `operationStates` in `workers/api/src/server.ts`, or `gmake build-api` fails.
+  `.dependency-cruiser.json` is the import check of layers, domains and Workers.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
   A release of the app also updates itself, through Tauri's updater (`shell/src/update.rs`).
