@@ -28,16 +28,19 @@ const (
 	version    = "/api/v1/version"
 )
 
-// vault is a Keychain that holds one secret. It fails every change with err.
+// vault is a Keychain that holds one secret. It fails every read with locked and every change with err.
 type vault struct {
-	mu    sync.Mutex
-	value string
-	err   error
+	mu          sync.Mutex
+	value       string
+	locked, err error
 }
 
 func (v *vault) Get(context.Context, string, string) (string, error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
+	if v.locked != nil {
+		return "", v.locked
+	}
 	if v.value == "" {
 		return "", keychain.ErrNotFound
 	}
@@ -69,6 +72,12 @@ func (v *vault) fail(err error) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.err = err
+}
+
+func (v *vault) lock(err error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.locked = err
 }
 
 func (v *vault) holds() string {
@@ -357,6 +366,41 @@ func TestASignOutThatLeavesTheTokenInTheKeychainFailsAndCanBeRepeated(t *testing
 	w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
 	if got := w.vault.holds(); got != "" {
 		t.Errorf("the Keychain holds %q", got)
+	}
+}
+
+func TestASignInTheKeychainCouldNotGiveIsTakenUpBySigningIn(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.vault.lock(errors.New("locked"))
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
+	w.vault.lock(nil)
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusUnauthorized {
+		t.Errorf("status = %d, want 401: only signing in reads the Keychain again", answer.Code)
+	}
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
+	w.expect(w.session(http.MethodPost), stateSignedIn, "", "")
+	if len(w.authorizations) != 0 {
+		t.Errorf("the browser was opened %d times", len(w.authorizations))
+	}
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusOK {
+		t.Errorf("%d %s, want it forwarded", answer.Code, answer.Body)
+	}
+}
+
+func TestASignInOpensTheBrowserWhenTheKeychainGivesNone(t *testing.T) {
+	for name, signOut := range map[string]bool{"it still cannot be read": false, "after a sign-out": true} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, "token-refresh")
+			w.vault.lock(errors.New("locked"))
+			if signOut {
+				w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
+				w.vault.lock(nil)
+			}
+			w.expect(w.settled(), stateSignedIn, "me@example.com", "")
+			if got := w.vault.holds(); got != "token-refresh-1" {
+				t.Errorf("the Keychain holds %q", got)
+			}
+		})
 	}
 }
 

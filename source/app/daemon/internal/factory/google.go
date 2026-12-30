@@ -50,7 +50,8 @@ type Google struct {
 	logger  *logging.Logger
 
 	// load reads the Keychain once, at the first use: a locked Keychain asks for its password, which
-	// must not hold up the start.
+	// must not hold up the start. After a read that fails, only Start reads again, since each read can
+	// ask for that password.
 	load func()
 	// signIns are the running calls of signIn.
 	signIns sync.WaitGroup
@@ -61,6 +62,8 @@ type Google struct {
 	account *account // nil while nobody is signed in
 	attempt *attempt // nil while no sign-in is running
 	problem *Problem
+	// unread says that the Keychain may hold a sign-in that is still to be taken up.
+	unread bool
 }
 
 // account is one sign-in. It is the source of its ID tokens.
@@ -116,9 +119,9 @@ func newGoogle(
 	}
 	g := &Google{
 		origin: origin, client: client, oauth: signer, secrets: secrets, open: open, timeout: signInTimeout,
-		logger: logger,
+		logger: logger, unread: true,
 	}
-	g.load = sync.OnceFunc(g.restore)
+	g.load = sync.OnceFunc(func() { g.restore() })
 	return g, nil
 }
 
@@ -127,26 +130,32 @@ func openBrowser(ctx context.Context, url string) error {
 	return exec.CommandContext(ctx, "/usr/bin/open", url).Run()
 }
 
-// restore takes up the sign-in that the Keychain holds.
-func (g *Google) restore() {
+// restore takes up the sign-in that the Keychain holds, and reports whether somebody is signed in. What
+// it reads counts for nothing once a sign-in or a sign-out has come first.
+func (g *Google) restore() bool {
 	ctx, cancel := context.WithTimeout(context.Background(), endTimeout)
 	defer cancel()
 	token, err := g.secrets.Get(ctx, keychainService, keychainAccount)
-	if isNothingStored(err) {
-		return
-	}
 	var restored *account
-	if err == nil {
+	switch {
+	case isNothingStored(err):
+		err = nil
+	case err == nil:
 		restored, err = g.newAccount(token)
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if !g.unread || g.attempt != nil {
+		return g.account != nil
+	}
 	if err != nil {
 		g.logger.ErrorContext(ctx, "the stored sign-in cannot be read", "error", err)
-		g.problem = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be read from the Keychain."}
-		return
+		g.problem = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be read from the Keychain. " +
+			"Signing in tries the Keychain again."}
+		return false
 	}
-	g.account = restored
+	g.account, g.problem, g.unread = restored, nil, false
+	return restored != nil
 }
 
 // isNothingStored reports whether err says that the Keychain holds no sign-in. A system without a
@@ -294,9 +303,16 @@ func (g *Google) Session() Session {
 }
 
 // Start starts a sign-in in the browser, in place of one that is running. Whoever is signed in stays so
-// until it succeeds.
+// until it succeeds. After a failed read of the Keychain it reads again first, and starts none when that
+// read takes up a sign-in.
 func (g *Google) Start(ctx context.Context) {
 	g.load()
+	g.mu.Lock()
+	again := g.unread && g.attempt == nil
+	g.mu.Unlock()
+	if again && g.restore() {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), g.timeout)
 	a := &attempt{cancel: cancel}
 	g.mu.Lock()
@@ -321,7 +337,7 @@ func (g *Google) signIn(ctx context.Context, a *attempt) {
 		g.attempt, g.problem = nil, problem
 	}
 	if kept {
-		g.account = signedIn
+		g.account, g.unread = signedIn, false
 	}
 	ended := a.ended
 	g.mu.Unlock()
@@ -414,7 +430,7 @@ func (g *Google) End(ctx context.Context) error {
 		g.attempt.cancel()
 	}
 	a := g.account
-	g.attempt, g.account, g.problem = nil, nil, nil
+	g.attempt, g.account, g.problem, g.unread = nil, nil, nil, false
 	g.mu.Unlock()
 
 	err := g.store(ctx)
