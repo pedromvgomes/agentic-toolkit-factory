@@ -21,3 +21,14 @@ trustPolicy: no-downgrade
 # Transitive dependencies come only from the registry, never from git URLs or tarballs a dependency
 # chose on its own.
 blockExoticSubdeps: true
+
+# esbuild and workerd, the bundler and the runtime under wrangler, find their binary in their platform's
+# package, so neither needs its install script run.
+allowBuilds:
+  esbuild: false
+  workerd: false
+
+# miniflare loads sharp only to serve the Images binding, which no Worker here has. Its libvips is under
+# the LGPL, which the licence policy does not allow.
+overrides:
+  "miniflare>sharp": "-"

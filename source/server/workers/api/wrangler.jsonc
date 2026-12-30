@@ -1,0 +1,22 @@
+// The api Worker: it answers the REST API of contracts/rest-api.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agtk-factory-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // The ids name local databases only. Each is its own, or the two bindings share one local database.
+  "d1_databases": [
+    {
+      "binding": "GITHUB_DB",
+      "database_name": "agtk-factory-github",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "../../packages/store/migrations/github"
+    },
+    {
+      "binding": "FACTORY_DB",
+      "database_name": "agtk-factory",
+      "database_id": "00000000-0000-0000-0000-000000000002",
+      "migrations_dir": "../../packages/store/migrations/factory"
+    }
+  ]
+}

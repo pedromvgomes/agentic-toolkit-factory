@@ -46,9 +46,9 @@ install: install-brand install-app-ui install-server install-rest-api install-se
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github ## The build stage of CI
+ci-build: build-factory build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-server ## The build stage of CI
 
-ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github ## The test stage of CI
+ci-test: test-factory test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -396,7 +396,14 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 # ---- source/server ------------------------------------------------------------------------------
 
 .PHONY: install-server check-server-imports generate-contracts build-contracts test-contracts
-.PHONY: build-store test-store build-github test-github
+.PHONY: build-store test-store build-github test-github build-api test-api build-server
+
+# The Workers that build-server bundles.
+SERVER_WORKERS := api
+
+# Cloudflare's limit on a Worker's size, the Free plan's as the Paid one's: 64 MiB uncompressed, with no
+# limit on the compressed size. https://developers.cloudflare.com/workers/platform/limits/#worker-size
+WORKER_MAX_KIB := 65536
 
 # The server's types of the REST API and of the session tools. With --check it writes nothing and
 # fails when a file differs.
@@ -443,6 +450,29 @@ build-github: check-server-imports ## Type check source/server/packages/github
 test-github: ## Test source/server/packages/github
 	cd source/server/packages/github
 	pnpm test
+
+build-api: check-server-imports ## Type check source/server/workers/api
+	cd source/server/workers/api
+	pnpm exec tsc --noEmit
+
+test-api: ## Test source/server/workers/api, in workerd
+	cd source/server/workers/api
+	pnpm test
+
+# A dry run bundles what a deployment uploads, prints its size and reaches no account.
+build-server: export WRANGLER_SEND_METRICS := false
+build-server: ## Bundle each Worker of source/server, and hold it to Cloudflare's size limit
+	cd source/server
+	for worker in $(SERVER_WORKERS); do
+	  output="$$(pnpm --filter "@agtk-factory/$$worker" exec wrangler deploy --dry-run)"
+	  echo "$$output"
+	  size="$$(sed -n 's|^Total Upload: \([0-9.]*\) KiB.*|\1|p' <<<"$$output")"
+	  # No size read is a failure, so a change in what wrangler prints cannot pass a Worker unmeasured.
+	  if [ -z "$$size" ] || ! awk -v size="$$size" 'BEGIN { exit !(size <= $(WORKER_MAX_KIB)) }'; then
+	    echo "::error::the $$worker Worker is over $(WORKER_MAX_KIB) KiB, or its size was not printed" >&2
+	    exit 1
+	  fi
+	done
 
 # ---- contracts ----------------------------------------------------------------------------------
 

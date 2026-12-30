@@ -68,6 +68,10 @@ components:
   - name: github
     dir: source/server/packages/github
     runner: vitest
+  # A Worker of source/server's workspace. Its tests run in workerd.
+  - name: api
+    dir: source/server/workers/api
+    runner: vitest
   - name: brand
     dir: source/brand
     runner: vitest
