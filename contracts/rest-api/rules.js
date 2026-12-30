@@ -3,6 +3,12 @@
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
+const ARRAY_KEYWORDS = ['items', 'prefixItems', 'contains', 'uniqueItems', 'unevaluatedItems'];
+const SUBSCHEMAS = [
+  ...['allOf', 'anyOf', 'oneOf', 'if', 'then', 'else', 'prefixItems', 'items', 'contains'],
+  ...['unevaluatedItems', 'additionalProperties', 'propertyNames', 'unevaluatedProperties'],
+];
+
 const escape = (key) => String(key).replaceAll('~', '~0').replaceAll('/', '~1');
 const unescape = (key) => key.replaceAll('~1', '/').replaceAll('~0', '~');
 
@@ -152,6 +158,66 @@ const objectsAreClosed = rule((root, report) => {
   }
 });
 
+// What a schema that judges a caller's input lacks. Only the keywords of the same schema count, as
+// in the server's check (`@vipengele/ts-core-httpserver`), so a bound beside a $ref does not count.
+function missingBounds(schema) {
+  if (schema.enum !== undefined || schema.const !== undefined) return [];
+  const types = [schema.type].flat();
+  const missing = [];
+  if ((types.includes('string') || schema.pattern !== undefined) && schema.maxLength === undefined) {
+    missing.push('A string a caller sends needs a maxLength.');
+  }
+  const array =
+    types.includes('array') ||
+    (schema.type === undefined && ARRAY_KEYWORDS.some((key) => schema[key] !== undefined));
+  if (array && schema.maxItems === undefined && schema.items !== false) {
+    missing.push('An array a caller sends needs a maxItems.');
+  }
+  const names = schema.propertyNames ?? {};
+  if (schema.patternProperties && !['maxLength', 'enum', 'const'].some((key) => names[key] !== undefined)) {
+    missing.push('patternProperties needs propertyNames with a maxLength.');
+  }
+  return missing;
+}
+
+const requestsAreBounded = rule((root, report) => {
+  const seen = new Set();
+  function walk(schema, pointer) {
+    if (!schema || typeof schema !== 'object' || seen.has(schema)) return;
+    seen.add(schema);
+    for (const message of missingBounds(schema)) report(message, pointer);
+
+    if (schema.$ref) walk(...deref(root, { $ref: schema.$ref }, pointer));
+    for (const key of ['properties', 'patternProperties', 'dependentSchemas']) {
+      for (const [name, child] of Object.entries(schema[key] ?? {})) {
+        walk(child, `${pointer}/${key}/${escape(name)}`);
+      }
+    }
+    for (const key of SUBSCHEMAS) {
+      if (Array.isArray(schema[key])) schema[key].forEach((child, i) => walk(child, `${pointer}/${key}/${i}`));
+      else walk(schema[key], `${pointer}/${key}`);
+    }
+  }
+
+  for (const [path, item] of Object.entries(root.paths ?? {})) {
+    const [pathItem, at] = deref(root, item, `/paths/${escape(path)}`);
+    for (const method of METHODS) {
+      const operation = pathItem?.[method];
+      if (!operation) continue;
+      for (const [holder, holderAt] of [[pathItem, at], [operation, `${at}/${method}`]]) {
+        (holder.parameters ?? []).forEach((parameter, i) => {
+          const [node, nodeAt] = deref(root, parameter, `${holderAt}/parameters/${i}`);
+          walk(node?.schema, `${nodeAt}/schema`);
+        });
+      }
+      const [body, bodyAt] = deref(root, operation.requestBody, `${at}/${method}/requestBody`);
+      for (const [type, media] of Object.entries(body?.content ?? {})) {
+        walk(media.schema, `${bodyAt}/content/${escape(type)}/schema`);
+      }
+    }
+  }
+});
+
 // Not every side's regex engine has lookahead or lookbehind: RE2, behind Go's regexp, has neither.
 // The test reads the pattern's text, so an escaped paren before `?=`, as in `\(?=`, is refused too.
 const patternsArePortable = () => ({
@@ -176,6 +242,7 @@ export default function contractPlugin() {
         'error-code-has-example': errorCodeHasExample,
         'objects-are-closed': objectsAreClosed,
         'patterns-are-portable': patternsArePortable,
+        'requests-are-bounded': requestsAreBounded,
       },
     },
   };
