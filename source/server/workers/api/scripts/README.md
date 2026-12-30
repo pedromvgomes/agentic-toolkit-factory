@@ -29,7 +29,7 @@ From the repository root, with the path of the JSON at every run:
 
 ```sh
 token="$(node source/server/workers/api/scripts/google-id-token.ts <path to the client's JSON>)"
-curl -H "Authorization: Bearer $token" http://localhost:8787/api/v1/version
+printf 'Authorization: Bearer %s\n' "$token" | curl -H @- http://localhost:8787/api/v1/version
 ```
 
 The token is all the script writes to standard output. The first run signs you in through the browser and
