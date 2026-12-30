@@ -439,16 +439,113 @@
       "path": ".agentic-toolkit/memory/candidates/20261230-store-check-flags-any-exec.md",
       "reason": "Covered by the rewrite of the same note.",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:authentication",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/workers/api/src/auth.ts:29",
+        "source/server/workers/api/scripts/README.md:24-27",
+        "source/server/workers/api/wrangler.jsonc:2-24"
+      ],
+      "finding": {
+        "category": "security:authentication",
+        "failure_scenario": "The operator sets APP_ALLOWED_EMAIL (workers/api/src/index.ts:8, documented in scripts/README.md:21) to an address in a custom domain. The domain later lapses, or its administrator reassigns the mailbox, and the setting is not changed first. The new holder creates a Google account with that address and signs in through an OAuth client listed in APP_GOOGLE_CLIENT_IDS. Google signs a token with a different `sub`, the same `email` and `email_verified: true`. `verify` returns ok, the principal is added to `admitted`, and the authorizer lets the new person in. The log shows `allowed-account`, so nothing reveals that the account changed. The unconfirmed step is whether the library verifier adds a check of its own on `sub` or `hd`; its source was not available, and this code passes it only audiences and emails.",
+        "fingerprint": "8b400a9814c9",
+        "issue": "The allowlisted Google account is identified only by its email address, never by the stable `sub` claim. An address can pass to another person while `sub` cannot, so whoever later holds a Google account with that address gets every route the API grants the maintainer. The change also writes this into docs/THREAT_MODEL.md as a condition the operator must keep ('The address is the whole of the account's identity ...'). The base document says only that one Google account is trusted, so this is a newly accepted risk that loosens 'one account' to 'whoever currently holds the address'. The owner should confirm it (review-notes/threat-model.md). Nothing in the Worker checks or warns about the condition. The person who sets APP_ALLOWED_EMAIL already has full operator access, and the version is the only data served today, hence AMBER.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/src/auth.ts",
+        "reviewed_head": "9e1291c585b0744f1635139b8af3e1917da94151",
+        "roots": [
+          5097808249
+        ],
+        "severity": "AMBER",
+        "start_line": 29,
+        "thread_text": "**AMBER \u2014 security:authentication**\n\nThe allowlisted Google account is identified only by its email address, never by the stable `sub` claim. An address can pass to another person while `sub` cannot, so whoever later holds a Google account with that address gets every route the API grants the maintainer. The change also writes this into docs/THREAT_MODEL.md as a condition the operator must keep ('The address is the whole of the account's identity ...'). The base document says only that one Google account is trusted, so this is a newly accepted risk that loosens 'one account' to 'whoever currently holds the address'. The owner should confirm it (review-notes/threat-model.md). Nothing in the Worker checks or warns about the condition. The person who sets APP_ALLOWED_EMAIL already has full operator access, and the version is the only data served today, hence AMBER.\n\n**Fails when:** The operator sets APP_ALLOWED_EMAIL (workers/api/src/index.ts:8, documented in scripts/README.md:21) to an address in a custom domain. The domain later lapses, or its administrator reassigns the mailbox, and the setting is not changed first. The new holder creates a Google account with that address and signs in through an OAuth client listed in APP_GOOGLE_CLIENT_IDS. Google signs a token with a different `sub`, the same `email` and `email_verified: true`. `verify` returns ok, the principal is added to `admitted`, and the authorizer lets the new person in. The log shows `allowed-account`, so nothing reveals that the account changed. The unconfirmed step is whether the library verifier adds a check of its own on `sub` or `hd`; its source was not available, and this code passes it only audiences and emails.\n\nHave the owner confirm the risk and record it under Accepted risks with its condition. Otherwise, configure the account's Google `sub` and admit a token only when the verified `sub` matches, through the verifier of `@vipengele/ts-core-auth` if it supports that.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 8b400a9814c9 -->\n"
+      },
+      "fingerprint": "8b400a9814c9",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 29,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The scenario needs a configuration nobody ships and the documentation rules out.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/server/workers/api/src/auth.ts",
+      "reachable_by": null,
+      "reason": "The only documentation of the setting requires an address Google is authoritative for and a change before it is given up; no deployed or shipped configuration exists.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/workers/api/src/index.ts:12-15",
+        "source/server/workers/api/src/server.ts:69-77",
+        "source/server/workers/api/test/version.test.ts:33-41",
+        "source/server/workers/api/wrangler.jsonc:2-24"
+      ],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Swap the last two arguments of createServer in index.ts, or misspell APP_COMMIT in the cast and the destructuring. Then run a Worker whose bindings are APP_VERSION=0.1.0 and APP_COMMIT=e9077b3. GET /api/v1/version answers swapped values, or commit `dev`. Every test still passes: version.test.ts bypasses index.ts, and auth.test.ts checks only `{ status: 200 }` with neither binding set. Trigger: any authenticated GET /api/v1/version to a Worker with release bindings. None is configured in workers/api/wrangler.jsonc today.",
+        "fingerprint": "f3ccc43fb360",
+        "issue": "No test covers how the deployed Worker gets its release version and commit. version.test.ts passes the values straight to createServer. The tests that load src/index.ts (auth.test.ts, worker.test.ts) never set APP_VERSION or APP_COMMIT, and the served case asserts only status 200, not the body. The `as` cast on `env` also hides a wrong binding name from the type checker. If this wiring breaks, a released Worker reports `dev`/`dev` with an unchanging ETag, so clients get a 304 across releases, and the suite stays green. The two bindings also share the `APP` prefix that Host.forWorker reads settings from, and no test shows that the sign-in settings still load when they are present.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/src/index.ts",
+        "reviewed_head": "9e1291c585b0744f1635139b8af3e1917da94151",
+        "roots": [
+          5097808254
+        ],
+        "severity": "AMBER",
+        "start_line": 15,
+        "thread_text": "**AMBER \u2014 correctness:test-coverage**\n\nNo test covers how the deployed Worker gets its release version and commit. version.test.ts passes the values straight to createServer. The tests that load src/index.ts (auth.test.ts, worker.test.ts) never set APP_VERSION or APP_COMMIT, and the served case asserts only status 200, not the body. The `as` cast on `env` also hides a wrong binding name from the type checker. If this wiring breaks, a released Worker reports `dev`/`dev` with an unchanging ETag, so clients get a 304 across releases, and the suite stays green. The two bindings also share the `APP` prefix that Host.forWorker reads settings from, and no test shows that the sign-in settings still load when they are present.\n\n**Fails when:** Swap the last two arguments of createServer in index.ts, or misspell APP_COMMIT in the cast and the destructuring. Then run a Worker whose bindings are APP_VERSION=0.1.0 and APP_COMMIT=e9077b3. GET /api/v1/version answers swapped values, or commit `dev`. Every test still passes: version.test.ts bypasses index.ts, and auth.test.ts checks only `{ status: 200 }` with neither binding set. Trigger: any authenticated GET /api/v1/version to a Worker with release bindings. None is configured in workers/api/wrangler.jsonc today.\n\nAdd a test that loads src/index.ts through newInstance() with APP_VERSION and APP_COMMIT set in the `cloudflare:workers` env (for example through miniflare bindings or a mock of that module) and also in the bindings passed to fetch. Send an allowed token and assert that the body is exactly that version and commit.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 f3ccc43fb360 -->\n"
+      },
+      "fingerprint": "f3ccc43fb360",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 15,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Nothing sets either binding; a wrong version needs a later edit that breaks correct code.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/server/workers/api/src/index.ts",
+      "reachable_by": null,
+      "reason": "index.ts passes the version and commit in the order createServer declares them.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "9e1291c585b0744f1635139b8af3e1917da94151",
-    "pass": 3,
-    "review_base": "e4fc750188b44fb8048630d73b9d733d56b2dbc3",
-    "started": "2026-12-30T12:07:35Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "6148188595a5335ba55b99f8711a877b4f06c57a",
   "phase": "pr",
   "steps": [
@@ -486,6 +583,20 @@
       "head_before": "e4fc750188b44fb8048630d73b9d733d56b2dbc3",
       "pass": 2,
       "recorded": "2026-12-30T12:04:47Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "8b400a9814c9",
+        "f3ccc43fb360"
+      ],
+      "head_after": "9e1291c585b0744f1635139b8af3e1917da94151",
+      "head_before": "9e1291c585b0744f1635139b8af3e1917da94151",
+      "pass": 3,
+      "recorded": "2026-12-30T12:08:21Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
