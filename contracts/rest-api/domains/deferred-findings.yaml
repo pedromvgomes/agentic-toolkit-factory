@@ -210,9 +210,11 @@ paths:
                         - {repository: pedromvgomes/agentic-toolkit, needsYou: 13}
                         - {repository: pedromvgomes/agentic-driver, needsYou: 0}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
   acceptance:
     parameters:
       - {$ref: '../common.yaml#/parameters/Owner'}
@@ -255,9 +257,9 @@ paths:
                       url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/352'
                     reason: The token is scoped to ingest and can read nothing.
                     acceptedAt: '2026-12-14T09:27:00Z'
-        '400': {$ref: '../common.yaml#/responses/InvalidRequest'}
-        '401': {$ref: '../common.yaml#/responses/Unauthenticated'}
-        '403': {$ref: '../common.yaml#/responses/AccountNotAllowed'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
         '404':
           description: No covered repository holds it.
           content:
@@ -272,7 +274,8 @@ paths:
                 unevaluatedProperties: false
               examples:
                 finding_not_found:
-                  value: {title: No such deferred finding, status: 404, code: finding_not_found}
+                  value: {title: Not Found, status: 404, code: finding_not_found, detail: No such deferred finding}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The action is refused and nothing changes.
           content:
@@ -287,13 +290,15 @@ paths:
                 unevaluatedProperties: false
               examples:
                 stale_body:
-                  value: {title: The text has changed since it was read, status: 409, code: stale_body}
+                  value: {title: Conflict, status: 409, code: stale_body, detail: The text has changed since it was read}
                 finding_closed:
-                  value: {title: The issue was closed another way, status: 409, code: finding_closed}
+                  value: {title: Conflict, status: 409, code: finding_closed, detail: The issue was closed another way}
                 github_not_connected:
-                  value: {title: GitHub is not connected, status: 409, code: github_not_connected}
+                  value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
-                  value: {title: The GitHub connection has expired, status: 409, code: github_connection_expired}
+                  value: {title: Conflict, status: 409, code: github_connection_expired, detail: The GitHub connection has expired}
+        '413': {$ref: '../common.yaml#/responses/BodyTooLarge'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
         '503': {$ref: '../common.yaml#/responses/GitHubUnreachable'}
 
 schemas:

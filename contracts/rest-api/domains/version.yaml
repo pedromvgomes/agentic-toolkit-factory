@@ -31,11 +31,15 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
 schemas:
   Version:

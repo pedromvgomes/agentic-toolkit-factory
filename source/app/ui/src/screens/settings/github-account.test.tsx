@@ -8,10 +8,15 @@ import { GitHubAccount } from './github-account.tsx'
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 const refusal = () =>
-  new Response(JSON.stringify({ title: 'This account is not allowed.', status: 403, code: 'account_not_allowed' }), {
+  new Response(JSON.stringify({ title: 'Forbidden', status: 403, code: 'forbidden', detail: 'forbidden' }), {
     status: 403,
     headers: { 'content-type': 'application/problem+json' },
   })
+const signedOut = () =>
+  new Response(
+    JSON.stringify({ title: 'Unauthorized', status: 401, code: 'unauthorized', detail: 'authentication required' }),
+    { status: 401, headers: { 'content-type': 'application/problem+json' } },
+  )
 const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'))
 
 const account = { login: 'pedromvgomes', url: 'https://github.com/pedromvgomes' }
@@ -110,7 +115,8 @@ test('an address the host refuses to open says why, and nothing waits for the br
 })
 
 test.each([
-  { name: 'a problem', answer: refusal, words: 'This account is not allowed.' },
+  { name: 'a forbidden account', answer: refusal, words: 'This account is not allowed.' },
+  { name: 'no sign-in', answer: signedOut, words: 'You are not signed in.' },
   {
     name: 'no answer',
     answer: noAnswer,

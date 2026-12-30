@@ -37,11 +37,15 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
     delete:
       operationId: endGitHubConnection
       summary: End the GitHub connection
@@ -62,11 +66,15 @@ paths:
                     status: not_connected
                     unavailable: [Queuing, Answering, Approving, Merging]
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
   authorizations:
     post:
@@ -101,11 +109,15 @@ paths:
                     authorizeUrl: https://github.com/login/oauth/authorize?client_id=Iv1.0123456789abcdef&state=q3J9x0mZtV7cL2bN
                     expiresAt: '2026-12-14T09:36:00Z'
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
   callback:
     get:
@@ -183,24 +195,37 @@ paths:
                   - type: object
                     properties:
                       code:
-                        enum: [invalid_request, connection_state_invalid, connection_refused]
+                        enum: [bad_request, connection_state_invalid, connection_refused]
+                      errors:
+                        type: array
+                        items:
+                          $ref: ../common.yaml#/schemas/FieldError
                 unevaluatedProperties: false
               examples:
-                invalid_request:
+                bad_request:
                   value:
-                    title: Invalid request
+                    title: Bad Request
                     status: 400
-                    code: invalid_request
+                    code: bad_request
+                    detail: request is invalid
                 connection_state_invalid:
                   value:
-                    title: This link was already used or has expired
+                    title: Bad Request
                     status: 400
                     code: connection_state_invalid
+                    detail: This link was already used or has expired
                 connection_refused:
                   value:
-                    title: GitHub did not grant the connection
+                    title: Bad Request
                     status: 400
                     code: connection_refused
+                    detail: GitHub did not grant the connection
+        '403':
+          $ref: ../common.yaml#/responses/ForbiddenOrigin
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
         '503':
           $ref: ../common.yaml#/responses/GitHubUnreachable
 

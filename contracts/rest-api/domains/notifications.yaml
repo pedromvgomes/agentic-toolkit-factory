@@ -31,11 +31,15 @@ paths:
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
   kind:
     parameters:
@@ -82,11 +86,11 @@ paths:
                       - {kind: ready_to_merge, label: Ready to merge, enabled: false}
                     quietHours: {from: '22:00', to: '08:00', timeZone: Europe/Lisbon}
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
         '404':
           description: There is no such kind.
           content:
@@ -102,9 +106,16 @@ paths:
               examples:
                 unknown_notification_kind:
                   value:
-                    title: There is no such kind of notification
+                    title: Not Found
                     status: 404
                     code: unknown_notification_kind
+                    detail: There is no such kind of notification
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
   quietHours:
     put:
@@ -138,11 +149,17 @@ paths:
                       - {kind: ready_to_merge, label: Ready to merge, enabled: false}
                     quietHours: {from: '22:00', to: '08:00', timeZone: Europe/Lisbon}
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
     delete:
       operationId: clearQuietHours
       summary: Have no quiet hours
@@ -151,11 +168,15 @@ paths:
         '204':
           description: There are no quiet hours.
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
   device:
     parameters:
@@ -214,11 +235,17 @@ paths:
                     deviceId: 7b0e6c1a-52d4-4f0a-9c3e-1a2b3c4d5e6f
                     platform: android
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '413':
+          $ref: ../common.yaml#/responses/BodyTooLarge
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
     delete:
       operationId: removeDevice
       summary: Stop pushing to a phone
@@ -228,11 +255,15 @@ paths:
         '204':
           description: The phone is not registered.
         '400':
-          $ref: ../common.yaml#/responses/InvalidRequest
+          $ref: ../common.yaml#/responses/BadRequest
         '401':
-          $ref: ../common.yaml#/responses/Unauthenticated
+          $ref: ../common.yaml#/responses/Unauthorized
         '403':
-          $ref: ../common.yaml#/responses/AccountNotAllowed
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
 
 schemas:
   Settings:
