@@ -8,6 +8,8 @@
     "allow-set-mock-data",
     "allow-set-appearance",
     "allow-set-open-at-login",
+    "allow-set-repositories",
+    "allow-open-github",
     "allow-connection",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize"

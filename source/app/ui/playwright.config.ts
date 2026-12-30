@@ -27,11 +27,20 @@ export default defineConfig({
     // The engine of a Mac window.
     { name: 'webkit', use: { ...devices['Desktop Safari'], ...screen } },
   ],
-  webServer: {
-    // Named by path: CI starts the suite in an image without pnpm.
-    command: 'node_modules/.bin/vite build && node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort',
-    url: address,
-    // A server already on the port may serve another build.
-    reuseExistingServer: false,
-  },
+  // Each program is named by path: CI starts the suite in an image without pnpm or Go. A server
+  // already on either port may be of another build, so none is reused.
+  webServer: [
+    {
+      // `gmake build-app-ui-daemon` builds it.
+      command: `.daemon/agtk-factory-app-daemon serve --mock --allow-origin ${address}`,
+      url: 'http://127.0.0.1:4710/api/v1/version',
+      reuseExistingServer: false,
+    },
+    {
+      command:
+        'node_modules/.bin/vite build && node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort',
+      url: address,
+      reuseExistingServer: false,
+    },
+  ],
 })

@@ -1,0 +1,14 @@
+# Starts on the paths a release pull request touches, as toleo.yml does.
+name: release
+on:
+  pull_request:
+    paths: [release.yaml]
+  push:
+    branches: [main]
+    paths: [release.yaml]
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: "true"

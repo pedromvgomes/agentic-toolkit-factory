@@ -23,6 +23,8 @@ export function tauriHost(): Host {
     },
     setAppearance: (appearance) => command('set_appearance', { appearance }),
     setOpenAtLogin: (on) => command('set_open_at_login', { on }),
+    setRepositories: (names, mockData) => command('set_repositories', { names, mockData }),
+    openGitHub: (address) => command<boolean>('open_github', { address }),
     connection: () => command<Connection | null>('connection'),
   }
 }

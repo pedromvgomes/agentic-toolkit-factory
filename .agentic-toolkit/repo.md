@@ -41,8 +41,10 @@ redefined in this repo.
   (`core` and `spec`). `run <definition>` takes a Workflow Definition and returns an error because
   the Factory has no engine to execute one; `version` (`--json`) comes from the framework. The
   `run` command lives in `internal/command/run`, and its tests go through `ExecuteArgs`.
-- `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to build it,
-  how to try a pull request's build and what to check on a Mac.
+- `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
+  build and release it, how to try a pull request's build and what to check on a Mac.
+  `install.sh` installs and updates the app, from a signed release or from a folder that holds a build;
+  `install_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
   `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. With
@@ -52,8 +54,9 @@ redefined in this repo.
   and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
   `dist/` in place, which the `Makefile` targets build.
 - `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
-  components, built with Vite. It takes its colours from `source/brand/palette.json`. `README.md` says
-  how to run it.
+  components, built with Vite. It takes its colours from `source/brand/palette.json`. It reads the REST
+  API through `src/api/`, whose `contract.ts` is generated from the contract's bundle: after the bundle
+  changes, run `gmake generate-app-ui-types`, or `gmake build-app-ui` fails. `README.md` says how to run it.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
   which renders PNGs from the SVGs. A private TypeScript package, not released. `README.md` says
   which drawing is for what.
@@ -71,9 +74,12 @@ redefined in this repo.
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
-- `.toleo.yaml` — toleo's release configuration; `toleo repo sync` renders `toleo.yml` and the
-  install action from it. `toleo-build.yml` (GoReleaser at the release commit), `toleo-ship.yml`
-  and `toleo-validate.yml` belong to this repo.
+- `.toleo.yaml` — toleo's release configuration, with two modules: `source/factory`, tagged `vX.Y.Z`,
+  and `source/app`, tagged `source/app/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
+  action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
+  `toleo-build.yml` builds both modules at the release commit, `agtk-factory` with GoReleaser on Linux
+  and the app on macOS, and `ci-build.yml` calls it on pull requests. `toleo-ship.yml` signs the app's
+  `checksums.txt` with minisign; `install.sh` holds the public key.
 - `.lydite/` — what lydite builds, tests, scans and gates: one component per project.
 - `.agentic-toolkit/` — agentic-toolkit's namespace: `manifest.yaml` (the entry manifest), this
   file (`repo.md`), `definitions/` (definitions only this repo uses) and `memory/` (the
@@ -82,18 +88,20 @@ redefined in this repo.
 ## Commands (run from the repo root)
 
 The root `Makefile` spells every command, and CI calls its targets, so a check runs the same on both
-sides. The exception is the browser suite, which `ci-test.yml` starts inside Playwright's image. It needs GNU Make 4.3 or later: `gmake` on macOS.
+sides. The exceptions are the browser suite, which `ci-test.yml` starts inside Playwright's image,
+`toleo check`, and the release build of `agtk-factory`. It needs GNU Make 4.3 or later: `gmake` on macOS.
 
 ```bash
 gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
-gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or smoke-app
+gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or the smoke tests
 gmake build-factory   # one stage of one project; every project has its own targets
-gmake dev-app-ui      # serves the Mac app's page
+gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
 gmake build-app-shell # checks formatting, lints and builds the Rust project; Linux needs Tauri's packages
 gmake test-app-shell  # its tests
-gmake build-app       # Factory.app, on an Apple silicon Mac only; then gmake smoke-app
+gmake build-app       # Factory.app, on an Apple silicon Mac only; then gmake smoke-app and smoke-app-install
+gmake test-app-install    # tests source/app/install.sh
 ```
 
 A new command goes into the `Makefile`, and a workflow calls it there. A new JavaScript or TypeScript
@@ -105,4 +113,5 @@ week's wait for a new release among it, in `pnpm-workspace.yaml`.
 A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
 `.gt-repo.yaml` (`gomod`, `npm` or `cargo`) followed by `gt repo sync`. In `ci-build.yml` and
 `ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
-its own; both call targets the `Makefile` gets for the project.
+its own; both call targets the `Makefile` gets for the project. A new `go.mod` is listed or excluded in
+`.toleo.yaml`, or `toleo check` fails.

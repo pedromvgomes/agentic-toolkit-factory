@@ -1,17 +1,30 @@
-# The repositories the Factory covers, and what the Factory does in each.
+# The repositories the Factory covers, what it does in each, and those it can cover.
 
 paths:
   repositories:
     get:
       operationId: listRepositories
-      summary: The covered repositories, their settings and what waits and runs in each
-      description: Lists every covered repository.
+      summary: The repositories, covered or not, and what the Factory does in each covered one
+      description: >-
+        Lists every covered repository, archived ones included. With covered=false it lists
+        instead every repository that the Factory's GitHub App and the maintainer's connection
+        both reach and the Factory does not cover, archived ones left out. That list is one
+        answer with no cursor, so that an app searches it by name, and is read from GitHub at
+        each request: 409 and 503 are answered only with covered=false.
       x-features: [61, 95]
       parameters:
+        - name: covered
+          in: query
+          required: false
+          description: Whether to list the repositories the Factory covers or those it does not.
+          schema:
+            type: boolean
+            default: true
+          example: false
         - $ref: ../common.yaml#/parameters/IfNoneMatch
       responses:
         '200':
-          description: The covered repositories.
+          description: The repositories asked for.
           headers:
             ETag:
               $ref: ../common.yaml#/headers/ETag
@@ -24,16 +37,31 @@ paths:
                 properties:
                   github:
                     $ref: ../common.yaml#/schemas/GitHubRead
+                    description: >-
+                      With covered=false, readAt is the time of this request's read and
+                      reachable is true.
+                  accessUrl:
+                    type: string
+                    format: uri
+                    pattern: '^https://github\.com/'
+                    description: >-
+                      Where the maintainer gives the GitHub App access to more repositories.
+                      Present with covered=false only.
                   repositories:
                     type: array
+                    description: >-
+                      With covered=false, ordered by repository, comparing names in lower case,
+                      code point by code point.
                     items:
-                      $ref: '#/schemas/Repository'
+                      $ref: '#/schemas/RepositoryRow'
               examples:
                 covered:
+                  summary: Every covered repository.
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
                     repositories:
                       - repository: pedromvgomes/agentic-toolkit
+                        covered: true
                         url: https://github.com/pedromvgomes/agentic-toolkit
                         defaultBranch: main
                         runsQueuedWork: true
@@ -42,6 +70,7 @@ paths:
                         needsYou: 13
                         running: 2
                       - repository: pedromvgomes/agentic-toolkit-factory
+                        covered: true
                         url: https://github.com/pedromvgomes/agentic-toolkit-factory
                         defaultBranch: main
                         runsQueuedWork: true
@@ -50,6 +79,7 @@ paths:
                         needsYou: 5
                         running: 0
                       - repository: pedromvgomes/agentic-driver
+                        covered: true
                         url: https://github.com/pedromvgomes/agentic-driver
                         defaultBranch: main
                         runsQueuedWork: false
@@ -57,6 +87,14 @@ paths:
                         tokenWrites: []
                         needsYou: 0
                         running: 0
+                uncovered:
+                  summary: covered=false
+                  value:
+                    github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
+                    accessUrl: https://github.com/apps/agtk-factory/installations/new
+                    repositories:
+                      - {repository: pedromvgomes/hatua, covered: false}
+                      - {repository: pedromvgomes/toleo, covered: false}
         '304':
           $ref: ../common.yaml#/responses/NotModified
         '400':
@@ -65,6 +103,10 @@ paths:
           $ref: ../common.yaml#/responses/Unauthenticated
         '403':
           $ref: ../common.yaml#/responses/AccountNotAllowed
+        '409':
+          $ref: ../common.yaml#/responses/GitHubNotUsable
+        '503':
+          $ref: ../common.yaml#/responses/GitHubUnreachable
 
   repository:
     parameters:
@@ -102,6 +144,7 @@ paths:
                 lists_only:
                   value:
                     repository: pedromvgomes/agentic-driver
+                    covered: true
                     url: https://github.com/pedromvgomes/agentic-driver
                     defaultBranch: main
                     runsQueuedWork: false
@@ -116,7 +159,7 @@ paths:
         '403':
           $ref: ../common.yaml#/responses/AccountNotAllowed
         '404':
-          description: The Factory cannot reach such a repository.
+          description: The Factory cannot reach such a repository, or it is archived and not yet covered.
           content:
             application/problem+json:
               schema:
@@ -153,14 +196,38 @@ paths:
           $ref: ../common.yaml#/responses/AccountNotAllowed
 
 schemas:
-  Repository:
+  RepositoryRow:
+    description: A repository in the list, shaped by whether the Factory covers it.
+    oneOf:
+      - $ref: '#/schemas/Repository'
+      - $ref: '#/schemas/UncoveredRepository'
+  UncoveredRepository:
     type: object
-    required:
-      [repository, url, defaultBranch, runsQueuedWork, starts, tokenWrites, needsYou, running]
+    description: A repository the Factory can cover and does not.
+    required: [repository, covered]
     additionalProperties: false
     properties:
       repository:
         $ref: ../common.yaml#/schemas/RepositoryName
+      covered: {type: boolean, const: false}
+  Repository:
+    type: object
+    description: A covered repository.
+    required:
+      - repository
+      - covered
+      - url
+      - defaultBranch
+      - runsQueuedWork
+      - starts
+      - tokenWrites
+      - needsYou
+      - running
+    additionalProperties: false
+    properties:
+      repository:
+        $ref: ../common.yaml#/schemas/RepositoryName
+      covered: {type: boolean, const: true}
       url:
         type: string
         format: uri

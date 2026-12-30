@@ -123,6 +123,17 @@ jobs:
       - run: make install-app-ui
       - run: make test-app-ui
 
+  app-install:
+    name: test (app-install)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: make test-app-install
+
   app-shell:
     name: test (app-shell)
     runs-on: ubuntu-latest
@@ -183,7 +194,16 @@ jobs:
           cache: pnpm
           cache-dependency-path: source/app/ui/pnpm-lock.yaml
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: source/app/daemon/go.mod
+          cache-dependency-path: source/app/daemon/go.mod
+
       - run: make install-app-ui
+        working-directory: .
+
+      # Playwright's image has no Go, so the suite's mock daemon is built here.
+      - run: make build-app-ui-daemon
         working-directory: .
 
       # The image holds the browsers of the `@playwright/test` that package.json pins, so a bump of the

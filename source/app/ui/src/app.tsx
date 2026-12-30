@@ -1,7 +1,8 @@
 import './app.css'
 import { Button, Typography } from '@vipengele/react-ui'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { HashRouter } from 'react-router'
+import { ApiProvider } from './api/provider.tsx'
 import type { Host, HostState } from './host/index.ts'
 import { SignIn } from './screens/sign-in/sign-in.tsx'
 import { Theme } from './theme/index.ts'
@@ -12,8 +13,20 @@ export function App({ host }: { host: Host }) {
   const [state, setState] = useState<HostState>()
   const [failure, setFailure] = useState('')
   const [mockOffFailure, attempt] = useHostCall()
+  const reads = useRef(0)
   const readState = useCallback(() => {
-    host.readState().then(setState, (error: Error) => setFailure(error.message))
+    reads.current += 1
+    const read = reads.current
+    // Answers can arrive out of order, and only the newest read is sure to have the latest state.
+    const ifNewest =
+      <T,>(use: (answer: T) => void) =>
+      (answer: T) => {
+        if (read === reads.current) use(answer)
+      }
+    host.readState().then(
+      ifNewest(setState),
+      ifNewest((error: Error) => setFailure(error.message)),
+    )
   }, [host])
   useEffect(readState, [readState])
 
@@ -38,9 +51,11 @@ export function App({ host }: { host: Host }) {
   return (
     <Theme appearance={state.appearance}>
       {state.mockData || state.signedIn ? (
-        <HashRouter>
-          <AppWindow host={host} state={state} onStateChange={readState} />
-        </HashRouter>
+        <ApiProvider host={host}>
+          <HashRouter>
+            <AppWindow host={host} state={state} onStateChange={readState} />
+          </HashRouter>
+        </ApiProvider>
       ) : (
         <SignIn host={host} onSignedIn={readState} />
       )}
