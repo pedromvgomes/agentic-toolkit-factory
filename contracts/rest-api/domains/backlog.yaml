@@ -20,6 +20,7 @@ paths:
           explode: true
           schema:
             type: array
+            maxItems: 100
             items: {$ref: '#/schemas/StatusKind'}
           example: [stopped]
         - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
@@ -699,6 +700,7 @@ paths:
                 bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
                 items:
                   type: array
+                  maxItems: 100
                   description: 'Each item of a Feature as the caller read it. Sent for a Feature, and only then.'
                   items:
                     type: object
@@ -711,6 +713,7 @@ paths:
                 answer:
                   type: string
                   minLength: 1
+                  maxLength: 65536
                   description: 'For a stopped item. Added to the item''s text as the maintainer, because an Execution reads no comments.'
                 passes: {type: integer, minimum: 1, description: 'For a stopped item. Review passes to allow beyond the cap.'}
             examples:
@@ -960,7 +963,7 @@ paths:
               additionalProperties: false
               properties:
                 bodyHash: {$ref: '../common.yaml#/schemas/BodyHash'}
-                note: {type: string, minLength: 1, description: 'Added to the item''s text as the maintainer.'}
+                note: {type: string, minLength: 1, maxLength: 65536, description: 'Added to the item''s text as the maintainer.'}
             examples:
               send_back:
                 value:

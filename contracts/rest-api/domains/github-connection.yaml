@@ -123,6 +123,7 @@ paths:
           required: true
           schema:
             type: string
+            maxLength: 512
           example: q3J9x0mZtV7cL2bN
         - name: code
           in: query
@@ -130,24 +131,28 @@ paths:
           description: GitHub's authorization code. Absent when GitHub reports an error.
           schema:
             type: string
+            maxLength: 512
           example: 4f1c9a27d0b3
         - name: error
           in: query
           required: false
           schema:
             type: string
+            maxLength: 200
           example: access_denied
         - name: error_description
           in: query
           required: false
           schema:
             type: string
+            maxLength: 2048
           example: The user has denied your application access.
         - name: error_uri
           in: query
           required: false
           schema:
             type: string
+            maxLength: 2048
             format: uri
           example: https://docs.github.com/apps
         - name: iss
@@ -156,6 +161,7 @@ paths:
           description: The authorization server's identifier (RFC 9207).
           schema:
             type: string
+            maxLength: 2048
           example: https://github.com/login/oauth
       responses:
         '200':

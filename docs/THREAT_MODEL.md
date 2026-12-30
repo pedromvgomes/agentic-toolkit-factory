@@ -6,20 +6,22 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 ## What this is and where it runs
 
-The repository holds the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+The repository holds the server's skeleton (`source/server`), three Cloudflare Workers that are not
+deployed; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
 (`source/app/shell`) and the script
 that installs it (`source/app/install.sh`) and the one that signs its releases
 (`source/app/sign_release.sh`); the REST API
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, four things listen on a network: the daemon, the
-only code that serves the API; while a developer runs `gmake dev-app-ui`, Vite's
-development server on `localhost`, which serves the files of that project and of `source/brand`; and,
-while the browser suite (`gmake test-app-ui-browser`) runs there, on a developer's machine or in CI, Vite's
-preview server on `127.0.0.1:4173`, which serves the built page from `dist/`; and, while the maintainer
-follows the steps of `gmake build-app-update-try-out`, a file server on `127.0.0.1:4175`, which serves
-that build's update. `gmake dev-app-ui` and `gmake test-app-ui-browser` also start the daemon, on
+Outside `spikes/`, which holds throwaway experiments, five things listen on a network: the daemon; while a
+developer runs `gmake dev-server`, the server's Workers on `localhost`, on ports from 8787; while a
+developer runs `gmake dev-app-ui`, Vite's development server on `localhost`, which serves the files of that
+project and of `source/brand`; and, while the browser suite (`gmake test-app-ui-browser`) runs there, on a
+developer's machine or in CI, Vite's preview server on `127.0.0.1:4173`, which serves the built page from
+`dist/`; and, while the maintainer follows the steps of `gmake build-app-update-try-out`, a file server on
+`127.0.0.1:4175`, which serves that build's update. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
+start the daemon, on
 `127.0.0.1:4710` and without a credential. The
 daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing and connects to nothing. The one credential it can hold is the
@@ -37,8 +39,8 @@ data and one for the real Factory, which are not secret either. The app cannot s
 The page reads its data and sends its actions through the daemon, so the data it shows is made up. Without mock data it has
 no address to call, and every read fails.
 
-The Cloudflare design in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is dropped:
-nothing of it is built or planned, so this document does not cover it.
+The design on Cloudflare containers in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is
+dropped: nothing of it is built or planned, so this document does not cover it.
 
 ## What we protect
 
@@ -75,7 +77,7 @@ wrote it.
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
-| A request to the API | `contracts/rest-api` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) |
+| A request to the API | `contracts/rest-api`, `source/server/workers/api/src/server.ts` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) or passes a bound of it; the contract bounds every string and array a caller sends in a parameter or a JSON body, but for an `enum` or a `const` (`contracts/rest-api/rules.js`) |
 | A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential |
 
 ## Entry points of the API
@@ -86,15 +88,24 @@ The contract defines them, and code that serves them keeps these rules:
   account is on the allowlist (ADR 0005).
 - `GET /api/v1/github/callback` is an exception. A single-use state, issued to the signed-in
   account, protects it (`contracts/rest-api/domains/github-connection.yaml`).
-- The daemon's mock mode is the other, and serves every route without a sign-in. It holds only while
+- The daemon's mock mode is another, and serves every route without a sign-in. It holds only while
   the server is started with `serve --mock`, listens on `127.0.0.1`, answers only from the cases built
   into the binary, stores nothing, holds no credential but the one its caller must present and connects
   to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
+- `/livez` and `/readyz` of the `api` Worker are the third, and need no token. They answer only `ok`,
+  `down` or `unready` in plain text, with no name, version or error of a check.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
 - Acting as the Factory App, the server takes installation tokens with `issues: write` and
   `metadata: read` only, each for one repository. It alone holds the App's key and client secret, and
   no token of the App enters a session (ADR 0019).
+
+The server in `source/server` has no sign-in and serves no data:
+
+- The `api` Worker's authenticator admits nobody (`workers/api/src/index.ts`), so every operation of the
+  contract that needs a sign-in answers 401. The callback is open and answers 501. `/livez` and `/readyz`,
+  which `@vipengele/ts-core-httpserver` answers, are open as the exception above says.
+- The `github-sync` and `sessions` Workers answer every request with 404 (`workers/*/src/index.ts`).
 
 ## The Mac app
 
@@ -192,6 +203,8 @@ under [Accepted risks](#accepted-risks).
 - Never logged: credentials, session and reset tokens, and contact details, email addresses included.
 - No error of the daemon repeats the line it reads as its credential, and the shell's `Connection` has
   no `Debug`, so no log or panic shows it.
+- The HTTP server of the `api` Worker logs each request's method, path without the query, status and
+  duration (`@vipengele/ts-core-httpserver`).
 - Every API method that takes an ID assumes it receives an opaque one, so that ID is safe to log.
   Passing an email address, a name or another contact detail as an ID is the caller's error.
 
@@ -200,10 +213,10 @@ under [Accepted risks](#accepted-risks).
 - A stored secret that GitHub Actions uses is allowed only in a GitHub environment, and only when
   that environment is protected to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a
   job is not a stored secret.
-- The server is not built. Its secrets, the Factory App's private key and client secret among them,
-  belong in Google Secret Manager
-  ([#8](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/8)), never in the
-  repository, a log or an image. The GitHub-environment rule does not cover them.
+- The server in `source/server` holds no secret and is not deployed. The server's secrets, the Factory App's
+  private key and client secret among them, belong in Google Secret Manager
+  ([#8](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/8)), never in the repository, a log
+  or an image. The GitHub-environment rule does not cover them.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
 - The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
   and its token reads the repository's content only. It builds without caches.
@@ -218,6 +231,8 @@ under [Accepted risks](#accepted-risks).
 
 - **A caller's credential** on a loopback server is checked by `BearerTokenFunc` of
   `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/mock/server.go`).
+- **A request to a Worker** that serves the contract is matched, authenticated, authorised and checked by
+  `HttpServer` of `@vipengele/ts-core-httpserver` (`source/server/workers/api/src/server.ts`).
 - **An SVG** of the icon holds only the markup `source/brand/tools/svg-allowlist.ts` allows.
 
 ## Accepted risks

@@ -42,13 +42,13 @@ help: ## List the targets
 # ---- aggregates ---------------------------------------------------------------------------------
 
 .PHONY: install ci ci-build ci-test
-install: install-brand install-app-ui install-rest-api install-session-tools ## Install every package's dependencies
+install: install-brand install-app-ui install-server install-rest-api install-session-tools ## Install every package's dependencies
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-app-daemon build-brand build-app-ui build-app-shell ## The build stage of CI
+ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-github-sync build-sessions build-server ## The build stage of CI
 
-ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools ## The test stage of CI
+ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api test-github-sync test-sessions ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -386,6 +386,126 @@ test-app-install: ## Test source/app/install.sh
 test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 	command -v "$${MINISIGN:-minisign}" >/dev/null || { echo "::error::minisign is missing: install it, or name it in MINISIGN" >&2; exit 1; }
 	bash source/app/sign_release_test.sh
+
+# ---- source/server ------------------------------------------------------------------------------
+
+.PHONY: install-server check-server-imports generate-contracts build-contracts test-contracts
+.PHONY: build-store test-store build-github test-github build-api test-api build-server dev-server
+.PHONY: build-github-sync test-github-sync build-sessions test-sessions
+
+# The Workers that build-server bundles and dev-server runs.
+SERVER_WORKERS := api github-sync sessions
+
+# Cloudflare's limit on a Worker's size, the Free plan's as the Paid one's: 64 MiB uncompressed, with no
+# limit on the compressed size. https://developers.cloudflare.com/workers/platform/limits/#worker-size
+WORKER_MAX_KIB := 65536
+
+# The server's types of the REST API and of the session tools. With --check it writes nothing and
+# fails when a file differs.
+define server_contracts
+cd source/server
+pnpm --filter @agtk-factory/contracts-api-types exec openapi-typescript \
+  "$(CURDIR)/contracts/rest-api/openapi.bundle.json" \
+  --output "$(CURDIR)/source/server/packages/contracts/src/rest-api.ts" $(1)
+cd packages/contracts
+node scripts/generate-session-tools.ts $(1)
+endef
+
+install-server: ## Install the dependencies of source/server's workspace
+	cd source/server
+	pnpm install --frozen-lockfile
+
+check-server-imports: ## Check that no import in source/server crosses a layer, a domain or a Worker
+	cd source/server
+	node_modules/.bin/depcruise --config .dependency-cruiser.json .
+
+generate-contracts: ## Write the server's types of the REST API and the session tools
+	$(call server_contracts)
+
+build-contracts: check-server-imports ## Type check source/server/packages/contracts, and its generated types
+	$(call server_contracts,--check)
+	pnpm exec tsc --noEmit
+
+test-contracts: ## Test source/server/packages/contracts
+	cd source/server/packages/contracts
+	pnpm test
+
+build-store: check-server-imports ## Type check source/server/packages/store
+	cd source/server/packages/store
+	pnpm exec tsc --noEmit
+
+test-store: ## Test source/server/packages/store, its database rules among them
+	cd source/server/packages/store
+	pnpm test
+
+build-github: check-server-imports ## Type check source/server/packages/github
+	cd source/server/packages/github
+	pnpm exec tsc --noEmit
+
+test-github: ## Test source/server/packages/github
+	cd source/server/packages/github
+	pnpm test
+
+build-api: check-server-imports ## Type check source/server/workers/api
+	cd source/server/workers/api
+	pnpm exec tsc --noEmit
+
+test-api: ## Test source/server/workers/api, in workerd
+	cd source/server/workers/api
+	pnpm test
+
+build-github-sync: check-server-imports ## Type check source/server/workers/github-sync
+	cd source/server/workers/github-sync
+	pnpm exec tsc --noEmit
+
+test-github-sync: ## Test source/server/workers/github-sync, in workerd
+	cd source/server/workers/github-sync
+	pnpm test
+
+build-sessions: check-server-imports ## Type check source/server/workers/sessions
+	cd source/server/workers/sessions
+	pnpm exec tsc --noEmit
+
+test-sessions: ## Test source/server/workers/sessions, in workerd
+	cd source/server/workers/sessions
+	pnpm test
+
+# One `wrangler dev` per Worker, on ports from 8787 in the order of SERVER_WORKERS, over one local state.
+# Wrangler's dev registry connects the service bindings. They end together: when one ends, or make is
+# stopped, the trap ends the others. Each takes a free inspector port: started together, they race for
+# the default one, and a loser does not start.
+dev-server: export WRANGLER_SEND_METRICS := false
+dev-server: ## Run the Workers of source/server on localhost
+	cd source/server
+	pids=
+	trap 'kill $$pids 2>/dev/null || true' EXIT
+	port=8787
+	for worker in $(SERVER_WORKERS); do
+	  (cd "workers/$$worker" && exec node_modules/.bin/wrangler dev --port "$$port" --inspector-port 0 \
+	    --persist-to ../../.wrangler/state --show-interactive-dev-session=false) &
+	  pids="$$pids $$!"
+	  port=$$((port + 1))
+	done
+	# `wait -n` is not in the bash of macOS.
+	while true; do
+	  for pid in $$pids; do kill -0 "$$pid" 2>/dev/null || exit 1; done
+	  sleep 1
+	done
+
+# A dry run bundles what a deployment uploads, prints its size and reaches no account.
+build-server: export WRANGLER_SEND_METRICS := false
+build-server: ## Bundle each Worker of source/server, and hold it to Cloudflare's size limit
+	cd source/server
+	for worker in $(SERVER_WORKERS); do
+	  output="$$(pnpm --filter "@agtk-factory/$$worker" exec wrangler deploy --dry-run)"
+	  echo "$$output"
+	  size="$$(sed -n 's|^Total Upload: \([0-9.]*\) KiB.*|\1|p' <<<"$$output")"
+	  # No size read is a failure, so a change in what wrangler prints cannot pass a Worker unmeasured.
+	  if [ -z "$$size" ] || ! awk -v size="$$size" 'BEGIN { exit !(size <= $(WORKER_MAX_KIB)) }'; then
+	    echo "::error::the $$worker Worker is over $(WORKER_MAX_KIB) KiB, or its size was not printed" >&2
+	    exit 1
+	  fi
+	done
 
 # ---- contracts ----------------------------------------------------------------------------------
 

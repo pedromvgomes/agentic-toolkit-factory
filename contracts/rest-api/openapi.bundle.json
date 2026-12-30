@@ -848,6 +848,7 @@
             "description": "Keeps the Executions that work on this Backlog item or Feature, as owner/name#number. A Feature also matches those of its items.",
             "schema": {
               "type": "string",
+              "maxLength": 200,
               "pattern": "^[A-Za-z0-9-]+/(\\.{3,}|\\.*[A-Za-z0-9_-][A-Za-z0-9._-]*)#[1-9][0-9]*$"
             },
             "example": "pedromvgomes/agentic-toolkit#389"
@@ -861,6 +862,7 @@
             "explode": true,
             "schema": {
               "type": "array",
+              "maxItems": 100,
               "items": {
                 "$ref": "#/components/schemas/ExecutionStatus"
               }
@@ -879,6 +881,7 @@
             "explode": true,
             "schema": {
               "type": "array",
+              "maxItems": 100,
               "items": {
                 "$ref": "#/components/schemas/ActionKind"
               }
@@ -894,7 +897,8 @@
             "description": "Keeps the Executions queued at this moment or after.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "maxLength": 35
             },
             "example": "2026-12-13T00:00:00Z"
           },
@@ -905,7 +909,8 @@
             "description": "Keeps the Executions queued before this moment.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "maxLength": 35
             },
             "example": "2026-12-15T00:00:00Z"
           },
@@ -2481,7 +2486,8 @@
           "required": true,
           "description": "The id of what the session asked.",
           "schema": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "example": "q-358-1"
         }
@@ -2793,7 +2799,8 @@
           "required": true,
           "description": "The id of what the session asked.",
           "schema": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "example": "q-plan-start-6"
         }
@@ -3926,7 +3933,8 @@
             "in": "query",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 512
             },
             "example": "q3J9x0mZtV7cL2bN"
           },
@@ -3936,7 +3944,8 @@
             "required": false,
             "description": "GitHub's authorization code. Absent when GitHub reports an error.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 512
             },
             "example": "4f1c9a27d0b3"
           },
@@ -3945,7 +3954,8 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200
             },
             "example": "access_denied"
           },
@@ -3954,7 +3964,8 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 2048
             },
             "example": "The user has denied your application access."
           },
@@ -3964,6 +3975,7 @@
             "required": false,
             "schema": {
               "type": "string",
+              "maxLength": 2048,
               "format": "uri"
             },
             "example": "https://docs.github.com/apps"
@@ -3974,7 +3986,8 @@
             "required": false,
             "description": "The authorization server's identifier (RFC 9207).",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 2048
             },
             "example": "https://github.com/login/oauth"
           }
@@ -4135,7 +4148,8 @@
           "in": "path",
           "required": true,
           "schema": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "example": "ready_to_merge"
         }
@@ -4379,7 +4393,8 @@
           "description": "Chosen by the device, and kept for as long as it is installed.",
           "schema": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "maxLength": 36
           },
           "example": "7b0e6c1a-52d4-4f0a-9c3e-1a2b3c4d5e6f"
         }
@@ -4412,6 +4427,7 @@
                   "pushToken": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 512,
                     "description": "The address the push service gives the app."
                   }
                 }
@@ -4522,6 +4538,7 @@
             "explode": true,
             "schema": {
               "type": "array",
+              "maxItems": 100,
               "items": {
                 "type": "string",
                 "enum": [
@@ -4545,7 +4562,8 @@
             "description": "Required with state=merged. Lists what was merged from this moment, such as the start of the caller's day.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "maxLength": 35
             },
             "example": "2026-12-14T00:00:00Z"
           },
@@ -5730,7 +5748,8 @@
           "in": "path",
           "required": true,
           "schema": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "example": "finding-1"
         },
@@ -5741,7 +5760,8 @@
           "description": "Chosen by the caller, so that a retry does not post the reply twice.",
           "schema": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "maxLength": 36
           },
           "example": "6f1d2c3b-4a59-4e68-9d7c-8b0a1f2e3d4c"
         }
@@ -5771,7 +5791,8 @@
                   },
                   "body": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 65536
                   }
                 }
               },
@@ -6012,7 +6033,8 @@
           "in": "path",
           "required": true,
           "schema": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "example": "finding-1"
         }
@@ -6228,7 +6250,8 @@
           "in": "path",
           "required": true,
           "schema": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "example": "finding-1"
         }
@@ -6258,7 +6281,8 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 65536
                   }
                 }
               },
@@ -6478,7 +6502,8 @@
           "in": "path",
           "required": true,
           "schema": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 200
           },
           "example": "finding-1"
         }
@@ -6508,7 +6533,8 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 65536
                   }
                 }
               },
@@ -6749,8 +6775,10 @@
                     "type": "array",
                     "description": "The findings to agree with. Absent means every one a fix answers.",
                     "minItems": 1,
+                    "maxItems": 100,
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 200
                     }
                   }
                 }
@@ -6967,14 +6995,18 @@
                   },
                   "findings": {
                     "type": "array",
+                    "maxItems": 100,
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 200
                     }
                   },
                   "checks": {
                     "type": "array",
+                    "maxItems": 100,
                     "items": {
-                      "type": "string"
+                      "type": "string",
+                      "maxLength": 200
                     }
                   }
                 }
@@ -7193,7 +7225,8 @@
                   },
                   "note": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 65536
                   }
                 }
               },
@@ -7622,7 +7655,8 @@
                   },
                   "reason": {
                     "type": "string",
-                    "minLength": 1
+                    "minLength": 1,
+                    "maxLength": 65536
                   }
                 }
               },
@@ -8054,6 +8088,7 @@
             "explode": true,
             "schema": {
               "type": "array",
+              "maxItems": 100,
               "items": {
                 "$ref": "#/components/schemas/StatusKind"
               }
@@ -9313,6 +9348,7 @@
                   },
                   "items": {
                     "type": "array",
+                    "maxItems": 100,
                     "description": "Each item of a Feature as the caller read it. Sent for a Feature, and only then.",
                     "items": {
                       "type": "object",
@@ -9339,6 +9375,7 @@
                   "answer": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 65536,
                     "description": "For a stopped item. Added to the item's text as the maintainer, because an Execution reads no comments."
                   },
                   "passes": {
@@ -9771,6 +9808,7 @@
                   "note": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 65536,
                     "description": "Added to the item's text as the maintainer."
                   }
                 }
@@ -10777,6 +10815,7 @@
                   "reason": {
                     "type": "string",
                     "minLength": 1,
+                    "maxLength": 65536,
                     "description": "Recorded on the finding's issue."
                   },
                   "bodyHash": {
@@ -11004,6 +11043,7 @@
         "explode": true,
         "schema": {
           "type": "array",
+          "maxItems": 100,
           "items": {
             "$ref": "#/components/schemas/RepositoryName"
           }
@@ -11019,6 +11059,7 @@
         "description": "The owner part of a repository's name.",
         "schema": {
           "type": "string",
+          "maxLength": 39,
           "pattern": "^[A-Za-z0-9-]+$"
         },
         "example": "pedromvgomes"
@@ -11030,6 +11071,7 @@
         "description": "The name part of a repository's name.",
         "schema": {
           "type": "string",
+          "maxLength": 100,
           "pattern": "^(\\.{3,}|\\.*[A-Za-z0-9_-][A-Za-z0-9._-]*)$"
         },
         "example": "agentic-toolkit"
@@ -11072,7 +11114,8 @@
         "required": false,
         "description": "The ETag of the answer the caller holds.",
         "schema": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 512
         },
         "example": "\"5d1f0c\""
       },
@@ -11082,7 +11125,8 @@
         "required": true,
         "description": "The Execution's id.",
         "schema": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 200
         },
         "example": "exec-389"
       }
@@ -11391,6 +11435,7 @@
       },
       "RepositoryName": {
         "type": "string",
+        "maxLength": 140,
         "description": "A repository, as owner/name.",
         "pattern": "^[A-Za-z0-9-]+/(\\.{3,}|\\.*[A-Za-z0-9_-][A-Za-z0-9._-]*)$",
         "examples": [
@@ -11461,6 +11506,7 @@
       },
       "CommitSha": {
         "type": "string",
+        "maxLength": 40,
         "description": "The full SHA of a commit.",
         "pattern": "^[0-9a-f]{40}$",
         "examples": [
@@ -11469,6 +11515,7 @@
       },
       "BodyHash": {
         "type": "string",
+        "maxLength": 71,
         "description": "Identifies the text of an issue's body as read. An action on the issue sends it back. Starting a session does not.",
         "pattern": "^sha256:[0-9a-f]{64}$",
         "examples": [
@@ -11506,6 +11553,7 @@
       },
       "Cursor": {
         "type": "string",
+        "maxLength": 512,
         "description": "Opaque. Sent back as cursor, it reads the next page.",
         "examples": [
           "eyJwIjoyfQ"
@@ -12214,6 +12262,7 @@
           "startId": {
             "type": "string",
             "format": "uuid",
+            "maxLength": 36,
             "description": "Chosen by the caller, so that a retry does not plan twice."
           },
           "repository": {
@@ -12223,12 +12272,14 @@
           "request": {
             "type": "string",
             "minLength": 1,
+            "maxLength": 65536,
             "description": "What to plan, in the maintainer's words."
           },
           "issues": {
             "type": "array",
             "description": "The issues to plan from, in any covered repository. Several are findings with one cause.",
             "minItems": 1,
+            "maxItems": 100,
             "items": {
               "$ref": "#/components/schemas/IssueNumberRef"
             }
@@ -12457,7 +12508,8 @@
         "properties": {
           "text": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 65536
           }
         }
       },
@@ -12485,7 +12537,8 @@
         "properties": {
           "notes": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 65536
           }
         }
       },
@@ -13107,14 +13160,17 @@
         "properties": {
           "from": {
             "type": "string",
+            "maxLength": 5,
             "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
           },
           "to": {
             "type": "string",
+            "maxLength": 5,
             "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
           },
           "timeZone": {
             "type": "string",
+            "maxLength": 200,
             "description": "An IANA time zone name, in which from and to are read."
           }
         }

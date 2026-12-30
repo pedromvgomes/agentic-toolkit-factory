@@ -10,6 +10,10 @@
 # Every Go module under source/ is built: tidy cleanliness, gofmt, golangci-lint, go vet and go build.
 # The npm package source/brand is type checked, and source/app/ui is type checked and built.
 # The Cargo package source/app/shell is checked and built on Linux.
+# source/server/packages/contracts is type checked, its generated types are compared with the
+# contracts, source/server/packages/store and github and the Workers of source/server/workers are type
+# checked, each Worker is bundled and held to Cloudflare's size limit, and the imports of
+# source/server's workspace are held to their layers.
 # The release's build stage, toleo-build.yml, runs for source/app with a made-up plan of version
 # v0.0.0, so a pull request runs every step of that stage. It builds the Mac app on a macOS runner,
 # checks that it starts, ends its daemon and installs, and keeps its files as an artifact. The stages
@@ -91,6 +95,52 @@ jobs:
 
       - run: make install-app-ui
       - run: make build-app-ui
+
+  contracts:
+    name: build (contracts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/server/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: source/server/pnpm-lock.yaml
+
+      - run: make install-server
+      - run: make build-contracts
+
+  server:
+    name: build (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [store, github, api, github-sync, sessions, server]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/server/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: source/server/pnpm-lock.yaml
+
+      - run: make install-server
+      - run: make build-${{ matrix.project }}
 
   app-shell:
     name: build (app-shell)

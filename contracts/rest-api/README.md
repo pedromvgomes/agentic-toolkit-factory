@@ -53,6 +53,12 @@ something implements the contract.
   `x-features`.
 - A schema `pattern` has no lookahead or lookbehind: not every side's regex engine compiles one.
   Go's `regexp` is one that does not.
+- Everything a caller sends, in a parameter or a JSON request body, is bounded in the schema that
+  types it, unless that schema is an `enum` or a `const`: a string or a `pattern` has a
+  `maxLength`, an array a `maxItems` and `patternProperties` a bounded `propertyNames`. The limits
+  are 200 for a name or an id, 512 for a cursor, an ETag or a token, 2048 for a URL or an
+  `error_description`, 65536 for text the maintainer writes and 100 for an array's items. A field
+  with a tighter natural limit takes that one.
 - Every answer has a schema and an example: one for each success answer and one for each error
   code. The examples form one dataset, so a detail route answers for what a list shows.
 - An error is `application/problem+json`. Its schema composes `Problem` with the codes the route

@@ -18,9 +18,11 @@ Most of the design below is not built. The repository holds:
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
+| [`source/server`](source/server) | the server's skeleton: three Cloudflare Workers, `api`, `github-sync` and `sessions`, and the packages they share. `api` admits nobody, the other two refuse every request, and the two D1 databases hold no table. Nothing is deployed or released |
 | [`source/brand`](source/brand/README.md) | the icon |
 
-There is no server, no MCP service and no session hook. The planned work is on the
+The server does none of the Factory's work, and there is no MCP service and no session hook. The planned
+work is on the
 [backlog](https://github.com/pedromvgomes/agentic-toolkit-factory/issues?q=is%3Aissue+is%3Aopen+label%3Aagtk%3Ainitiative).
 
 ## Design
@@ -32,12 +34,9 @@ flowchart LR
   Apps["Mac app and Android app"]
   GitHub["GitHub"]
 
-  subgraph GCP["Google Cloud Run"]
-    Server["Server, in Go: API, queue, supervision"]
-    MCP["MCP service, in TypeScript: ask and finish"]
-  end
-
-  Neon[("Neon Postgres: records, 90 days")]
+  Server["Server: API, queue, supervision"]
+  MCP["MCP service: ask and finish"]
+  Records[("Records, 90 days")]
 
   subgraph Cloud["Claude Code cloud session"]
     Skill["agentic-toolkit skill"]
@@ -45,8 +44,8 @@ flowchart LR
   end
 
   Apps -->|"Google sign-in"| Server
-  Server --> Neon
-  Server <-->|"Pub/Sub"| MCP
+  Server --> Records
+  Server <--> MCP
   Server -->|"starts it through a routine"| Cloud
   Hooks -->|"steps, may I go on?"| Server
   Skill -->|"questions, plan, result"| MCP
@@ -55,8 +54,7 @@ flowchart LR
 ```
 
 - **The server** is the only way to the data. It queues Executions, runs at most three at once, starts
-  each as a cloud session, and marks one that stops reporting as lost. Its timers are Cloud Tasks, so
-  it scales to zero when nothing happens.
+  each as a cloud session, and marks one that stops reporting as lost.
 - **The MCP service** gives a session two tools. `ask` puts a question or a plan to the maintainer and
   returns the answer whenever it comes. `finish` hands over the result.
 - **The hooks** report each step of a session and stop it when the server says so. They hold a key
@@ -110,7 +108,7 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0005](docs/adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md): people sign in with Google.
 - [ADR 0007](docs/adr/0007-values-in-agentic-prompts-are-delimited-as-data.md): values in prompts are delimited as data. What it says of steps does not hold (ADR 0013).
 - [ADR 0010](docs/adr/0010-the-rest-api-is-an-openapi-contract.md): the REST API is an OpenAPI contract.
-- [ADR 0011](docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md): the server is layered, and its reusable code comes from vipengele. Its choice of TypeScript on Cloudflare does not hold.
+- [ADR 0011](docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md): the server is layered, and its reusable code comes from vipengele. `source/server` is TypeScript on Cloudflare Workers.
 - [ADR 0012](docs/adr/0012-the-worker-deploys-from-a-toleo-release.md): the server deploys only from a toleo release.
 - [ADR 0013](docs/adr/0013-the-first-version-runs-skills-not-workflow-definitions.md): the first version runs skills, not Workflow Definitions. It supersedes ADR 0004. Its container does not hold.
 - [ADR 0015](docs/adr/0015-the-rest-api-is-shaped-by-resources.md): the REST API is shaped by resources, not by screens.
@@ -134,13 +132,15 @@ governance in [`.gt-repo.yaml`](.gt-repo.yaml)), [agentic-toolkit](https://githu
 `agtk sync`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
 gates declared in [`.lydite/`](.lydite/)).
 
-The programs live under `source/`, one directory per project: a Go module, `source/app/daemon`; the npm packages
-[`source/brand`](source/brand/README.md), which holds the Factory's icon, and
+The programs live under `source/`, one directory per project: a Go module, `source/app/daemon`; `source/server`,
+the server's pnpm workspace; the npm packages [`source/brand`](source/brand/README.md), which holds the Factory's icon, and
 [`source/app/ui`](source/app/ui/README.md), the Mac app's web UI; and the Cargo package
 `source/app/shell`, the Mac app's window and menu bar icon. The [`Makefile`](Makefile) holds every
 command, and CI calls the same targets: `gmake help` lists them, and `gmake ci` runs what a pull request
 is held to but for the browser suite, the release build, which builds and smoke tests the Mac app, and
 `toleo check`. [The Mac app's README](source/app/README.md) says what building the app needs.
+`gmake dev-server` runs the server's three Workers on `localhost`, on ports from 8787, and
+`gmake build-server` bundles each and holds it to Cloudflare's size limit, reaching no account.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
 [REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The app starts it with
 `--credential-stdin`, and then it answers only requests that carry the app's credential.
