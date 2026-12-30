@@ -450,7 +450,7 @@ build-api: check-server-imports ## Type check source/server/workers/api
 	cd source/server/workers/api
 	pnpm exec tsc --noEmit
 
-test-api: ## Test source/server/workers/api, in workerd
+test-api: ## Test source/server/workers/api, in workerd, and its scripts, on Node
 	cd source/server/workers/api
 	pnpm test
 

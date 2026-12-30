@@ -14,19 +14,20 @@ that installs it (`source/app/install.sh`) and the one that signs its releases
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, five things listen on a network: the daemon; while a
+Outside `spikes/`, which holds throwaway experiments, six things listen on a network: the daemon; while a
 developer runs `gmake dev-server`, the server's Workers on `localhost`, on ports from 8787; while a
 developer runs `gmake dev-app-ui`, Vite's development server on `localhost`, which serves the files of that
 project and of `source/brand`; and, while the browser suite (`gmake test-app-ui-browser`) runs there, on a
 developer's machine or in CI, Vite's preview server on `127.0.0.1:4173`, which serves the built page from
 `dist/`; and, while the maintainer follows the steps of `gmake build-app-update-try-out`, a file server on
-`127.0.0.1:4175`, which serves that build's update. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
+`127.0.0.1:4175`, which serves that build's update; and, while somebody signs in with
+`source/server/workers/api/scripts/google-id-token.ts`, that script, on a free port of `127.0.0.1`. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
 start the daemon, on
 `127.0.0.1:4710` and without a credential. The
 daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
 built into the binary. It stores nothing and connects to nothing. The one credential it can hold is the
 Mac app's, in memory (see [The Mac app](#the-mac-app)). Stored credentials are used only in GitHub
-Actions.
+Actions, and by that script, which keeps a Google refresh token on the machine it runs on.
 
 The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon while
 mock data is on. A release of it also connects to GitHub, to look for updates. The web UI also runs in a browser. There, a stand-in keeps its state in
@@ -53,6 +54,8 @@ dropped: nothing of it is built or planned, so this document does not cover it.
    Mac app.
 3. The secret key that signs the Mac app's releases, held in the GitHub environment `release`: what it
    signs, `install.sh` and the app install on the maintainer's Mac.
+4. The Google refresh token of the allowed account, which the sign-in script keeps: with the Desktop
+   client's secret it mints the ID tokens the API admits.
 
 ## Who is trusted
 
@@ -78,6 +81,7 @@ wrote it.
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
 | A request to the API | `contracts/rest-api`, `source/server/workers/api/src/server.ts` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) or passes a bound of it; the contract bounds every string and array a caller sends in a parameter or a JSON body, but for an `enum` or a `const` (`contracts/rest-api/rules.js`) |
+| The redirect to the sign-in script's port, from any program on the machine or a web page open in its browser | `source/server/workers/api/scripts/google-id-token.ts` | a code is exchanged only when the redirect carries the state of this sign-in, and with its PKCE verifier |
 | A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential |
 
 ## Entry points of the API
@@ -100,12 +104,22 @@ The contract defines them, and code that serves them keeps these rules:
   `metadata: read` only, each for one repository. It alone holds the App's key and client secret, and
   no token of the App enters a session (ADR 0019).
 
-The server in `source/server` has no sign-in and serves no data:
+The server in `source/server` serves no data but its version:
 
-- The `api` Worker's authenticator admits nobody (`workers/api/src/index.ts`), so every operation of the
-  contract that needs a sign-in answers 401. The callback is open and answers 501. `/livez` and `/readyz`,
-  which `@vipengele/ts-core-httpserver` answers, are open as the exception above says.
+- The `api` Worker admits one Google account (`workers/api/src/auth.ts`). A request needs a Google ID
+  token that Google signed, that has not expired, whose audience is in `APP_GOOGLE_CLIENT_IDS` and whose
+  verified email is `APP_ALLOWED_EMAIL`. While either setting is empty it admits nothing. A valid token of
+  another account is a 403 on an operation of the contract, and a 404 or 405 on a path or method the
+  contract does not declare. Any other token, or none, is a 401.
+- `GET /api/v1/version` answers the release's version and commit, and every other operation that needs a
+  sign-in answers 501. The callback is open and answers 501. `/livez` and `/readyz`, which
+  `@vipengele/ts-core-httpserver` answers, are open as the exception above says.
 - The `github-sync` and `sessions` Workers answer every request with 404 (`workers/*/src/index.ts`).
+
+**The sign-in script** (`workers/api/scripts/google-id-token.ts`) signs in as the maintainer through a
+Google Desktop client and prints an ID token. It keeps the refresh token in
+`agtk-factory/google-refresh-token` under `$XDG_CONFIG_HOME`, or `~/.config`, with mode 0600, and refuses
+one that others can read or write.
 
 ## The Mac app
 
@@ -205,6 +219,8 @@ under [Accepted risks](#accepted-risks).
   no `Debug`, so no log or panic shows it.
 - The HTTP server of the `api` Worker logs each request's method, path without the query, status and
   duration (`@vipengele/ts-core-httpserver`).
+- The `api` Worker logs why it refuses a token, never the token or the email. The library's records of a
+  request hold the principal's ID, the Google account's `sub`.
 - Every API method that takes an ID assumes it receives an opaque one, so that ID is safe to log.
   Passing an email address, a name or another contact detail as an ID is the caller's error.
 
@@ -233,6 +249,8 @@ under [Accepted risks](#accepted-risks).
   `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/mock/server.go`).
 - **A request to a Worker** that serves the contract is matched, authenticated, authorised and checked by
   `HttpServer` of `@vipengele/ts-core-httpserver` (`source/server/workers/api/src/server.ts`).
+- **A Google ID token** is checked by `googleSignIn` (`source/server/workers/api/src/auth.ts`), over the
+  verifier of `@vipengele/ts-core-auth`.
 - **An SVG** of the icon holds only the markup `source/brand/tools/svg-allowlist.ts` allows.
 
 ## Accepted risks

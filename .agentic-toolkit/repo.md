@@ -37,7 +37,8 @@ redefined in this repo.
   several packages under one lockfile. The repo root holds no module or package,
   only the `Makefile` that runs their commands.
 - `source/server/` — the Factory's server, TypeScript on Cloudflare Workers. Nothing of it is deployed, and
-  toleo does not release it. `workers/api` answers `contracts/rest-api` and admits nobody;
+  toleo does not release it. `workers/api` answers `contracts/rest-api`, admits one Google account and serves only the version
+  (`workers/api/scripts/README.md` says how to get its token);
   `workers/github-sync` and `workers/sessions` refuse every request. `packages/store` holds the two D1
   databases' migrations, reads and writes: each table has one writer, a Worker writes only through
   `@agtk-factory/store/<its name>`, and only the store calls a database. `packages/github` is where the
