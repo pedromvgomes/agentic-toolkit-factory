@@ -79,10 +79,19 @@ cause and dispatch the same tag again: applied migrations are skipped, and deplo
 
 ## Roll back
 
-`node_modules/.bin/wrangler rollback` in a Worker's folder puts its previous version back. Run it for each
-of the three, so that their versions do not drift apart. It restores no database: migrations stay, which the
-previous version works with. Then fix forward with a new release. D1's
-[Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) restores a database's data.
+In the folder of each Worker the bad release reached, list its versions, find the one tagged with the release
+to return to, and name it:
+
+```bash
+node_modules/.bin/wrangler versions list
+node_modules/.bin/wrangler rollback <version-id>
+```
+
+Without an id wrangler takes the deployment just before, which may be a change of a secret and not a release.
+Leave a Worker the deploy did not reach as it is. Afterwards check the secrets of `api`, and set them again if
+needed. No database is restored: migrations stay, which the previous version works with. Then fix forward with
+a new release. D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) restores a
+database's data.
 
 ## The free plan
 
