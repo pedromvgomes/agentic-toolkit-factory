@@ -25,6 +25,9 @@ const (
 	// endTimeout bounds what follows a sign-in or its end: the Keychain, which may ask for its password,
 	// and the revoking. It is shorter than the time the daemon's own server has to write an answer.
 	endTimeout = 20 * time.Second
+	// keychainTimeout is the part of endTimeout that a sign-out gives the Keychain, which leaves the rest to
+	// the revoking.
+	keychainTimeout = 12 * time.Second
 
 	// The name of the refresh token in the Keychain.
 	keychainService = "agtk-factory-app-daemon"
@@ -266,14 +269,16 @@ func (g *Google) drop(ctx context.Context, a *account, problem *Problem) bool {
 
 // revoke ends the grant of a at Google. It first waits for a running renewal, whose new refresh token is
 // then the one to revoke.
-func (g *Google) revoke(ctx context.Context, a *account) {
+func (g *Google) revoke(ctx context.Context, a *account) error {
 	_ = a.source.Stop(ctx)
 	g.mu.Lock()
 	token := a.refreshToken
 	g.mu.Unlock()
-	if err := g.oauth.Revoke(ctx, token); err != nil {
+	err := g.oauth.Revoke(ctx, token)
+	if err != nil {
 		g.logger.WarnContext(ctx, "the sign-in cannot be revoked at Google", "error", err)
 	}
+	return err
 }
 
 // Source returns the account signed in, or nil.
@@ -293,7 +298,7 @@ func (g *Google) Forget(ctx context.Context, source httpclient.TokenSource) {
 	defer cancel()
 	a, ok := source.(*account)
 	if ok && g.drop(ctx, a, &Problem{Code: codeAccountNotAllowed, Message: messageNotAllowed}) {
-		g.revoke(ctx, a)
+		_ = g.revoke(ctx, a) // the problem of the refusal stays
 	}
 }
 
@@ -357,7 +362,7 @@ func (g *Google) signIn(ctx context.Context, a *attempt) {
 	// Any other account that is not kept is left to Google: revoking it would also end another sign-in
 	// of the same person.
 	case signedIn != nil && (ended || problem != nil && problem.Code == codeAccountNotAllowed):
-		g.revoke(ctx, signedIn)
+		_ = g.revoke(ctx, signedIn) // nobody was signed in
 	}
 }
 
@@ -428,7 +433,8 @@ func (g *Google) version(ctx context.Context, idToken string) (int, []byte, erro
 }
 
 // End signs out: it ends a running sign-in, forgets the account and revokes its grant. It fails when the
-// Keychain still holds the sign-in, and can then be called again.
+// Keychain still holds the sign-in, and can then be called again. A revocation that fails leaves the app
+// signed out, with a problem that says so.
 func (g *Google) End(ctx context.Context) error {
 	g.load()
 	ctx, cancel := outlasting(ctx)
@@ -439,12 +445,24 @@ func (g *Google) End(ctx context.Context) error {
 		g.attempt.cancel()
 	}
 	a := g.account
-	g.attempt, g.account, g.problem, g.unread = nil, nil, nil, false
+	g.attempt, g.account, g.unread = nil, nil, false
+	// A call that repeats a failed one has no account to revoke, so the live grant is still to be told of.
+	if a != nil || g.problem != nil && g.problem.Code != codeNotRevoked {
+		g.problem = nil
+	}
 	g.mu.Unlock()
 
-	err := g.store(ctx)
-	if a != nil {
-		g.revoke(ctx, a)
+	keychainCtx, cancelKeychain := context.WithTimeout(ctx, keychainTimeout)
+	defer cancelKeychain()
+	err := g.store(keychainCtx)
+	if a != nil && g.revoke(ctx, a) != nil {
+		g.mu.Lock()
+		// What a sign-in begun meanwhile has to say comes first.
+		if g.attempt == nil && g.account == nil && g.problem == nil {
+			g.problem = &Problem{Code: codeNotRevoked, Message: "The app is signed out, but Google did not " +
+				"confirm the end of its access. Remove it at myaccount.google.com/permissions."}
+		}
+		g.mu.Unlock()
 	}
 	return err
 }

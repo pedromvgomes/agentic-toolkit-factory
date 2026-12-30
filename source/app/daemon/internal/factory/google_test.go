@@ -342,7 +342,11 @@ func TestSigningOutRevokesAndForgets(t *testing.T) {
 			if !googleAnswers {
 				w.google.Close()
 			}
-			w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
+			code := ""
+			if !googleAnswers {
+				code = codeNotRevoked
+			}
+			w.expect(w.session(http.MethodDelete), stateSignedOut, "", code)
 			if got := w.vault.holds(); got != "" {
 				t.Errorf("the Keychain holds %q", got)
 			}
@@ -367,6 +371,15 @@ func TestASignOutThatLeavesTheTokenInTheKeychainFailsAndCanBeRepeated(t *testing
 	if got := w.vault.holds(); got != "" {
 		t.Errorf("the Keychain holds %q", got)
 	}
+}
+
+func TestARepeatedSignOutStillSaysThatTheGrantWasNotRevoked(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.google.Close()
+	w.vault.fail(errors.New("locked"))
+	w.send(http.MethodDelete, sessionPath)
+	w.vault.fail(nil)
+	w.expect(w.session(http.MethodDelete), stateSignedOut, "", codeNotRevoked)
 }
 
 func TestASignInTheKeychainCouldNotGiveIsTakenUpBySigningIn(t *testing.T) {

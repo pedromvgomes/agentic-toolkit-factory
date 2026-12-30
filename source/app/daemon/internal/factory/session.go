@@ -24,6 +24,7 @@ const (
 	codeSignInFailed      = "sign_in_failed"
 	codeAccountNotAllowed = "account_not_allowed"
 	codeServerUnreachable = "server_unreachable"
+	codeNotRevoked        = "not_revoked"
 )
 
 const messageNotAllowed = "This account is not allowed."
@@ -33,11 +34,12 @@ type Session struct {
 	State string `json:"state"`
 	// Email is absent until Google has named the account, which after a start is at the first renewal.
 	Email string `json:"email,omitempty"`
-	// Problem says why the last sign-in ended or did not start.
+	// Problem says why the last sign-in ended or did not start, or what its end left undone.
 	Problem *Problem `json:"problem,omitempty"`
 }
 
-// Problem is what keeps somebody from being signed in. Message is shown to them.
+// Problem is what keeps somebody from being signed in, or what a sign-out left undone. Message is shown to
+// them.
 type Problem struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
