@@ -1,0 +1,17 @@
+{
+  "branch": "claude/keen-wozniak-lq0zcb",
+  "created": "2026-12-30T13:47:02Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "08f824d9bc06b2983b14237957557b1bb1cd1af5",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-30T13:47:02Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
