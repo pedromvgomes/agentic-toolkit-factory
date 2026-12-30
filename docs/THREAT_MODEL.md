@@ -89,10 +89,12 @@ The contract defines them, and code that serves them keeps these rules:
   account is on the allowlist (ADR 0005).
 - `GET /api/v1/github/callback` is an exception. A single-use state, issued to the signed-in
   account, protects it (`contracts/rest-api/domains/github-connection.yaml`).
-- The daemon's mock mode is the other, and serves every route without a sign-in. It holds only while
+- The daemon's mock mode is another, and serves every route without a sign-in. It holds only while
   the server is started with `serve --mock`, listens on `127.0.0.1`, answers only from the cases built
   into the binary, stores nothing, holds no credential but the one its caller must present and connects
   to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
+- `/livez` and `/readyz` of the `api` Worker are the third, and need no token. They answer only `ok`,
+  `down` or `unready` in plain text, with no name, version or error of a check.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
 - Acting as the Factory App, the server takes installation tokens with `issues: write` and
@@ -103,7 +105,7 @@ The server in `source/server` has no sign-in and serves no data:
 
 - The `api` Worker's authenticator admits nobody (`workers/api/src/index.ts`), so every operation of the
   contract that needs a sign-in answers 401. The callback is open and answers 501. `/livez` and `/readyz`,
-  which `@vipengele/ts-core-httpserver` answers, need no token.
+  which `@vipengele/ts-core-httpserver` answers, are open as the exception above says.
 - The `github-sync` and `sessions` Workers answer every request with 404 (`workers/*/src/index.ts`).
 
 ## The Mac app

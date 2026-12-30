@@ -38,6 +38,12 @@ describe("the deployed Worker", () => {
       code: "not_implemented",
     });
   });
+
+  test.each(["/livez", "/readyz"])("answers GET %s without a token with only ok", async (path) => {
+    const request = new Request(`http://localhost${path}`);
+    const response = await deployed.fetch(request, {}, { waitUntil: () => {} });
+    expect({ status: response.status, body: await response.text() }).toEqual({ status: 200, body: "ok\n" });
+  });
 });
 
 describe("a Worker that admits the caller", () => {
