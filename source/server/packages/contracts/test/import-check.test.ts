@@ -66,6 +66,14 @@ test("a package may not import a Worker", async () => {
   expect(check().output).toContain("no-package-imports-a-worker");
 });
 
+test("a package's src/index.ts may not wire a repository", async () => {
+  const src = join(tree, "packages/store/src");
+  await mkdir(join(src, "domains/issues"), { recursive: true });
+  await writeFile(join(src, "domains/issues/repository.ts"), "export {};\n");
+  await writeFile(join(src, "index.ts"), 'export * from "./domains/issues/repository.ts";\n');
+  expect(check().output).toContain("only-the-entry-wires-repositories-and-gateways");
+});
+
 test("a Worker imported by its package name is refused", async () => {
   const sessions = join(tree, "workers/sessions");
   await writeFile(

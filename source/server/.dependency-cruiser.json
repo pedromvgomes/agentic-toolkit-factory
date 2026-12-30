@@ -59,11 +59,11 @@
     },
     {
       "name": "only-the-entry-wires-repositories-and-gateways",
-      "comment": "src/index.ts builds what the services use. Other code outside a domain reaches its controllers and services.",
+      "comment": "A Worker's src/index.ts builds what the services use. Other code outside a domain reaches its controllers and services.",
       "severity": "error",
       "from": {
         "path": "^(workers|packages)/[^/]+/src/",
-        "pathNot": ["/src/domains/", "^(workers|packages)/[^/]+/src/index\\.ts$"]
+        "pathNot": ["/src/domains/", "^workers/[^/]+/src/index\\.ts$"]
       },
       "to": { "path": "/src/domains/[^/]+/(repository|gateway)[./]" }
     },
