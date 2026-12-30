@@ -22,8 +22,9 @@ together. Both ports, 4710 and 5173, have to be free: the daemon admits the page
 `http://localhost:5173`.
 
 Open <http://localhost:5173> and choose "Try it with mock data". An action on mock data, such as adding a
-repository, is answered and changes nothing. Neither the browser nor the Mac app can sign in, and without mock
-data every read fails with "The Factory cannot be reached." To see the window of
+repository, is answered and changes nothing. A browser cannot sign in, which only the
+[Mac app](../../../docs/google-sign-in.md) does, and without mock data every read fails there with "The
+Factory cannot be reached." To see the window of
 somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
 page again; `localStorage.clear()` goes back to the first start:
 
@@ -81,9 +82,15 @@ The Tauri host calls the shell's commands, and no others:
 
 Settings asks `update_state` every second while it is open, so the page needs no event permission.
 
-A command that fails rejects with a string, which the host turns into an `Error` with that message. Nobody
-is signed in through this host, and signing in says that this version of the app cannot. The credential is
-never logged or stored.
+A command that fails rejects with a string, which the host turns into an `Error` with that message. The
+credential is never logged or stored.
+
+Without mock data the host also calls the daemon's own route `/daemon/v1/session`, which is not of the
+contract: `GET` for the state of the sign-in, `POST` to sign in, asking again every second until the browser
+is done with it, and `DELETE` to sign out. An answer that refuses the account makes the page read the state
+again. On mock data nobody is signed in and the route is not called. The host keeps the last mock data
+switch it saw in `localStorage` (`factory.mockData`), so that the screen that says the app could not start
+knows its mode.
 
 The browser host is a stand-in for the Mac app and keeps its state in `localStorage`:
 `factory.mockData` (`true` or `false`), `factory.appearance` (`system`, `light` or `dark`),

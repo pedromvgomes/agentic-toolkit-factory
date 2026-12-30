@@ -6,7 +6,7 @@ Claude Code cloud session (`docs/adr/0013-*`, `docs/adr/0021-*`). A server is to
 run at most three at once and supervise them. Implementing takes a **Backlog item** from `agtk:queued`
 to an open pull request. Around the Executions the Factory is to keep the **Backlog** moving by
 unblocking items whose **Predecessor**s are done. `source/server` is a skeleton that does none of this:
-it, the Mac app on mock data, the contracts and the icon are what exists. `README.md` has the design.
+it, the Mac app, the contracts and the icon are what exists. `README.md` has the design.
 
 Read `CONTEXT.md` before naming anything. Its terms (Backlog, Backlog item, Stub, Feature,
 Factory, Dispatcher, Factory App, Predecessor) are copied from agentic-toolkit's `CONTEXT.md`,
@@ -55,8 +55,10 @@ redefined in this repo.
   the app's updater reads; `sign_release_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
-  `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. With
-  `--credential-stdin` it reads a credential from the first line of standard input, answers only
+  `internal/mock/cases/`, asking for no sign-in. Without `--mock`, `serve` signs the maintainer in with
+  Google (`internal/factory`), serves `/daemon/v1/session` and forwards the contract to the server that its
+  `config.yaml` names, and it needs `--credential-stdin`. `internal/admission` holds the checks of both
+  modes. With `--credential-stdin` it reads a credential from the first line of standard input, answers only
   requests that carry it and ends when that input ends. `version` (`--json`) comes from the framework.
 - `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon,
   updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
@@ -80,6 +82,7 @@ redefined in this repo.
 - `README.md` — what exists, and the design: components and one Execution, as diagrams.
 - `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
+- `docs/google-sign-in.md` — the runbook from no Google project to a signed-in Mac app.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
 - `.toleo.yaml` — toleo's release configuration, with one module, `source/app`, tagged
