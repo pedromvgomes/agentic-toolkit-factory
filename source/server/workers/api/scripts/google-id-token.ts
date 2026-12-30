@@ -104,16 +104,27 @@ async function signIn(): Promise<string> {
 
   const redirect = new Promise<URLSearchParams>((resolve) => {
     server.on("request", (request, response) => {
-      const { pathname, searchParams } = new URL(request.url ?? "/", redirectUri);
+      const address = URL.parse(request.url ?? "/", redirectUri);
+      // A request target such as // is no address, and a throw here ends the process.
+      if (address === null) {
+        response.writeHead(400).end();
+        return;
+      }
       // A browser also asks for /favicon.ico.
-      if (pathname !== "/") {
+      if (address.pathname !== "/") {
         response.writeHead(404).end();
         return;
       }
-      const refused = searchParams.get("state") !== state || !searchParams.has("code");
+      // Any local program or web page can reach this port, so only a redirect with this sign-in's state ends the wait.
+      const answersSignIn = address.searchParams.get("state") === state;
+      const refused = !answersSignIn || !address.searchParams.has("code");
       response
         .writeHead(refused ? 400 : 200, { "content-type": "text/plain" })
-        .end(refused ? "The sign-in was refused." : "Return to the terminal.", () => resolve(searchParams));
+        .end(refused ? "The sign-in was refused." : "Return to the terminal.", () => {
+          if (answersSignIn) {
+            resolve(address.searchParams);
+          }
+        });
     });
   });
 
@@ -126,9 +137,6 @@ async function signIn(): Promise<string> {
   const answer = await redirect;
   server.close();
   server.closeAllConnections();
-  if (answer.get("state") !== state) {
-    throw new Error("the redirect carries the wrong state, so it does not answer this sign-in");
-  }
   const code = answer.get("code");
   if (code === null) {
     throw new Error(`Google refused the sign-in: ${answer.get("error")}`);

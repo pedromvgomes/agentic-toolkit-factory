@@ -4,7 +4,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -177,17 +177,18 @@ test.each(["640", "604", "620"])("refuses a refresh token file of mode %s", asyn
 });
 
 test.each([
-  ["the wrong state", { state: "wrong", code: "the-code" }],
-  ["no state", { code: "the-code" }],
-])("refuses a redirect with %s", async (_name, parameters) => {
-  let status = 0;
-  const { code, stdout, stderr } = await run(async (address) => {
-    status = (await redirect(address, parameters)).status;
+  ["the wrong state", { state: "wrong", code: "a-stray-code" }],
+  ["no state", { code: "a-stray-code" }],
+])("refuses a redirect with %s and keeps waiting for its own", async (_name, parameters) => {
+  answers = [{ id_token: "first-id-token", refresh_token: "the-refresh-token" }];
+  const statuses: number[] = [];
+  const { code, stdout } = await run(async (address) => {
+    statuses.push((await redirect(address, parameters)).status);
+    statuses.push((await fetch(`${address.searchParams.get("redirect_uri")}//`)).status);
+    statuses.push((await signIn(address)).status);
   });
-  expect({ code, stdout, status }).toEqual({ code: 1, stdout: "", status: 400 });
-  expect(stderr).toContain("the wrong state");
-  expect(requests).toEqual([]);
-  expect(existsSync(refreshTokenFile)).toBe(false);
+  expect({ code, stdout, statuses }).toEqual({ code: 0, stdout: "first-id-token\n", statuses: [400, 400, 200] });
+  expect(requests.map((request) => request.code)).toEqual(["the-code"]);
 });
 
 test("fails when the person refuses the sign-in", async () => {
