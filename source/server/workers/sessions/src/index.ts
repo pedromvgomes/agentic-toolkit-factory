@@ -6,7 +6,7 @@ const logger = host.logger("sessions");
 // No contract declares an operation of this Worker, so every request is refused. An HttpServer with no
 // document answers its health paths with 200, so it does not serve here.
 export default {
-  fetch: (request: Request, env: object) =>
+  fetch: (_request: Request, env: object) =>
     host.handle(env, () => {
       logger.info(host.executionContext(), "refused a request");
       return Response.json(

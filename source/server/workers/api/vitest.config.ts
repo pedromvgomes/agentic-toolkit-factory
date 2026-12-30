@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { githubSyncBundle } from "./test/build-github-sync.ts";
@@ -13,7 +12,7 @@ export default defineConfig({
           {
             name: "agtk-factory-github-sync",
             modules: true,
-            scriptPath: fileURLToPath(githubSyncBundle),
+            scriptPath: githubSyncBundle,
             compatibilityDate: "2026-12-17",
           },
         ],

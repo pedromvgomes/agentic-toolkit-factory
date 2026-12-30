@@ -19,6 +19,8 @@ async function answer(worker: Worker, method: string, path: string) {
   return { status: response.status, code };
 }
 
+const version = "/api/v1/version";
+const undeclared = `${version}?undeclared=1`;
 const overLong = `/api/v1/executions?issue=${"a".repeat(201)}`;
 
 describe("the deployed Worker", () => {
@@ -26,7 +28,7 @@ describe("the deployed Worker", () => {
     ["GET", "/api/v1/version"],
     ["GET", "/api/v1/nothing"],
     ["POST", "/api/v1/version"],
-    ["GET", "/api/v1/version?undeclared=1"],
+    ["GET", undeclared],
     ["GET", overLong],
   ])("answers 401 to %s %s", async (method, path) => {
     expect(await answer(deployed, method, path)).toEqual({ status: 401, code: "unauthorized" });
@@ -50,7 +52,7 @@ describe("a Worker that admits the caller", () => {
   test.each([
     ["GET", "/api/v1/nothing", 404, "not_found"],
     ["POST", "/api/v1/version", 405, "method_not_allowed"],
-    ["GET", "/api/v1/version?undeclared=1", 400, "bad_request"],
+    ["GET", undeclared, 400, "bad_request"],
     ["GET", overLong, 400, "bad_request"],
     ["GET", "/api/v1/version", 501, "not_implemented"],
   ])("answers %s %s with %i %s", async (method, path, status, code) => {
