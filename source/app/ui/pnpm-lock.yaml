@@ -195,26 +195,26 @@ importers:
         specifier: 2.13.0
         version: 2.13.0
       '@vipengele/react':
-        specifier: 1.0.0
-        version: 1.0.0(@vipengele/react-telemetry@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.1.0
+        version: 1.1.0(@vipengele/react-telemetry@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vipengele/react-telemetry':
-        specifier: 1.0.0
-        version: 1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.1.0
+        version: 1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vipengele/react-tokens':
-        specifier: 1.0.0
-        version: 1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.1.0
+        version: 1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vipengele/react-ui':
-        specifier: 1.0.0
-        version: 1.0.0(@types/react@19.3.4)(@vipengele/react-telemetry@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 1.1.0
+        version: 1.1.0(@types/react@19.3.4)(@vipengele/react-telemetry@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vipengele/ts-core-common':
         specifier: 0.3.0
         version: 0.3.0
       '@vipengele/ts-core-http':
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.3.1
+        version: 0.3.1
       '@vipengele/ts-core-openapi-client':
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.3.1
+        version: 0.3.1
       lucide-react:
         specifier: 1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
@@ -776,37 +776,37 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@vipengele/react-icons@1.0.0':
-    resolution: {integrity: sha512-Xh8d8iOj2qyBqY2buWoF1fkO4T2LiRriYvZeBMr2bQmc5lhMVU0XS3pA7HdGSyu/8Nq0vOCMoxJ/D5eCKN4mNA==}
+  '@vipengele/react-icons@1.1.0':
+    resolution: {integrity: sha512-SEGUy3NUReaWc7eY/kSnIv9/iHSvD/BG3uGicK34uiTJAjam1pKOU93bZS68KlGdZkrlxhuKHcT97ocOn8vXag==}
     peerDependencies:
       react: ^19
       react-dom: ^19
 
-  '@vipengele/react-telemetry@1.0.0':
-    resolution: {integrity: sha512-2QCsHBzo8CwmxEML8QgCULBmOwteGORyqhYtfGkL3wi1IKfteu3bNH6TmThY/jvXKjt+kvx6IsZOmgwfIF6hPQ==}
+  '@vipengele/react-telemetry@1.1.0':
+    resolution: {integrity: sha512-4cE1VJvmhJGI9RCn/w4JY7tPODGM61Ebpplau3vahwoPo27CCzjgYltDACwAmgHQcxxD9bjkx0VzNhNOM6U8CA==}
     peerDependencies:
       react: ^19
       react-dom: ^19
 
-  '@vipengele/react-tokens@1.0.0':
-    resolution: {integrity: sha512-dbm9ScH/dTgYGlughlem+r7QhkQTpo1fUC5aUJup1HpwFfjiOwZAD9Pb6j5U+VOUhj5Bhc/uSxUof05z2x9tsg==}
+  '@vipengele/react-tokens@1.1.0':
+    resolution: {integrity: sha512-PbfdSB/xcmOg20yl5EpD77jI7PMPougUorP0KQ+AE8xrUCvUxcxOX2OHvn/UAiQPJ9LwIyqS9FXbeGu7rh8e4w==}
     peerDependencies:
       react: ^19
       react-dom: ^19
 
-  '@vipengele/react-ui@1.0.0':
-    resolution: {integrity: sha512-tpootHxpANdepRaQnjGMI5LVfb720wmrjsF8z95CdJvvWTcfcDUMupnGWqWIgJXxbgfyVU72geVvsapT5mQPUQ==}
+  '@vipengele/react-ui@1.1.0':
+    resolution: {integrity: sha512-bCjZ43tHYgSV3zdTQBX4eiQJWlRHDm/+1wlmj3JCZsChrgZYrm2RzkIQguyiyLUe704F5NX+lSX8GaUowlrAZA==}
     peerDependencies:
-      '@vipengele/react-telemetry': ^1.0.0
-      '@vipengele/react-tokens': ^1.0.0
+      '@vipengele/react-telemetry': ^1.1.0
+      '@vipengele/react-tokens': ^1.1.0
       react: ^19
       react-dom: ^19
 
-  '@vipengele/react@1.0.0':
-    resolution: {integrity: sha512-jT0SDtSF3MdBHKDhMFzkBAsqNonPt2YCH1U07IuYCAKIyr2D8f3DAhJ1IhKnRjSMxsKaJUJA9ls7VMIXRNUA5g==}
+  '@vipengele/react@1.1.0':
+    resolution: {integrity: sha512-g5srq0q6S0Onxhi/cn+i7eopnqak/jt6/2PD1sznOkXmACnAR//akzADnvnrYGUpms8jiIELCQ31mkUMQSjE+Q==}
     peerDependencies:
-      '@vipengele/react-telemetry': ^1.0.0
-      '@vipengele/react-tokens': ^1.0.0
+      '@vipengele/react-telemetry': ^1.1.0
+      '@vipengele/react-tokens': ^1.1.0
       react: ^19
       react-dom: ^19
 
@@ -818,20 +818,20 @@ packages:
     resolution: {integrity: sha512-S3U2F2AtpiJ88ty0OTq9zcQMQBwlXFYa+N1j7DS92ss12j9JmmZnUoo/HPEJoaGOkU+EkJ+M2fBMPawO8KuX+g==}
     engines: {node: '>=24'}
 
-  '@vipengele/ts-core-http@0.3.0':
-    resolution: {integrity: sha512-r8SDbhLm0ID2qdBVHMqncDtrJMTib6KuVXAzMjhV5vGbwJA2zzp6XXtqJ2JeDyPAdyXwt+ZwpAHndQo4yVF4dg==}
+  '@vipengele/ts-core-http@0.3.1':
+    resolution: {integrity: sha512-39dUSscsvBOKHgLDyo6CyA+539rz3n2vGjUT7RqCKhOCsPgsyw0vQgdDU+2lweLVtNF/29oHJ6w8LnSG0MXX3w==}
     engines: {node: '>=24'}
     peerDependencies:
       '@opentelemetry/api': ^1.9
-      '@vipengele/ts-core-observability': ^0.3.0
+      '@vipengele/ts-core-observability': ^0.3.1
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
       '@vipengele/ts-core-observability':
         optional: true
 
-  '@vipengele/ts-core-openapi-client@0.3.0':
-    resolution: {integrity: sha512-xXciW6uAQcop8e/9lKVtAOpDaaIvZQuJEGEQXiRRcuwfvKy+2uBzerTKK9SFfR8TxHkjIXf9LwhLKTjpYLIRoQ==}
+  '@vipengele/ts-core-openapi-client@0.3.1':
+    resolution: {integrity: sha512-LMip8TQiA6eWtWaxbkN2DblGMm30ce5fMiA1RJ7qN1st/zd1cF960QsAuQ3Pvn5pudlVu7x4DGmTgZl6mxJEXg==}
     engines: {node: '>=24'}
 
   '@vipengele/ts-core-redaction@0.2.1':
@@ -1817,7 +1817,7 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
-  '@vipengele/react-icons@1.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@vipengele/react-icons@1.1.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       lucide-react: 1.96.0(@types/react@19.3.4)(react@19.3.1)
       react: 19.3.1
@@ -1825,36 +1825,36 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
 
-  '@vipengele/react-telemetry@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@vipengele/react-telemetry@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@vipengele/ts': 0.2.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@vipengele/react-tokens@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@vipengele/react-tokens@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@vipengele/ts': 0.2.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@vipengele/react-ui@1.0.0(@types/react@19.3.4)(@vipengele/react-telemetry@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@vipengele/react-ui@1.1.0(@types/react@19.3.4)(@vipengele/react-telemetry@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table': 9.3.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-virtual': 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@vipengele/react-icons': 1.0.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@vipengele/react-telemetry': 1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@vipengele/react-tokens': 1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@vipengele/react-icons': 1.1.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@vipengele/react-telemetry': 1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@vipengele/react-tokens': 1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vipengele/ts': 0.2.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@types/react'
 
-  '@vipengele/react@1.0.0(@vipengele/react-telemetry@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@vipengele/react@1.1.0(@vipengele/react-telemetry@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@vipengele/react-tokens@1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@vipengele/react-telemetry': 1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@vipengele/react-tokens': 1.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@vipengele/react-telemetry': 1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@vipengele/react-tokens': 1.1.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vipengele/ts': 0.2.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -1863,16 +1863,16 @@ snapshots:
 
   '@vipengele/ts-core-common@0.3.0': {}
 
-  '@vipengele/ts-core-http@0.3.0':
+  '@vipengele/ts-core-http@0.3.1':
     dependencies:
       '@vipengele/ts-core-common': 0.3.0
       '@vipengele/ts-core-redaction': 0.3.0
       '@vipengele/ts-core-resilience': 0.3.0
 
-  '@vipengele/ts-core-openapi-client@0.3.0':
+  '@vipengele/ts-core-openapi-client@0.3.1':
     dependencies:
       '@vipengele/ts-core-common': 0.3.0
-      '@vipengele/ts-core-http': 0.3.0
+      '@vipengele/ts-core-http': 0.3.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
       - '@vipengele/ts-core-observability'
