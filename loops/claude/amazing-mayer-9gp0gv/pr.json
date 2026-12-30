@@ -120,9 +120,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "The wiring is correct; only a case no test covers.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/index.ts:12-15",
@@ -274,9 +275,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:authentication",
+      "check_reason": "Nothing ships or documents a configuration that reaches it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/scripts/README.md:24-27",
@@ -326,9 +328,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "401 is the specified answer and the cause is logged.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/auth.ts:36-44",
@@ -377,9 +380,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "The wiring is correct; only a case no test covers.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/index.ts:8-15",
@@ -444,9 +448,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:authentication",
+      "check_reason": "Nothing ships or documents a configuration that reaches it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/auth.ts:29",
@@ -495,9 +500,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "The wiring is correct; only a case no test covers.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/index.ts:12-15",
@@ -545,13 +551,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "9e1291c585b0744f1635139b8af3e1917da94151",
-    "pass": 3,
-    "review_base": null,
-    "started": "2026-12-30T12:08:24Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "6148188595a5335ba55b99f8711a877b4f06c57a",
   "phase": "pr",
   "steps": [
@@ -604,6 +604,22 @@
       "pass": 3,
       "recorded": "2026-12-30T12:08:21Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "75df933e7e01",
+        "8b400a9814c9",
+        "ae7bba868198",
+        "f3ccc43fb360"
+      ],
+      "head_after": "9e1291c585b0744f1635139b8af3e1917da94151",
+      "head_before": "9e1291c585b0744f1635139b8af3e1917da94151",
+      "pass": 3,
+      "recorded": "2026-12-30T12:09:43Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
