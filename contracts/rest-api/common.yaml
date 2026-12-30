@@ -4,6 +4,7 @@
 schemas:
   RepositoryName:
     type: string
+    maxLength: 140
     description: A repository, as owner/name.
     pattern: ^[A-Za-z0-9-]+/(\.{3,}|\.*[A-Za-z0-9_-][A-Za-z0-9._-]*)$
     examples:
@@ -51,6 +52,7 @@ schemas:
 
   CommitSha:
     type: string
+    maxLength: 40
     description: The full SHA of a commit.
     pattern: ^[0-9a-f]{40}$
     examples:
@@ -58,6 +60,7 @@ schemas:
 
   BodyHash:
     type: string
+    maxLength: 71
     description: >-
       Identifies the text of an issue's body as read. An action on the issue sends
       it back. Starting a session does not.
@@ -93,6 +96,7 @@ schemas:
 
   Cursor:
     type: string
+    maxLength: 512
     description: Opaque. Sent back as cursor, it reads the next page.
     examples:
       - eyJwIjoyfQ
@@ -162,6 +166,7 @@ parameters:
     explode: true
     schema:
       type: array
+      maxItems: 100
       items:
         $ref: '#/schemas/RepositoryName'
     example:
@@ -174,6 +179,7 @@ parameters:
     description: The owner part of a repository's name.
     schema:
       type: string
+      maxLength: 39
       pattern: ^[A-Za-z0-9-]+$
     example: pedromvgomes
   Name:
@@ -183,6 +189,7 @@ parameters:
     description: The name part of a repository's name.
     schema:
       type: string
+      maxLength: 100
       pattern: ^(\.{3,}|\.*[A-Za-z0-9_-][A-Za-z0-9._-]*)$
     example: agentic-toolkit
   PullRequestNumber:
@@ -218,6 +225,7 @@ parameters:
     description: The ETag of the answer the caller holds.
     schema:
       type: string
+      maxLength: 512
     example: '"5d1f0c"'
 
 headers:

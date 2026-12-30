@@ -17,6 +17,7 @@ paths:
             Keeps the Executions that work on this Backlog item or Feature, as owner/name#number. A Feature also matches those of its items.
           schema:
             type: string
+            maxLength: 200
             pattern: ^[A-Za-z0-9-]+/(\.{3,}|\.*[A-Za-z0-9_-][A-Za-z0-9._-]*)#[1-9][0-9]*$
           example: pedromvgomes/agentic-toolkit#389
         - name: status
@@ -27,6 +28,7 @@ paths:
           explode: true
           schema:
             type: array
+            maxItems: 100
             items: {$ref: '#/schemas/ExecutionStatus'}
           example: [queued, running]
         - name: action
@@ -37,19 +39,20 @@ paths:
           explode: true
           schema:
             type: array
+            maxItems: 100
             items: {$ref: '#/schemas/ActionKind'}
           example: [implement]
         - name: from
           in: query
           required: false
           description: Keeps the Executions queued at this moment or after.
-          schema: {type: string, format: date-time}
+          schema: {type: string, format: date-time, maxLength: 35}
           example: '2026-12-13T00:00:00Z'
         - name: to
           in: query
           required: false
           description: Keeps the Executions queued before this moment.
-          schema: {type: string, format: date-time}
+          schema: {type: string, format: date-time, maxLength: 35}
           example: '2026-12-15T00:00:00Z'
         - {$ref: '../common.yaml#/parameters/Cursor'}
         - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
@@ -842,7 +845,7 @@ paths:
         in: path
         required: true
         description: The id of what the session asked.
-        schema: {type: string}
+        schema: {type: string, maxLength: 200}
         example: q-358-1
     put:
       operationId: answerQuestion
@@ -988,7 +991,7 @@ paths:
         in: path
         required: true
         description: The id of what the session asked.
-        schema: {type: string}
+        schema: {type: string, maxLength: 200}
         example: q-plan-start-6
     get:
       operationId: getQuestionMock
@@ -1125,7 +1128,7 @@ parameters:
     in: path
     required: true
     description: The Execution's id.
-    schema: {type: string}
+    schema: {type: string, maxLength: 200}
     example: exec-389
 
 responses:
@@ -1423,17 +1426,19 @@ schemas:
       startId:
         type: string
         format: uuid
+        maxLength: 36
         description: Chosen by the caller, so that a retry does not plan twice.
       repository:
         $ref: '../common.yaml#/schemas/RepositoryName'
         description: Where the Initiative is written.
-      request: {type: string, minLength: 1, description: 'What to plan, in the maintainer''s words.'}
+      request: {type: string, minLength: 1, maxLength: 65536, description: 'What to plan, in the maintainer''s words.'}
       issues:
         type: array
         description: >-
           The issues to plan from, in any covered repository. Several are findings with one
           cause.
         minItems: 1
+        maxItems: 100
         items: {$ref: '#/schemas/IssueNumberRef'}
   Answer:
     description: The maintainer's answer, in the form the kind of what was asked takes.
@@ -1462,7 +1467,7 @@ schemas:
     required: [text]
     additionalProperties: false
     properties:
-      text: {type: string, minLength: 1}
+      text: {type: string, minLength: 1, maxLength: 65536}
   ApprovedAnswer:
     type: object
     description: The plain approval of a plan or a mock.
@@ -1476,7 +1481,7 @@ schemas:
     required: [notes]
     additionalProperties: false
     properties:
-      notes: {type: string, minLength: 1}
+      notes: {type: string, minLength: 1, maxLength: 65536}
   KeptAnswer:
     description: The maintainer's answer as it is kept.
     oneOf:

@@ -20,6 +20,7 @@ paths:
           explode: true
           schema:
             type: array
+            maxItems: 100
             items:
               type: string
               enum: [needs_you, moving, ready, held, merged]
@@ -32,6 +33,7 @@ paths:
           schema:
             type: string
             format: date-time
+            maxLength: 35
           example: '2026-12-14T00:00:00Z'
         - $ref: ../common.yaml#/parameters/Cursor
         - $ref: ../common.yaml#/parameters/IfNoneMatch
@@ -584,6 +586,7 @@ paths:
         required: true
         schema:
           type: string
+          maxLength: 200
         example: finding-1
       - name: replyId
         in: path
@@ -592,6 +595,7 @@ paths:
         schema:
           type: string
           format: uuid
+          maxLength: 36
         example: 6f1d2c3b-4a59-4e68-9d7c-8b0a1f2e3d4c
     put:
       operationId: replyToFinding
@@ -613,6 +617,7 @@ paths:
                 body:
                   type: string
                   minLength: 1
+                  maxLength: 65536
             examples:
               reply:
                 value:
@@ -711,6 +716,7 @@ paths:
         required: true
         schema:
           type: string
+          maxLength: 200
         example: finding-1
     put:
       operationId: resolveFinding
@@ -819,6 +825,7 @@ paths:
         required: true
         schema:
           type: string
+          maxLength: 200
         example: finding-1
     put:
       operationId: acceptFindingRisk
@@ -840,6 +847,7 @@ paths:
                 reason:
                   type: string
                   minLength: 1
+                  maxLength: 65536
             examples:
               acceptedRisk:
                 value:
@@ -934,6 +942,7 @@ paths:
         required: true
         schema:
           type: string
+          maxLength: 200
         example: finding-1
     put:
       operationId: markFindingFalsePositive
@@ -955,6 +964,7 @@ paths:
                 reason:
                   type: string
                   minLength: 1
+                  maxLength: 65536
             examples:
               falsePositive:
                 value:
@@ -1063,8 +1073,10 @@ paths:
                   type: array
                   description: The findings to agree with. Absent means every one a fix answers.
                   minItems: 1
+                  maxItems: 100
                   items:
                     type: string
+                    maxLength: 200
             examples:
               every_fixed:
                 value:
@@ -1153,12 +1165,16 @@ paths:
                   $ref: ../common.yaml#/schemas/CommitSha
                 findings:
                   type: array
+                  maxItems: 100
                   items:
                     type: string
+                    maxLength: 200
                 checks:
                   type: array
+                  maxItems: 100
                   items:
                     type: string
+                    maxLength: 200
             examples:
               failed_check:
                 value:
@@ -1254,6 +1270,7 @@ paths:
                 note:
                   type: string
                   minLength: 1
+                  maxLength: 65536
             examples:
               clear:
                 value:

@@ -20,3 +20,4 @@ rules:
   contract/error-code-has-example: error
   contract/objects-are-closed: error
   contract/patterns-are-portable: error
+  contract/requests-are-bounded: error

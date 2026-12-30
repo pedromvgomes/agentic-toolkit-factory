@@ -44,6 +44,7 @@ paths:
         required: true
         schema:
           type: string
+          maxLength: 200
         example: ready_to_merge
     put:
       operationId: setNotificationKind
@@ -165,6 +166,7 @@ paths:
         schema:
           type: string
           format: uuid
+          maxLength: 36
         example: 7b0e6c1a-52d4-4f0a-9c3e-1a2b3c4d5e6f
     put:
       operationId: registerDevice
@@ -185,6 +187,7 @@ paths:
                 pushToken:
                   type: string
                   minLength: 1
+                  maxLength: 512
                   description: The address the push service gives the app.
             examples:
               phone:
@@ -267,12 +270,15 @@ schemas:
     properties:
       from:
         type: string
+        maxLength: 5
         pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
       to:
         type: string
+        maxLength: 5
         pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
       timeZone:
         type: string
+        maxLength: 200
         description: An IANA time zone name, in which from and to are read.
 
   PushMessage:

@@ -29,6 +29,8 @@ dependabot:
     directory: /source/brand
   - ecosystem: npm
     directory: /source/app/ui
+  - ecosystem: npm
+    directory: /source/server
   - ecosystem: cargo
     directory: /source/app/shell
 dependabot_auto_merge:

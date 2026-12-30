@@ -1,0 +1,23 @@
+{
+  "name": "@agtk-factory/api",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@vipengele/ts-core-host": "0.3.1",
+    "@vipengele/ts-core-httpserver": "0.3.0",
+    "@agtk-factory/store": "workspace:*"
+  },
+  "devDependencies": {
+    "@agtk-factory/contracts": "workspace:*",
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@types/node": "26.6.12",
+    "@vipengele/ts-core-common": "0.3.0",
+    "@vitest/coverage-istanbul": "5.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
+  }
+}

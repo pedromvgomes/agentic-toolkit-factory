@@ -15,11 +15,11 @@ paths:
       operationId: getThings
       summary: Get things
       parameters:
-        - {name: ahead, in: query, description: A lookahead., schema: {type: string, pattern: '^(?=a)a$'}}
-        - {name: notAhead, in: query, description: A negative lookahead., schema: {type: string, pattern: '^(?!a)b$'}}
-        - {name: behind, in: query, description: A lookbehind., schema: {type: string, pattern: '^a(?<=a)$'}}
-        - {name: notBehind, in: query, description: A negative lookbehind., schema: {type: string, pattern: '^b(?<!a)$'}}
-        - {name: named, in: query, description: A named group that Go compiles., schema: {type: string, pattern: '^(?<name>a)$'}}
+        - {name: ahead, in: query, description: A lookahead., schema: {type: string, pattern: '^(?=a)a$', maxLength: 9}}
+        - {name: notAhead, in: query, description: A negative lookahead., schema: {type: string, pattern: '^(?!a)b$', maxLength: 9}}
+        - {name: behind, in: query, description: A lookbehind., schema: {type: string, pattern: '^a(?<=a)$', maxLength: 9}}
+        - {name: notBehind, in: query, description: A negative lookbehind., schema: {type: string, pattern: '^b(?<!a)$', maxLength: 9}}
+        - {name: named, in: query, description: A named group that Go compiles., schema: {type: string, pattern: '^(?<name>a)$', maxLength: 9}}
       responses:
         '200':
           description: An open object, and no example.
@@ -90,3 +90,47 @@ paths:
               schema:
                 type: string
               example: unknown
+    post:
+      operationId: postThings
+      summary: Post things
+      parameters:
+        - {name: word, in: query, description: An unbounded string., schema: {type: string}}
+        - {name: code, in: query, description: An unbounded pattern., schema: {pattern: '^a$'}}
+        - {name: list, in: query, description: An unbounded array., schema: {type: array, items: {type: boolean}}}
+        - {name: untyped, in: query, description: An untyped array., schema: {items: {type: boolean}}}
+        - {name: fixed, in: query, description: Values that are listed., schema: {type: string, enum: [a]}}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                referred: {$ref: '#/components/schemas/Unbounded'}
+                matched:
+                  type: object
+                  additionalProperties: false
+                  patternProperties:
+                    '^a': {type: boolean}
+                bounded:
+                  type: array
+                  maxItems: 1
+                  items: {type: string, maxLength: 1}
+      responses:
+        '204':
+          description: Done, with nothing to say.
+        '400':
+          description: A request the contract does not define.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    enum: [invalid]
+              example: {code: invalid}
+components:
+  schemas:
+    Unbounded:
+      type: string
