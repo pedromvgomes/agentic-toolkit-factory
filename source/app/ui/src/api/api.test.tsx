@@ -135,3 +135,26 @@ test('the real Factory without an address fails and asks nothing', async () => {
 
   expect(fetch).not.toHaveBeenCalled()
 })
+
+test.each([
+  { status: 401, code: 'unauthenticated', reads: 1 },
+  { status: 403, code: 'forbidden', reads: 1 },
+  { status: 403, code: 'account_not_allowed', reads: 1 },
+  { status: 403, code: 'repository_not_available', reads: 0 },
+  { status: 502, code: 'factory_unreachable', reads: 0 },
+])('an answer of $status $code tells of a refused account $reads times', async ({ status, code, reads }) => {
+  const onRefused = vi.fn()
+  const fetch = fetchOf(
+    () => new Response(JSON.stringify({ code }), { status, headers: { 'content-type': 'application/problem+json' } }),
+  )
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ApiProvider host={daemon()} fetch={fetch} onRefused={onRefused}>
+      {children}
+    </ApiProvider>
+  )
+  const { result } = renderHook(useGitHubConnection, { wrapper })
+
+  await waitFor(() => expect(result.current.isError).toBe(true))
+
+  expect(onRefused).toHaveBeenCalledTimes(reads)
+})

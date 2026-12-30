@@ -67,7 +67,8 @@ test('the screen that says the app could not start moves the Mac window', async 
 
 test('a host whose state cannot be read offers to turn mock data off, and says why it could not', async () => {
   const setMockData = vi.fn(() => Promise.reject(new Error('The settings could not be saved.')))
-  const host = { ...browserHost(), readState: () => Promise.reject(new Error('The daemon ended.')), setMockData }
+  const failure = Object.assign(new Error('The daemon ended.'), { mockData: true })
+  const host = { ...browserHost(), readState: () => Promise.reject(failure), setMockData }
   render(<App host={host} />)
 
   await userEvent.click(await screen.findByRole('button', { name: 'Turn mock data off' }))
@@ -76,6 +77,24 @@ test('a host whose state cannot be read offers to turn mock data off, and says w
   await expect
     .poll(() => screen.getAllByRole('alert').map((alert) => alert.textContent))
     .toEqual(['The app could not start: The daemon ended.', 'The settings could not be saved.'])
+})
+
+test('a real Factory that could not start is tried again', async () => {
+  const setMockData = vi.fn(async () => {})
+  const host = { ...browserHost(), readState: () => Promise.reject(new Error('The daemon ended.')), setMockData }
+  render(<App host={host} />)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+  expect(setMockData).toHaveBeenCalledExactlyOnceWith(false)
+  expect(screen.queryByRole('button', { name: 'Turn mock data off' })).toBeNull()
+})
+
+test('the sign-in screen says why the last sign-in ended', async () => {
+  const readState = async () => ({ ...(await browserHost().readState()), signInProblem: 'Sign in again.' })
+  render(<App host={{ ...browserHost(), readState }} />)
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Sign in again.')
 })
 
 test('the app opens on Floor', async () => {

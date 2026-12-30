@@ -1,15 +1,20 @@
 import './sign-in.css'
 import { Button, Typography } from '@vipengele/react-ui'
+import { useState } from 'react'
 import icon from '../../../../../brand/svg/app-icon.svg'
 import type { Host } from '../../host/index.ts'
 import { orangeButtonClass } from '../../theme/index.ts'
 import { useHostCall } from '../../window/use-host-call.ts'
 
-export function SignIn({ host, onSignedIn }: { host: Host; onSignedIn: () => void }) {
+export function SignIn({ host, problem, onSignedIn }: { host: Host; problem?: string; onSignedIn: () => void }) {
   const [failure, attempt] = useHostCall()
+  const [waiting, setWaiting] = useState(false)
 
   async function signIn() {
-    if (await attempt(() => host.signIn())) onSignedIn()
+    setWaiting(true)
+    const signedIn = await attempt(() => host.signIn())
+    setWaiting(false)
+    if (signedIn) onSignedIn()
   }
 
   return (
@@ -35,9 +40,12 @@ export function SignIn({ host, onSignedIn }: { host: Host; onSignedIn: () => voi
         <Typography variant="body-sm" color="secondary" className="sign-in-hint">
           Mock data needs no account.
         </Typography>
-        {/* Present before it has text, because a screen reader announces a change to it. */}
-        <Typography variant="body-sm" role="alert" className="sign-in-failure">
-          {failure}
+        {/* Both are present before they have text, because a screen reader announces a change to them. */}
+        <Typography variant="body-sm" role="status" className="sign-in-outcome">
+          {waiting && 'Finish in the browser.'}
+        </Typography>
+        <Typography variant="body-sm" role="alert" className="sign-in-outcome sign-in-failure">
+          {!waiting && (failure || problem)}
         </Typography>
       </main>
     </div>

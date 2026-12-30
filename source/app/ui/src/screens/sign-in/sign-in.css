@@ -63,8 +63,12 @@
   margin-top: 12px;
 }
 
-/* Takes no room, so that a reason appearing moves nothing above it. */
-.sign-in .sign-in-failure {
+/* Takes no room, so that a text appearing moves nothing above it, and the two share one place. */
+.sign-in .sign-in-outcome {
   min-height: 1.5em;
   margin: var(--vpg-space-3) 0 calc(-1.5em - var(--vpg-space-3));
+}
+
+.sign-in .sign-in-failure {
+  color: var(--vpg-danger);
 }

@@ -5,6 +5,7 @@ import type { Appearance } from '../../theme/index.ts'
 import { useHostCall } from '../../window/use-host-call.ts'
 import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
+import { FactoryAccount } from './factory-account.tsx'
 import { GitHubAccount } from './github-account.tsx'
 import { Updates } from './updates.tsx'
 
@@ -33,6 +34,7 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
   return (
     <Page title="Settings" subtitle="For this Mac, except where it says otherwise">
       <Section title="Accounts">
+        {!state.mockData && <FactoryAccount host={host} email={state.email} onStateChange={onStateChange} />}
         <GitHubAccount host={host} />
       </Section>
       <Section title="Appearance">

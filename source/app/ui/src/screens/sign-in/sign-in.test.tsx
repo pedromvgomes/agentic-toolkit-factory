@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import type { Host } from '../../host/index.ts'
@@ -8,6 +8,7 @@ const fakeHost = (part: Partial<Host> = {}): Host => ({
   readState: vi.fn(),
   setMockData: vi.fn(async () => {}),
   signIn: vi.fn(async () => {}),
+  signOut: vi.fn(),
   setAppearance: vi.fn(),
   setOpenAtLogin: vi.fn(),
   setRepositories: vi.fn(),
@@ -72,4 +73,19 @@ test('trying mock data that fails announces its reason, until it works', async (
 
   await userEvent.click(button)
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(''))
+})
+
+test('a sign-in says to finish in the browser while it waits, without the earlier reason', async () => {
+  let finish = () => {}
+  const signIn = () => new Promise<void>((resolve) => (finish = resolve))
+  render(<SignIn host={fakeHost({ signIn })} problem="The sign-in was not finished in time." onSignedIn={() => {}} />)
+  expect(screen.getByRole('alert').textContent).toBe('The sign-in was not finished in time.')
+  expect(screen.getByRole('status').textContent).toBe('')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }))
+
+  expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
+  expect(screen.getByRole('alert').textContent).toBe('')
+  await act(async () => finish())
+  expect(screen.getByRole('status').textContent).toBe('')
 })

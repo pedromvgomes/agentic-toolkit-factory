@@ -3,7 +3,7 @@ import { Button, Typography } from '@vipengele/react-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HashRouter } from 'react-router'
 import { ApiProvider } from './api/provider.tsx'
-import type { Host, HostState } from './host/index.ts'
+import type { Host, HostState, StartError } from './host/index.ts'
 import { SignIn } from './screens/sign-in/sign-in.tsx'
 import { Theme } from './theme/index.ts'
 import { AppWindow } from './window/app-window.tsx'
@@ -11,8 +11,8 @@ import { useHostCall } from './window/use-host-call.ts'
 
 export function App({ host }: { host: Host }) {
   const [state, setState] = useState<HostState>()
-  const [failure, setFailure] = useState('')
-  const [mockOffFailure, attempt] = useHostCall()
+  const [failure, setFailure] = useState<StartError>()
+  const [retryFailure, attempt] = useHostCall()
   const reads = useRef(0)
   const readState = useCallback(() => {
     reads.current += 1
@@ -25,7 +25,7 @@ export function App({ host }: { host: Host }) {
       }
     host.readState().then(
       ifNewest(setState),
-      ifNewest((error: Error) => setFailure(error.message)),
+      ifNewest(setFailure),
     )
   }, [host])
   useEffect(readState, [readState])
@@ -34,13 +34,14 @@ export function App({ host }: { host: Host }) {
     return (
       <Theme>
         <div className="start-failure" data-tauri-drag-region>
-          <Typography role="alert">The app could not start: {failure}</Typography>
-          {/* A daemon that keeps ending stops the app here, where nothing else switches mock data off. */}
+          <Typography role="alert">The app could not start: {failure.message}</Typography>
+          {/* A daemon that keeps ending stops the app here. Off mock data, setting the mode that is on tries it
+              again. */}
           <Button variant="secondary" onClick={() => attempt(() => host.setMockData(false))}>
-            Turn mock data off
+            {failure.mockData ? 'Turn mock data off' : 'Try again'}
           </Button>
           {/* Rendered only with a reason, so that the screen has one alert until a call fails. */}
-          {mockOffFailure && <Typography role="alert">{mockOffFailure}</Typography>}
+          {retryFailure && <Typography role="alert">{retryFailure}</Typography>}
         </div>
       </Theme>
     )
@@ -51,13 +52,13 @@ export function App({ host }: { host: Host }) {
   return (
     <Theme appearance={state.appearance}>
       {state.mockData || state.signedIn ? (
-        <ApiProvider host={host}>
+        <ApiProvider host={host} onRefused={readState}>
           <HashRouter>
             <AppWindow host={host} state={state} onStateChange={readState} />
           </HashRouter>
         </ApiProvider>
       ) : (
-        <SignIn host={host} onSignedIn={readState} />
+        <SignIn host={host} problem={state.signInProblem} onSignedIn={readState} />
       )}
     </Theme>
   )
