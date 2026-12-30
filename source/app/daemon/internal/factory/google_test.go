@@ -366,20 +366,33 @@ func TestASignOutThatLeavesTheTokenInTheKeychainFailsAndCanBeRepeated(t *testing
 	if answer := w.send(http.MethodDelete, sessionPath); answer.Code != http.StatusInternalServerError {
 		t.Errorf("%d %s, want 500", answer.Code, answer.Body)
 	}
+	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
+	if got := w.revocations(); len(got) != 0 {
+		t.Errorf("revoked %q, want nothing while the person is signed in", got)
+	}
+	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusOK {
+		t.Errorf("%d %s, want it forwarded", answer.Code, answer.Body)
+	}
 	w.vault.fail(nil)
 	w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
 	if got := w.vault.holds(); got != "" {
 		t.Errorf("the Keychain holds %q", got)
 	}
+	if got := w.revocations(); !slices.Equal(got, []string{"token-refresh"}) {
+		t.Errorf("revoked %q", got)
+	}
 }
 
-func TestARepeatedSignOutStillSaysThatTheGrantWasNotRevoked(t *testing.T) {
+func TestAFailedSignOutStillSaysThatTheKeychainHoldsAnUnreadSignIn(t *testing.T) {
 	w := newWorld(t, "token-refresh")
-	w.google.Close()
+	w.vault.lock(errors.New("locked"))
 	w.vault.fail(errors.New("locked"))
-	w.send(http.MethodDelete, sessionPath)
-	w.vault.fail(nil)
-	w.expect(w.session(http.MethodDelete), stateSignedOut, "", codeNotRevoked)
+	if answer := w.send(http.MethodDelete, sessionPath); answer.Code != http.StatusInternalServerError {
+		t.Errorf("%d %s, want 500", answer.Code, answer.Body)
+	}
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
+	w.vault.lock(nil)
+	w.expect(w.session(http.MethodPost), stateSignedIn, "", "")
 }
 
 func TestASignInTheKeychainCouldNotGiveIsTakenUpBySigningIn(t *testing.T) {

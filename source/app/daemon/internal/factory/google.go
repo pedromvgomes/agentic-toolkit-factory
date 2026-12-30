@@ -34,6 +34,10 @@ const (
 	keychainAccount = "google-refresh-token"
 )
 
+// problemUnread is the problem while the Keychain may hold a sign-in that is still to be taken up.
+var problemUnread = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be read from the Keychain. " +
+	"Signing in tries the Keychain again."}
+
 // secretStore is the part of keychain.Store that Google uses.
 type secretStore interface {
 	Get(ctx context.Context, service, account string) (string, error)
@@ -77,6 +81,8 @@ type account struct {
 	// Guarded by google.mu.
 	refreshToken string
 	email        string
+	// ending counts the calls of End that are deleting the account from the Keychain.
+	ending int
 }
 
 // attempt is a sign-in that is running.
@@ -153,8 +159,7 @@ func (g *Google) restore() bool {
 	}
 	if err != nil {
 		g.logger.ErrorContext(ctx, "the stored sign-in cannot be read", "error", err)
-		g.problem = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be read from the Keychain. " +
-			"Signing in tries the Keychain again."}
+		g.problem = problemUnread
 		return false
 	}
 	g.account, g.problem, g.unread = restored, nil, false
@@ -228,7 +233,8 @@ func emailOf(idToken string) string {
 	return claims.Email
 }
 
-// store makes the Keychain hold the refresh token of the account signed in now, or none. Every change of
+// store makes the Keychain hold the refresh token of the account signed in now, or none. An account that
+// is ending counts as none, so that a renewal meanwhile does not write its token back. Every change of
 // that account or its token is followed by a call, so whatever order they run in, the last one leaves the
 // Keychain as the memory is, and nothing late brings back a sign-in that has ended.
 func (g *Google) store(ctx context.Context) error {
@@ -236,7 +242,7 @@ func (g *Google) store(ctx context.Context) error {
 	defer g.storing.Unlock()
 	g.mu.Lock()
 	var token string
-	if g.account != nil {
+	if g.account != nil && g.account.ending == 0 {
 		token = g.account.refreshToken
 	}
 	g.mu.Unlock()
@@ -433,8 +439,8 @@ func (g *Google) version(ctx context.Context, idToken string) (int, []byte, erro
 }
 
 // End signs out: it ends a running sign-in, forgets the account and revokes its grant. It fails when the
-// Keychain still holds the sign-in, and can then be called again. A revocation that fails leaves the app
-// signed out, with a problem that says so.
+// Keychain still holds the sign-in: whoever is signed in then stays so, and it can be called again. A
+// revocation that fails leaves the app signed out, with a problem that says so.
 func (g *Google) End(ctx context.Context) error {
 	g.load()
 	ctx, cancel := outlasting(ctx)
@@ -444,18 +450,35 @@ func (g *Google) End(ctx context.Context) error {
 		g.attempt.ended = true
 		g.attempt.cancel()
 	}
-	a := g.account
-	g.attempt, g.account, g.unread = nil, nil, false
-	// A call that repeats a failed one has no account to revoke, so the live grant is still to be told of.
-	if a != nil || g.problem != nil && g.problem.Code != codeNotRevoked {
-		g.problem = nil
+	a, unread := g.account, g.unread
+	if a != nil {
+		a.ending++
 	}
+	g.attempt, g.problem, g.unread = nil, nil, false
 	g.mu.Unlock()
 
 	keychainCtx, cancelKeychain := context.WithTimeout(ctx, keychainTimeout)
 	defer cancelKeychain()
 	err := g.store(keychainCtx)
-	if a != nil && g.revoke(ctx, a) != nil {
+
+	g.mu.Lock()
+	if a != nil {
+		a.ending--
+	}
+	// A sign-in begun meanwhile stays, and so does the grant it replaced, as after any other sign-in.
+	ended := err == nil && a != nil && g.account == a
+	if ended {
+		g.account = nil
+	}
+	if err != nil && unread && g.account == nil {
+		g.unread = true
+		if g.attempt == nil && g.problem == nil {
+			g.problem = problemUnread
+		}
+	}
+	g.mu.Unlock()
+
+	if ended && g.revoke(ctx, a) != nil {
 		g.mu.Lock()
 		// What a sign-in begun meanwhile has to say comes first.
 		if g.attempt == nil && g.account == nil && g.problem == nil {
