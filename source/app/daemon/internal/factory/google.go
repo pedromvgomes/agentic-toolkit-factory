@@ -38,6 +38,10 @@ const (
 var problemUnread = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be read from the Keychain. " +
 	"Signing in tries the Keychain again."}
 
+// problemUnkept is the problem of an account whose refresh token the Keychain did not take.
+var problemUnkept = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be kept in the Keychain. " +
+	"It ends when the app closes."}
+
 // secretStore is the part of keychain.Store that Google uses.
 type secretStore interface {
 	Get(ctx context.Context, service, account string) (string, error)
@@ -83,6 +87,8 @@ type account struct {
 	email        string
 	// ending counts the calls of End that are deleting the account from the Keychain.
 	ending int
+	// unkept says that the last write of the account to the Keychain failed.
+	unkept bool
 }
 
 // attempt is a sign-in that is running.
@@ -241,15 +247,19 @@ func (g *Google) store(ctx context.Context) error {
 	g.storing.Lock()
 	defer g.storing.Unlock()
 	g.mu.Lock()
+	a := g.account
 	var token string
-	if g.account != nil && g.account.ending == 0 {
-		token = g.account.refreshToken
+	if a != nil && a.ending == 0 {
+		token = a.refreshToken
 	}
 	g.mu.Unlock()
 
 	var err error
 	if token != "" {
 		err = g.secrets.Set(ctx, keychainService, keychainAccount, token)
+		g.mu.Lock()
+		a.unkept = err != nil
+		g.mu.Unlock()
 	} else if err = g.secrets.Delete(ctx, keychainService, keychainAccount); isNothingStored(err) {
 		err = nil
 	}
@@ -317,7 +327,11 @@ func (g *Google) Session() Session {
 	case g.attempt != nil:
 		return Session{State: stateSigningIn}
 	case g.account != nil:
-		return Session{State: stateSignedIn, Email: g.account.email, Problem: g.problem}
+		problem := g.problem
+		if problem == nil && g.account.unkept {
+			problem = problemUnkept
+		}
+		return Session{State: stateSignedIn, Email: g.account.email, Problem: problem}
 	}
 	return Session{State: stateSignedOut, Problem: g.problem}
 }
@@ -366,15 +380,10 @@ func (g *Google) signIn(ctx context.Context, a *attempt) {
 
 	switch {
 	case kept:
-		err := g.store(ctx)
+		_ = g.store(ctx)
 		g.mu.Lock()
 		if g.attempt == a {
 			g.attempt = nil
-			// An account that was dropped meanwhile has left its own problem.
-			if err != nil && g.account == signedIn {
-				g.problem = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be kept in the " +
-					"Keychain. It ends when the app closes."}
-			}
 		}
 		g.mu.Unlock()
 	// Any other account that is not kept is left to Google: revoking it would also end another sign-in

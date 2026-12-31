@@ -331,6 +331,40 @@ func TestASignInTheKeychainDoesNotKeepSaysSo(t *testing.T) {
 	}
 }
 
+func TestAFailedSignOutStillSaysThatTheKeychainDidNotKeepTheSignIn(t *testing.T) {
+	for name, whileStoring := range map[string]bool{"after the store": false, "while the store runs": true} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, "")
+			w.vault.fail(errors.New("locked"))
+			storing, release := make(chan struct{}), make(chan struct{})
+			w.vault.writing = func() error {
+				close(storing)
+				<-release
+				return nil
+			}
+			w.session(http.MethodPost)
+			<-storing
+			if !whileStoring {
+				close(release)
+				w.signIn.signIns.Wait()
+			}
+			var signOut sync.WaitGroup
+			signOut.Go(func() {
+				if answer := w.send(http.MethodDelete, sessionPath); answer.Code != http.StatusInternalServerError {
+					t.Errorf("%d %s, want 500", answer.Code, answer.Body)
+				}
+			})
+			if whileStoring {
+				eventually(t, "the sign-out", func() bool { return w.signIn.Session().State != stateSigningIn })
+				close(release)
+			}
+			signOut.Wait()
+			w.signIn.signIns.Wait()
+			w.expect(w.session(http.MethodGet), stateSignedIn, "me@example.com", codeSignInFailed)
+		})
+	}
+}
+
 func TestWhatFollowsASignInThatIsBeingStoredWins(t *testing.T) {
 	for method, want := range map[string]struct{ state, email, holds string }{
 		http.MethodDelete: {stateSignedOut, "", ""},
