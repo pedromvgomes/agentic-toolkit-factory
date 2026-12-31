@@ -1,0 +1,17 @@
+{
+  "branch": "claude/ecstatic-ptolemy-lp5fms",
+  "created": "2026-12-31T19:43:26Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-31T19:43:26Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
