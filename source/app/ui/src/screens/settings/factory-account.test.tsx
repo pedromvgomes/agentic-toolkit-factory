@@ -1,8 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { browserHost, type Host } from '../../host/index.ts'
 import { FactoryAccount } from './factory-account.tsx'
+
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 function renderAccount(signOut: Host['signOut'], email?: string, problem?: string) {
   const onStateChange = vi.fn()
@@ -25,10 +29,36 @@ test('the account is named, and signing out reads the state again', async () => 
   expect(onStateChange).toHaveBeenCalledOnce()
 })
 
-test('an address that is not known yet is asked for', () => {
-  const onStateChange = renderAccount(vi.fn())
-
+test('an address that is not known yet is asked for every second until it is', () => {
+  vi.useFakeTimers()
+  const onStateChange = vi.fn()
+  const account = (email?: string) => (
+    <FactoryAccount host={browserHost()} email={email} onStateChange={onStateChange} />
+  )
+  const { rerender } = render(account())
   expect(screen.getByText('Signed in with Google')).toBeDefined()
+  expect(onStateChange).toHaveBeenCalledTimes(1)
+
+  vi.advanceTimersByTime(999)
+  expect(onStateChange).toHaveBeenCalledTimes(1)
+  vi.advanceTimersByTime(1)
+  expect(onStateChange).toHaveBeenCalledTimes(2)
+  vi.advanceTimersByTime(1000)
+  expect(onStateChange).toHaveBeenCalledTimes(3)
+
+  rerender(account('me@example.com'))
+  vi.advanceTimersByTime(5000)
+  expect(onStateChange).toHaveBeenCalledTimes(3)
+})
+
+test('leaving the screen ends the asking', () => {
+  vi.useFakeTimers()
+  const onStateChange = vi.fn()
+  const { unmount } = render(<FactoryAccount host={browserHost()} onStateChange={onStateChange} />)
+
+  unmount()
+  vi.advanceTimersByTime(5000)
+
   expect(onStateChange).toHaveBeenCalledOnce()
 })
 

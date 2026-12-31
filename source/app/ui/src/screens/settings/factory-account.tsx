@@ -17,9 +17,13 @@ export function FactoryAccount({
 }) {
   const [failure, attempt] = useHostCall()
 
-  // The daemon learns the address at its first token renewal, which can follow the last read of the state.
+  // The daemon learns the address at its first token renewal, which can follow any one read of the state, so the
+  // state is asked for every second until the address is known.
   useEffect(() => {
-    if (!email) onStateChange()
+    if (email) return
+    onStateChange()
+    const asking = setInterval(onStateChange, 1000)
+    return () => clearInterval(asking)
   }, [email, onStateChange])
 
   async function signOut() {
