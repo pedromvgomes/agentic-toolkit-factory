@@ -83,7 +83,7 @@ pub fn show(app: &AppHandle, center: Option<Center>, event: Event) {
                     id,
                     title: type_label,
                     subtitle: reference,
-                    body: title,
+                    body: literal_body(&title),
                     route,
                 });
             }
@@ -105,6 +105,12 @@ pub fn show(app: &AppHandle, center: Option<Center>, event: Event) {
             }
         }
     });
+}
+
+/// macOS reads a notification's body as a format string: `%%` shows one percent sign, and other
+/// escapes are stripped.
+fn literal_body(text: &str) -> String {
+    text.replace('%', "%%")
 }
 
 fn show_count(app: &AppHandle, count: u64) {
@@ -253,6 +259,12 @@ mod tests {
     fn nothing_stands_beside_the_icon_when_nothing_waits() {
         assert_eq!(beside_the_icon(0), None);
         assert_eq!(beside_the_icon(18).as_deref(), Some("18"));
+    }
+
+    #[test]
+    fn a_body_keeps_its_percent_signs() {
+        assert_eq!(literal_body("100% of %s and %%"), "100%% of %%s and %%%%");
+        assert_eq!(literal_body("no sign"), "no sign");
     }
 
     #[test]
