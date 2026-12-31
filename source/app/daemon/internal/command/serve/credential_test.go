@@ -33,11 +33,18 @@ type daemon struct {
 // start runs "serve --mock --port 0" with args and stdin, and returns once it prints its address.
 func start(t *testing.T, stdin io.Reader, args ...string) *daemon {
 	t.Helper()
+	return startCommand(t, New(testCases), stdin, append([]string{"--mock"}, args...)...)
+}
+
+// startCommand runs command, a "serve", with "--port 0", args and stdin, and returns once it prints
+// its address.
+func startCommand(t *testing.T, command *spec.Command, stdin io.Reader, args ...string) *daemon {
+	t.Helper()
 	reader, writer := io.Pipe()
 	d := &daemon{interrupts: make(chan struct{}, 1), stdout: bufio.NewReader(reader), exit: make(chan int, 1)}
 	go func() {
 		env := &spec.Env{Stdin: stdin, Stdout: writer, Stderr: &d.stderr, Interrupts: d.interrupts}
-		code := execute(testCases, env, append([]string{"--mock", "--port", "0"}, args...)...)
+		code := executeCommand(command, env, append([]string{"--port", "0"}, args...)...)
 		_ = writer.Close()
 		d.exit <- code
 	}()

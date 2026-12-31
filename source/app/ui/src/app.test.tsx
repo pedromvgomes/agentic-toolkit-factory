@@ -2,11 +2,12 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './app.tsx'
-import { browserHost } from './host/index.ts'
+import { browserHost, type Host } from './host/index.ts'
 
 afterEach(() => {
   localStorage.clear()
   window.history.replaceState(null, '', '/')
+  vi.useRealTimers()
 })
 
 /** The browser host, where loading the window again is mounting the app again. */
@@ -58,6 +59,28 @@ test('a host whose state cannot be read is reported', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('The app could not start: Storage is blocked.')
 })
 
+test('a later read of the state that fails keeps the app on the last state', async () => {
+  window.location.hash = '#/settings'
+  localStorage.setItem('factory.signedIn', 'true')
+  const host = browserHost()
+  const blocked = vi.fn(() => Promise.reject(new Error('Storage is blocked.')))
+  let fails = false
+  render(<App host={{ ...host, readState: () => (fails ? blocked() : host.readState()) }} />)
+  const dark = await screen.findByRole('radio', { name: 'Dark' })
+  fails = true
+
+  await userEvent.click(dark)
+  await expect.poll(() => blocked.mock.calls.length).toBeGreaterThan(0)
+  await act(async () => {})
+
+  expect(screen.queryByText(/The app could not start/)).toBeNull()
+  expect(screen.getByRole('navigation', { name: 'Main' })).toBeDefined()
+
+  fails = false
+  await userEvent.click(screen.getByRole('radio', { name: 'Light' }))
+  await expect.poll(() => document.querySelector('.factory-root')?.getAttribute('data-vpg-mode')).toBe('light')
+})
+
 test('the screen that says the app could not start moves the Mac window', async () => {
   const host = { ...browserHost(), readState: () => Promise.reject(new Error('Storage is blocked.')) }
   render(<App host={host} />)
@@ -67,7 +90,8 @@ test('the screen that says the app could not start moves the Mac window', async 
 
 test('a host whose state cannot be read offers to turn mock data off, and says why it could not', async () => {
   const setMockData = vi.fn(() => Promise.reject(new Error('The settings could not be saved.')))
-  const host = { ...browserHost(), readState: () => Promise.reject(new Error('The daemon ended.')), setMockData }
+  const failure = Object.assign(new Error('The daemon ended.'), { mockData: true })
+  const host = { ...browserHost(), readState: () => Promise.reject(failure), setMockData }
   render(<App host={host} />)
 
   await userEvent.click(await screen.findByRole('button', { name: 'Turn mock data off' }))
@@ -76,6 +100,44 @@ test('a host whose state cannot be read offers to turn mock data off, and says w
   await expect
     .poll(() => screen.getAllByRole('alert').map((alert) => alert.textContent))
     .toEqual(['The app could not start: The daemon ended.', 'The settings could not be saved.'])
+})
+
+test('a real Factory that could not start is tried again', async () => {
+  const setMockData = vi.fn(async () => {})
+  const host = { ...browserHost(), readState: () => Promise.reject(new Error('The daemon ended.')), setMockData }
+  render(<App host={host} />)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+
+  expect(setMockData).toHaveBeenCalledExactlyOnceWith(false)
+  expect(screen.queryByRole('button', { name: 'Turn mock data off' })).toBeNull()
+})
+
+test('the sign-in screen says why the last sign-in ended', async () => {
+  const readState = async () => ({ ...(await browserHost().readState()), signInProblem: 'Sign in again.' })
+  render(<App host={{ ...browserHost(), readState }} />)
+
+  expect((await screen.findByRole('alert')).textContent).toBe('Sign in again.')
+})
+
+test('a sign-in under way at the first read is followed to the window, past a read that fails', async () => {
+  vi.useFakeTimers()
+  const state = await browserHost().readState()
+  const readState = vi
+    .fn<Host['readState']>(async () => ({ ...state, signedIn: true }))
+    .mockResolvedValueOnce({ ...state, signingIn: true })
+    .mockRejectedValueOnce(new Error('The Factory cannot be reached.'))
+  render(<App host={{ ...browserHost(), readState }} />)
+  await act(() => vi.advanceTimersByTimeAsync(0))
+  expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
+
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(readState).toHaveBeenCalledTimes(2)
+  expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
+
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(screen.getByRole('navigation', { name: 'Main' })).toBeDefined()
+  expect(screen.queryByRole('button', { name: 'Sign in with Google' })).toBeNull()
 })
 
 test('the app opens on Floor', async () => {

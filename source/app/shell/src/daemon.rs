@@ -18,9 +18,9 @@ use serde::{Deserialize, Serialize};
 #[cfg(test)]
 mod tests;
 
+/// What the daemon is started with in both modes.
 const ARGUMENTS: &[&str] = &[
     "serve",
-    "--mock",
     "--credential-stdin",
     "--port",
     "0",
@@ -53,15 +53,15 @@ impl Default for Limits {
     fn default() -> Self {
         Self {
             start: Duration::from_secs(10),
-            // The daemon gives requests in flight 5 seconds.
-            end: Duration::from_secs(6),
+            // The daemon gives requests in flight 5 seconds, and a sign-in it still has to store 5 more.
+            end: Duration::from_secs(11),
             window: Duration::from_secs(60),
         }
     }
 }
 
 enum Status {
-    /// No daemon answers: it is switched off, or starting.
+    /// No daemon answers: none was asked for yet, it is held or has quit, or it is starting.
     Down,
     Up(Connection),
     /// It ended too often, and this was its last error line.
@@ -69,6 +69,7 @@ enum Status {
 }
 
 enum Event {
+    /// A daemon is to run, on mock data or not.
     Want(bool),
     Retry,
     /// Answered once the daemon is gone.
@@ -91,7 +92,7 @@ pub struct Supervisor {
 impl Supervisor {
     /// Runs the daemon `program`, once it is wanted. `settled` is called on the supervisor's thread,
     /// which must not wait for the caller of `quit`, each time a request or a restart is over: the
-    /// daemon answers, is off, or has been given up.
+    /// daemon answers, or has been given up.
     pub fn new(program: PathBuf, limits: Limits, settled: impl Fn() + Send + 'static) -> Self {
         let (events, received) = mpsc::channel();
         let status = Arc::new(Mutex::new(Status::Down));
@@ -102,6 +103,7 @@ impl Supervisor {
             status: Arc::clone(&status),
             events: events.clone(),
             daemon: None,
+            mock_data: false,
             held: false,
             started: 0,
             ends: Vec::new(),
@@ -114,9 +116,10 @@ impl Supervisor {
         }
     }
 
-    /// Switches the daemon on or off.
-    pub fn want(&self, on: bool) {
-        self.send(Event::Want(on));
+    /// Has the daemon run on mock data, or on the real Factory. One that runs in the other mode, or is
+    /// starting in it, is ended first.
+    pub fn want(&self, mock_data: bool) {
+        self.send(Event::Want(mock_data));
     }
 
     /// Tries again when the daemon has been given up, and does nothing otherwise.
@@ -133,10 +136,10 @@ impl Supervisor {
         let _ = ended.recv();
     }
 
-    /// Lets the daemon run again after `hold`, and switches it on or off.
-    pub fn release(&self, on: bool) {
+    /// Lets the daemon run again after `hold`, and starts it as `want` does.
+    pub fn release(&self, mock_data: bool) {
         self.send(Event::Release);
-        self.want(on);
+        self.want(mock_data);
     }
 
     /// Ends the daemon for good, and returns once its process is gone.
@@ -188,6 +191,8 @@ struct Owner {
     status: Arc<Mutex<Status>>,
     events: Sender<Event>,
     daemon: Option<Daemon>,
+    /// Whether each start is on mock data.
+    mock_data: bool,
     /// Whether no daemon may start.
     held: bool,
     /// How many daemons were started. It tells the current one's events from those of an earlier one.
@@ -208,14 +213,16 @@ impl Owner {
                 }
                 Ok(Event::Release) => self.held = false,
                 Ok(Event::Want(_) | Event::Retry) if self.held => {}
-                Ok(Event::Want(true)) if self.daemon.is_none() => self.start_afresh(),
-                // A daemon that is starting settles when it answers.
-                Ok(Event::Want(true)) if self.is_starting() => {}
-                Ok(Event::Want(true)) => (self.settled)(),
-                Ok(Event::Want(false)) => {
+                Ok(Event::Want(mock_data))
+                    if self.daemon.is_none() || mock_data != self.mock_data =>
+                {
                     self.end();
-                    (self.settled)();
+                    self.mock_data = mock_data;
+                    self.start_afresh();
                 }
+                // A daemon that is starting settles when it answers.
+                Ok(Event::Want(_)) if self.is_starting() => {}
+                Ok(Event::Want(_)) => (self.settled)(),
                 Ok(Event::Retry) if self.has_given_up() => self.start_afresh(),
                 Ok(Event::Address(daemon, address)) if daemon == self.started => {
                     self.answer(address);
@@ -274,6 +281,7 @@ impl Owner {
         let mut process = spawn(
             Command::new(&self.program)
                 .args(ARGUMENTS)
+                .args(self.mock_data.then_some("--mock"))
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped()),

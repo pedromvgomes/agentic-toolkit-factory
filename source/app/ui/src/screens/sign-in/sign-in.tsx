@@ -1,15 +1,32 @@
 import './sign-in.css'
 import { Button, Typography } from '@vipengele/react-ui'
+import { useState } from 'react'
 import icon from '../../../../../brand/svg/app-icon.svg'
 import type { Host } from '../../host/index.ts'
 import { orangeButtonClass } from '../../theme/index.ts'
 import { useHostCall } from '../../window/use-host-call.ts'
 
-export function SignIn({ host, onSignedIn }: { host: Host; onSignedIn: () => void }) {
+export function SignIn({
+  host,
+  signingIn,
+  problem,
+  onStateChange,
+}: {
+  host: Host
+  signingIn?: boolean
+  problem?: string
+  /** Resolves once the state has been read again. */
+  onStateChange: () => Promise<void>
+}) {
   const [failure, attempt] = useHostCall()
+  const [starting, setStarting] = useState(false)
+  const waiting = starting || signingIn
 
   async function signIn() {
-    if (await attempt(() => host.signIn())) onSignedIn()
+    setStarting(true)
+    // The state is read before the wait ends, so that the reason an earlier sign-in ended does not show between.
+    if (await attempt(() => host.signIn())) await onStateChange()
+    setStarting(false)
   }
 
   return (
@@ -35,9 +52,12 @@ export function SignIn({ host, onSignedIn }: { host: Host; onSignedIn: () => voi
         <Typography variant="body-sm" color="secondary" className="sign-in-hint">
           Mock data needs no account.
         </Typography>
-        {/* Present before it has text, because a screen reader announces a change to it. */}
-        <Typography variant="body-sm" role="alert" className="sign-in-failure">
-          {failure}
+        {/* Both are present before they have text, because a screen reader announces a change to them. */}
+        <Typography variant="body-sm" role="status" className="sign-in-outcome">
+          {waiting && 'Finish in the browser.'}
+        </Typography>
+        <Typography variant="body-sm" role="alert" className="sign-in-outcome sign-in-failure">
+          {!waiting && (failure || problem)}
         </Typography>
       </main>
     </div>

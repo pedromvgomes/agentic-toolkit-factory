@@ -8,6 +8,9 @@ coverage.html
 /dist/
 /bin/
 
+# Wrangler's configuration with a deployment's database ids, written by gmake deploy-server
+wrangler.deploy.jsonc
+
 # Go workspace file local to one checkout
 go.work.sum
 

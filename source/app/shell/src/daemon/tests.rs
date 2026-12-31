@@ -2,6 +2,7 @@
 //! machine's processes. Each test starts it through a link of its own, whose path tells its daemons
 //! from those of the tests that run beside it.
 
+use std::cell::Cell;
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::net::TcpStream;
@@ -76,7 +77,7 @@ impl Bench {
             .expect("the supervisor settles")
     }
 
-    /// Switches the daemon on and returns its connection and process.
+    /// Starts the daemon on mock data and returns its connection and process.
     fn start(&self) -> (Connection, u32) {
         self.supervisor.want(true);
         self.settle();
@@ -89,6 +90,23 @@ impl Bench {
         let processes = processes(&self.folder);
         assert_eq!(processes.len(), 1, "{processes:?}");
         (connection, processes[0])
+    }
+
+    /// Waits until the one daemon that runs is in the mode `mock_data`, answers and is none of the
+    /// `earlier` ones, and returns its process.
+    fn replaced(&self, mock_data: bool, earlier: &[u32]) -> u32 {
+        let found = Cell::new(0);
+        wait_until("the daemon is replaced", || {
+            // The process first: once a new one runs, the connection is not that of an earlier one.
+            let [(process, mode)] = daemons(&self.folder)[..] else {
+                return false;
+            };
+            found.set(process);
+            mode == mock_data
+                && !earlier.contains(&process)
+                && self.supervisor.connection().is_some()
+        });
+        found.get()
     }
 
     fn assert_none_runs(&self) {
@@ -114,11 +132,22 @@ fn run(command: &mut Command) -> String {
 
 /// The processes that were started from `folder`.
 fn processes(folder: &Path) -> Vec<u32> {
+    daemons(folder)
+        .into_iter()
+        .map(|(process, _)| process)
+        .collect()
+}
+
+/// The processes that were started from `folder`, each with whether it is on mock data.
+fn daemons(folder: &Path) -> Vec<(u32, bool)> {
     let program = format!("{}/", folder.display());
     run(Command::new("ps").args(["-axww", "-o", "pid=,command="]))
         .lines()
         .filter(|line| line.contains(&program))
-        .map(|line| line.split_whitespace().next().unwrap().parse().unwrap())
+        .map(|line| {
+            let process = line.split_whitespace().next().unwrap().parse().unwrap();
+            (process, line.contains(" --mock"))
+        })
         .collect()
 }
 
@@ -149,10 +178,8 @@ fn request(address: &str, credential: &str) -> io::Result<String> {
 }
 
 #[test]
-fn the_daemon_runs_while_it_is_wanted_and_admits_its_credential() {
+fn the_daemon_runs_from_the_first_want_until_quitting_and_admits_its_credential() {
     let bench = Bench::new("wanted", Limits::default());
-    bench.supervisor.want(false);
-    bench.settle();
     bench.assert_none_runs();
 
     let (connection, process) = bench.start();
@@ -166,35 +193,57 @@ fn the_daemon_runs_while_it_is_wanted_and_admits_its_credential() {
     bench.settle();
     assert_eq!(bench.running().1, process);
 
-    bench.supervisor.want(false);
-    bench.settle();
+    bench.supervisor.quit();
     bench.assert_none_runs();
     let refused = request(&connection.address, &connection.credential).unwrap_err();
     assert_eq!(refused.kind(), ErrorKind::ConnectionRefused);
 }
 
 #[test]
-fn a_daemon_switched_off_during_its_start_does_not_stay() {
-    let bench = Bench::new("switched-off", Limits::default());
+fn a_switch_replaces_the_daemon_with_one_in_the_other_mode() {
+    let bench = Bench::new("switch", Limits::default());
+    bench.supervisor.want(false);
+    assert!(bench.settle());
+    let real = bench.replaced(false, &[]);
+    let first = bench.supervisor.connection().unwrap();
+    // A right credential would have the daemon read the sign-in of whoever runs the test.
+    let answer = request(&first.address, "another").unwrap();
+    assert!(answer.contains(" 401 "), "{answer}");
+
+    bench.supervisor.want(true);
+    assert!(bench.settle());
+    bench.replaced(true, &[real]);
+    let second = bench.supervisor.connection().unwrap();
+    assert!(second.credential != first.credential);
+    let answer = request(&second.address, &second.credential).unwrap();
+    assert!(answer.contains(" 200 "), "{answer}");
+}
+
+#[test]
+fn a_switch_while_a_daemon_starts_leaves_only_the_mode_asked_for_last() {
+    for last in [true, false] {
+        let bench = Bench::new(&format!("switch-start-{last}"), Limits::default());
+        bench.supervisor.want(last);
+        let mut process = bench.replaced(last, &[]);
+        for delay in DURING_A_START {
+            bench.supervisor.want(!last);
+            thread::sleep(Duration::from_millis(delay));
+            bench.supervisor.want(last);
+            process = bench.replaced(last, &[process]);
+        }
+    }
+}
+
+#[test]
+fn a_switch_during_a_restart_leaves_only_the_mode_asked_for() {
+    let bench = Bench::new("switch-restart", Limits::default());
     for delay in DURING_A_START {
         bench.supervisor.want(true);
+        kill(bench.replaced(true, &[]));
         thread::sleep(Duration::from_millis(delay));
         bench.supervisor.want(false);
-        // It may have answered before it was switched off.
-        while bench.settle() {}
-        bench.assert_none_runs();
-
-        for on in [true, false, true] {
-            bench.supervisor.want(on);
-        }
-        while bench.settle() {}
-        assert!(bench.settle());
-        bench.running();
-        bench.supervisor.want(false);
-        while bench.settle() {}
+        bench.replaced(false, &[]);
     }
-    let (connection, _) = bench.start();
-    assert!(request(&connection.address, &connection.credential).is_ok());
 }
 
 #[test]
@@ -216,8 +265,8 @@ fn a_held_daemon_is_gone_and_starts_again_only_after_its_release() {
 
     bench.supervisor.hold();
     bench.supervisor.release(false);
-    assert!(!bench.settle());
-    bench.assert_none_runs();
+    assert!(bench.settle());
+    bench.replaced(false, &[]);
 
     bench.supervisor.hold();
     bench.supervisor.quit();
@@ -312,7 +361,8 @@ fn quitting_during_a_restart_leaves_no_daemon() {
 
 #[test]
 fn the_last_error_line_tells_why_the_daemon_was_given_up() {
-    let script = "echo first >&2; echo 'the port is taken' >&2; echo >&2; exit 1";
+    let script = "case \"$*\" in *--mock*) ;; *) echo http://127.0.0.1:1; cat; exit;; esac
+        echo first >&2; echo 'the port is taken' >&2; echo >&2; exit 1";
     let bench = Bench::scripted("error-line", script, Limits::default());
     bench.supervisor.want(true);
     bench.settle();
@@ -322,8 +372,9 @@ fn the_last_error_line_tells_why_the_daemon_was_given_up() {
     );
     bench.assert_none_runs();
 
+    // The other mode is not held to the ends of this one.
     bench.supervisor.want(false);
-    bench.settle();
+    assert!(bench.settle());
     assert!(bench.supervisor.failure().is_none());
 }
 

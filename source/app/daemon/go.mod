@@ -4,11 +4,15 @@ go 1.27.5
 
 require (
 	github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api v0.0.0
-	go.vipengele.org/cli/core v0.9.0
-	go.vipengele.org/cli/spec v0.4.4
-	go.vipengele.org/commons v0.7.0
-	go.vipengele.org/httpserver v0.4.0
-	go.vipengele.org/httpserver/openapi v0.1.0
+	go.vipengele.org/cli/core v0.10.0
+	go.vipengele.org/cli/spec v0.4.5
+	go.vipengele.org/commons v0.8.0
+	go.vipengele.org/config v0.2.4
+	go.vipengele.org/httpclient v0.5.0
+	go.vipengele.org/httpserver v0.4.1
+	go.vipengele.org/httpserver/openapi v0.2.0
+	go.vipengele.org/keychain v0.1.0
+	go.vipengele.org/oauth v0.1.0
 )
 
 require (
@@ -20,9 +24,9 @@ require (
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
 	github.com/spf13/cobra v1.10.2 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
-	go.vipengele.org/cli/state v0.1.3 // indirect
-	go.vipengele.org/config v0.2.3 // indirect
-	go.vipengele.org/host v0.1.0 // indirect
+	go.vipengele.org/cli/state v0.1.4 // indirect
+	go.vipengele.org/host v0.2.0 // indirect
+	go.vipengele.org/resilience v0.3.4 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	golang.org/x/mod v0.44.0 // indirect

@@ -29,6 +29,7 @@ function renderSettings(overrides: Partial<Host>, onStateChange = () => {}) {
         state={{
           mockData: false,
           signedIn: true,
+          email: 'me@example.com',
           appearance: 'system',
           openAtLogin: false,
           versions: { app: 'dev', daemon: 'dev' },

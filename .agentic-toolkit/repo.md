@@ -6,7 +6,7 @@ Claude Code cloud session (`docs/adr/0013-*`, `docs/adr/0021-*`). A server is to
 run at most three at once and supervise them. Implementing takes a **Backlog item** from `agtk:queued`
 to an open pull request. Around the Executions the Factory is to keep the **Backlog** moving by
 unblocking items whose **Predecessor**s are done. `source/server` is a skeleton that does none of this:
-it, the Mac app on mock data, the contracts and the icon are what exists. `README.md` has the design.
+it, the Mac app, the contracts and the icon are what exists. `README.md` has the design.
 
 Read `CONTEXT.md` before naming anything. Its terms (Backlog, Backlog item, Stub, Feature,
 Factory, Dispatcher, Factory App, Predecessor) are copied from agentic-toolkit's `CONTEXT.md`,
@@ -36,8 +36,8 @@ redefined in this repo.
   `Cargo.lock`, and may be nested, as `source/app/daemon` is. `source/server` is one pnpm workspace of
   several packages under one lockfile. The repo root holds no module or package,
   only the `Makefile` that runs their commands.
-- `source/server/` — the Factory's server, TypeScript on Cloudflare Workers. Nothing of it is deployed, and
-  toleo does not release it. `workers/api` answers `contracts/rest-api`, admits one Google account and serves only the version
+- `source/server/` — the Factory's server, TypeScript on Cloudflare Workers. A release of it
+  deploys nothing; `deploy_workers.yml` deploys its tag, as `docs/DEPLOY.md` says. `workers/api` answers `contracts/rest-api`, admits one Google account and serves only the version
   (`workers/api/scripts/README.md` says how to get its token);
   `workers/github-sync` and `workers/sessions` refuse every request. `packages/store` holds the two D1
   databases' migrations, reads and writes: each table has one writer, a Worker writes only through
@@ -55,8 +55,10 @@ redefined in this repo.
   the app's updater reads; `sign_release_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
-  `internal/mock/cases/`, asking for no sign-in; mock mode is its only mode. With
-  `--credential-stdin` it reads a credential from the first line of standard input, answers only
+  `internal/mock/cases/`, asking for no sign-in. Without `--mock`, `serve` signs the maintainer in with
+  Google (`internal/factory`), serves `/daemon/v1/session` and forwards the contract to the server that its
+  `config.yaml` names, and it needs `--credential-stdin`. `internal/admission` holds the checks of both
+  modes. With `--credential-stdin` it reads a credential from the first line of standard input, answers only
   requests that carry it and ends when that input ends. `version` (`--json`) comes from the framework.
 - `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon,
   updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
@@ -78,12 +80,14 @@ redefined in this repo.
   component, not built by CI.
 - `CONTEXT.md` — the glossary.
 - `README.md` — what exists, and the design: components and one Execution, as diagrams.
+- `docs/DEPLOY.md` — the server's runbook: setup, secrets, deploy, rollback and the free plan's limits.
 - `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
+- `docs/google-sign-in.md` — the runbook from no Google project to a signed-in Mac app.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
-- `.toleo.yaml` — toleo's release configuration, with one module, `source/app`, tagged
-  `source/app/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
+- `.toleo.yaml` — toleo's release configuration, with two modules, `source/app` and
+  `source/server`, tagged `source/app/vX.Y.Z` and `source/server/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
   action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
   `toleo-build.yml` builds the app at the release commit, on macOS, and `ci-build.yml` calls it on pull
   requests. `toleo-ship.yml` signs the app's
@@ -107,6 +111,7 @@ gmake ci              # CI's build-* then test-* targets: not the browser suite,
 gmake build-app-daemon   # one stage of one project; every project has its own targets
 gmake dev-server      # runs the server's three Workers with wrangler on localhost, on ports from 8787
 gmake build-server    # bundles each Worker with a dry run and holds it to Cloudflare's size limit
+gmake deploy-server   # migrates and deploys to Cloudflare; deploy_workers.yml runs it, see docs/DEPLOY.md
 gmake check-server-imports   # the import check of source/server
 gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-sign-release   # tests the release signing script, with minisign
@@ -128,5 +133,8 @@ A new project under `source/` needs a component in `.lydite/components.yml` and 
 `ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
 its own; both call targets the `Makefile` gets for the project. A new package or Worker of `source/server`
 needs its component and its targets, and goes in the `matrix.project` lists of the `server` jobs; the
-workspace has one `.gt-repo.yaml` entry. A new Worker also goes in the `Makefile`'s `SERVER_WORKERS`. A new `go.mod` is listed or excluded in
-`.toleo.yaml`, or `toleo check` fails.
+workspace has one `.gt-repo.yaml` entry. A new Worker also goes in the `Makefile`'s `SERVER_WORKERS` and in
+`deploy-server`'s deploy order, after the Worker its service binding names; a new D1 database goes in that
+target's id substitution and migration list. A new `go.mod` is listed or excluded in
+`.toleo.yaml`, or `toleo check` fails. A new toleo module needs its case in `toleo-build.yml` and
+`toleo-ship.yml`, or its release fails.

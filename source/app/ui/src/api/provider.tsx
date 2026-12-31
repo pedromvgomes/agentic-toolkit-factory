@@ -8,8 +8,19 @@ import { createQueryClient } from './query-client.ts'
 const ConnectContext = createContext<(() => Promise<Api>) | null>(null)
 
 /** What every query and action below reads through. `fetch` is the browser's where none is given. */
-export function ApiProvider({ host, fetch, children }: { host: Host; fetch?: HttpFetch; children: ReactNode }) {
-  const [queryClient] = useState(createQueryClient)
+export function ApiProvider({
+  host,
+  fetch,
+  onRefused,
+  children,
+}: {
+  host: Host
+  fetch?: HttpFetch
+  /** Called when an answer refuses the account. */
+  onRefused?: () => void
+  children: ReactNode
+}) {
+  const [queryClient] = useState(() => createQueryClient(onRefused))
   return (
     <ConnectContext value={connector(host, fetch)}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

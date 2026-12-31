@@ -20,22 +20,23 @@ hours, and offers it in the menu bar and in Settings, which also has "Check now"
 before you click, and then the app installs the version and restarts. An account that cannot write to
 the app's folder or to `Factory.app` is asked for an administrator's password. When the app cannot be replaced, the menu
 bar says the update failed, and Settings says why and gives the command above, to run from an account that can write to
-both the app's folder and `Factory.app`. Settings shows only with mock data on. When the app is not in `~/Applications`, the
+both the app's folder and `Factory.app`. Settings shows only with mock data on or once signed in. When the app is not in `~/Applications`, the
 command it gives names the app's folder. A release that has no updater is updated with that command.
 [ADR 0020](../../docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md) says why.
 
-`Factory.app` is for Apple silicon Macs. It shows the web UI and runs on mock data only: it cannot
-sign in. It has three parts:
+`Factory.app` is for Apple silicon Macs. It shows the web UI, on mock data or signed in to the Factory's
+server with Google ([how to set that up](../../docs/google-sign-in.md)). It has three parts:
 
 | Part | What it is |
 |---|---|
 | [`ui`](ui/README.md) | the page in the window, which also runs in a browser |
 | [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon, "Open at login", updates, and the daemon's process |
-| [`daemon`](daemon) | a Go program that answers the [REST API contract](../../contracts/rest-api/README.md) with mock data |
+| [`daemon`](daemon) | a Go program that answers the [REST API contract](../../contracts/rest-api/README.md), with mock data or from the server as the signed-in account |
 
-With mock data on, the shell starts the daemon, gives it a new credential on its standard input and
-gives the page the daemon's address and that credential. The page reads its data and sends its actions
-through that daemon. In a browser it calls a mock daemon that asks for no credential, which
+The shell starts the daemon in the mode of the mock data switch, gives it a new credential on its standard
+input and gives the page the daemon's address and that credential. The page reads its data and sends its
+actions through that daemon. Without mock data the daemon signs you in through your browser, keeps the
+sign-in in the Keychain and forwards to the server that its `config.yaml` names. In a browser it calls a mock daemon that asks for no credential, which
 `gmake dev-app-ui` starts beside it. Closing the window hides it, and the app
 stays in the menu bar. "Quit Factory" there, or Command-Q, ends the app and the daemon.
 [ADR 0018](../../docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md) says why.
@@ -225,11 +226,28 @@ CI's build is version `0.0.0`, which never looks for updates, so these need othe
    that stops it. Do it again with an older app that "Open at login" started: turn that on, log out
    and in, then click the update. The newer version opens by itself.
 
+### Signing in
+
+These need a Google client, the settings of the server and `gmake dev-server` running, as
+[the runbook](../../docs/google-sign-in.md) says, with `server.url` set to the `api` Worker there,
+`http://localhost:8787`. They prove the sign-in against that local server.
+
+0. **No settings.** With no `config.yaml`, and mock data off, the app opens on Sign-in, which names the
+   file and what it does not set. Signing in says the same, and opens no browser.
+1. **Sign in.** With the file written and the app quit and opened again, signing in opens the browser and
+   the app shows its window: the server accepts the account. Sign out in Settings, sign in with another
+   Google account, one that is a test user of the consent screen, and the app says it is not allowed.
+2. **Renewal.** Signed in as the allowed account, close the window for more than an hour. Reopened, the
+   app reads from the server with no browser: it stays signed in, and `dev-server` logs the reads with
+   status 501, not 401.
+3. **A newer build.** Signed in, install a newer build over the app. It is still signed in, and macOS asks
+   nothing.
+
 ## "The app could not start"
 
 When the daemon ends by itself three times within a minute, the app stops starting it, and the window
 shows "The app could not start:" and the daemon's last error line. To try again, choose "Open Factory"
 in the menu bar, click the app in the Dock or open it again.
 
-If it keeps failing, choose "Turn mock data off" on that screen. The app then runs no daemon and shows
-the sign-in screen.
+If it keeps failing on mock data, choose "Turn mock data off" on that screen. The app then starts the
+daemon without mock data and shows the sign-in screen. Without mock data the button is "Try again".

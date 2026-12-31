@@ -5,19 +5,18 @@ package mock
 import (
 	"context"
 	"embed"
-	"encoding/json"
 	"fmt"
 	"io/fs"
-	"maps"
 	"net/http"
 	"slices"
-	"strings"
 
 	restapi "github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api"
 	"go.vipengele.org/commons/logging"
 	"go.vipengele.org/commons/securityctx"
 	"go.vipengele.org/httpserver"
 	"go.vipengele.org/httpserver/openapi"
+
+	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/admission"
 )
 
 //go:embed cases
@@ -39,26 +38,17 @@ func New(
 		return nil, fmt.Errorf("mock cases: %w", err)
 	}
 	api := openapi.New(restapi.Document).CatchAll(checked(loaded.Answer)).Authorizer(allowAll{})
-	var builder *httpserver.Builder
-	if credential == nil {
-		builder = httpserver.New(api).Authenticator(httpserver.Static(acceptAll{}))
-	} else {
-		builder = httpserver.New(closed{api}).BearerTokenFunc(credential, caller)
+	var handler http.Handler = api
+	authenticator := httpserver.Static(acceptAll{})
+	if credential != nil {
+		handler = closed{api}
+		authenticator = httpserver.Static(httpserver.BearerToken(credential, caller))
 	}
-	builder.Addr(addr).Logger(logger).AllowedOrigins(origins...)
-	// Without CORS the server still refuses every Origin, and Build refuses CORS with no origin.
-	if len(origins) > 0 {
-		methods, err := contractMethods()
-		if err != nil {
-			return nil, err
-		}
-		builder.CORS(httpserver.CORSOptions{
-			Methods:       methods,
-			Headers:       []string{"Authorization", "Content-Type", "If-None-Match"},
-			ExposeHeaders: []string{"ETag"},
-		})
+	builder, err := admission.New(handler, addr, origins, logger)
+	if err != nil {
+		return nil, err
 	}
-	return builder.Build(ctx)
+	return builder.Authenticator(authenticator).Build(ctx)
 }
 
 // checked refuses a listPullRequests query the contract calls invalid, and has answer answer every
@@ -86,27 +76,6 @@ func checked(answer openapi.Handler[any, any]) openapi.Handler[any, any] {
 		}
 		return answer(ctx, req)
 	}
-}
-
-// contractMethods returns every HTTP method an operation of the contract has.
-func contractMethods() ([]string, error) {
-	var document struct {
-		Paths map[string]map[string]json.RawMessage `json:"paths"`
-	}
-	if err := json.Unmarshal(restapi.Document, &document); err != nil {
-		return nil, fmt.Errorf("contract: %w", err)
-	}
-	methods := map[string]bool{}
-	for _, item := range document.Paths {
-		for key := range item {
-			// The other keys of a path item, such as "parameters", are not methods.
-			switch method := strings.ToUpper(key); method {
-			case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
-				methods[method] = true
-			}
-		}
-	}
-	return slices.Sorted(maps.Keys(methods)), nil
 }
 
 // caller is whom every request that is let in runs as.

@@ -1,10 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { App } from '../app.tsx'
 import { tauriHost } from './tauri-host.ts'
 
-afterEach(clearMocks)
+afterEach(() => {
+  clearMocks()
+  localStorage.clear()
+  vi.unstubAllGlobals()
+})
 
 const shellState = {
   mockData: true,
@@ -106,9 +110,111 @@ test('a state the shell cannot read is reported by the page', async () => {
   )
 })
 
-test('signing in says that this version cannot', async () => {
-  const calls = shell()
+const connection = { address: 'http://127.0.0.1:5000', credential: 'secret' }
+const onRealFactory = { ...shellState, mockData: false }
 
-  await expect(tauriHost().signIn()).rejects.toThrow(new Error('This version of the app cannot sign in yet.'))
-  expect(calls).toEqual([])
+/** The shell on the real Factory, and a daemon whose session route gives `answers` in turn. */
+function daemon(...answers: [body: unknown, status?: number][]) {
+  shell((command) => (command === 'connection' ? connection : onRealFactory))
+  const fetch = vi.fn(async (_address: string, _init: RequestInit) => {
+    const [body, status = 200] = answers.length > 1 ? answers.shift()! : answers[0]
+    return new Response(JSON.stringify(body), { status })
+  })
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+const methods = (fetch: ReturnType<typeof daemon>) => fetch.mock.calls.map(([, init]) => init.method)
+
+test('the state has the daemon’s account, read from its route with its credential', async () => {
+  const fetch = daemon([{ state: 'signed_in', email: 'me@example.com' }])
+
+  expect(await tauriHost().readState()).toEqual({
+    ...onRealFactory,
+    signedIn: true,
+    signingIn: false,
+    email: 'me@example.com',
+  })
+
+  expect(fetch.mock.calls).toEqual([
+    [`${connection.address}/daemon/v1/session`, { method: 'GET', headers: { authorization: 'Bearer secret' } }],
+  ])
+})
+
+test('a sign-in resolves once it has begun, and the state says that it goes on', async () => {
+  const fetch = daemon([{ state: 'signing_in' }])
+
+  await tauriHost().signIn()
+
+  expect(methods(fetch)).toEqual(['POST'])
+  expect(await tauriHost().readState()).toMatchObject({ signedIn: false, signingIn: true })
+})
+
+test('a sign-in rejects when the daemon cannot be reached', async () => {
+  shell()
+
+  await expect(tauriHost().signIn()).rejects.toStrictEqual(new Error('The Factory cannot be reached.'))
+})
+
+test.each([
+  { state: 'signed_out', code: 'not_configured', reason: 'No server is set.' },
+  { state: 'signed_out', code: 'sign_in_failed', reason: 'The sign-in was not finished in time.' },
+  { state: 'signed_out', code: 'server_unreachable', reason: 'The Factory cannot be reached.' },
+  { state: 'signed_out', code: 'account_not_allowed', reason: 'This account is not allowed to use the Factory.' },
+])('a sign-in that ends $state with $code leaves the reason in the state', async ({ state, code, reason }) => {
+  const message = code === 'account_not_allowed' ? 'This account is not allowed.' : reason
+  daemon([{ state, problem: { code, message } }])
+
+  await tauriHost().signIn()
+  expect(await tauriHost().readState()).toMatchObject({
+    signedIn: false,
+    signingIn: false,
+    signInProblem: reason,
+  })
+})
+
+test('a sign-in that ends signed in with a problem leaves both in the state', async () => {
+  const message = 'The sign-in could not be kept in the Keychain.'
+  daemon([{ state: 'signed_in', problem: { code: 'sign_in_failed', message } }])
+
+  await tauriHost().signIn()
+  expect(await tauriHost().readState()).toMatchObject({ signedIn: true, signInProblem: message })
+})
+
+test('signing out asks the daemon, and rejects with why it could not', async () => {
+  const fetch = daemon([{ state: 'signed_out' }], [{ code: 'sign_out_failed', detail: 'Sign out again.' }, 500])
+  const host = tauriHost()
+
+  await host.signOut()
+  await expect(host.signOut()).rejects.toStrictEqual(new Error('Sign out again.'))
+
+  expect(methods(fetch)).toEqual(['DELETE', 'DELETE'])
+})
+
+test('a daemon that does not answer is reported, in the mode the page last knew', async () => {
+  shell((command) => (command === 'read_state' ? onRealFactory : null))
+
+  await expect(tauriHost().readState()).rejects.toMatchObject({
+    message: 'The Factory cannot be reached.',
+    mockData: false,
+  })
+
+  await tauriHost().setMockData(true)
+  shell(() => Promise.reject('The daemon ended.'))
+
+  await expect(tauriHost().readState()).rejects.toMatchObject({ message: 'The daemon ended.', mockData: true })
+})
+
+test('a read that works keeps its mode for one that fails', async () => {
+  shell(() => shellState)
+  await tauriHost().readState()
+  shell(() => Promise.reject('The daemon ended.'))
+
+  await expect(tauriHost().readState()).rejects.toMatchObject({ mockData: true })
+})
+
+test('a failed read with no mode kept counts mock data as on', async () => {
+  shell(() => Promise.reject('The daemon ended.'))
+
+  await expect(tauriHost().readState()).rejects.toMatchObject({ mockData: true })
 })

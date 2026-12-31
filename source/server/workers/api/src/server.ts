@@ -64,16 +64,19 @@ const operationStates = {
 
 /**
  * The server of the whole REST API. An unimplemented operation is a 501. A Worker that was not released has
- * the version and commit `dev`.
+ * the version and commit `dev`. Beside
+ * `localhost` and IP literals, only `allowedHost` is served; another host is a 421.
  */
 export function createServer(
   authenticator: Authenticator,
   authorizer: Authorizer,
   version = "dev",
   commit = "dev",
+  allowedHost?: string,
 ): HttpServer {
   return HttpServer.builder()
     .documents(contract)
+    .allowedHosts(...(allowedHost ? [allowedHost] : []))
     .handler("GET", "/api/v1/version", getVersion({ version, commit }))
     .catchAll(async (_ctx, { operation }) => {
       if (operationStates[operation.id as keyof operations] === "unimplemented") {

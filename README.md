@@ -17,8 +17,8 @@ Most of the design below is not built. The repository holds:
 |---|---|
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
-| [`source/app`](source/app/README.md) | the Mac app, which runs on mock data only and cannot sign in: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
-| [`source/server`](source/server) | the server's skeleton: three Cloudflare Workers, `api`, `github-sync` and `sessions`, and the packages they share. `api` admits one Google account and serves only its version, the other two refuse every request, and the two D1 databases hold no table. Nothing is deployed or released |
+| [`source/app`](source/app/README.md) | the Mac app, which runs on mock data or [signs in with Google](docs/google-sign-in.md) to the server: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
+| [`source/server`](source/server) | the server's skeleton: three Cloudflare Workers, `api`, `github-sync` and `sessions`, and the packages they share. `api` admits one Google account and serves only its version, the other two refuse every request, and the two D1 databases hold no table. A release deploys nothing; [the runbook](docs/DEPLOY.md) says how to deploy one |
 | [`source/brand`](source/brand/README.md) | the icon |
 
 The server does none of the Factory's work, and there is no MCP service and no session hook. The planned
@@ -117,6 +117,7 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0019](docs/adr/0019-the-factory-has-one-github-app.md): the Factory has one GitHub App.
 - [ADR 0020](docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md): the Mac app updates itself with Tauri's updater.
 - [ADR 0021](docs/adr/0021-the-agtk-factory-command-is-retired.md): the `agtk-factory` command is retired, because no container runs it.
+- [ADR 0022](docs/adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md): the Mac app keeps the sign-in through `/usr/bin/security`.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
@@ -143,9 +144,10 @@ is held to but for the browser suite, the release build, which builds and smoke 
 `gmake build-server` bundles each and holds it to Cloudflare's size limit, reaching no account.
 [`source/server/workers/api/scripts`](source/server/workers/api/scripts/README.md) says how to sign in to
 the `api` Worker there.
-[`source/app/daemon`](source/app/daemon) is the Mac app's daemon, whose `serve --mock` answers the
-[REST API contract](contracts/rest-api/README.md) with mock data on `127.0.0.1`. The app starts it with
-`--credential-stdin`, and then it answers only requests that carry the app's credential.
+[`source/app/daemon`](source/app/daemon) is the Mac app's daemon, which answers the
+[REST API contract](contracts/rest-api/README.md) on `127.0.0.1`: with mock data as `serve --mock`, and
+otherwise from the server, as the Google account that [signed in](docs/google-sign-in.md). The app starts it
+with `--credential-stdin`, and then it answers only requests that carry the app's credential.
 
 ```sh
 gt clone pedromvgomes/agentic-toolkit-factory   # runs agtk sync through .gt.yaml
@@ -160,12 +162,13 @@ lydite test --dir .
 
 ## Releases
 
-[toleo](https://github.com/pedromvgomes/toleo) releases one module, the Mac app
+[toleo](https://github.com/pedromvgomes/toleo) releases two modules
 ([`.toleo.yaml`](.toleo.yaml)):
 
 | Module | Tag | Its GitHub Release carries |
 |---|---|---|
 | `source/app` | `source/app/vX.Y.Z` | the Mac app's archive, its `checksums.txt`, the signatures `checksums.txt.minisig` and `factory-app_darwin_arm64.tar.gz.minisig`, and `latest.json`, which [the install script and the app](source/app/README.md) download and check |
+| `source/server` | `source/server/vX.Y.Z` | nothing: [`deploy_workers.yml`](.github/workflows/deploy_workers.yml) deploys the tag, as [the runbook](docs/DEPLOY.md) says |
 
 toleo opens a release pull request from the Conventional Commit history, and merging it runs the build
 stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: the app's build and

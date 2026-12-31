@@ -4,6 +4,8 @@
   "name": "agtk-factory-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
+  // Only the deployed version answers on workers.dev.
+  "preview_urls": false,
   // A Worker calls another only over a service binding, never over a public route.
   "services": [{ "binding": "GITHUB_SYNC", "service": "agtk-factory-github-sync" }],
   // The ids name local databases only. Each is its own, or the two bindings share one local database.
