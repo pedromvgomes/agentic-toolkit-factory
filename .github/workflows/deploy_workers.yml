@@ -2,9 +2,8 @@
 # on `main` with the release's tag; nothing else starts it. docs/DEPLOY.md is the runbook.
 #
 # What is deployed comes from `main` alone: the newest commit that wrote a release plan listing
-# source/server, at the version that plan names. The tag only says which release is meant, so a tag
-# that is moved, added or deleted changes nothing, and running an older deploy again never puts an
-# older version over a newer one.
+# source/server, at the version that plan names. The tag never chooses the commit: a tag that is missing
+# or on another commit stops the deploy, as after a revert or an edit of the plan.
 #
 # The `release` environment, which only `main` may use, holds:
 #   secrets    CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
@@ -69,6 +68,10 @@ jobs:
           # A failed release run leaves a release whose Release is not public.
           if [[ "$(gh release view "$newest" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "false" ]]; then
             echo "::error::the release of ${newest} is not published"
+            exit 1
+          fi
+          if [[ "$(git rev-parse --verify "refs/tags/${newest}^{commit}")" != "$commit" ]]; then
+            echo "::error::${newest} is not on the commit that released it"
             exit 1
           fi
           git checkout --detach "$commit"
