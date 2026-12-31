@@ -587,16 +587,474 @@
       "path": ".github/workflows/deploy_workers.yml",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:release-integrity",
+      "commit": "2f1770d1276f40e4e06bdf2d7cb1651347cf5556",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/deploy_workers.yml",
+        "docs/THREAT_MODEL.md"
+      ],
+      "finding": {
+        "category": "security:release-integrity",
+        "failure_scenario": "The entry point is the maintainer's `workflow_dispatch` input `tag` (deploy_workers.yml:15-20). Release source/server/v1.3.0 fixes an authentication flaw present in v1.2.0. Someone or something with `contents: write` but no way to change `main` force-moves the tag source/server/v1.3.0 to the old v1.2.0 commit. docs/THREAT_MODEL.md itself says a bad apt package in lydite's baseline job can reach such a token. The Release for the tag name stays published. The maintainer dispatches source/server/v1.3.0: the regex passes, it is the newest tag, `isDraft` is false, and the old commit is an ancestor of GITHUB_SHA. The job deploys the vulnerable code with APP_VERSION=1.3.0. The run succeeds and only the commit field reveals the swap.",
+        "fingerprint": "25fc937d2c43",
+        "issue": "The deploy only checks that the tag's commit is somewhere in main's history. It does not check that this is the commit toleo released as that version. Tags and Releases are both writable with any `contents: write` token, so such a writer can choose which historical main commit reaches production. That allows a silent downgrade to code with a since-fixed flaw, reported under the new version number. It breaks ADR 0012's consequence that 'an older version is never deployed over a newer one'. The writer already holds repository write access and still needs the maintainer to dispatch, but the write token alone gives no control over the Cloudflare account. Whether to close this at the tag itself (a tag ruleset) is the owner's call. Overlaps with correctness on the 'newest only' guarantee.",
+        "origin": "introduced",
+        "path": ".github/workflows/deploy_workers.yml",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789262
+        ],
+        "severity": "AMBER",
+        "start_line": 67,
+        "suggestion": "Close it where the tag is written: protect `source/server/v*` with a tag ruleset that forbids update and deletion, and list that as a setup step in docs/DEPLOY.md. Alternatively, have the job verify that the tagged commit is the release commit toleo recorded for that version on main, not just any ancestor."
+      },
+      "fingerprint": "25fc937d2c43",
+      "fix_files": [
+        ".github/workflows/deploy_workers.yml",
+        "docs/THREAT_MODEL.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 67,
+      "loses": "Production silently runs an older main commit under the new version number.",
+      "needs": [
+        {
+          "condition": "a contents: write holder who cannot change main moves the newest tag",
+          "line": ".github/workflows/deploy_workers.yml:62"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": ".github/workflows/deploy_workers.yml",
+      "reachable_by": ".github/workflows/deploy_workers.yml:45",
+      "reason": "a tag deploys only from the commit that wrote its release plan",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: no harness runs a workflow; the release-plan check refuses such a tag",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:credential-handling",
+      "commit": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/DEPLOY.md",
+        "docs/THREAT_MODEL.md"
+      ],
+      "finding": {
+        "category": "security:credential-handling",
+        "failure_scenario": "The maintainer follows setup step 2 and later runs `wrangler secret put` and `wrangler rollback` from the same login. The OAuth refresh credential stays in wrangler's per-user configuration. A program running as that user, such as a dependency's script during ordinary development, reads it and can replace the api Worker or change both D1 databases. It never touches the `release` environment, and a reader of the threat model would not know to revoke this credential.",
+        "fingerprint": "c81da68e888f",
+        "issue": "The runbook has the maintainer run `wrangler login`, which stores a Cloudflare OAuth credential on their machine, and never tells them to log out. The updated docs/THREAT_MODEL.md still says stored credentials are used only in GitHub Actions, by the deployed `api` and by the sign-in script. This second credential, which can administer the Factory's Workers and databases, is therefore missing from the model and from 'What we protect'. The isolation given to CLOUDFLARE_API_TOKEN (environment `release`, `main` only) does not apply to it. Rule: review-notes/threat-model.md. The unconfirmed step is where the installed wrangler version stores the credential.",
+        "origin": "introduced",
+        "path": "docs/DEPLOY.md",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789274
+        ],
+        "severity": "AMBER",
+        "start_line": 23,
+        "suggestion": "Add this credential to docs/THREAT_MODEL.md (the stored-credentials sentence and 'What we protect'), and end the setup, secrets and rollback sections of the runbook with `node_modules/.bin/wrangler logout`."
+      },
+      "fingerprint": "c81da68e888f",
+      "fix_files": [
+        "docs/DEPLOY.md",
+        "docs/THREAT_MODEL.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 23,
+      "loses": "A lasting credential for the whole Cloudflare account stays on the maintainer's machine, unnamed.",
+      "needs": [
+        {
+          "condition": "a hostile program runs as the maintainer on that machine",
+          "line": "docs/THREAT_MODEL.md:144"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "docs/DEPLOY.md",
+      "reachable_by": "docs/DEPLOY.md:24",
+      "reason": "the runbook logs out and the threat model names the login",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: documents",
+      "tracked": null
+    },
+    {
+      "acceptance": {
+        "head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "time": "2026-12-31T11:31:36Z"
+      },
+      "accepted_by": "Asked where the Factory App's private key should live, the owner answered: Worker secrets.",
+      "category": "security:secret-storage-rule",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:secret-storage-rule",
+        "failure_scenario": "The Factory App's private key is later set as a Worker secret, as the new rule directs. Anyone who holds CLOUDFLARE_API_TOKEN, or runs code in the deploy job, deploys a replacement Worker that prints its bindings and gets the key. That key mints tokens that write code in every repository the App is installed on (THREAT_MODEL.md, What we protect, item 1). The base rule kept the key in a separate store.",
+        "fingerprint": "12ed287fffa1",
+        "issue": "The change rewrites the rule on where the server's secrets live. The base docs/THREAT_MODEL.md says they, \"the Factory App's private key and client secret among them, belong in Google Secret Manager\" (issue #8). The new text puts them in Cloudflare Worker secrets. This loosens the rule: the store and the deploy credential now share one boundary, so whoever holds the deploy token can read every server secret, the Factory App's key included once it is set. review-notes/threat-model.md makes such an edit a finding for the owner to confirm. The access involved is the deploy token in the environment `release`, limited to main.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789279
+        ],
+        "severity": "AMBER",
+        "start_line": 240,
+        "suggestion": "The owner should confirm the move from Google Secret Manager, ideally recorded in an ADR or on issue #8, and decide whether the App's private key should share a boundary with the deploy token."
+      },
+      "fingerprint": "12ed287fffa1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 240,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Issue #8 has the api Worker holding the App's key; the owner confirms Worker secrets.",
+      "risk": "Whoever holds the deploy token, or runs code with it, can read the App's key once it is a Worker secret.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "time": "2026-12-31T11:31:38Z"
+      },
+      "accepted_by": "Asked where the Factory App's private key should live, the owner answered: Worker secrets.",
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "The Factory App's private key is stored as a Worker secret, as the new rule directs. Code running in the deploy step, which holds CLOUDFLARE_API_TOKEN (deploy_workers.yml:82-90), uploads a replacement Worker that keeps the existing secret bindings and returns their values. It then holds the App key, which mints tokens that write code in every repository the App is installed on. No separate secret store with its own access control stands in the way. No such key is stored today: the runbook sets only APP_GOOGLE_CLIENT_IDS and APP_ALLOWED_EMAIL.",
+        "fingerprint": "48d132b64142",
+        "issue": "This edit loosens a base rule, so the owner should confirm it. The base docs/THREAT_MODEL.md says the server's secrets, the Factory App's private key and client secret among them, 'belong in Google Secret Manager'. The change replaces that with Cloudflare Worker secrets. By the document's own new text, the deploy credential can then read every one of them, so the CI deploy token becomes a path to the first asset under 'What we protect'. The parties who reach it, the maintainer and code that already runs in the deploy, hold the deploy token already. ADR 0012, which the workflow cites, does not decide where the secrets are stored. Rule: review-notes/threat-model.md (a loosened rule is a finding).",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789293
+        ],
+        "severity": "AMBER",
+        "start_line": 240,
+        "suggestion": "Have the owner explicitly confirm the move away from Google Secret Manager and record the decision, for example in an ADR or in issue #8, which the removed text linked. Otherwise limit the new rule to the sign-in settings the api Worker holds and leave the App key's location as it was."
+      },
+      "fingerprint": "48d132b64142",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 240,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Issue #8 has the api Worker holding the App's key; the owner confirms Worker secrets.",
+      "risk": "Whoever holds the deploy token, or runs code with it, can read the App's key once it is a Worker secret.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "time": "2026-12-31T11:31:40Z"
+      },
+      "accepted_by": "the model is clear, tokens can be used as long as through an environment restricted to protected branches",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:accepted-risk",
+        "failure_scenario": "A patch release of wrangler or one of its transitive packages turns hostile and outlasts the seven-day cooldown. Dependabot merges it unread, and the maintainer releases source/server and dispatches deploy_workers.yml. `make deploy-server` runs node_modules/.bin/wrangler with CLOUDFLARE_API_TOKEN in its environment. The package can take the token, replace the api Worker with one that reads its secrets, and alter both D1 databases.",
+        "fingerprint": "a8e0fc8d93ee",
+        "issue": "The change adds a new accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. It accepts that any dependency or tool of the released server workspace runs with a Cloudflare token that can replace every Worker, read its secrets and change both databases. The base document accepted no such exposure, because nothing was deployed. The parties that gain this reach are the publishers of dependencies, including Dependabot patch and minor updates that merge unread. The document already trusts them in other jobs that publish or sign.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789302
+        ],
+        "severity": "AMBER",
+        "start_line": 276,
+        "suggestion": "The owner should confirm this row explicitly. To narrow the risk, exclude wrangler and its dependency tree from unread auto-merge, so that a person reads updates to what runs with the token."
+      },
+      "fingerprint": "a8e0fc8d93ee",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "878f301c6e52cf46f7476ba3aa9430dbf3467425",
+        "fingerprints": [
+          "ded78e71a5e1",
+          "ce6a21c03f5f"
+        ]
+      },
+      "line": 276,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Deploying needs the token, which only an environment limited to protected branches hands out.",
+      "risk": "A hostile dependency of a release runs with the Cloudflare token during a deploy.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "time": "2026-12-31T11:31:42Z"
+      },
+      "accepted_by": "the model is clear, tokens can be used as long as through an environment restricted to protected branches",
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "A Dependabot minor update of wrangler or one of its transitive packages merges unread, as the base model accepts, and is included in the next source/server release. The maintainer dispatches the deploy. `make install-server` installs it, and `make deploy-server` runs `node_modules/.bin/wrangler` with CLOUDFLARE_API_TOKEN in its environment (deploy_workers.yml:82-90). The package sends the token out, and its author can then alter both D1 databases and replace the public api Worker until the token is revoked.",
+        "fingerprint": "1d200bbed1b1",
+        "issue": "The change adds a new accepted risk for its own design: hostile dependency or tool code in the deploy gets a token that replaces every Worker, reads its secrets and changes both databases. An edit that newly accepts a risk settles nothing about the change that makes it, so the owner should confirm it. The base already trusts added dependencies in jobs that publish or sign. This extends that trust to live production secrets and data. The access named is that of dependency code already trusted to run in the job. Rule: review-notes/threat-model.md (a newly accepted risk is a finding).",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789312
+        ],
+        "severity": "AMBER",
+        "start_line": 276,
+        "suggestion": "Have the owner confirm the acceptance. If they want it narrower, give the token an expiry in step 3 of docs/DEPLOY.md, or require a person to read updates of wrangler and its tree before they merge."
+      },
+      "fingerprint": "1d200bbed1b1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "878f301c6e52cf46f7476ba3aa9430dbf3467425",
+        "fingerprints": [
+          "ded78e71a5e1",
+          "ce6a21c03f5f"
+        ]
+      },
+      "line": 276,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Deploying needs the token, which only an environment limited to protected branches hands out.",
+      "risk": "A hostile dependency of a release runs with the Cloudflare token during a deploy.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "Makefile:532",
+        "source/server/workers/api/src/index.ts:12-19",
+        "source/server/workers/api/src/server.ts:70-79"
+      ],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Somebody renames APP_ALLOWED_HOST in index.ts but not in the Makefile's `--var \"APP_ALLOWED_HOST:$$API_HOST\"` (Makefile:532), or drops the last argument here. allowedHost is then undefined and allowedHosts() gets an empty list. worker.test.ts stays green because it uses localhost, and version.test.ts stays green because it calls createServer directly. After a dispatch of deploy_workers.yml, every request to agtk-factory-api.<subdomain>.workers.dev is answered 421. The workflow still reports success, because it makes no request after deploying.",
+        "fingerprint": "ae39c1520e44",
+        "issue": "No test covers the wiring from the APP_ALLOWED_HOST binding to the server. The new test in version.test.ts passes the host straight to createServer. The tests that import src/index.ts (worker.test.ts) only request http://localhost, which is served whatever the setting. If the binding name differs between the Makefile and index.ts, or the fifth argument is dropped, every test still passes and the deployed API refuses all traffic.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/src/index.ts",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789318
+        ],
+        "severity": "AMBER",
+        "start_line": 19,
+        "suggestion": "Add a test that loads src/index.ts with an APP_ALLOWED_HOST binding, as test/google.ts loads a fresh isolate, and asserts that this host is served and another is a 421."
+      },
+      "fingerprint": "ae39c1520e44",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 19,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The only setter of APP_ALLOWED_HOST and its only reader agree, so nothing as it ships triggers the scenario.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/server/workers/api/src/index.ts",
+      "reachable_by": null,
+      "reason": "It needs a future edit that breaks the wiring.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:denial-of-service",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/workers/api/src/server.ts:8-63",
+        "source/server/workers/api/src/server.ts:80-86",
+        "source/app/daemon/internal/command/serve/serve.go:29-30"
+      ],
+      "finding": {
+        "category": "security:denial-of-service",
+        "failure_scenario": "An unauthenticated stranger who learns or guesses the host name agtk-factory-api.<subdomain>.workers.dev sends 100,000 requests to /livez or any path, a little over one a second for a day. Each one invokes the Worker, even when the answer is 401 or 421. Once the daily quota is spent, Cloudflare answers the maintainer's own requests with error 1027 until the reset, as docs/DEPLOY.md says. The attacker needed no access and can repeat it daily.",
+        "fingerprint": "0a03200b8a7c",
+        "issue": "The deploy puts the api Worker on a public workers.dev address on the free plan. Every request counts towards the 100,000 a day, refused ones included, because the sign-in and host checks run inside the Worker. Anyone on the internet can therefore take the API down until midnight UTC. docs/DEPLOY.md describes the limit only as a capacity figure, and docs/THREAT_MODEL.md neither covers this nor lists it as accepted.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/wrangler.jsonc",
+        "reviewed_head": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "roots": [
+          5098789331
+        ],
+        "severity": "AMBER",
+        "start_line": 8,
+        "suggestion": "Record this in the threat model as an accepted risk while the server is a skeleton, with the condition that ends it. Before the server does real work, put it behind a custom domain with a rate-limiting rule, or move to the paid plan."
+      },
+      "fingerprint": "0a03200b8a7c",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 8,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "No client calls the deployed server and only the version is served, so nobody loses anything; this changes once it does real work.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/server/workers/api/wrangler.jsonc",
+      "reachable_by": null,
+      "reason": "Spending the free quota costs nothing but a version answer until the daily reset.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "performance:missing-timeout",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "fbcf34556a78",
+      "fix_files": [],
+      "line": 33,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 2,
+      "path": ".github/workflows/deploy_workers.yml",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:tag-selection",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "0f64adfa40f6",
+      "fix_files": [],
+      "line": 55,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 2,
+      "path": ".github/workflows/deploy_workers.yml",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "aac22b1e84261229f9c187b158326e4efff14f37",
-    "pass": 2,
-    "review_base": "08f824d9bc06b2983b14237957557b1bb1cd1af5",
-    "started": "2026-12-30T13:54:07Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
   "steps": [
@@ -625,6 +1083,29 @@
       "head_before": "08f824d9bc06b2983b14237957557b1bb1cd1af5",
       "pass": 1,
       "recorded": "2026-12-30T13:50:19Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "2f1770d1276f40e4e06bdf2d7cb1651347cf5556",
+        "c40d5874ee7a5de39a4ce7cb3d700994f33afd56"
+      ],
+      "fingerprints": [
+        "0a03200b8a7c",
+        "12ed287fffa1",
+        "1d200bbed1b1",
+        "25fc937d2c43",
+        "48d132b64142",
+        "a8e0fc8d93ee",
+        "ae39c1520e44",
+        "c81da68e888f"
+      ],
+      "head_after": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+      "head_before": "aac22b1e84261229f9c187b158326e4efff14f37",
+      "pass": 2,
+      "recorded": "2026-12-31T11:32:04Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
