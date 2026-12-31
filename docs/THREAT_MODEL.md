@@ -355,6 +355,7 @@ under [Accepted risks](#accepted-risks).
 | Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read. They can also withhold an update: the script then installs the version a Mac already has again and does not say that a newer one existed, and the app says that it found no newer version | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
+| The Mac app's notifications show an inbox item's title and `owner/repo#N`, a private repository's included, so whoever sees the screen, or the lock screen where macOS shows previews there, reads them | a notification that does not say what waits is of little use, and macOS's preview setting decides what the lock screen shows | the Mac is the maintainer's own |
 
 ## Out of scope
 
