@@ -70,10 +70,19 @@ func offer(to chan<- struct{}) {
 	}
 }
 
+// errUnread is what Read returns while a stored sign-in is still to be taken up.
+var errUnread = errors.New("the stored sign-in has not been read")
+
 // Read reads the inbox of every repository and the notification settings. It returns
-// notify.ErrSignedOut when nobody is signed in, or no longer once the server or Google has answered.
+// notify.ErrSignedOut when nobody is signed in, or no longer once the server or Google has answered. A
+// stored sign-in that could not be read is another error, since what was handled for it still counts.
 func (i *Inbox) Read(ctx context.Context) ([]notify.Item, notify.Settings, error) {
+	// Asked before the source: a sign-in taken up between the two calls is then not a sign-out.
+	unread := i.forward.signIn.Unread()
 	source := i.forward.signIn.Source()
+	if source == nil && unread {
+		return nil, notify.Settings{}, errUnread
+	}
 	if source == nil {
 		return nil, notify.Settings{}, notify.ErrSignedOut
 	}

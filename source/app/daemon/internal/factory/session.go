@@ -56,6 +56,9 @@ func NotConfigured(message string) SignedOut {
 // Source returns nil.
 func (SignedOut) Source() httpclient.TokenSource { return nil }
 
+// Unread returns false.
+func (SignedOut) Unread() bool { return false }
+
 // Changed returns nil.
 func (SignedOut) Changed() <-chan struct{} { return nil }
 

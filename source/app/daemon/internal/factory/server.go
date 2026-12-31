@@ -44,8 +44,12 @@ type SignIn interface {
 	// the source it came from.
 	Source() httpclient.TokenSource
 
-	// Changed returns a channel that is closed once Source returns another source than now. It is nil when
-	// that never happens.
+	// Unread reports whether a stored sign-in could not be read and may still be taken up. Source returns
+	// nil meanwhile, although nobody has signed out.
+	Unread() bool
+
+	// Changed returns a channel that is closed once Source returns another source than now, or once a
+	// sign-in that was Unread is signed out. It is nil when neither ever happens.
 	Changed() <-chan struct{}
 
 	// Forget ends the sign-in that source belongs to, because the server does not allow its account.

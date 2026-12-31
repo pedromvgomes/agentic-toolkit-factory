@@ -163,6 +163,68 @@ func TestASignalNotifiesAndASignOutClearsAndCloses(t *testing.T) {
 	}
 }
 
+// unread starts to watch while the Keychain is locked and holds a sign-in for which "old" was handled. It
+// returns once the read that fails for it has been dealt with.
+func unread(t *testing.T, w *world) *desk {
+	t.Helper()
+	w.vault.lock(errors.New("locked"))
+	d := newDesk(w)
+	if err := os.WriteFile(d.path, []byte(`{"old":"silent"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d.watch(usualPace, time.Now)
+	w.inbox.signal() // taken only after the first read
+	eventually(t, "a second read", func() bool { return len(w.inbox.Signals()) == 0 })
+	return d
+}
+
+func (d *desk) keepsHandled() {
+	d.w.t.Helper()
+	if _, err := os.Stat(d.path); err != nil {
+		d.w.t.Errorf("what was handled is not kept: %v", err)
+	}
+}
+
+func TestASignInReadLateKeepsWhatWasHandled(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	d := unread(t, w)
+	d.keepsHandled()
+	d.put("old", "new")
+	w.vault.lock(nil)
+	if s := w.session(http.MethodPost); s.State != stateSignedIn {
+		t.Fatalf("session = %+v, want the stored sign-in", s)
+	}
+	d.says(`"notify","id":"new"`)
+	if strings.Contains(d.events.String(), `"notify","id":"old"`) {
+		t.Error("an item that was handled notifies again")
+	}
+}
+
+func TestOnlyASignOutThatSucceedsForgetsWhatWasHandledForAnUnreadSignIn(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	var during error
+	w.vault.removing = func(ctx context.Context) { _, _, during = w.inbox.Read(ctx) }
+	d := unread(t, w)
+	w.vault.fail(errors.New("locked"))
+	if answer := w.send(http.MethodDelete, sessionPath); answer.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want 500", answer.Code)
+	}
+	if !errors.Is(during, errUnread) {
+		t.Errorf("a read during the sign-out: %v, want %v", during, errUnread)
+	}
+	d.keepsHandled()
+
+	w.vault.fail(nil)
+	w.expect(w.session(http.MethodDelete), stateSignedOut, "", codeNotRevoked)
+	eventually(t, "the removal of what was handled", func() bool {
+		_, err := os.Stat(d.path)
+		return os.IsNotExist(err)
+	})
+	if _, _, err := w.inbox.Read(t.Context()); !errors.Is(err, notify.ErrSignedOut) {
+		t.Errorf("a read after the sign-out: %v", err)
+	}
+}
+
 func TestASignInConnects(t *testing.T) {
 	w := newWorld(t, "")
 	d := newDesk(w)
