@@ -838,16 +838,312 @@
       "path": "source/app/ui/src/host/tauri-host.ts",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": {
+        "head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "time": "2026-12-31T13:10:44Z"
+      },
+      "accepted_by": "I trust my local development environment therefore there's no chance of having a malicious software running on my laptop",
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "** The maintainer follows docs/google-sign-in.md, sets `server.url: http://localhost:8787` (read in source/app/daemon/internal/command/serve/settings.go) and signs in, then stops `gmake dev-server` with the app still open. Another account on the Mac binds 127.0.0.1:8787, which needs no privilege. The page's next read goes through `forwarder.serve`, which sends `Authorization: Bearer <Google ID token>` to that process. The process now holds the maintainer's ID token and email. It can replay the token until expiry to any server that lists the client ID. It can also answer 403 `{\"code\":\"forbidden\"}`, which makes `notAllowed` true, so `Forget` deletes the Keychain item and revokes the grant at Google.\n\nHave the owner explicitly confirm the newly trusted party and the loopback row under Accepted risks. If they are not accepted, remove both and stop sending real Google ID tokens over plain http, for example by accepting only https origins in ParseOrigin and using a locally trusted TLS certificate for dev-server.\n\n<sub>reported by security</sub>",
+        "fingerprint": "14011db600fc",
+        "issue": "The change edits the threat model to trust a new party and accept a new risk for its own feature, so the owner has to confirm it (review-notes/threat-model.md). Every other account and program on the maintainer's laptop becomes trusted while `server.url` is an `http` loopback address. A new row under Accepted risks (line 320) accepts that whoever holds the port receives the maintainer's Google ID token and email address, reads what the app sends, forges what it shows, and can sign the app out and revoke the grant. The base document trusts only the maintainers, the operator, people with write access to a covered repository and one Google account. Another account of the machine holds none of this access, so it gains a credential of the maintainer's. The condition the acceptance rests on, a client ID that no deployed server lists, exists only in prose. `ParseOrigin` (source/app/daemon/internal/factory/server.go) admits any loopback `http` origin with any client ID, and nothing in the daemon or the app warns about it. If one client ID is used for both servers, the captured token is accepted by the deployed API until it expires.\n\n**",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "roots": [
+          5109389177
+        ],
+        "severity": "RED",
+        "start_line": 79
+      },
+      "fingerprint": "14011db600fc",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "5828fd02fab908d56987bff9909a7b30318565cd",
+        "fingerprints": [
+          "95d96bae4c53",
+          "d5209ef5c846"
+        ]
+      },
+      "line": 79,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "local development on a machine the maintainer trusts; a personal project",
+      "risk": "Whatever holds the loopback port gets the ID token and can force a sign-out, local development only.",
+      "severity": "RED",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "time": "2026-12-31T13:10:46Z"
+      },
+      "accepted_by": "I trust my local development environment therefore there's no chance of having a malicious software running on my laptop",
+      "category": "security",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "** The maintainer sets server.url to http://localhost:8787 and leaves the app signed in while gmake dev-server is stopped. Another account of the Mac listens on 8787 (no privilege needed). The app's next read is forwarded there with the maintainer's Google ID token, which that account can replay until it expires against any server listing the client ID. If the maintainer reused the deployed server's Desktop client, which no code refuses, that includes the deployed Factory.\n\nThe owner should confirm the new trusted party and both accepted risks explicitly, in particular that the separate development client is enforced by the runbook alone.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "a7b08bb22691",
+        "issue": "The change edits the threat model to trust a new party and accept two new risks, which review-notes/threat-model.md requires the owner to confirm. (1) \"Who is trusted\" gains the accounts and software of the maintainer's laptop for http loopback development. (2) Accepted risks gains: whatever process holds the loopback port, another account's included, receives the maintainer's ID token and email, reads what the app sends, forges what it shows and can sign it out. (3) Accepted risks gains: every program running as the maintainer can read the refresh token through /usr/bin/security without a prompt. The third gives such a program nothing beyond the access of the maintainer's account, and ADR 0022 at the base already decided it. The second does give another account something, limited to a development identity, and only the runbook enforces that limit: ParseOrigin accepts http loopback with any client ID.\n\n**",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "roots": [
+          5109389185
+        ],
+        "severity": "AMBER",
+        "start_line": 79
+      },
+      "fingerprint": "a7b08bb22691",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "5828fd02fab908d56987bff9909a7b30318565cd",
+        "fingerprints": [
+          "95d96bae4c53",
+          "d5209ef5c846"
+        ]
+      },
+      "line": 79,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "local development on a machine the maintainer trusts; a personal project",
+      "risk": "The trusted-machine entry and both accepted risks, as written in the threat model.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "time": "2026-12-31T13:10:49Z"
+      },
+      "accepted_by": "I trust my local development environment therefore there's no chance of having a malicious software running on my laptop",
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "** The maintainer signs in and `Google.store` writes the refresh token under service `agtk-factory-app-daemon`, account `google-refresh-token`. A hostile program running as the maintainer, such as a package's install script, runs `/usr/bin/security find-generic-password -s agtk-factory-app-daemon -a google-refresh-token -w` and gets the token with no Keychain prompt. It reads `client_id` and `client_secret` from `~/Library/Application Support/agtk-factory-app-daemon/config.yaml` and sends both elsewhere. From another machine it exchanges them at Google's token endpoint for ID tokens, and calls the Factory as the maintainer until the grant is revoked.\n\nHave the owner confirm this row, including the part about the client secret in config.yaml, as the accepted consequence of ADR 0022. No guard around the read is needed.\n\n<sub>reported by security</sub>",
+        "fingerprint": "1941b6dbed19",
+        "issue": "The change adds a newly accepted risk to the threat model, which the owner has to confirm (review-notes/threat-model.md). Any program running as the maintainer can silently read the long-lived Google refresh token through `/usr/bin/security`. With the client secret, which sits in clear text in `config.yaml`, it can then mint ID tokens the API admits. The access the attacker must already hold is code execution as the maintainer's macOS account, so this is not RED. The token is still exposed without a prompt, and use of it continues away from the machine until the grant is revoked. ADR 0022 at the base records the choice of `/usr/bin/security`. The acceptance in the threat model, and its extension to the client secret in `config.yaml`, are new here. The question for the owner is whether that gap is worth closing where it starts, in how the item is stored.\n\n**",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "roots": [
+          5109389190
+        ],
+        "severity": "AMBER",
+        "start_line": 319
+      },
+      "fingerprint": "1941b6dbed19",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "5828fd02fab908d56987bff9909a7b30318565cd",
+        "fingerprints": [
+          "95d96bae4c53",
+          "d5209ef5c846"
+        ]
+      },
+      "line": 319,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "local development on a machine the maintainer trusts; a personal project",
+      "risk": "A program running as the maintainer can read the refresh token and client secret and act as them until revoked.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/factory/google.go:463-515",
+        "source/app/daemon/internal/factory/google.go:518-529",
+        "source/app/daemon/internal/command/serve/serve.go:87-106"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "** The person clicks Sign out in Settings (factory-account.tsx signOut, then DELETE /daemon/v1/session, then End) while Google is slow or unreachable. store deletes the Keychain item and g.account becomes nil, then revoke waits on Google for up to the rest of endTimeout (20s). The person quits the app or turns on mock data, so the shell closes stdin. serve.go drains requests for drainGrace (5s) only, then calls Stop, which sees g.account == nil and no signIns and returns at once. The process exits with the revocation unfinished. The next start finds an empty Keychain and shows signed_out with no problem, while the grant stays live.\n\nTrack End and Forget in the same kind of WaitGroup that Stop waits on, within Stop's context. If the revocation cannot finish, keep a way to tell the person at the next start.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "09d5f1828f11",
+        "issue": "Stop does not wait for a running End or Forget. Both remove the refresh token from the Keychain first and revoke the grant at Google afterwards, on a context meant to outlast the request, but nothing tracks them: signIns covers only signIn. A daemon that exits between the two steps leaves a live grant at Google whose token the app no longer has, and nobody is told. The person loses the revocation that docs/THREAT_MODEL.md promises (\"Signing out deletes the item and revokes the grant at Google\") and the not_revoked problem that exists to report its failure.\n\n**",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/factory/google.go",
+        "reviewed_head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "roots": [
+          5109389196
+        ],
+        "severity": "AMBER",
+        "start_line": 518
+      },
+      "fingerprint": "09d5f1828f11",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 518,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The call is still running after the drain",
+          "line": "source/app/daemon/internal/command/serve/serve.go:29"
+        },
+        {
+          "condition": "The app is quit or switched meanwhile",
+          "line": "source/app/shell/src/main.rs:215"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/daemon/internal/factory/google.go",
+      "reachable_by": null,
+      "reason": "Needs a revocation stalled past the 5 s drain and a quit during that one call; only the revocation and its notice are lost.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/host/tauri-host.ts:47-62",
+        "source/app/ui/src/app.tsx:37-51",
+        "source/app/ui/src/screens/sign-in/sign-in.tsx:36-38"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "** Someone who has mock data on in settings.json updates from a version that never wrote factory.mockData. The first daemon start of the new version ends three times (MAX_ENDS), so read_state returns Err(line) before any successful read. localStorage.getItem returns null, so mockData is false and app.tsx shows \"Try again\". Clicking it runs setMockData(false): the shell saves mock_data=false and starts the daemon on the real Factory, and the person lands on the sign-in screen. The same staleness arises when set_mock_data's new daemon is given up and the window reloads before setMockData's localStorage.setItem runs.\n\nHave the shell report the mode with the failure, for example as a structured read_state error with mockData from its settings, and drop the localStorage copy.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "e213e6397490",
+        "issue": "The start-failure screen takes the app's mode from a localStorage copy instead of the shell, which holds the real one in settings.json. A missing or stale copy reads as \"not mock data\". The screen then labels its button \"Try again\", but that button calls setMockData(false) and permanently switches the app off mock data without saying so.\n\n**",
+        "origin": "introduced",
+        "path": "source/app/ui/src/host/tauri-host.ts",
+        "reviewed_head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+        "roots": [
+          5109389202
+        ],
+        "severity": "AMBER",
+        "start_line": 56
+      },
+      "fingerprint": "e213e6397490",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 56,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The mock daemon fails three times in a minute",
+          "line": "source/app/shell/src/daemon.rs:337"
+        },
+        {
+          "condition": "The copy is missing or stale then",
+          "line": "source/app/ui/src/host/tauri-host.ts:50"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/ui/src/host/tauri-host.ts",
+      "reachable_by": null,
+      "reason": "Needs the mock daemon given up while the page copy of the mode is missing or stale; the sign-in screen offers mock data again.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "performance",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "dff186378c79",
+      "fix_files": [],
+      "line": 192,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "source/app/daemon/internal/factory/server.go",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
-    "pass": 3,
-    "review_base": "a8dcf5289faefbfe5ae6d98a8f7260cea0b00904",
-    "started": "2026-12-31T13:09:23Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
   "steps": [
@@ -903,6 +1199,23 @@
       ],
       "pass": 2,
       "recorded": "2026-12-31T12:31:22Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "09d5f1828f11",
+        "14011db600fc",
+        "1941b6dbed19",
+        "a7b08bb22691",
+        "e213e6397490"
+      ],
+      "head_after": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+      "head_before": "df6b6c9fa5ba630f602dffe443d116e3711f5856",
+      "pass": 3,
+      "recorded": "2026-12-31T13:10:51Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
