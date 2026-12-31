@@ -122,9 +122,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:122-128",
@@ -187,9 +188,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:session-isolation",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/app.tsx:70-77",
@@ -475,9 +477,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -530,9 +533,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -583,9 +587,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/factory/inbox.go:152-159",
@@ -636,9 +641,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/Cargo.lock:3714-3717",
@@ -756,9 +762,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -810,9 +817,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -861,9 +869,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:shutdown",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:122-129",
@@ -958,13 +967,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
-    "pass": 3,
-    "review_base": null,
-    "started": "2026-12-31T20:30:58Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
   "steps": [
@@ -1024,6 +1027,26 @@
       "pass": 3,
       "recorded": "2026-12-31T20:30:56Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "2e42d89bb344",
+        "2f687b883f1f",
+        "365d418be42a",
+        "41d146053307",
+        "4b78509c08eb",
+        "7f9de4d718e1",
+        "b5e82bd4609f",
+        "f062b5e736c4"
+      ],
+      "head_after": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
+      "head_before": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
+      "pass": 3,
+      "recorded": "2026-12-31T20:32:43Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
