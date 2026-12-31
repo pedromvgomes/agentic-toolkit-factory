@@ -1,8 +1,10 @@
 # Deploys the server's Workers from a release of source/server (ADR 0012). The maintainer dispatches it
 # on `main` with the release's tag; nothing else starts it. docs/DEPLOY.md is the runbook.
 #
-# Only the newest release tag deploys, so running an older deploy again never puts an older version
-# over a newer one.
+# What is deployed comes from `main` alone: the newest commit that wrote a release plan listing
+# source/server, at the version that plan names. The tag only says which release is meant, so a tag
+# that is moved, added or deleted changes nothing, and running an older deploy again never puts an
+# older version over a newer one.
 #
 # The `release` environment, which only `main` may use, holds:
 #   secrets    CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
@@ -32,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     steps:
-      # The whole history, so that every tag is there to compare with.
+      # The whole history, so that the newest release plan on main is there.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -44,38 +46,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          if [[ ! "$TAG" =~ ^source/server/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            echo "::error::the tag is not source/server/vX.Y.Z"
+          # origin/main, not GITHUB_SHA: a run that is run again keeps the commit it was dispatched at.
+          commits="$(git log --format=%H origin/main -- .toleo/release.yaml)"
+          commit= version=
+          for candidate in $commits; do
+            plan="$(git show "${candidate}:.toleo/release.yaml")"
+            version="$(yq '.releases[] | select(.path == "source/server") | .version' <<<"$plan")"
+            if [[ -n "$version" ]]; then
+              commit="$candidate"
+              break
+            fi
+          done
+          if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::main has no release of source/server"
             exit 1
           fi
-          version="${BASH_REMATCH[1]}"
-          newest="$(git tag --list 'source/server/v*' --sort=-v:refname | head -n1)"
+          newest="source/server/${version}"
           if [[ "$TAG" != "$newest" ]]; then
-            echo "::error::only the newest release, ${newest:-none}, can be deployed"
+            echo "::error::only the newest release, ${newest}, can be deployed"
             exit 1
           fi
-          # A failed release run leaves a tag whose Release is not public.
-          if [[ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "false" ]]; then
-            echo "::error::the release of ${TAG} is not published"
+          # A failed release run leaves a release whose Release is not public.
+          if [[ "$(gh release view "$newest" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "false" ]]; then
+            echo "::error::the release of ${newest} is not published"
             exit 1
           fi
-          # Whoever can write a tag need not be able to change `main`, and the tag's code runs with the token.
-          if ! git merge-base --is-ancestor "refs/tags/${TAG}^{commit}" "$GITHUB_SHA"; then
-            echo "::error::the commit of ${TAG} is not on main"
-            exit 1
-          fi
-          # A tag moved to another commit of main would deploy that commit under this version. The release's
-          # commit is the one that wrote the release plan which lists it.
-          tagged="$(git rev-parse "refs/tags/${TAG}^{commit}")"
-          if [[ "$(git log -1 --format=%H "$tagged" -- .toleo/release.yaml)" != "$tagged" ]] ||
-            ! git show "${tagged}:.toleo/release.yaml" | VERSION="v${version}" yq -e \
-              '.releases[] | select(.path == "source/server" and .version == strenv(VERSION))' >/dev/null; then
-            echo "::error::${TAG} is not on the commit that released it"
-            exit 1
-          fi
-          git checkout --detach "refs/tags/${TAG}"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git checkout --detach "$commit"
+          echo "version=${version#v}" >> "$GITHUB_OUTPUT"
+          echo "commit=${commit}" >> "$GITHUB_OUTPUT"
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

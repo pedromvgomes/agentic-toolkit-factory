@@ -66,7 +66,7 @@ gh workflow run deploy_workers.yml --ref main -f tag=source/server/vX.Y.Z
 
 The workflow migrates both databases, then deploys `github-sync`, `api` and `sessions`, in that order because
 `api` calls `github-sync`. The Workers are not replaced in the same instant, so a migration works with the
-version before it. Only the newest release tag deploys, so running an older deploy again changes nothing. A
+version before it. Only the newest release deploys, so running an older deploy again changes nothing. A
 commit that touches only `contracts/` counts for no module: `toleo release --force source/server` releases it.
 
 To check a deploy, ask `GET https://<API_HOST>/api/v1/version` with a Google ID token: it answers the
