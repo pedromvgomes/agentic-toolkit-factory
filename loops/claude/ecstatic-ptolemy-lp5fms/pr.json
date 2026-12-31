@@ -17,17 +17,492 @@
   ],
   "branch": "claude/ecstatic-ptolemy-lp5fms",
   "created": "2026-12-31T19:43:26Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": {
+        "head": "6135942875d497578e71a59eef073a4e9b01ec17",
+        "time": "2026-12-31T20:15:03Z"
+      },
+      "accepted_by": "Accept the risk (Recommended)",
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:accepted-risk",
+        "failure_scenario": "A private repository's pull request reaches the inbox while the Mac is locked and macOS is set to show previews. The daemon writes the title and reference in a `notify` event, and the shell passes them to UNUserNotificationCenter as body and subtitle. Anyone at the screen reads the private title without unlocking the Mac.",
+        "fingerprint": "886c24606cb8",
+        "issue": "The change adds a new accepted risk for its own behaviour: titles and `owner/repo#N` of private repositories are handed to macOS notifications and may be readable on the lock screen. review-notes/threat-model.md says a newly accepted risk is a finding, so that the owner confirms it. Before this change, inbox text appeared only inside the app's window. Now macOS also keeps it in Notification Center.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235779
+        ],
+        "severity": "AMBER",
+        "start_line": 358,
+        "text": "The change adds a new accepted risk for its own behaviour: titles and `owner/repo#N` of private repositories are handed to macOS notifications and may be readable on the lock screen. review-notes/threat-model.md says a newly accepted risk is a finding, so that the owner confirms it. Before this change, inbox text appeared only inside the app's window. Now macOS also keeps it in Notification Center.\n\n**Fails when:** A private repository's pull request reaches the inbox while the Mac is locked and macOS is set to show previews. The daemon writes the title and reference in a `notify` event, and the shell passes them to UNUserNotificationCenter as body and subtitle. Anyone at the screen reads the private title without unlocking the Mac.\n\nThe owner should confirm this accepted risk explicitly. If it is not accepted, show only the type label and the count for items of private repositories.\n\n"
+      },
+      "fingerprint": "886c24606cb8",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 358,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 1,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Owner accepts that notifications show the title and reference, private repositories included.",
+      "risk": "Whoever sees the screen, or the lock screen with previews on, reads a private repository's item title and name.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "6135942875d497578e71a59eef073a4e9b01ec17",
+        "time": "2026-12-31T20:15:05Z"
+      },
+      "accepted_by": "Accept the risk (Recommended)",
+      "category": "security:data-exposure",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:data-exposure",
+        "failure_scenario": "The maintainer is signed in to the real server, and macOS is set to show previews always. A new item arrives for a private repository. `notify.apply` writes its title and `owner/repo#N`, and `Center::add` sets them as the notification's body and subtitle. Somebody passing the locked Mac, or watching a shared screen, reads the private title. They have no account on the Mac and no access to the repository.",
+        "fingerprint": "385e03c6ee51",
+        "issue": "The change adds an accepted risk to the threat model, which the owner has to confirm (review-notes/threat-model.md: a newly accepted risk is a finding). Before it, private repository data was shown only in the app's own window, to somebody at the unlocked Mac. Now the titles, repository names and numbers of private items are handed to macOS, which stores them in Notification Center and may show them on the lock screen. The daemon and shell set no limit of their own on that, such as a generic body or a hidden-preview placeholder. The same edit widens the mock mode exception (lines 30 and 121) from fixed built-in cases to state that requests change. That second change concerns made-up data only.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235783
+        ],
+        "severity": "AMBER",
+        "start_line": 358,
+        "text": "The change adds an accepted risk to the threat model, which the owner has to confirm (review-notes/threat-model.md: a newly accepted risk is a finding). Before it, private repository data was shown only in the app's own window, to somebody at the unlocked Mac. Now the titles, repository names and numbers of private items are handed to macOS, which stores them in Notification Center and may show them on the lock screen. The daemon and shell set no limit of their own on that, such as a generic body or a hidden-preview placeholder. The same edit widens the mock mode exception (lines 30 and 121) from fixed built-in cases to state that requests change. That second change concerns made-up data only.\n\n**Fails when:** The maintainer is signed in to the real server, and macOS is set to show previews always. A new item arrives for a private repository. `notify.apply` writes its title and `owner/repo#N`, and `Center::add` sets them as the notification's body and subtitle. Somebody passing the locked Mac, or watching a shared screen, reads the private title. They have no account on the Mac and no access to the repository.\n\nHave the owner confirm this accepted risk explicitly. If it is not accepted as written, show only the type label for items of private repositories, or register a notification category with a hidden-previews placeholder.\n\n"
+      },
+      "fingerprint": "385e03c6ee51",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 358,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 1,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Owner accepts that notifications show the title and reference, private repositories included.",
+      "risk": "Whoever sees the screen, or the lock screen with previews on, reads a private repository's item title and name.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/command/serve/serve.go:122-128",
+        "source/app/daemon/internal/factory/inbox.go:127-129",
+        "source/app/daemon/internal/factory/google.go:406-417",
+        "source/app/daemon/internal/factory/google.go:175-198"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The server answers the notifier's inbox read with 403 `forbidden`. Inbox.get calls Forget, which ignores the cancelled context and can wait up to 12 s on a slow or locked Keychain. The user quits the app while a page request is also in flight. ServeListener takes up to 5 s, this select its full 5 s because Read has not returned, and Stop begins at about 10 s. The shell kills the process at 11 s, before the Keychain removal or the revocation finishes, so the refused sign-in stays stored and its grant stays live.",
+        "fingerprint": "7f9de4d718e1",
+        "issue": "Shutdown now has a third wait of up to 5 s: ServeListener's drain, then this select, then SignIn.Stop. The shell still kills the daemon after 11 s, a limit its own comment justifies as 5 s for requests plus 5 s for a sign-in still to be stored (source/app/shell/src/daemon.rs:58-59). In the worst case the daemon needs 15 s, so it can be killed while SignIn.Stop is waiting for a Keychain write or a revocation.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/command/serve/serve.go",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235789
+        ],
+        "severity": "AMBER",
+        "start_line": 124,
+        "text": "Shutdown now has a third wait of up to 5 s: ServeListener's drain, then this select, then SignIn.Stop. The shell still kills the daemon after 11 s, a limit its own comment justifies as 5 s for requests plus 5 s for a sign-in still to be stored (source/app/shell/src/daemon.rs:58-59). In the worst case the daemon needs 15 s, so it can be killed while SignIn.Stop is waiting for a Keychain write or a revocation.\n\n**Fails when:** The server answers the notifier's inbox read with 403 `forbidden`. Inbox.get calls Forget, which ignores the cancelled context and can wait up to 12 s on a slow or locked Keychain. The user quits the app while a page request is also in flight. ServeListener takes up to 5 s, this select its full 5 s because Read has not returned, and Stop begins at about 10 s. The shell kills the process at 11 s, before the Keychain removal or the revocation finishes, so the refused sign-in stays stored and its grant stays live.\n\nUse one deadline for the notifier wait and SignIn.Stop together, or run them concurrently. Otherwise raise Limits.end in the shell and correct its comment.\n\n"
+      },
+      "fingerprint": "7f9de4d718e1",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 124,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The server answers the notifier's read with 403 for an account it admitted, just as the user quits",
+          "line": "source/app/daemon/internal/factory/inbox.go:127"
+        },
+        {
+          "condition": "The Keychain removal hangs for many seconds",
+          "line": "source/app/daemon/internal/factory/google.go:320"
+        },
+        {
+          "condition": "A page request stays in flight for the full 5 s drain",
+          "line": "source/app/daemon/internal/command/serve/serve.go:122"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "A kill here leaves the refused sign-in in the maintainer's own Keychain; the next start reads it, is refused again and forgets it.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/app/daemon/internal/command/serve/serve.go",
+      "reachable_by": null,
+      "reason": "The waits can add to 15 s against the shell's 11 s, but losing work needs three unlikely conditions at once, and the next start repairs it.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:session-isolation",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/app.tsx:70-77",
+        "source/app/ui/src/host/tauri-host.ts:69",
+        "source/app/ui/src/screens/sign-in/sign-in.tsx:28",
+        "source/app/daemon/internal/factory/google.go:520",
+        "source/server/workers/api/src/auth.ts:28-29"
+      ],
+      "finding": {
+        "category": "security:session-isolation",
+        "failure_scenario": "Account A is signed in with notifications showing. `POST /daemon/v1/session` is sent while A is still signed in, which `Google.Start` documents as supported (\"Whoever is signed in stays so until it succeeds\"). The sign-in finishes as account B, which the server allows after its `APP_ALLOWED_EMAIL` changed. `changed` closes, `Watch` reads B's non-nil source and skips `signOut`. A read already running as A returns, passes the `session != n.session` check in `notify.apply`, and writes A's private titles as notifications in B's session. If B's reads then fail, for example offline, those titles stay. A's ids stay in `notifications.json` in any case. I found no UI control confirmed to send the POST while signed in; the daemon's route accepts it from any caller that holds the credential.",
+        "fingerprint": "f062b5e736c4",
+        "issue": "`Watch` runs the sign-out cleanup only when it sees a nil source. `Google.signIn` replaces a signed-in account directly with `setAccount(signedIn)`, which closes `changed` without passing through nil. The earlier account's `notifications.json`, its shown notifications and the notifier's session number then carry over to the next account. A read still running as the old account is not dropped, because `session` has not changed. This contradicts the threat model's statement that the daemon deletes the file when the sign-in ends. The later account's first inbox is also not treated as a silent first one. The harm is limited while the server allows one account, and a later successful read removes the old single-item notifications, but not a summary.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/factory/inbox.go",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235795
+        ],
+        "severity": "AMBER",
+        "start_line": 150,
+        "text": "`Watch` runs the sign-out cleanup only when it sees a nil source. `Google.signIn` replaces a signed-in account directly with `setAccount(signedIn)`, which closes `changed` without passing through nil. The earlier account's `notifications.json`, its shown notifications and the notifier's session number then carry over to the next account. A read still running as the old account is not dropped, because `session` has not changed. This contradicts the threat model's statement that the daemon deletes the file when the sign-in ends. The later account's first inbox is also not treated as a silent first one. The harm is limited while the server allows one account, and a later successful read removes the old single-item notifications, but not a summary.\n\n**Fails when:** Account A is signed in with notifications showing. `POST /daemon/v1/session` is sent while A is still signed in, which `Google.Start` documents as supported (\"Whoever is signed in stays so until it succeeds\"). The sign-in finishes as account B, which the server allows after its `APP_ALLOWED_EMAIL` changed. `changed` closes, `Watch` reads B's non-nil source and skips `signOut`. A read already running as A returns, passes the `session != n.session` check in `notify.apply`, and writes A's private titles as notifications in B's session. If B's reads then fail, for example offline, those titles stay. A's ids stay in `notifications.json` in any case. I found no UI control confirmed to send the POST while signed in; the daemon's route accepts it from any caller that holds the credential.\n\nRemember the previous source in `Watch`, and call the existing `signOut` whenever that source was non-nil and differs from the new one, not only when the new one is nil. Keep skipping it when a late Keychain read takes up an unread sign-in.\n\n"
+      },
+      "fingerprint": "f062b5e736c4",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 150,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The only POST of the session is the sign-in screen's, shown only while signed out, and the server admits one address, so a second account is entitled to the same inbox.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/app/daemon/internal/factory/inbox.go",
+      "reachable_by": null,
+      "reason": "Nothing in the shipped app changes a signed-in account to a different one.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "30003eecd26a72605179afb1a2857911893d5c32",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A signed-in daemon runs where GET /api/v1/inbox works but the WebSocket upgrade does not, for example behind a proxy that strips Upgrade, or on a server release that serves the inbox before the signals (both are separate entries in source/server/workers/api/src/server.ts, and both are `unimplemented` today). The first read writes count 5. Every dial then fails, with waits growing to 5 minutes. Items that arrive or settle change nothing until the machine sleeps, the settings are written, or the daemon restarts. No log line records the failed connection.",
+        "fingerprint": "5fa6ac1cd471",
+        "issue": "When the signal connection cannot be made, the inbox is not read again and nothing is logged. `connect` drops the dial error and returns false, and `keepConnected` only waits longer. A successful read is never repeated on a timer: `Notifier.wait` re-reads only after a failed read or when a quiet-hours summary is due. The menu bar count then stays at its first value and no item notifies, with no sign that anything is wrong.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/factory/inbox.go",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235800
+        ],
+        "severity": "AMBER",
+        "start_line": 238,
+        "text": "When the signal connection cannot be made, the inbox is not read again and nothing is logged. `connect` drops the dial error and returns false, and `keepConnected` only waits longer. A successful read is never repeated on a timer: `Notifier.wait` re-reads only after a failed read or when a quiet-hours summary is due. The menu bar count then stays at its first value and no item notifies, with no sign that anything is wrong.\n\n**Fails when:** A signed-in daemon runs where GET /api/v1/inbox works but the WebSocket upgrade does not, for example behind a proxy that strips Upgrade, or on a server release that serves the inbox before the signals (both are separate entries in source/server/workers/api/src/server.ts, and both are `unimplemented` today). The first read writes count 5. Every dial then fails, with waits growing to 5 minutes. Items that arrive or settle change nothing until the machine sleeps, the settings are written, or the daemon restarts. No log line records the failed connection.\n\nSignal a read after each failed attempt, which the existing backoff already bounds to once every 5 minutes. Also log the first failure of a run of failures, as Notifier.Run does with `failing`.\n\n"
+      },
+      "fingerprint": "5fa6ac1cd471",
+      "fix_files": [
+        "source/app/daemon/internal/factory/inbox.go",
+        "source/app/daemon/internal/factory/server.go",
+        "source/app/daemon/internal/factory/inbox_test.go"
+      ],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 238,
+      "loses": "The count goes stale and new items never notify, with nothing on screen or in the log.",
+      "needs": [
+        {
+          "condition": "The WebSocket upgrade fails while reads of the inbox work",
+          "line": "source/app/daemon/internal/factory/inbox.go:241"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/daemon/internal/factory/inbox.go",
+      "reachable_by": "source/app/daemon/internal/factory/inbox.go:237",
+      "reason": "A failed connection neither read the inbox nor logged.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestEachRunOfFailuresToConnectIsLoggedOnce",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "9562f6676748accab231d60f4aa29d039d323bbf",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "PR 47 needs settling and arrives as inbox-47, which notifies. The maintainer settles it, the item leaves the inbox, and apply sets inbox-47 to silent and saves that. A later review adds a finding and the server lists inbox-47 again. `known` is true and `was` is silent, so no case of the switch matches. Only the count changes, and this holds across restarts until sign-out. TestAnItemNotifiesOnceAndIsRemovedOnce pins this behaviour.",
+        "fingerprint": "10b82536130a",
+        "issue": "The fate of an id is kept after its item is gone, so an item that settles and later waits again under the same id never notifies. The contract only promises that an id is `the same for as long as the thing waits`. It does not promise a new id the next time the thing waits. If the server derives ids from the issue or pull request, as the contract's examples suggest (inbox-47 for PR 47), the maintainer silently misses the second request.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/notify/notify.go",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235806
+        ],
+        "severity": "AMBER",
+        "start_line": 181,
+        "text": "The fate of an id is kept after its item is gone, so an item that settles and later waits again under the same id never notifies. The contract only promises that an id is `the same for as long as the thing waits`. It does not promise a new id the next time the thing waits. If the server derives ids from the issue or pull request, as the contract's examples suggest (inbox-47 for PR 47), the maintainer silently misses the second request.\n\n**Fails when:** PR 47 needs settling and arrives as inbox-47, which notifies. The maintainer settles it, the item leaves the inbox, and apply sets inbox-47 to silent and saves that. A later review adds a finding and the server lists inbox-47 again. `known` is true and `was` is silent, so no case of the switch matches. Only the count changes, and this holds across restarts until sign-out. TestAnItemNotifiesOnceAndIsRemovedOnce pins this behaviour.\n\nEither drop an id from `items` once a successful read no longer contains it, which also stops the file from growing without bound, or state in the contract that a thing that waits again gets a new id.\n\n"
+      },
+      "fingerprint": "10b82536130a",
+      "fix_files": [
+        "source/app/daemon/internal/notify/notify.go",
+        "source/app/daemon/internal/notify/store.go",
+        "source/app/daemon/internal/notify/notify_test.go",
+        "source/app/daemon/internal/mock/state.go",
+        "source/app/README.md"
+      ],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 181,
+      "loses": "The maintainer is not notified when a settled thing needs them again.",
+      "needs": [
+        {
+          "condition": "A thing that waits again has its earlier id",
+          "line": "contracts/rest-api/domains/inbox.yaml:489"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/daemon/internal/notify/notify.go",
+      "reachable_by": "contracts/rest-api/domains/inbox.yaml:489",
+      "reason": "A gone id was kept as silent.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestAnItemNotifiesOnceAndIsRemovedOnce",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:data-exposure",
+      "commit": "28a62f2ad323914e415dd451c574d920602cfd2b",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:data-exposure",
+        "failure_scenario": "The maintainer is on real data, with a notification for a private repository in Notification Center, and clicks Install update. `download_and_replace` (source/app/shell/src/update.rs:339) calls `supervisor.hold()`, and `update.install` may then wait for an administrator's password. Meanwhile they turn mock data on, for example before sharing their screen. `set_mock_data` (source/app/shell/src/main.rs:114-117) saves the setting, but `Want` is dropped by the `if self.held` arm. The install succeeds, the app exits, and the new process calls `want(true)` with `started == 0`, so `Switched` is skipped. The mock daemon keeps nothing about real items, so it writes no `remove`. It reports a count of 18, so the clear at a count of zero does not happen either. The private title stays visible.",
+        "fingerprint": "575b05c18491",
+        "issue": "The app's notifications are cleared on a mock data switch only when the same shell process has already started a daemon in the other mode. A switch made while the supervisor is held for an update is saved, but the supervisor ignores it. The updated app then starts straight into the new mode with `started == 0` and never sends `Switched`. Real notifications, private titles included, stay in Notification Center while the app is on mock data. This breaks the threat model's statement that changing the mock data switch removes the app's notifications.",
+        "origin": "introduced",
+        "path": "source/app/shell/src/daemon.rs",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235810
+        ],
+        "severity": "AMBER",
+        "start_line": 233,
+        "text": "The app's notifications are cleared on a mock data switch only when the same shell process has already started a daemon in the other mode. A switch made while the supervisor is held for an update is saved, but the supervisor ignores it. The updated app then starts straight into the new mode with `started == 0` and never sends `Switched`. Real notifications, private titles included, stay in Notification Center while the app is on mock data. This breaks the threat model's statement that changing the mock data switch removes the app's notifications.\n\n**Fails when:** The maintainer is on real data, with a notification for a private repository in Notification Center, and clicks Install update. `download_and_replace` (source/app/shell/src/update.rs:339) calls `supervisor.hold()`, and `update.install` may then wait for an administrator's password. Meanwhile they turn mock data on, for example before sharing their screen. `set_mock_data` (source/app/shell/src/main.rs:114-117) saves the setting, but `Want` is dropped by the `if self.held` arm. The install succeeds, the app exits, and the new process calls `want(true)` with `started == 0`, so `Switched` is skipped. The mock daemon keeps nothing about real items, so it writes no `remove`. It reports a count of 18, so the clear at a count of zero does not happen either. The private title stays visible.\n\nRecord in the shell's `settings.json` the mode whose notifications were last shown. Send `Switched` before the first daemon too when that mode differs from the one being started, using the existing `Center::clear` path.\n\n"
+      },
+      "fingerprint": "575b05c18491",
+      "fix_files": [
+        "source/app/shell/src/daemon.rs",
+        "source/app/shell/src/daemon/tests.rs"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 233,
+      "loses": "Private titles stay visible after mock data is turned on.",
+      "needs": [
+        {
+          "condition": "The switch is changed while an update install holds the supervisor",
+          "line": "source/app/shell/src/update.rs:339"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/shell/src/daemon.rs",
+      "reachable_by": "source/app/shell/src/main.rs:114",
+      "reason": "A held supervisor dropped the switch.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "a_switch_while_held_is_heard_at_once_and_starts_no_daemon",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "6135942875d497578e71a59eef073a4e9b01ec17",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The server holds {from:'22:00', to:'08:00', timeZone:'Europe/Lisbon'}, the contract's own example, set from the phone or before travelling. The Mac is in Europe/Paris. Settings shows 22:00 to 08:00 with no zone, while the daemon (`QuietHours.contain`) holds notifications from 23:00 to 09:00 Paris time. The user changes only `to` to 07:00 and presses Enter. `save` sends here({from:'22:00', to:'07:00'}) with timeZone Europe/Paris, so the start they never touched moves an hour earlier on all devices.",
+        "fingerprint": "2b5e289e85c7",
+        "issue": "The quiet-hours fields show the saved `from` and `to` without their `timeZone`, but every save relabels both with this computer's zone. A setting made in another zone is therefore displayed at the wrong local time. Editing one end silently moves the other end too. The settings are shared with the phone, so the wrong hours apply on every device.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/screens/settings/notifications.tsx",
+        "reviewed_head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+        "roots": [
+          5112235813
+        ],
+        "severity": "AMBER",
+        "start_line": 98,
+        "text": "The quiet-hours fields show the saved `from` and `to` without their `timeZone`, but every save relabels both with this computer's zone. A setting made in another zone is therefore displayed at the wrong local time. Editing one end silently moves the other end too. The settings are shared with the phone, so the wrong hours apply on every device.\n\n**Fails when:** The server holds {from:'22:00', to:'08:00', timeZone:'Europe/Lisbon'}, the contract's own example, set from the phone or before travelling. The Mac is in Europe/Paris. Settings shows 22:00 to 08:00 with no zone, while the daemon (`QuietHours.contain`) holds notifications from 23:00 to 09:00 Paris time. The user changes only `to` to 07:00 and presses Enter. `save` sends here({from:'22:00', to:'07:00'}) with timeZone Europe/Paris, so the start they never touched moves an hour earlier on all devices.\n\nShow the saved zone when it differs from this computer's. Then either convert both times to local before showing them, or keep the saved zone when only one end is edited.\n\n"
+      },
+      "fingerprint": "2b5e289e85c7",
+      "fix_files": [
+        "source/app/ui/src/screens/settings/notifications.tsx",
+        "source/app/ui/src/screens/settings/notifications.test.tsx"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 98,
+      "loses": "Quiet hours shift by the zone difference after editing one end.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/ui/src/screens/settings/notifications.tsx",
+      "reachable_by": "source/app/ui/src/screens/settings/notifications.tsx:89",
+      "reason": "A save relabelled both ends with this computer's zone.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "the edit test of quiet hours in notifications.test.tsx",
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "45e982d0b108",
+      "fix_files": [],
+      "line": 233,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 1,
+      "path": "source/app/shell/src/daemon.rs",
+      "reason": "",
+      "severity": "GREEN"
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
-    "pass": 1,
-    "review_base": null,
-    "started": "2026-12-31T19:43:26Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "30003eecd26a72605179afb1a2857911893d5c32",
+        "9562f6676748accab231d60f4aa29d039d323bbf",
+        "28a62f2ad323914e415dd451c574d920602cfd2b",
+        "6135942875d497578e71a59eef073a4e9b01ec17"
+      ],
+      "fingerprints": [
+        "10b82536130a",
+        "2b5e289e85c7",
+        "385e03c6ee51",
+        "575b05c18491",
+        "5fa6ac1cd471",
+        "7f9de4d718e1",
+        "886c24606cb8",
+        "f062b5e736c4"
+      ],
+      "head_after": "6135942875d497578e71a59eef073a4e9b01ec17",
+      "head_before": "9f36a7f9b7f97b94e1f2cd7c581a826e5a1619f7",
+      "pass": 1,
+      "recorded": "2026-12-31T20:15:29Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
