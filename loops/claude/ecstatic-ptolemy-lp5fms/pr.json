@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "886c24606cb8",
+      "head": "6135942875d497578e71a59eef073a4e9b01ec17",
+      "pass": 1,
+      "step": "pass",
+      "time": "2026-12-31T20:15:03Z"
+    }
+  ],
   "branch": "claude/ecstatic-ptolemy-lp5fms",
   "created": "2026-12-31T19:43:26Z",
   "entries": [],
