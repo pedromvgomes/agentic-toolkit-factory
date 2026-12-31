@@ -15,6 +15,8 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use crate::notifications;
+
 #[cfg(test)]
 mod tests;
 
@@ -78,6 +80,8 @@ enum Event {
     Quit,
     /// The first line a daemon printed, its address.
     Address(u64, String),
+    /// What a daemon has to show, which it prints after its address.
+    Show(u64, notifications::Event),
     /// A daemon closed its standard output, which it does by ending.
     Ended(u64),
 }
@@ -92,14 +96,22 @@ pub struct Supervisor {
 impl Supervisor {
     /// Runs the daemon `program`, once it is wanted. `settled` is called on the supervisor's thread,
     /// which must not wait for the caller of `quit`, each time a request or a restart is over: the
-    /// daemon answers, or has been given up.
-    pub fn new(program: PathBuf, limits: Limits, settled: impl Fn() + Send + 'static) -> Self {
+    /// daemon answers, or has been given up. `heard` is called there with what the daemon has to show,
+    /// with `Down` before a daemon starts and once one has ended, and with `Switched` before the first
+    /// daemon of another mode than the last one's starts.
+    pub fn new(
+        program: PathBuf,
+        limits: Limits,
+        settled: impl Fn() + Send + 'static,
+        heard: impl Fn(notifications::Event) + Send + 'static,
+    ) -> Self {
         let (events, received) = mpsc::channel();
         let status = Arc::new(Mutex::new(Status::Down));
         let owner = Owner {
             program,
             limits,
             settled: Box::new(settled),
+            heard: Box::new(heard),
             status: Arc::clone(&status),
             events: events.clone(),
             daemon: None,
@@ -188,6 +200,7 @@ struct Owner {
     program: PathBuf,
     limits: Limits,
     settled: Box<dyn Fn() + Send>,
+    heard: Box<dyn Fn(notifications::Event) + Send>,
     status: Arc<Mutex<Status>>,
     events: Sender<Event>,
     daemon: Option<Daemon>,
@@ -217,6 +230,9 @@ impl Owner {
                     if self.daemon.is_none() || mock_data != self.mock_data =>
                 {
                     self.end();
+                    if self.started > 0 && mock_data != self.mock_data {
+                        (self.heard)(notifications::Event::Switched);
+                    }
                     self.mock_data = mock_data;
                     self.start_afresh();
                 }
@@ -227,10 +243,15 @@ impl Owner {
                 Ok(Event::Address(daemon, address)) if daemon == self.started => {
                     self.answer(address);
                 }
+                Ok(Event::Show(daemon, event))
+                    if daemon == self.started && self.daemon.is_some() =>
+                {
+                    (self.heard)(event);
+                }
                 Ok(Event::Ended(daemon)) if daemon == self.started && self.daemon.is_some() => {
                     self.recover("The daemon ended without an error.");
                 }
-                Ok(Event::Retry | Event::Address(..) | Event::Ended(_)) => {}
+                Ok(Event::Retry | Event::Address(..) | Event::Show(..) | Event::Ended(_)) => {}
                 Err(_) => self.recover("The daemon did not print its address."),
             }
         }
@@ -296,7 +317,12 @@ impl Owner {
             if let Some(address) = lines.next() {
                 let _ = events.send(Event::Address(daemon, address));
             }
-            lines.for_each(drop);
+            // To the end, whatever a line holds: a daemon whose output nobody reads blocks.
+            for line in lines {
+                if let Ok(event) = serde_json::from_str(&line) {
+                    let _ = events.send(Event::Show(daemon, event));
+                }
+            }
             let _ = events.send(Event::Ended(daemon));
         });
         let last_error =
@@ -345,6 +371,7 @@ impl Owner {
     /// Ends the daemon, if there is one, and returns its last error line once its process is gone.
     fn end(&mut self) -> Option<String> {
         self.set(Status::Down);
+        (self.heard)(notifications::Event::Down);
         let Daemon {
             mut process,
             input,

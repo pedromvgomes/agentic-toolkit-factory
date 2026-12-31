@@ -33,6 +33,8 @@ struct Bench {
     supervisor: Supervisor,
     /// Whether the daemon answered, each time the supervisor settled.
     settled: Receiver<bool>,
+    /// What there was to show.
+    heard: Receiver<notifications::Event>,
 }
 
 impl Bench {
@@ -57,17 +59,23 @@ impl Bench {
 
     fn of(folder: PathBuf, limits: Limits) -> Self {
         let (settle, settled) = mpsc::channel();
+        let (hear, heard) = mpsc::channel();
         let shared: Arc<OnceLock<Arc<Mutex<Status>>>> = Arc::default();
         let status = Arc::clone(&shared);
-        let supervisor = Supervisor::new(folder.join("daemon"), limits, move || {
+        let settled_now = move || {
             let up = matches!(*status.wait().lock().unwrap(), Status::Up(_));
             let _ = settle.send(up);
-        });
+        };
+        let supervisor =
+            Supervisor::new(folder.join("daemon"), limits, settled_now, move |event| {
+                let _ = hear.send(event);
+            });
         let _ = shared.set(Arc::clone(&supervisor.status));
         Self {
             folder,
             supervisor,
             settled,
+            heard,
         }
     }
 
@@ -442,6 +450,36 @@ fn a_daemon_that_prints_much_is_not_blocked() {
 }
 
 #[test]
+fn what_a_daemon_shows_is_heard_and_only_a_switch_of_mode_takes_it_back() {
+    use notifications::Event::{Count, Down, Remove, Summary, Switched};
+
+    // It waits without a process of its own, which would keep the output open once it is killed.
+    let script = r#"echo http://127.0.0.1:1
+        case "$*" in *--mock*) count=2;; *) count=3;; esac
+        echo "{\"event\":\"count\",\"count\":$count}"
+        echo 'no json'; echo '{"event":"another"}'; echo; printf '\377\n'
+        echo '{"event":"summary","count":5}'
+        echo '{"event":"remove","id":"a"}'
+        while read -r _; do :; done"#;
+    let bench = Bench::scripted("heard", script, Limits::default());
+    let next = || bench.heard.recv_timeout(PATIENCE).expect("it is heard");
+    for (mock_data, count) in [(true, 2), (false, 3)] {
+        bench.supervisor.want(mock_data);
+        assert_eq!(next(), Down);
+        // The app's first daemon follows none of another mode.
+        if !mock_data {
+            assert_eq!(next(), Switched);
+        }
+        assert_eq!(next(), Count { count });
+        assert_eq!(next(), Summary { count: 5 });
+        assert_eq!(next(), Remove { id: "a".to_owned() });
+    }
+    kill(processes(&bench.folder)[0]);
+    assert_eq!(next(), Down);
+    assert_eq!(next(), Count { count: 3 });
+}
+
+#[test]
 fn the_daemon_ends_when_the_app_is_killed() {
     let bench = Bench::new("killed", Limits::default());
     let test = concat!(module_path!(), "::the_app_that_is_killed");
@@ -471,9 +509,8 @@ fn the_app_that_is_killed() {
     let Some(program) = std::env::var_os(PROGRAM) else {
         return;
     };
-    let supervisor = Supervisor::new(program.into(), Limits::default(), || {
-        println!("the daemon answers");
-    });
+    let settled = || println!("the daemon answers");
+    let supervisor = Supervisor::new(program.into(), Limits::default(), settled, |_| {});
     supervisor.want(true);
     thread::sleep(PATIENCE);
 }
@@ -510,10 +547,11 @@ fn a_version_that_cannot_be_read_is_unknown_until_it_can() {
     let shell = crate::Shell {
         settings: Mutex::default(),
         settings_file: bench.folder.join("settings.json"),
-        supervisor: Supervisor::new(program.clone(), Limits::default(), || {}),
+        supervisor: Supervisor::new(program.clone(), Limits::default(), || {}, |_| {}),
         daemon: program.clone(),
         daemon_version: OnceLock::new(),
         updates: Default::default(),
+        page: Default::default(),
     };
     assert_eq!(shell.daemon_version(), "unknown");
 

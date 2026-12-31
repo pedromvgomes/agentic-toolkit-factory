@@ -196,7 +196,7 @@ pub fn start_installed(app: &AppHandle) {
 }
 
 /// The app's bundle: the daemon is in Factory.app/Contents/MacOS.
-fn bundle(daemon: &Path) -> Option<&Path> {
+pub fn bundle(daemon: &Path) -> Option<&Path> {
     daemon.ancestors().nth(3)
 }
 
