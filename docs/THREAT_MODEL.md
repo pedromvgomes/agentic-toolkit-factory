@@ -70,15 +70,12 @@ dropped: nothing of it is built or planned, so this document does not cover it.
 - **The maintainers of this repository**, with what they merge, release and configure.
 - **The operator who runs or configures the software**, with its settings and everything their account
   can already do.
-- **The maintainer's own machine, for local development.** The Factory is a personal project, run by
-  one person. The maintainer trusts their laptop, its accounts and the software on it: nothing there is
-  assumed to be out to steal their Factory sign-in. What a web page or a server elsewhere sends to it is
-  [untrusted](#untrusted-input) all the same.
-- **People with write access to a covered repository**, with the text of its issues and what a
-  session does with it. Whoever opened an issue can edit it without write access, so an issue is
-  trusted only when everybody who wrote or edited it has write access.
-- **One Google account**, the one on the API's allowlist, with every route of the API
-  ([ADR 0005](adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md)).
+- **The maintainer's own machine, for local development only.** The Factory is a personal project, run by
+  one person. While `server.url` is an `http` loopback address, with a client ID no deployed server
+  lists, the maintainer trusts the accounts and the software of their laptop not to go after that
+  development sign-in. This covers nothing else: with an `https` server, another account of the machine
+  is not trusted, and a request to a port of the daemon or of a sign-in is
+  [untrusted](#untrusted-input) in every case.
 
 Trust in a party does not extend to the content of a change under review. That is untrusted whoever
 wrote it.
@@ -303,7 +300,7 @@ under [Accepted risks](#accepted-risks).
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
-| Every program that runs as the maintainer can read the Mac app's refresh token through `/usr/bin/security`, without a prompt, and with it and the client secret of `config.yaml` call the Factory as them until the grant is revoked | the maintainer's machine is [trusted](#who-is-trusted); and the app is signed ad hoc and updates itself, so a Keychain item tied to the daemon's build would ask the maintainer to allow the read after every update ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)) | the app is signed with no Apple team, and the Mac is the maintainer's own |
+| Every program that runs as the maintainer can read the Mac app's refresh token through `/usr/bin/security`, without a prompt, and with it and the client secret of `config.yaml` call the Factory as them until the grant is revoked | the app is signed ad hoc and updates itself, so a Keychain item tied to the daemon's build would ask the maintainer to allow the read after every update ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)) | the app is signed with no Apple team, and the Mac is the maintainer's own |
 | With an `http` loopback `server.url`, whatever process holds the port while `dev-server` is not running, another account's included, is taken for the server: it receives the maintainer's ID token, with their email address, and can replay it until it expires; it reads what the app sends; what it answers is what the app shows; and by answering that the account is not allowed it signs the app out and revokes the grant | it is for local development, on a machine the maintainer [trusts](#who-is-trusted); local development has no TLS, and over plain `http` the daemon cannot tell who holds the port | a loopback `server.url` is used only for local development, with a client ID no deployed server lists |
 | The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, the image of the browser suite below and Tauri's Linux packages below |
 | Dependabot's patch and minor updates merge unread | Dependabot's updates are trusted: a release has been public for seven days before an update is opened for it, which is time for a bad one to be found and withdrawn | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
