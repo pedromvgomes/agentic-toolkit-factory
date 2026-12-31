@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test, vi } from 'vitest'
+import { expect, onTestFinished, test, vi } from 'vitest'
 import { ApiProvider } from '../../api/provider.tsx'
 import { browserHost, type Host } from '../../host/index.ts'
 import { Notifications } from './notifications.tsx'
@@ -74,6 +74,7 @@ test('quiet hours are turned off, and on again in the time zone of this computer
 
   await userEvent.click(quiet)
   await expect.poll(() => quiet.checked).toBe(true)
+  expect(screen.queryByText(/Times are in/)).toBeNull()
 
   expect(sent).toEqual([
     ['DELETE', 'quiet-hours', undefined],
@@ -81,9 +82,13 @@ test('quiet hours are turned off, and on again in the time zone of this computer
   ])
 })
 
-test('a time is saved when its field is left or Enter is pressed, with the time zone of this computer', async () => {
+test('a time is saved when its field is left or Enter is pressed, in the saved time zone, which is named', async () => {
+  // A zone for this computer that is not the saved one, wherever the tests run.
+  vi.stubEnv('TZ', 'Asia/Tokyo')
+  onTestFinished(() => void vi.unstubAllEnvs())
   const { sent } = daemon()
   await toggle('Quiet hours')
+  expect(screen.getByText(/Times are in/).textContent).toBe('One summary follows when they end. Times are in Europe/Lisbon')
 
   await userEvent.click(field('from'))
   await userEvent.tab()
@@ -97,7 +102,7 @@ test('a time is saved when its field is left or Enter is pressed, with the time 
   await userEvent.type(field('to'), '07:15{Enter}')
 
   await expect.poll(() => sent.length).toBe(2)
-  expect(sent[1]).toEqual(['PUT', 'quiet-hours', { from: '23:30', to: '07:15', timeZone: zone }])
+  expect(sent[1]).toEqual(['PUT', 'quiet-hours', { from: '23:30', to: '07:15', timeZone: 'Europe/Lisbon' }])
 })
 
 test('a time that is not hours and minutes is not sent', async () => {

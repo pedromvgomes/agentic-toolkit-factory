@@ -11,12 +11,10 @@ type Times = Pick<QuietHours, 'from' | 'to'>
 const night: Times = { from: '22:00', to: '08:00' }
 const timePattern = /^([01][0-9]|2[0-3]):[0-5][0-9]$/
 
-/** The hours in the time zone this computer is in, which is the one they are read in. */
-const here = ({ from, to }: Times): QuietHours => ({
-  from,
-  to,
-  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-})
+const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+/** The hours in the time zone this computer is in, which quiet hours take when they are turned on. */
+const here = ({ from, to }: Times): QuietHours => ({ from, to, timeZone: localZone() })
 
 /** The kinds that notify, and the quiet hours. */
 export function Notifications() {
@@ -80,13 +78,13 @@ function Quiet({ hours }: { hours: Settings['quietHours'] }) {
   }
 
   /** Saves what was typed, when the field is left or Enter is pressed. */
-  function save(saved: Times) {
+  function save(saved: QuietHours) {
     if (typed.from === undefined && typed.to === undefined) return
     const sent = { from: typed.from ?? saved.from, to: typed.to ?? saved.to }
     const wellFormed = timePattern.test(sent.from) && timePattern.test(sent.to)
     setMalformed(!wellFormed)
     if (!wellFormed) return
-    set.mutate(here(sent), {
+    set.mutate({ ...sent, timeZone: saved.timeZone }, {
       // A time typed again while this one was on its way stays.
       onSuccess: () =>
         setTyped((now) => ({
@@ -96,7 +94,7 @@ function Quiet({ hours }: { hours: Settings['quietHours'] }) {
     })
   }
 
-  const field = (saved: Times, end: keyof Times) => {
+  const field = (saved: QuietHours, end: keyof Times) => {
     const value = typed[end] ?? saved[end]
     return (
       <TextField
@@ -121,6 +119,7 @@ function Quiet({ hours }: { hours: Settings['quietHours'] }) {
           </label>
           <Typography variant="body-sm" color="secondary" className="settings-hint" id={hintId}>
             One summary follows when they end
+            {hours && hours.timeZone !== localZone() && `. Times are in ${hours.timeZone}`}
           </Typography>
         </div>
         <div className="settings-quiet">
