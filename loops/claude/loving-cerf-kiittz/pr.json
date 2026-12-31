@@ -1529,7 +1529,13 @@
     }
   ],
   "max": 5,
-  "open": null,
+  "open": {
+    "head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+    "pass": 5,
+    "review_base": "3573f98ab0c4386e593ee2981ada0784351bfff2",
+    "started": "2026-12-31T13:33:07Z",
+    "step": "pass"
+  },
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
   "steps": [
