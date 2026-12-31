@@ -114,7 +114,8 @@ another sign-in made through the same client, such as that of the
 [sign-in script](../source/server/workers/api/scripts/README.md).
 
 When Google does not confirm the revocation, the app is signed out all the same and the sign-in screen says
-so. The grant may still be live: remove the app's access at
+so. The same holds when the server stops allowing the account, which also ends the sign-in and revokes the
+grant. The grant may still be live: remove the app's access at
 [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
 [What to check on a Mac](../source/app/README.md#signing-in) proves the sign-in end to end.

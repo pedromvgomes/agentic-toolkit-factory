@@ -25,8 +25,8 @@ const (
 	// endTimeout bounds what follows a sign-in or its end: the Keychain, which may ask for its password,
 	// and the revoking. It is shorter than the time the daemon's own server has to write an answer.
 	endTimeout = 20 * time.Second
-	// keychainTimeout is the part of endTimeout that a sign-out gives the Keychain, which leaves the rest to
-	// the revoking.
+	// keychainTimeout is the part of endTimeout that the Keychain gets to remove a sign-in, which leaves the
+	// rest to the revoking.
 	keychainTimeout = 12 * time.Second
 
 	// The name of the refresh token in the Keychain.
@@ -64,8 +64,9 @@ type Google struct {
 	// must not hold up the start. After a read that fails, only Start reads again, since each read can
 	// ask for that password.
 	load func()
-	// signIns are the running calls of signIn.
-	signIns sync.WaitGroup
+	// running counts the work that Stop waits for: the calls of signIn, End and Forget, and the end of an
+	// account at a refused renewal. It grows only under mu while stopping is false, so never once Stop waits.
+	running sync.WaitGroup
 	// storing is held by the one call of store that changes the Keychain.
 	storing sync.Mutex
 
@@ -75,6 +76,8 @@ type Google struct {
 	problem *Problem
 	// unread says that the Keychain may hold a sign-in that is still to be taken up.
 	unread bool
+	// stopping says that Stop has been called.
+	stopping bool
 }
 
 // account is one sign-in. It is the source of its ID tokens.
@@ -193,6 +196,10 @@ func (g *Google) newAccount(refreshToken string) (*account, error) {
 		oauth.WithOnRefused(func(ctx context.Context, err *httpclient.TokenRefusedError) {
 			g.logger.WarnContext(ctx, "Google refused to renew the sign-in", "error", err)
 			if endsGrant(err) {
+				// While stopping, Stop waits for the renewal that this is part of.
+				if g.begin() {
+					defer g.running.Done()
+				}
 				g.drop(ctx, a, &Problem{Code: codeSignInFailed, Message: "Google has ended the sign-in. Sign in again."})
 			}
 		}))
@@ -279,9 +286,16 @@ func (g *Google) drop(ctx context.Context, a *account, problem *Problem) bool {
 	}
 	g.mu.Unlock()
 	if current {
-		_ = g.store(ctx)
+		_ = g.remove(ctx)
 	}
 	return current
+}
+
+// remove is store for a sign-in that ends. It leaves the part of ctx beyond keychainTimeout to the revoking.
+func (g *Google) remove(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, keychainTimeout)
+	defer cancel()
+	return g.store(ctx)
 }
 
 // revoke ends the grant of a at Google. It first waits for a running renewal, whose new refresh token is
@@ -298,6 +312,26 @@ func (g *Google) revoke(ctx context.Context, a *account) error {
 	return err
 }
 
+// revokeEnded revokes the grant of a, whose sign-in has ended, or of a token that could not be read when a
+// is nil, which cannot be revoked. A grant that may live on becomes the problem, which also says what
+// refusal does, the problem that ended the sign-in, if any.
+func (g *Google) revokeEnded(ctx context.Context, a *account, refusal *Problem) {
+	if a != nil && g.revoke(ctx, a) == nil {
+		return
+	}
+	message := "The app is signed out, but Google did not confirm the end of its access. " +
+		"Remove it at myaccount.google.com/permissions."
+	if refusal != nil {
+		message = refusal.Message + " " + message
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	// What a sign-in begun meanwhile has to say comes first.
+	if g.attempt == nil && g.account == nil && (g.problem == nil || g.problem == refusal) {
+		g.problem = &Problem{Code: codeNotRevoked, Message: message}
+	}
+}
+
 // Source returns the account signed in, or nil.
 func (g *Google) Source() httpclient.TokenSource {
 	g.load()
@@ -309,13 +343,19 @@ func (g *Google) Source() httpclient.TokenSource {
 	return g.account
 }
 
-// Forget ends and revokes the sign-in of source, whose account the server does not allow.
+// Forget ends and revokes the sign-in of source, whose account the server does not allow. While stopping it
+// does nothing: the server refuses the account again after the next start.
 func (g *Google) Forget(ctx context.Context, source httpclient.TokenSource) {
+	if !g.begin() {
+		return
+	}
+	defer g.running.Done()
 	ctx, cancel := outlasting(ctx)
 	defer cancel()
 	a, ok := source.(*account)
-	if ok && g.drop(ctx, a, &Problem{Code: codeAccountNotAllowed, Message: messageNotAllowed}) {
-		_ = g.revoke(ctx, a) // the problem of the refusal stays
+	refusal := &Problem{Code: codeAccountNotAllowed, Message: messageNotAllowed}
+	if ok && g.drop(ctx, a, refusal) {
+		g.revokeEnded(ctx, a, refusal)
 	}
 }
 
@@ -339,7 +379,7 @@ func (g *Google) Session() Session {
 
 // Start starts a sign-in in the browser, in place of one that is running. Whoever is signed in stays so
 // until it succeeds. After a failed read of the Keychain it reads again first, and starts none when that
-// read takes up a sign-in.
+// read takes up a sign-in, or while stopping.
 func (g *Google) Start(ctx context.Context) {
 	g.load()
 	g.mu.Lock()
@@ -352,11 +392,15 @@ func (g *Google) Start(ctx context.Context) {
 	a := &attempt{cancel: cancel}
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.stopping {
+		cancel()
+		return
+	}
 	if g.attempt != nil {
 		g.attempt.cancel()
 	}
 	g.attempt, g.problem = a, nil
-	g.signIns.Go(func() { g.signIn(ctx, a) })
+	g.running.Go(func() { g.signIn(ctx, a) })
 }
 
 // signIn runs a to its end. The outcome counts only while a is the attempt running.
@@ -371,8 +415,8 @@ func (g *Google) signIn(ctx context.Context, a *attempt) {
 	switch {
 	case kept:
 		// The attempt stays until the Keychain has answered, so that the session says signed_in only
-		// together with what became of the write.
-		g.account, g.unread = signedIn, false
+		// together with what became of the write. A problem here is that of the account before.
+		g.account, g.problem, g.unread = signedIn, nil, false
 	case g.attempt == a:
 		g.attempt, g.problem = nil, problem
 	}
@@ -459,8 +503,12 @@ func (g *Google) version(ctx context.Context, idToken string) (int, []byte, erro
 // End signs out: it ends a running sign-in, forgets the account and revokes its grant. It fails when the
 // Keychain still holds the sign-in: whoever is signed in then stays so, and it can be called again. A
 // revocation that fails, or that an unread token rules out, leaves the app signed out, with a problem that
-// says so.
+// says so. While stopping it fails.
 func (g *Google) End(ctx context.Context) error {
+	if !g.begin() {
+		return errors.New("the daemon is stopping")
+	}
+	defer g.running.Done()
 	g.load()
 	ctx, cancel := outlasting(ctx)
 	defer cancel()
@@ -476,9 +524,7 @@ func (g *Google) End(ctx context.Context) error {
 	g.attempt, g.problem, g.unread = nil, nil, false
 	g.mu.Unlock()
 
-	keychainCtx, cancelKeychain := context.WithTimeout(ctx, keychainTimeout)
-	defer cancelKeychain()
-	err := g.store(keychainCtx)
+	err := g.remove(ctx)
 	// A token that could not be read is removed without being revoked.
 	unrevoked := unread && err == nil
 	if isNothingStored(err) {
@@ -502,21 +548,27 @@ func (g *Google) End(ctx context.Context) error {
 	}
 	g.mu.Unlock()
 
-	if unrevoked || ended && g.revoke(ctx, a) != nil {
-		g.mu.Lock()
-		// What a sign-in begun meanwhile has to say comes first.
-		if g.attempt == nil && g.account == nil && g.problem == nil {
-			g.problem = &Problem{Code: codeNotRevoked, Message: "The app is signed out, but Google did not " +
-				"confirm the end of its access. Remove it at myaccount.google.com/permissions."}
-		}
-		g.mu.Unlock()
+	if unrevoked || ended {
+		g.revokeEnded(ctx, a, nil)
 	}
 	return err
 }
 
-// Stop ends a running sign-in and waits for what is being stored.
+// begin counts work in running, which its caller ends with Done. While stopping it counts nothing and
+// returns false.
+func (g *Google) begin() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !g.stopping {
+		g.running.Add(1)
+	}
+	return !g.stopping
+}
+
+// Stop ends a running sign-in and waits, until ctx ends, for what is being stored, removed or revoked.
 func (g *Google) Stop(ctx context.Context) {
 	g.mu.Lock()
+	g.stopping = true
 	if g.attempt != nil {
 		g.attempt.cancel()
 	}
@@ -525,7 +577,15 @@ func (g *Google) Stop(ctx context.Context) {
 	if a != nil {
 		_ = a.source.Stop(ctx)
 	}
-	g.signIns.Wait()
+	done := make(chan struct{})
+	go func() {
+		g.running.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+	}
 }
 
 // outlasting returns a context that lasts for endTimeout, whatever becomes of ctx: a page that goes away

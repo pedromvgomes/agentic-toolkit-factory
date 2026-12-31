@@ -29,12 +29,14 @@ const (
 )
 
 // vault is a Keychain that holds one secret. It fails every read with locked and every change with err.
-// Before a write it calls writing, if any, and fails the write with its error.
+// Before a write it calls writing, if any, and fails the write with its error. Before a removal it calls
+// removing, if any.
 type vault struct {
 	mu          sync.Mutex
 	value       string
 	locked, err error
 	writing     func() error
+	removing    func(ctx context.Context)
 }
 
 func (v *vault) Get(context.Context, string, string) (string, error) {
@@ -63,7 +65,10 @@ func (v *vault) Set(_ context.Context, _, _, value string) error {
 	return v.err
 }
 
-func (v *vault) Delete(context.Context, string, string) error {
+func (v *vault) Delete(ctx context.Context, _, _ string) error {
+	if v.removing != nil {
+		v.removing(ctx)
+	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.err == nil && v.value == "" {
@@ -276,7 +281,7 @@ func (w *world) expect(s Session, state, email, code string) {
 func (w *world) settled() Session {
 	w.t.Helper()
 	w.expect(w.session(http.MethodPost), stateSigningIn, "", "")
-	w.signIn.signIns.Wait()
+	w.signIn.running.Wait()
 	return w.session(http.MethodGet)
 }
 
@@ -360,7 +365,7 @@ func TestAFailedSignOutStillSaysThatTheKeychainDidNotKeepTheSignIn(t *testing.T)
 			<-storing
 			if !whileStoring {
 				close(release)
-				w.signIn.signIns.Wait()
+				w.signIn.running.Wait()
 			}
 			var signOut sync.WaitGroup
 			signOut.Go(func() {
@@ -373,7 +378,7 @@ func TestAFailedSignOutStillSaysThatTheKeychainDidNotKeepTheSignIn(t *testing.T)
 				close(release)
 			}
 			signOut.Wait()
-			w.signIn.signIns.Wait()
+			w.signIn.running.Wait()
 			w.expect(w.session(http.MethodGet), stateSignedIn, "me@example.com", codeSignInFailed)
 		})
 	}
@@ -412,7 +417,7 @@ func TestWhatFollowsASignInThatIsBeingStoredWins(t *testing.T) {
 			eventually(t, method, func() bool { return current() != before })
 			close(release)
 			next.Wait()
-			w.signIn.signIns.Wait()
+			w.signIn.running.Wait()
 			w.expect(w.session(http.MethodGet), want.state, want.email, "")
 			if got := w.vault.holds(); got != want.holds {
 				t.Errorf("the Keychain holds %q, want %q", got, want.holds)
@@ -584,6 +589,134 @@ func TestAnAccountRefusedLaterIsRevokedAndForgotten(t *testing.T) {
 	}
 }
 
+func TestAnAccountRefusedLaterWhoseGrantMayLiveOnSaysBoth(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.answer = func(rw http.ResponseWriter, r *http.Request) {
+		w.google.Close()
+		forbidden(rw, r)
+	}
+	w.send(http.MethodGet, version)
+	s := w.session(http.MethodGet)
+	w.expect(s, stateSignedOut, "", codeNotRevoked)
+	if s.Problem != nil && !strings.HasPrefix(s.Problem.Message, messageNotAllowed) {
+		t.Errorf("message = %q, want it to say that the account is not allowed", s.Problem.Message)
+	}
+}
+
+func TestRemovingASignInLeavesTimeForTheRevoking(t *testing.T) {
+	for name, end := range map[string]func(w *world){
+		"a sign-out":         func(w *world) { w.send(http.MethodDelete, sessionPath) },
+		"an account refused": func(w *world) { w.send(http.MethodGet, version) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, "token-refresh")
+			w.answer = forbidden
+			var left time.Duration
+			w.vault.removing = func(ctx context.Context) {
+				deadline, _ := ctx.Deadline()
+				left = time.Until(deadline)
+			}
+			end(w)
+			if left <= 0 || left > keychainTimeout {
+				t.Errorf("the Keychain has %s, want at most %s", left, keychainTimeout)
+			}
+		})
+	}
+}
+
+func TestStopWaitsForWhatChangesTheKeychainUntilItsContextEnds(t *testing.T) {
+	grantEnded := func(rw http.ResponseWriter, _ *http.Request) {
+		rw.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(rw, `{"error":"invalid_grant"}`)
+	}
+	for name, tc := range map[string]struct {
+		method, path  string
+		answer, renew http.HandlerFunc
+		holds         string
+		revoked       []string
+	}{
+		"a sign-in":          {method: http.MethodPost, path: sessionPath, holds: "token-refresh-1"},
+		"a sign-out":         {method: http.MethodDelete, path: sessionPath, revoked: []string{"token-refresh"}},
+		"an account refused": {method: http.MethodGet, path: version, answer: forbidden, revoked: []string{"token-refresh"}},
+		"a grant ended":      {method: http.MethodGet, path: version, renew: grantEnded},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, "token-refresh")
+			if tc.answer != nil {
+				w.answer = tc.answer
+			}
+			if tc.renew != nil {
+				w.renew = tc.renew
+			}
+			changing, release := make(chan struct{}), make(chan struct{})
+			w.vault.removing = func(context.Context) {
+				close(changing)
+				<-release
+			}
+			w.vault.writing = func() error {
+				w.vault.removing(t.Context())
+				return nil
+			}
+			var request sync.WaitGroup
+			request.Go(func() { w.send(tc.method, tc.path) })
+			<-changing
+
+			ended, cancel := context.WithCancel(t.Context())
+			cancel()
+			w.signIn.Stop(ended)
+
+			stopped := make(chan struct{})
+			go func() {
+				w.signIn.Stop(context.Background())
+				close(stopped)
+			}()
+			select {
+			case <-stopped:
+				t.Error("Stop returned while the Keychain was being changed")
+			case <-time.After(50 * time.Millisecond):
+			}
+			close(release)
+			<-stopped
+			if got := w.vault.holds(); got != tc.holds {
+				t.Errorf("the Keychain holds %q, want %q", got, tc.holds)
+			}
+			if got := w.revocations(); !slices.Equal(got, tc.revoked) {
+				t.Errorf("revoked %q, want %q", got, tc.revoked)
+			}
+			request.Wait()
+		})
+	}
+}
+
+func TestNothingBeginsAfterStop(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	source := w.signIn.Source()
+	w.signIn.Stop(t.Context())
+	w.signIn.Forget(t.Context(), source)
+	if err := w.signIn.End(t.Context()); err == nil {
+		t.Error("a sign-out after Stop succeeded")
+	}
+	w.expect(w.session(http.MethodPost), stateSignedIn, "", "")
+	if got := w.vault.holds(); got != "token-refresh" {
+		t.Errorf("the Keychain holds %q", got)
+	}
+}
+
+func TestASignInClearsTheProblemOfTheAccountBefore(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	callbacks := make(chan string, 1)
+	w.browse = func(callback string) { callbacks <- callback }
+	allowed := w.answer
+	w.answer = forbidden
+	w.session(http.MethodPost)
+	callback := <-callbacks
+	w.send(http.MethodGet, version)
+	w.answer = allowed
+	get(callback)
+	w.signIn.running.Wait()
+	w.expect(w.session(http.MethodGet), stateSignedIn, "me@example.com", "")
+}
+
 func TestASignInNobodyFinishesEndsAndKeepsTheOneBefore(t *testing.T) {
 	for stored, state := range map[string]string{"": stateSignedOut, "token-refresh": stateSignedIn} {
 		w := newWorld(t, stored)
@@ -610,7 +743,7 @@ func TestASecondSignInReplacesTheFirst(t *testing.T) {
 	get(first)
 	w.expect(w.session(http.MethodGet), stateSigningIn, "", "")
 	get(second)
-	w.signIn.signIns.Wait()
+	w.signIn.running.Wait()
 	w.expect(w.session(http.MethodGet), stateSignedIn, "me@example.com", "")
 	if got := w.vault.holds(); got != "token-refresh-2" {
 		t.Errorf("the Keychain holds %q", got)
@@ -629,7 +762,7 @@ func TestASignOutEndsASignInThatIsBeingChecked(t *testing.T) {
 	w.session(http.MethodPost)
 	<-checking
 	w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
-	w.signIn.signIns.Wait()
+	w.signIn.running.Wait()
 	w.expect(w.session(http.MethodGet), stateSignedOut, "", "")
 	if got := w.vault.holds(); got != "" {
 		t.Errorf("the Keychain holds %q", got)
