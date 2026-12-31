@@ -133,8 +133,8 @@ The web UI:
   `settings.json` in the app's configuration folder and registers the login item with macOS.
   A release build also connects to GitHub, without a token, to look for a newer version and to download
   it. See the [threat model](THREAT_MODEL.md).
-- **GitHub Actions** builds, tests and publishes. `ci-*.yml` and the `toleo-build`, `toleo-ship`
-  and `toleo-validate` workflows belong to this repository; `gt` renders the rest from
+- **GitHub Actions** builds, tests, publishes and deploys the server. `ci-*.yml` and the `deploy_workers`,
+  `toleo-build`, `toleo-ship` and `toleo-validate` workflows belong to this repository; `gt` renders the rest from
   `.gt-repo.yaml` and `toleo` from `.toleo.yaml`.
 - **GitHub Releases** carries, tagged `source/app/vX.Y.Z`, the Mac app's archive, checksums, their
   signature, the archive's signature and `latest.json`. `toleo` releases `source/server`, whose tag
