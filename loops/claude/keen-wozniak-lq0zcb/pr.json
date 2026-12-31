@@ -1051,16 +1051,408 @@
       "path": ".github/workflows/deploy_workers.yml",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:downgrade",
+      "commit": "870b8514ea5a2c45035023d13a217e5c8448b4c5",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/deploy_workers.yml"
+      ],
+      "finding": {
+        "category": "security:downgrade",
+        "failure_scenario": "v0.0.2 fixes a vulnerability in `api` and is deployed. Somebody with a token that has `contents: write` and `actions: write` deletes the tag source/server/v0.0.2, then dispatches deploy_workers.yml on `main` with source/server/v0.0.1. `git tag --list` now returns v0.0.1 as the newest. Its Release is public, its commit is on `main`, and that commit wrote the release plan listing v0.0.1, so all the checks pass. The vulnerable v0.0.1 replaces v0.0.2 in production and the run is green. I found no trigger in the tree that deletes tags; the entry point is the workflow_dispatch input `tag` together with the repository's tags.",
+        "fingerprint": "f993b3208345",
+        "issue": "The guard against deploying an older version takes the newest version from the tags that exist now, not from what is deployed. Deleting the newest release tag makes an older release pass every check in this step, so a superseded server version is deployed over a newer one without an error. This breaks the statement in the file's header and in ADR 0012 that \"an older version is never deployed over a newer one\". The access needed is `contents: write` to delete the tag plus the right to dispatch the workflow (a maintainer, or a token with both). That access can already start a deploy but cannot choose old code. The question for the owner is whether the gap is worth closing at its source, by protecting `source/server/v*` tags from deletion.",
+        "origin": "introduced",
+        "path": ".github/workflows/deploy_workers.yml",
+        "reviewed_head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "roots": [
+          5108752231
+        ],
+        "severity": "AMBER",
+        "start_line": 57,
+        "suggestion": "Protect `source/server/v*` tags against deletion and update with a repository tag ruleset, and name that in the setup steps of docs/DEPLOY.md. Alternatively, take the newest released version from the history of `.toleo/release.yaml` on `main`, which a tag writer cannot change."
+      },
+      "fingerprint": "f993b3208345",
+      "fix_files": [
+        ".github/workflows/deploy_workers.yml"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 57,
+      "loses": "Production goes back to a superseded server version under a green run.",
+      "needs": [
+        {
+          "condition": "a tag writer deletes the newest release tag",
+          "line": ".github/workflows/deploy_workers.yml:16"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 3,
+      "path": ".github/workflows/deploy_workers.yml",
+      "reachable_by": ".github/workflows/deploy_workers.yml:16",
+      "reason": "the commit and version come from main's release plans, never from a tag",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none committed; the step was run by hand against a scratch repository",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:rollback-runbook",
+      "commit": "b21b8338aac1afcbecdc6e872f6378a5ef051947",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/DEPLOY.md"
+      ],
+      "finding": {
+        "category": "correctness:rollback-runbook",
+        "failure_scenario": "The maintainer follows the setup: step 5 deploys release 0.1.0 (its version is tagged 0.1.0 and has no secrets), then step 6 sets the two `api` secrets, which creates later versions. Release 0.2.0 is deployed and is bad. Following 'Roll back', the maintainer finds the version tagged 0.1.0 and runs `wrangler rollback <version-id>`. That version has no APP_GOOGLE_CLIENT_IDS or APP_ALLOWED_EMAIL, so `api` answers 401 to everybody. They then run `wrangler secret put` as told. It fails because the latest version (0.2.0) is not deployed, and wrangler's suggested ways out either deploy the bad latest version or build on it. The trigger is the documented procedure itself.",
+        "fingerprint": "4a47bad13f2f",
+        "issue": "The rollback procedure can leave `api` refusing everybody, and the recovery it prescribes does not work. A Worker version carries its own secrets, so rolling back to the version tagged with a release restores the secrets of that moment. The runbook then says to set them again, with the only command it gives, `wrangler secret put`. Cloudflare refuses that command while the latest uploaded version is not the deployed one, which is exactly the state after a rollback. The maintainer is stuck mid-incident with sign-in broken. The step that rests on knowledge of wrangler rather than on code in the tree is that refusal (API error 10215).",
+        "origin": "introduced",
+        "path": "docs/DEPLOY.md",
+        "reviewed_head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "roots": [
+          5108752236
+        ],
+        "severity": "AMBER",
+        "start_line": 92,
+        "suggestion": "Tell the reader to pick the last version that was live under the release to return to, including the versions created by later secret changes, rather than the one carrying the release's tag. Also document a way to correct secrets after a rollback that does not depend on `wrangler secret put` against a non-latest deployment. Try the procedure once on the real account."
+      },
+      "fingerprint": "4a47bad13f2f",
+      "fix_files": [
+        "docs/DEPLOY.md"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "95c797e7a51eeb3e9f1b8f7b0805f4cb31444c06",
+        "fingerprints": [
+          "5ce9948e4744"
+        ]
+      },
+      "line": 92,
+      "loses": "After a documented rollback the documented repair is refused.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 3,
+      "path": "docs/DEPLOY.md",
+      "reachable_by": "docs/DEPLOY.md:83",
+      "reason": "the runbook says when secrets can be set",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a runbook, not tried on a real account",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:authorization",
+      "commit": "b21b8338aac1afcbecdc6e872f6378a5ef051947",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/DEPLOY.md"
+      ],
+      "finding": {
+        "category": "security:authorization",
+        "failure_scenario": "The maintainer deploys release A with APP_ALLOWED_EMAIL set to an old address, then replaces the secret with a new address because the old one is being given up, as docs/THREAT_MODEL.md requires. Release B is deployed and turns out bad. Following the runbook, the maintainer runs `wrangler rollback <version-id>` with the version tagged A. That version's bindings hold the old address, so src/auth.ts admits the old account and refuses the new one. Listing the secrets shows the same two names as before. Whoever now controls the old address is authorised on the API from the moment of the rollback, until the secret is set again.",
+        "fingerprint": "d3386f3fe576",
+        "issue": "The rollback runbook can bring back an old allowlist. A Worker version carries the secrets it had when it was made, so rolling `api` back to an earlier version also restores the earlier APP_ALLOWED_EMAIL and APP_GOOGLE_CLIENT_IDS. The runbook only says to check the secrets afterwards and set them again \"if needed\". Secret values cannot be read back from Cloudflare, only their names, so that check cannot show a stale value. The outcome is that a Google account whose access was withdrawn is let in again with nothing reporting it. I could not confirm the restore behaviour against Cloudflare's documentation in this environment, hence medium confidence.",
+        "origin": "introduced",
+        "path": "docs/DEPLOY.md",
+        "reviewed_head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "roots": [
+          5108752239
+        ],
+        "severity": "AMBER",
+        "start_line": 94,
+        "suggestion": "State that a rollback restores the secrets of the chosen version and that their values cannot be read back. Make setting both secrets of `api` again an unconditional step straight after the rollback. Where a secret was changed because access was withdrawn, say to fix forward with a new release instead of rolling back past that change."
+      },
+      "fingerprint": "d3386f3fe576",
+      "fix_files": [
+        "docs/DEPLOY.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "95c797e7a51eeb3e9f1b8f7b0805f4cb31444c06",
+        "fingerprints": [
+          "5ce9948e4744"
+        ]
+      },
+      "line": 94,
+      "loses": "A withdrawn account is let in to the API again.",
+      "needs": [
+        {
+          "condition": "the allowed address changed after the version rolled back to",
+          "line": "docs/THREAT_MODEL.md:121"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 3,
+      "path": "docs/DEPLOY.md",
+      "reachable_by": "docs/DEPLOY.md:83",
+      "reason": "the runbook says a rollback restores secrets and to fix forward instead",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: a runbook, not tried on a real account",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "performance:missing-deadline",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        ".github/workflows/deploy_workers.yml:14-20",
+        "docs/DEPLOY.md:77-79"
+      ],
+      "finding": {
+        "category": "performance:missing-deadline",
+        "failure_scenario": "The maintainer dispatches the workflow and a wrangler call in `make deploy-server` (a D1 migration or an upload) stalls without an answer after `github-sync` was replaced and before `api` was. The job stays running for up to six hours. A second dispatch of the same tag waits behind it in the group `deploy-workers`, because `cancel-in-progress` is false, and the Workers stay on mixed versions until somebody notices and cancels the run by hand.",
+        "fingerprint": "b1488910a037",
+        "issue": "The deploy job has no `timeout-minutes`, so GitHub's default of six hours applies. The job makes many calls to Cloudflare and npm and is alone in a concurrency group that never cancels a run in progress, so a call that hangs holds the group and blocks the deploy that would fix the problem.",
+        "origin": "introduced",
+        "path": ".github/workflows/deploy_workers.yml",
+        "reviewed_head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "roots": [
+          5108752226
+        ],
+        "severity": "AMBER",
+        "start_line": 33,
+        "suggestion": "Set `timeout-minutes` on the job, for example 15, as the app's job in toleo-build.yml sets its own."
+      },
+      "fingerprint": "b1488910a037",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 33,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Only the maintainer's dispatch starts the job, and they can cancel and dispatch again.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": ".github/workflows/deploy_workers.yml",
+      "reachable_by": null,
+      "reason": "How long a run waits belongs to whoever runs it.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:241-243"
+      ],
+      "finding": {
+        "category": "security:threat-model-change",
+        "failure_scenario": "The Factory App's private key is set as a Worker secret, as the new rule says. Whoever obtains CLOUDFLARE_API_TOKEN, or runs code in the deploy job, uploads a Worker that keeps the existing bindings and returns the key. With it they mint tokens that write code in every repository the App is installed on. Under the base rule the deploy token alone would not have reached the key.",
+        "fingerprint": "9143a216be59",
+        "issue": "The change rewrites a rule of the threat model about where the server's secrets live. The base says they, the Factory App's private key and client secret among them, 'belong in Google Secret Manager'. The new text makes them Cloudflare Worker secrets. This loosens the rule: the deploy token of the GitHub environment `release` can now reach them, as the document itself says a few lines later, whereas a separate secret store was not reachable with a deploy credential. review-notes/threat-model.md makes such an edit a finding for the owner to confirm.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "roots": [
+          5108752244
+        ],
+        "severity": "AMBER",
+        "start_line": 243,
+        "suggestion": "The owner confirms the move from Google Secret Manager to Worker secrets, in particular for the Factory App's private key."
+      },
+      "fingerprint": "9143a216be59",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 243,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The same rule, cause and harm as the App key risk the owner accepted.",
+      "risk": null,
+      "same_as": "12ed287fffa1",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:280"
+      ],
+      "finding": {
+        "category": "security:threat-model-change",
+        "failure_scenario": "A patch release of wrangler or one of its transitive dependencies turns hostile after the waiting period, merges unread through Dependabot auto-merge, and is in the next `source/server` release. When the maintainer dispatches deploy_workers.yml, `make deploy-server` runs that code with CLOUDFLARE_API_TOKEN in its environment. It sends the token out or uploads a Worker that reads the bound secrets. Under this row that outcome is accepted.",
+        "fingerprint": "80bf004042c8",
+        "issue": "The change adds a newly accepted risk to the threat model, which review-notes/threat-model.md requires the owner to confirm. It accepts that a hostile dependency or tool of a released server runs with `CLOUDFLARE_API_TOKEN`, and so can replace every Worker, read every Worker secret and change both databases. The base document already trusts dependencies in jobs that publish or sign, but its accepted consequences stop at a signed build of the Mac app. This row extends them to the production account and, once they are set there, to the Factory App's private key and client secret, which the same document ranks first among what it protects.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "roots": [
+          5108752248
+        ],
+        "severity": "AMBER",
+        "start_line": 280,
+        "suggestion": "The owner confirms the acceptance explicitly, and decides whether it still holds once the Factory App's private key becomes a Worker secret, for example by adding that as a condition in the last column."
+      },
+      "fingerprint": "80bf004042c8",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "878f301c6e52cf46f7476ba3aa9430dbf3467425",
+        "fingerprints": [
+          "ded78e71a5e1",
+          "ce6a21c03f5f"
+        ]
+      },
+      "line": 280,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The same accepted-risk row, cause and harm as the deploy risk the owner accepted.",
+      "risk": null,
+      "same_as": "a8e0fc8d93ee",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "Makefile:532",
+        "source/server/workers/api/src/index.ts:12-19"
+      ],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Somebody renames the binding in `index.ts`, drops the fifth argument here, or changes the name in the Makefile's `--var \"APP_ALLOWED_HOST:$$API_HOST\"`. `allowedHost` is then undefined, `allowedHosts()` gets nothing, and every request to agtk-factory-api.<subdomain>.workers.dev is answered 421. All tests still pass: version.test.ts passes the host by hand and worker.test.ts asks localhost. The deploy also reports success, since nothing in it asks the Worker for its version.",
+        "fingerprint": "ae39c1520e44",
+        "issue": "Nothing tests that the `APP_ALLOWED_HOST` binding reaches the server. The new test calls `createServer` directly with a literal host, and the tests of the real entry point (`test/worker.test.ts`) use only `http://localhost`, which is always served. The host name setting is what makes the public Worker answer at all, so a break in this wiring passes CI and makes every deployed request a 421.",
+        "origin": "introduced",
+        "path": "source/server/workers/api/src/index.ts",
+        "reviewed_head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+        "roots": [
+          5108752253
+        ],
+        "severity": "AMBER",
+        "start_line": 19,
+        "suggestion": "Add a test that loads `src/index.ts` with an `APP_ALLOWED_HOST` binding set through the vitest plugin's miniflare bindings, and checks that this host is not a 421 while another named host is."
+      },
+      "fingerprint": "ae39c1520e44",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 19,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The only setter of APP_ALLOWED_HOST and its only reader agree.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/server/workers/api/src/index.ts",
+      "reachable_by": null,
+      "reason": "It needs a future edit that breaks the wiring.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "63377a9ec76a",
+      "fix_files": [],
+      "line": 72,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": ".github/workflows/toleo-build.yml",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
-    "pass": 3,
-    "review_base": "aac22b1e84261229f9c187b158326e4efff14f37",
-    "started": "2026-12-31T11:35:47Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
   "steps": [
@@ -1112,6 +1504,28 @@
       "head_before": "aac22b1e84261229f9c187b158326e4efff14f37",
       "pass": 2,
       "recorded": "2026-12-31T11:32:04Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "870b8514ea5a2c45035023d13a217e5c8448b4c5",
+        "b21b8338aac1afcbecdc6e872f6378a5ef051947"
+      ],
+      "fingerprints": [
+        "4a47bad13f2f",
+        "80bf004042c8",
+        "9143a216be59",
+        "ae39c1520e44",
+        "b1488910a037",
+        "d3386f3fe576",
+        "f993b3208345"
+      ],
+      "head_after": "b21b8338aac1afcbecdc6e872f6378a5ef051947",
+      "head_before": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+      "pass": 3,
+      "recorded": "2026-12-31T11:38:37Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
