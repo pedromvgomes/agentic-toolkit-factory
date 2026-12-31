@@ -63,7 +63,7 @@ export interface paths {
          *
          *     A plan that names no workId is a new piece of work. One that names a workId plans that work again, and is queued only while the work is stopped, as the `new_work` station of the summary decides it. The Factory checks that and queues the Execution in one step, so of two starts that plan the same work again, one is queued and the other is refused with work_not_stopped.
          *
-         *     A session reads issues and comments only through the Factory. At every read, the Factory withholds text unless it can tell that everybody who wrote or edited it has write access to a covered repository. Any other start is refused when it names an issue whose text it would withhold, or a closed issue.
+         *     A session reads issues and comments only through the Factory. At every read, the Factory withholds text unless it can tell that everybody who wrote or edited it has write access to a covered repository. Every start that would queue an Execution, one that names a workId included, is refused when it names an issue whose text the Factory would withhold, or a closed issue.
          *
          *     Closing an issue the start names cancels the Execution while it is queued, with an outcome that names the issue.
          *

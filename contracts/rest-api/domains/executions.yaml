@@ -255,8 +255,9 @@ paths:
 
         A session reads issues and comments only through the Factory. At every read, the Factory
         withholds text unless it can tell that everybody who wrote or edited it has write access to
-        a covered repository. Any other start is refused when it names an issue whose text it
-        would withhold, or a closed issue.
+        a covered repository. Every start that would queue an Execution, one that names a workId
+        included, is refused when it names an issue whose text the Factory would withhold, or a
+        closed issue.
 
 
         Closing an issue the start names cancels the Execution while it is queued, with an outcome
