@@ -1,5 +1,6 @@
 import { type InvokeArgs, invoke } from '@tauri-apps/api/core'
 import type { Connection, Host, HostState, UpdateState } from './host.ts'
+import { postMockChange } from './mock-inbox.ts'
 
 /** A command of the shell. One that fails rejects with a string, and a screen reads an `Error`'s message. */
 async function command<T = void>(name: string, args?: InvokeArgs): Promise<T> {
@@ -75,6 +76,7 @@ export function tauriHost(): Host {
     setRepositories: (names, mockData) => command('set_repositories', { names, mockData }),
     openGitHub: (address) => command<boolean>('open_github', { address }),
     connection: () => command<Connection | null>('connection'),
+    changeMockInbox: async (change) => postMockChange(await command<Connection | null>('connection'), change),
     updateState: () => command<UpdateState>('update_state'),
     checkForUpdate: () => command<UpdateState>('check_for_update'),
     installUpdate: () => command('install_update'),

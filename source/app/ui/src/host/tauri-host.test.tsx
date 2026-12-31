@@ -218,3 +218,20 @@ test('a failed read with no mode kept counts mock data as on', async () => {
 
   await expect(tauriHost().readState()).rejects.toMatchObject({ mockData: true })
 })
+
+test('a change to the mock inbox goes to the daemon’s route with its credential', async () => {
+  const fetch = vi.fn(async (_address: string, _init: RequestInit) => new Response(null, { status: 204 }))
+  shell(() => connection)
+  vi.stubGlobal('fetch', fetch)
+
+  await tauriHost().changeMockInbox('settlement')
+
+  expect(fetch.mock.calls).toEqual([
+    [
+      `${connection.address}/daemon/v1/mock/settlement`,
+      { method: 'POST', headers: { authorization: 'Bearer secret' } },
+    ],
+  ])
+  fetch.mockResolvedValueOnce(new Response(null, { status: 404 }))
+  await expect(tauriHost().changeMockInbox('arrival')).rejects.toThrow('The mock data was not changed (404).')
+})

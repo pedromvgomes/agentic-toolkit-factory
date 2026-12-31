@@ -1,5 +1,6 @@
 import type { Appearance } from '../theme/index.ts'
 import type { Host } from './host.ts'
+import { postMockChange } from './mock-inbox.ts'
 
 const mockDataKey = 'factory.mockData'
 const appearanceKey = 'factory.appearance'
@@ -10,6 +11,9 @@ const openAtLoginKey = 'factory.openAtLogin'
 
 const mockData = () => localStorage.getItem(mockDataKey) === 'true'
 const repositoriesKey = (mock: boolean) => `factory.repositories.${mock ? 'mock' : 'real'}`
+
+// The mock daemon asks for no credential. A browser has no address for the real Factory.
+const connection = async () => (mockData() ? { address: 'http://127.0.0.1:4710' } : null)
 
 /** The stand-in for a browser, which keeps its state in `localStorage`. */
 export function browserHost(reload = () => window.location.reload()): Host {
@@ -50,10 +54,8 @@ export function browserHost(reload = () => window.location.reload()): Host {
       window.open(address, '_blank', 'noopener')
       return true
     },
-    // The mock daemon asks for no credential. A browser has no address for the real Factory.
-    async connection() {
-      return mockData() ? { address: 'http://127.0.0.1:4710' } : null
-    },
+    connection,
+    changeMockInbox: async (change) => postMockChange(await connection(), change),
     async updateState() {
       return { state: 'none' }
     },

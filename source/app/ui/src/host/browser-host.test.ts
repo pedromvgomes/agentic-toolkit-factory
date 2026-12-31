@@ -138,3 +138,18 @@ test.each(['https://github.com.example.com/a', 'https://someone@github.com/a', '
     open.mockRestore()
   },
 )
+
+test('a change to the mock inbox goes to the daemon’s route, on mock data only', async () => {
+  const fetch = vi.fn(async () => new Response(null, { status: 204 }))
+  vi.stubGlobal('fetch', fetch)
+
+  await expect(browserHost().changeMockInbox('arrival')).rejects.toThrow('The Factory cannot be reached.')
+  expect(fetch).not.toHaveBeenCalled()
+
+  const host = browserHost(() => {})
+  await host.setMockData(true)
+  await host.changeMockInbox('arrival')
+
+  expect(fetch.mock.calls).toEqual([['http://127.0.0.1:4710/daemon/v1/mock/arrival', { method: 'POST', headers: {} }]])
+  vi.unstubAllGlobals()
+})

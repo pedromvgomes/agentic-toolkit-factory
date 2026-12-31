@@ -14,6 +14,7 @@ const fakeHost = (part: Partial<Host> = {}): Host => ({
   setRepositories: vi.fn(),
   openGitHub: vi.fn(),
   connection: vi.fn(),
+  changeMockInbox: vi.fn(),
   updateState: vi.fn(),
   checkForUpdate: vi.fn(),
   installUpdate: vi.fn(),

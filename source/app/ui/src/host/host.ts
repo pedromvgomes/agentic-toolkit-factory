@@ -37,6 +37,9 @@ export type UpdateState =
   | { state: 'installing'; version: string; percent: number | null }
   | { state: 'failed'; version: string; reason: string }
 
+/** What the mock daemon can be told to do to its inbox: add something, or take something away. */
+export type MockChange = 'arrival' | 'settlement'
+
 /** All that the page reaches outside itself. A shell may answer later, so every call is asynchronous. */
 export interface Host {
   /** Rejects with a `StartError`. */
@@ -66,6 +69,8 @@ export interface Host {
   openGitHub(address: string): Promise<boolean>
   /** `null` where there is no daemon to call. */
   connection(): Promise<Connection | null>
+  /** Changes the mock daemon's inbox. Rejects with an `Error` whose message says why it did not. */
+  changeMockInbox(change: MockChange): Promise<void>
   updateState(): Promise<UpdateState>
   /** Looks for a newer version now. Rejects with an `Error` whose message says why it could not look. */
   checkForUpdate(): Promise<UpdateState>
