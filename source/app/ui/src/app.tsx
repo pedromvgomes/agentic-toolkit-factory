@@ -24,13 +24,17 @@ export function App({ host }: { host: Host }) {
         if (read === reads.current) use(answer)
       }
     host.readState().then(
-      ifNewest(setState),
+      ifNewest((answer) => {
+        setState(answer)
+        setFailure(undefined)
+      }),
       ifNewest(setFailure),
     )
   }, [host])
   useEffect(readState, [readState])
 
-  if (failure) {
+  // A failed read after the start keeps the running app, on the last state that was read.
+  if (failure && !state) {
     return (
       <Theme>
         <div className="start-failure" data-tauri-drag-region>

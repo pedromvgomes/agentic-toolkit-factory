@@ -58,6 +58,28 @@ test('a host whose state cannot be read is reported', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('The app could not start: Storage is blocked.')
 })
 
+test('a later read of the state that fails keeps the app on the last state', async () => {
+  window.location.hash = '#/settings'
+  localStorage.setItem('factory.signedIn', 'true')
+  const host = browserHost()
+  const blocked = vi.fn(() => Promise.reject(new Error('Storage is blocked.')))
+  let fails = false
+  render(<App host={{ ...host, readState: () => (fails ? blocked() : host.readState()) }} />)
+  const dark = await screen.findByRole('radio', { name: 'Dark' })
+  fails = true
+
+  await userEvent.click(dark)
+  await expect.poll(() => blocked.mock.calls.length).toBeGreaterThan(0)
+  await act(async () => {})
+
+  expect(screen.queryByText(/The app could not start/)).toBeNull()
+  expect(screen.getByRole('navigation', { name: 'Main' })).toBeDefined()
+
+  fails = false
+  await userEvent.click(screen.getByRole('radio', { name: 'Light' }))
+  await expect.poll(() => document.querySelector('.factory-root')?.getAttribute('data-vpg-mode')).toBe('light')
+})
+
 test('the screen that says the app could not start moves the Mac window', async () => {
   const host = { ...browserHost(), readState: () => Promise.reject(new Error('Storage is blocked.')) }
   render(<App host={host} />)

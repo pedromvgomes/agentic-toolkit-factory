@@ -242,7 +242,8 @@ func emailOf(idToken string) string {
 // store makes the Keychain hold the refresh token of the account signed in now, or none. An account that
 // is ending counts as none, so that a renewal meanwhile does not write its token back. Every change of
 // that account or its token is followed by a call, so whatever order they run in, the last one leaves the
-// Keychain as the memory is, and nothing late brings back a sign-in that has ended.
+// Keychain as the memory is, and nothing late brings back a sign-in that has ended. When there was none to
+// remove, the error is one of isNothingStored.
 func (g *Google) store(ctx context.Context) error {
 	g.storing.Lock()
 	defer g.storing.Unlock()
@@ -261,7 +262,7 @@ func (g *Google) store(ctx context.Context) error {
 		a.unkept = err != nil
 		g.mu.Unlock()
 	} else if err = g.secrets.Delete(ctx, keychainService, keychainAccount); isNothingStored(err) {
-		err = nil
+		return err
 	}
 	if err != nil {
 		g.logger.ErrorContext(ctx, "the sign-in in the Keychain cannot be changed", "error", err)
@@ -457,7 +458,8 @@ func (g *Google) version(ctx context.Context, idToken string) (int, []byte, erro
 
 // End signs out: it ends a running sign-in, forgets the account and revokes its grant. It fails when the
 // Keychain still holds the sign-in: whoever is signed in then stays so, and it can be called again. A
-// revocation that fails leaves the app signed out, with a problem that says so.
+// revocation that fails, or that an unread token rules out, leaves the app signed out, with a problem that
+// says so.
 func (g *Google) End(ctx context.Context) error {
 	g.load()
 	ctx, cancel := outlasting(ctx)
@@ -477,6 +479,11 @@ func (g *Google) End(ctx context.Context) error {
 	keychainCtx, cancelKeychain := context.WithTimeout(ctx, keychainTimeout)
 	defer cancelKeychain()
 	err := g.store(keychainCtx)
+	// A token that could not be read is removed without being revoked.
+	unrevoked := unread && err == nil
+	if isNothingStored(err) {
+		err = nil
+	}
 
 	g.mu.Lock()
 	if a != nil {
@@ -495,7 +502,7 @@ func (g *Google) End(ctx context.Context) error {
 	}
 	g.mu.Unlock()
 
-	if ended && g.revoke(ctx, a) != nil {
+	if unrevoked || ended && g.revoke(ctx, a) != nil {
 		g.mu.Lock()
 		// What a sign-in begun meanwhile has to say comes first.
 		if g.attempt == nil && g.account == nil && g.problem == nil {

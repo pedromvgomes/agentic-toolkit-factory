@@ -525,7 +525,7 @@ func TestASignInOpensTheBrowserWhenTheKeychainGivesNone(t *testing.T) {
 			w := newWorld(t, "token-refresh")
 			w.vault.lock(errors.New("locked"))
 			if signOut {
-				w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
+				w.expect(w.session(http.MethodDelete), stateSignedOut, "", codeNotRevoked)
 				w.vault.lock(nil)
 			}
 			w.expect(w.settled(), stateSignedIn, "me@example.com", "")
@@ -534,6 +534,12 @@ func TestASignInOpensTheBrowserWhenTheKeychainGivesNone(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestASignOutWithNothingInAnUnreadKeychainHasNothingToRevoke(t *testing.T) {
+	w := newWorld(t, "")
+	w.vault.lock(errors.New("locked"))
+	w.expect(w.session(http.MethodDelete), stateSignedOut, "", "")
 }
 
 func TestASignInTheServerDoesNotTakeIsNotKept(t *testing.T) {
