@@ -1,5 +1,6 @@
 // Package mock serves the REST API contract from written cases, to any caller or only to those that
-// hold a credential, and without reaching anything else.
+// hold a credential, and without reaching anything else. The inbox and the notification settings start
+// as the cases have them and change in memory.
 package mock
 
 import (
@@ -25,26 +26,50 @@ var embedded embed.FS
 // Cases are the mock cases the daemon is built with.
 var Cases fs.FS = embedded
 
-// New returns the server of the contract's operations, answered from the .yaml files of cases.
+// Load returns the mock of the contract's operations, answered from the .yaml files of cases and, for
+// what can change, from memory.
+func Load(ctx context.Context, cases fs.FS) (*Mock, error) {
+	written, err := openapi.LoadCases(ctx, cases, restapi.Document)
+	if err != nil {
+		return nil, fmt.Errorf("mock cases: %w", err)
+	}
+	// A function takes the place of an operation's cases, so what alters a case reads it from another copy.
+	answering, err := openapi.LoadCases(ctx, cases, restapi.Document)
+	if err != nil {
+		return nil, fmt.Errorf("mock cases: %w", err)
+	}
+	m := &Mock{cases: answering, subscribers: map[chan struct{}]struct{}{}}
+	if err := m.seed(ctx, written); err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+// New returns the server of the mock Load returns for cases, as Server does.
+func New(
+	ctx context.Context, cases fs.FS, addr string, origins []string, credential func() string, logger *logging.Logger,
+) (*http.Server, error) {
+	m, err := Load(ctx, cases)
+	if err != nil {
+		return nil, err
+	}
+	return m.Server(ctx, addr, origins, credential, logger)
+}
+
+// Server returns the server of the contract's operations and of the routes that change the mock's inbox.
 // A nil credential asks no caller for credentials. Otherwise every request, but for a CORS preflight
 // from one of origins, needs the bearer token credential returns, and an empty one admits nobody. A
 // request that carries an Origin header is served only when origins lists it. addr is the loopback
 // address the server is to be served on.
-func New(
-	ctx context.Context, cases fs.FS, addr string, origins []string, credential func() string, logger *logging.Logger,
+func (m *Mock) Server(
+	ctx context.Context, addr string, origins []string, credential func() string, logger *logging.Logger,
 ) (*http.Server, error) {
-	loaded, err := openapi.LoadCases(ctx, cases, restapi.Document)
-	if err != nil {
-		return nil, fmt.Errorf("mock cases: %w", err)
-	}
-	api := openapi.New(restapi.Document).CatchAll(checked(loaded.Answer)).Authorizer(allowAll{})
-	var handler http.Handler = api
+	api := openapi.New(restapi.Document).CatchAll(checked(m.cases.Answer)).Authorizer(allowAll{})
 	authenticator := httpserver.Static(acceptAll{})
 	if credential != nil {
-		handler = closed{api}
 		authenticator = httpserver.Static(httpserver.BearerToken(credential, caller))
 	}
-	builder, err := admission.New(handler, addr, origins, logger)
+	builder, err := admission.New(front{API: api, mock: m, closed: credential != nil}, addr, origins, logger)
 	if err != nil {
 		return nil, err
 	}
@@ -80,16 +105,6 @@ func checked(answer openapi.Handler[any, any]) openapi.Handler[any, any] {
 
 // caller is whom every request that is let in runs as.
 var caller = securityctx.User("mock")
-
-// closed is an API none of whose requests skips authentication. An openapi.API on its own opens the
-// health probes and every operation the contract declares without security.
-type closed struct{ *openapi.API }
-
-func (c closed) ConfigureServer(ctx context.Context, info httpserver.ServerInfo) (httpserver.HandlerConfig, error) {
-	config, err := c.API.ConfigureServer(ctx, info)
-	config.Unauthenticated = nil
-	return config, err
-}
 
 // acceptAll authenticates every request, whatever credentials it carries or lacks. Only the mock
 // server may use it.

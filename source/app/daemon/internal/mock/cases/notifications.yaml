@@ -1,3 +1,4 @@
+# The settings the mock starts with. Changing them is answered from memory.
 - operation: getNotificationSettings
   response:
     body:
@@ -18,52 +19,6 @@
         from: '22:00'
         to: 08:00
         timeZone: Europe/Lisbon
-
-- operation: setNotificationKind
-  response:
-    body:
-      kinds:
-        - kind: session_questions
-          label: Questions from a session
-          enabled: true
-        - kind: stopped_items
-          label: Items that stopped
-          enabled: true
-        - kind: pull_requests
-          label: Pull requests that need me
-          enabled: true
-        - kind: ready_to_merge
-          label: Ready to merge
-          enabled: false
-      quietHours:
-        from: '22:00'
-        to: 08:00
-        timeZone: Europe/Lisbon
-
-- operation: setQuietHours
-  response:
-    body:
-      kinds:
-        - kind: session_questions
-          label: Questions from a session
-          enabled: true
-        - kind: stopped_items
-          label: Items that stopped
-          enabled: true
-        - kind: pull_requests
-          label: Pull requests that need me
-          enabled: true
-        - kind: ready_to_merge
-          label: Ready to merge
-          enabled: false
-      quietHours:
-        from: '22:00'
-        to: 08:00
-        timeZone: Europe/Lisbon
-
-- operation: clearQuietHours
-  response:
-    status: 204
 
 - operation: registerDevice
   response:

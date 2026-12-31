@@ -1,0 +1,354 @@
+package mock
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"sync"
+
+	"go.vipengele.org/httpserver"
+	"go.vipengele.org/httpserver/openapi"
+)
+
+// Mock holds the inbox and the notification settings the mock server answers, seeded from the cases
+// and changed only in memory. It is safe for concurrent use.
+type Mock struct {
+	// cases answer every operation, those of the state from the state.
+	cases *openapi.Cases
+	// github is when the inbox says GitHub was read, and covered the repositories of listRepositories.
+	github  json.RawMessage
+	covered []string
+
+	mu sync.Mutex
+	// items end with the added ones, newest last.
+	items []Item
+	added int // how many of items were added
+	// arrived counts every item ever added, and picks the next.
+	arrived     int
+	settings    Settings
+	subscribers map[chan struct{}]struct{}
+}
+
+// Inbox returns what needs the maintainer in every repository, most blocking first. The caller must
+// not change what the items point to.
+func (m *Mock) Inbox() []Item {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Clone(m.items)
+}
+
+// Settings returns the notification settings.
+func (m *Mock) Settings() Settings {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	settings := m.settings
+	settings.Kinds = slices.Clone(settings.Kinds)
+	return settings
+}
+
+// Subscribe returns a channel that receives after the inbox changes or a setting is written, until stop
+// is called. Changes nobody has received yet are one signal, so a receiver reads the state again and
+// counts nothing. The channel is never closed.
+func (m *Mock) Subscribe() (changes <-chan struct{}, stop func()) {
+	subscriber := make(chan struct{}, 1)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.subscribers[subscriber] = struct{}{}
+	return subscriber, func() {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		delete(m.subscribers, subscriber)
+	}
+}
+
+// signal tells every subscriber of a change. The caller holds mu.
+func (m *Mock) signal() {
+	for subscriber := range m.subscribers {
+		select {
+		case subscriber <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// arrive adds the next of arrivals to the inbox, starting over after the last. Each has an id of its
+// own, since an id that was settled and came back would not notify again.
+func (m *Mock) arrive() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	item := arrivals[m.arrived%len(arrivals)]
+	m.arrived++
+	item.ID = fmt.Sprintf("inbox-arrival-%d", m.arrived)
+	m.items = append(m.items, item)
+	m.added++
+	m.signal()
+}
+
+// settle removes the newest added item, or else the first. An empty inbox stays as it is.
+func (m *Mock) settle() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	switch {
+	case m.added > 0:
+		m.items = m.items[:len(m.items)-1]
+		m.added--
+	case len(m.items) > 0:
+		m.items = m.items[1:]
+	default:
+		return
+	}
+	m.signal()
+}
+
+// setKind turns a kind of notification on or off, and reports whether there is such a kind.
+func (m *Mock) setKind(kind string, enabled bool) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := slices.IndexFunc(m.settings.Kinds, func(k NotificationKind) bool { return k.Kind == kind })
+	if i < 0 {
+		return false
+	}
+	m.settings.Kinds[i].Enabled = enabled
+	m.signal()
+	return true
+}
+
+// setQuietHours sets the quiet hours. Nil is none.
+func (m *Mock) setQuietHours(hours *QuietHours) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.settings.QuietHours = hours
+	m.signal()
+}
+
+// inbox is the answer of getInbox.
+type inbox struct {
+	GitHub    json.RawMessage `json:"github"`
+	Items     []Item          `json:"items"`
+	Elsewhere *elsewhere      `json:"elsewhere,omitempty"`
+}
+
+// elsewhere is what needs the maintainer in the repositories a request leaves out.
+type elsewhere struct {
+	NeedsYou     int             `json:"needsYou"`
+	MostBlocking Item            `json:"mostBlocking"`
+	Repositories []repositoryRow `json:"repositories"`
+}
+
+type repositoryRow struct {
+	Repository string `json:"repository"`
+	NeedsYou   int    `json:"needsYou"`
+}
+
+// narrow returns the items of the chosen repositories and what waits in the rest, nil when nothing
+// does. No choice is every repository.
+func (m *Mock) narrow(chosen []any) ([]Item, *elsewhere) {
+	items := m.Inbox()
+	if len(chosen) == 0 {
+		return items, nil
+	}
+	kept, rest := []Item{}, []Item{}
+	for _, item := range items {
+		if slices.Contains(chosen, any(item.Repository)) {
+			kept = append(kept, item)
+		} else {
+			rest = append(rest, item)
+		}
+	}
+	if len(rest) == 0 {
+		return kept, nil
+	}
+	left := &elsewhere{NeedsYou: len(rest), MostBlocking: rest[0], Repositories: []repositoryRow{}}
+	for _, repository := range m.covered {
+		if !slices.Contains(chosen, any(repository)) {
+			left.Repositories = append(left.Repositories, repositoryRow{repository, count(rest, repository)})
+		}
+	}
+	return kept, left
+}
+
+// count returns how many of items are of repository.
+func count(items []Item, repository string) int {
+	n := 0
+	for _, item := range items {
+		if item.Repository == repository {
+			n++
+		}
+	}
+	return n
+}
+
+// seed reads the state from the general cases of written, and has m.cases answer from it. The
+// operations of a state that written has no case for stay with the cases.
+func (m *Mock) seed(ctx context.Context, written *openapi.Cases) error {
+	handlers := map[string]openapi.Handler[any, any]{}
+
+	var settings Settings
+	found, err := general(ctx, written, "/api/v1/notifications/settings", &settings)
+	if err != nil {
+		return err
+	}
+	if found {
+		m.settings = settings
+		handlers["getNotificationSettings"] = m.answerSettings
+		handlers["setNotificationKind"] = m.answerSetKind
+		handlers["setQuietHours"] = m.answerSetQuietHours
+		handlers["clearQuietHours"] = m.answerClearQuietHours
+	}
+
+	var seeded inbox
+	if found, err = general(ctx, written, "/api/v1/inbox", &seeded); err != nil {
+		return err
+	}
+	if found {
+		m.github, m.items = seeded.GitHub, seeded.Items
+		var covered struct {
+			Repositories []repositoryRow `json:"repositories"`
+		}
+		if _, err := general(ctx, written, "/api/v1/repositories", &covered); err != nil {
+			return err
+		}
+		for _, row := range covered.Repositories {
+			m.covered = append(m.covered, row.Repository)
+		}
+		handlers["getInbox"] = m.answerInbox
+		handlers["listRepositories"] = changed(written, m.countRepositories)
+		for _, operation := range []string{"getBacklog", "listDeferredFindings", "listPullRequests"} {
+			handlers[operation] = changed(written, m.replaceElsewhere)
+		}
+	}
+
+	for operation, handler := range handlers {
+		if err := m.cases.Func(operation, handler); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// general decodes the body of the general case of GET on path into body, and reports whether there
+// is such a case.
+func general(ctx context.Context, cases *openapi.Cases, path string, body any) (bool, error) {
+	response, err := cases.Answer(ctx, &openapi.Request[any]{
+		Operation: &openapi.Declaration{Method: http.MethodGet, Path: path},
+	})
+	if missing := (*httpserver.Rejection)(nil); errors.As(err, &missing) && missing.Status == http.StatusNotImplemented {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	data, _ := response.Body.([]byte)
+	if err := json.Unmarshal(data, body); err != nil {
+		return false, fmt.Errorf("mock case of GET %s: %w", path, err)
+	}
+	return true, nil
+}
+
+func (m *Mock) answerInbox(_ context.Context, req *openapi.Request[any]) (*openapi.Response[any], error) {
+	items, left := m.narrow(chosenIn(req))
+	return &openapi.Response[any]{Body: inbox{GitHub: m.github, Items: items, Elsewhere: left}}, nil
+}
+
+func (m *Mock) answerSettings(context.Context, *openapi.Request[any]) (*openapi.Response[any], error) {
+	return &openapi.Response[any]{Body: m.Settings()}, nil
+}
+
+func (m *Mock) answerSetKind(ctx context.Context, req *openapi.Request[any]) (*openapi.Response[any], error) {
+	kind, _ := req.Path["kind"].(string)
+	body, _ := req.Body.(map[string]any)
+	enabled, _ := body["enabled"].(bool)
+	if !m.setKind(kind, enabled) {
+		return nil, &httpserver.Rejection{
+			Status: http.StatusNotFound, Code: "unknown_notification_kind",
+			Message: "There is no such kind of notification",
+		}
+	}
+	return m.answerSettings(ctx, req)
+}
+
+func (m *Mock) answerSetQuietHours(ctx context.Context, req *openapi.Request[any]) (*openapi.Response[any], error) {
+	body, _ := req.Body.(map[string]any)
+	var hours QuietHours
+	hours.From, _ = body["from"].(string)
+	hours.To, _ = body["to"].(string)
+	hours.TimeZone, _ = body["timeZone"].(string)
+	m.setQuietHours(&hours)
+	return m.answerSettings(ctx, req)
+}
+
+func (m *Mock) answerClearQuietHours(context.Context, *openapi.Request[any]) (*openapi.Response[any], error) {
+	m.setQuietHours(nil)
+	return &openapi.Response[any]{Status: http.StatusNoContent}, nil
+}
+
+// chosenIn returns the repositories a request is narrowed to, each a string.
+func chosenIn(req *openapi.Request[any]) []any {
+	chosen, _ := req.Query["repository"].([]any)
+	return chosen
+}
+
+// changed answers a request from its case, whose body change alters.
+func changed(
+	written *openapi.Cases, change func(req *openapi.Request[any], body map[string]json.RawMessage) error,
+) openapi.Handler[any, any] {
+	return func(ctx context.Context, req *openapi.Request[any]) (*openapi.Response[any], error) {
+		// The tag of a case is not that of the changed body, so the case is asked without If-None-Match
+		// and its own tag is left out. The function's answer gets a tag of its own.
+		whole := *req
+		whole.Header = nil
+		response, err := written.Answer(ctx, &whole)
+		if err != nil {
+			return nil, err
+		}
+		response.Header.Del("ETag")
+		data, _ := response.Body.([]byte)
+		var body map[string]json.RawMessage
+		if err := json.Unmarshal(data, &body); err != nil {
+			return nil, err
+		}
+		if err := change(req, body); err != nil {
+			return nil, err
+		}
+		if response.Body, err = json.Marshal(body); err != nil {
+			return nil, err
+		}
+		return response, nil
+	}
+}
+
+// countRepositories sets needsYou in each covered repository of body to its number of inbox items.
+func (m *Mock) countRepositories(_ *openapi.Request[any], body map[string]json.RawMessage) error {
+	var rows []map[string]any
+	if err := json.Unmarshal(body["repositories"], &rows); err != nil {
+		return err
+	}
+	items := m.Inbox()
+	for _, row := range rows {
+		if _, counted := row["needsYou"]; counted {
+			repository, _ := row["repository"].(string)
+			row["needsYou"] = count(items, repository)
+		}
+	}
+	var err error
+	body["repositories"], err = json.Marshal(rows)
+	return err
+}
+
+// replaceElsewhere brings elsewhere in body up to date. A case without it stays without.
+func (m *Mock) replaceElsewhere(req *openapi.Request[any], body map[string]json.RawMessage) error {
+	if _, present := body["elsewhere"]; !present {
+		return nil
+	}
+	_, left := m.narrow(chosenIn(req))
+	if left == nil {
+		delete(body, "elsewhere")
+		return nil
+	}
+	var err error
+	body["elsewhere"], err = json.Marshal(left)
+	return err
+}
