@@ -105,15 +105,12 @@ func (n *Notifier) wait(ctx context.Context, signals <-chan struct{}, failing bo
 	for {
 		// Quiet hours end on a full minute. A longer timer would run late by the time the machine slept.
 		now := time.Now()
-		minute := time.NewTimer(now.Truncate(time.Minute).Add(time.Minute).Sub(now))
 		select {
 		case <-ctx.Done():
-			minute.Stop()
 			return false
 		case <-signals:
-			minute.Stop()
 			return true
-		case <-minute.C:
+		case <-time.After(now.Truncate(time.Minute).Add(time.Minute).Sub(now)):
 			if failing || n.summaryDue() {
 				return true
 			}
@@ -188,7 +185,6 @@ func (n *Notifier) apply(ctx context.Context, session int, inbox []Item, setting
 			n.set(item.ID, notified)
 			fresh = append(fresh, item)
 		case was == held && !quiet && settings.notifies(item):
-			n.set(item.ID, silent)
 			summed++
 		}
 	}
@@ -214,7 +210,7 @@ func (n *Notifier) apply(ctx context.Context, session int, inbox []Item, setting
 			delete(n.items, id)
 			n.unsaved = true
 		case n.items[id] == held && !quiet:
-			n.set(id, silent) // its kind is off
+			n.set(id, silent) // it is in the summary, or its kind is off
 		}
 	}
 	// Saved before anything is shown: an end in between loses a notification, and never repeats one.

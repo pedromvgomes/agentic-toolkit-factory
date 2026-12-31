@@ -132,6 +132,7 @@ func TestQuietHours(t *testing.T) {
 		{"at the start", night("UTC"), "2026-01-10T22:00:00Z", true},
 		{"after midnight", night("UTC"), "2026-01-11T07:59:59Z", true},
 		{"at the end", night("UTC"), "2026-01-11T08:00:00Z", false},
+		{"at the start within a day", &QuietHours{"12:00", "13:00", "UTC"}, "2026-01-10T12:00:00Z", true},
 		{"within a day", &QuietHours{"12:00", "13:00", "UTC"}, "2026-01-10T12:30:00Z", true},
 		{"outside within a day", &QuietHours{"12:00", "13:00", "UTC"}, "2026-01-10T13:00:00Z", false},
 		{"no length", &QuietHours{"12:00", "12:00", "UTC"}, "2026-01-10T12:00:00Z", false},

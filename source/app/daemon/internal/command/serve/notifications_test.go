@@ -1,20 +1,25 @@
 package serve
 
 import (
+	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	cli "go.vipengele.org/cli/core"
 	"go.vipengele.org/cli/spec"
+	"go.vipengele.org/commons/logging"
 
 	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/mock"
+	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/notify"
 )
 
 // says waits until the events after the address are want, one a line.
@@ -123,6 +128,48 @@ func (addressOnly) Write(p []byte) (int, error) {
 		return len(p), nil
 	}
 	return 0, errors.New("nobody reads")
+}
+
+func TestAFeedThatCannotBeWrittenEndsItsWatch(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		watched := false
+		err := feed{
+			read: func(context.Context) ([]notify.Item, notify.Settings, error) { return nil, notify.Settings{}, nil },
+			watch: func(ctx context.Context, _ func(context.Context) error) error {
+				<-ctx.Done()
+				watched = true
+				return nil
+			},
+		}.run(t.Context(), addressOnly{}, logging.Discard())
+		if err == nil || !watched {
+			t.Errorf("run: %v, the watch ended: %v", err, watched)
+		}
+	})
+}
+
+// broken is a listener that accepts nothing.
+type broken struct{ err error }
+
+func (b broken) Accept() (net.Conn, error) { return nil, b.err }
+func (broken) Close() error                { return nil }
+func (broken) Addr() net.Addr              { return &net.TCPAddr{} }
+
+func TestAServerThatFailsEndsTheNotifications(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		failure := errors.New("no more connections")
+		idle := feed{read: func(context.Context) ([]notify.Item, notify.Settings, error) {
+			return nil, notify.Settings{}, nil
+		}}
+		server := &http.Server{ReadHeaderTimeout: time.Second}
+		err := serveAndNotify(t.Context(), server, broken{failure}, idle, io.Discard, logging.Discard())
+		if !errors.Is(err, failure) {
+			t.Errorf("error = %v, want %v", err, failure)
+		}
+		if waited := time.Since(start); waited != 0 {
+			t.Errorf("the end took %v, want no wait for notifications that go on", waited)
+		}
+	})
 }
 
 func TestADaemonWhoseEventsCannotBeWrittenEnds(t *testing.T) {

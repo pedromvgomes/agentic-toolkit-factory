@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -111,23 +112,34 @@ func newCommand(cases fs.FS, settings func(*logging.Logger) (factory.Settings, e
 			if _, err := fmt.Fprintf(inv.Env.Stdout, "http://%s\n", listener.Addr()); err != nil {
 				return errors.Join(err, listener.Close())
 			}
-			notified := make(chan error, 1)
-			go func() {
-				// Without its events the daemon is of no use to the app, so it ends when one cannot be written.
-				defer end()
-				notified <- notifications.run(serving, inv.Env.Stdout, logger)
-			}()
 			// Only serving ends with standard input: an input that ends during the start would otherwise
 			// fail the start instead of ending the daemon as an interrupt does.
-			err = httpserver.ServeListener(serving, server, listener, drainGrace)
-			end()
-			select {
-			case failed := <-notified:
-				return errors.Join(err, failed)
-			case <-time.After(drainGrace):
-				return err // an output that nobody reads holds the write of an event
-			}
+			return serveAndNotify(serving, server, listener, notifications, inv.Env.Stdout, logger)
 		},
+	}
+}
+
+// serveAndNotify serves server on listener and writes the events of notifications to out, until ctx ends
+// or one of the two fails, which ends the other.
+func serveAndNotify(
+	ctx context.Context, server *http.Server, listener net.Listener, notifications feed, out io.Writer,
+	logger *logging.Logger,
+) error {
+	ctx, end := context.WithCancel(ctx)
+	defer end()
+	notified := make(chan error, 1)
+	go func() {
+		// Without its events the daemon is of no use to the app, so it ends when one cannot be written.
+		defer end()
+		notified <- notifications.run(ctx, out, logger)
+	}()
+	err := httpserver.ServeListener(ctx, server, listener, drainGrace)
+	end()
+	select {
+	case failed := <-notified:
+		return errors.Join(err, failed)
+	case <-time.After(drainGrace):
+		return err // an output that nobody reads holds the write of an event
 	}
 }
 

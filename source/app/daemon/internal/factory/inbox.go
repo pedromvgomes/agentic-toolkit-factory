@@ -212,6 +212,7 @@ func (i *Inbox) keepConnected(ctx context.Context, source httpclient.TokenSource
 		attempt, end := context.WithCancel(ctx)
 		ended := make(chan outcome, 1)
 		go func() {
+			defer end()
 			lasted, err := i.connect(attempt, source)
 			ended <- outcome{lasted, err}
 		}()
@@ -238,17 +239,14 @@ func (i *Inbox) keepConnected(ctx context.Context, source httpclient.TokenSource
 				failing = true
 				i.signal()
 			}
-			timer := time.NewTimer(wait)
 			select {
 			case <-i.wakes:
 				woken = true
-			case <-timer.C:
+			case <-time.After(wait):
 			case <-ctx.Done():
 			}
-			timer.Stop()
 			wait = min(2*wait, i.pace.maxRetry)
 		}
-		end()
 		if woken {
 			wait = i.pace.retry
 			i.signal() // read even when no connection can be made

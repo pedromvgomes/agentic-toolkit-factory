@@ -454,6 +454,27 @@ type sender func(*http.Request) (*http.Response, error)
 
 func (s sender) RoundTrip(r *http.Request) (*http.Response, error) { return s(r) }
 
+// inboxOver returns the inbox of who, whose requests send answers and whose log goes to log.
+func inboxOver(t *testing.T, who SignIn, log io.Writer, send sender) *Inbox {
+	t.Helper()
+	client, err := newClient(logging.Discard())
+	if err != nil {
+		t.Fatal(err)
+	}
+	origin, err := ParseOrigin("https://factory.example")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newInbox(&forwarder{
+		origin: origin, signIn: who, anonymous: client,
+		direct: httpclient.NewClientEngine(&http.Client{Transport: send}),
+	}, logging.Wrap(slog.NewTextHandler(log, nil), logging.HandlerOptions{}))
+}
+
+func notFound(r *http.Request) *http.Response {
+	return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody, Request: r}
+}
+
 const unconnected = "the signal connection to the Factory cannot be made"
 
 func TestEachRunOfFailuresToConnectIsLoggedOnce(t *testing.T) {
@@ -490,23 +511,12 @@ func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 		var asked []time.Time
 		var slept time.Duration
 		log := &output{}
-		client, err := newClient(logging.Discard())
-		if err != nil {
-			t.Fatal(err)
-		}
-		origin, err := ParseOrigin("https://factory.example")
-		if err != nil {
-			t.Fatal(err)
-		}
-		inbox := newInbox(&forwarder{
-			origin: origin, signIn: &always{source: "token"}, anonymous: client,
-			direct: httpclient.NewClientEngine(&http.Client{Transport: sender(func(r *http.Request) (*http.Response, error) {
-				mu.Lock()
-				defer mu.Unlock()
-				asked = append(asked, time.Now())
-				return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody, Request: r}, nil
-			})}),
-		}, logging.Wrap(slog.NewTextHandler(log, nil), logging.HandlerOptions{}))
+		inbox := inboxOver(t, &always{source: "token"}, log, func(r *http.Request) (*http.Response, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			asked = append(asked, time.Now())
+			return notFound(r), nil
+		})
 		inbox.now = func() time.Time {
 			mu.Lock()
 			defer mu.Unlock()
@@ -565,6 +575,80 @@ func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 	})
 }
 
+func TestAWakeDuringAnAttemptStartsNoNewRunOfFailures(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		log := &output{}
+		var asked atomic.Int32
+		inbox := inboxOver(t, &always{source: "token"}, log, func(r *http.Request) (*http.Response, error) {
+			if asked.Add(1) == 2 {
+				<-r.Context().Done()
+				return nil, r.Context().Err()
+			}
+			return notFound(r), nil
+		})
+		ctx, end := context.WithCancel(t.Context())
+		done := make(chan error, 1)
+		go func() { done <- inbox.Watch(ctx, func(context.Context) error { return nil }) }()
+		time.Sleep(inbox.pace.retry)
+		synctest.Wait()
+		if got := asked.Load(); got != 2 {
+			t.Fatalf("%d attempts, want a failed one and one that waits", got)
+		}
+		offer(inbox.wakes)
+		synctest.Wait()
+		if got := asked.Load(); got != 3 {
+			t.Errorf("%d attempts after the wake, want 3", got)
+		}
+		if got := strings.Count(log.String(), unconnected); got != 1 {
+			t.Errorf("%d log lines for one run of failures, want 1: %s", got, log)
+		}
+		end()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	})
+}
+
+func TestOnlyAJumpOfTheClockBeyondItsLimitIsAWake(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		inbox := newInbox(nil, logging.Discard())
+		var slept atomic.Int64
+		inbox.now = func() time.Time { return time.Now().Add(time.Duration(slept.Load())) }
+		ctx, end := context.WithCancel(t.Context())
+		defer end()
+		go inbox.watchClock(ctx)
+		synctest.Wait()
+		for _, tc := range []struct {
+			jump time.Duration
+			want int
+		}{{inbox.pace.jump, 0}, {inbox.pace.jump + 1, 1}} {
+			slept.Add(int64(tc.jump))
+			time.Sleep(inbox.pace.clock)
+			synctest.Wait()
+			if got := len(inbox.wakes); got != tc.want {
+				t.Errorf("%d wakes after a jump of %v, want %d", got, tc.jump, tc.want)
+			}
+		}
+	})
+}
+
+func TestTheFirstReadTellsAnUnreadSignInFromNone(t *testing.T) {
+	locked, empty := newWorld(t, "token-refresh"), newWorld(t, "")
+	locked.vault.lock(errors.New("locked"))
+	for name, tc := range map[string]struct {
+		inbox *Inbox
+		want  error
+	}{
+		"a Keychain that cannot be read":   {locked.inbox, errUnread},
+		"a Keychain that holds no sign-in": {empty.inbox, notify.ErrSignedOut},
+		"no settings to sign in with":      {newInbox(&forwarder{signIn: SignedOut{}}, logging.Discard()), notify.ErrSignedOut},
+	} {
+		if _, _, err := tc.inbox.Read(t.Context()); !errors.Is(err, tc.want) {
+			t.Errorf("%s: %v, want %v", name, err, tc.want)
+		}
+	}
+}
+
 // A sign-out between the reader's first read and the start of Watch closes a channel nobody waits for.
 func TestAWatchThatStartsAfterASignOutSignals(t *testing.T) {
 	inbox := newInbox(&forwarder{signIn: SignedOut{}}, logging.Discard())
@@ -583,26 +667,15 @@ func TestNoAttemptToConnectOutlivesTheWatch(t *testing.T) {
 	for name, failure := range map[string]error{"ctx ends": nil, "a sign-out fails": errors.New("nobody reads")} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				client, err := newClient(logging.Discard())
-				if err != nil {
-					t.Fatal(err)
-				}
-				origin, err := ParseOrigin("https://factory.example")
-				if err != nil {
-					t.Fatal(err)
-				}
 				var attempts atomic.Int32
 				who := &leaving{source: "token", left: make(chan struct{})}
-				inbox := newInbox(&forwarder{
-					origin: origin, signIn: who, anonymous: client,
-					direct: httpclient.NewClientEngine(&http.Client{Transport: sender(func(r *http.Request) (*http.Response, error) {
-						attempts.Add(1)
-						defer attempts.Add(-1)
-						<-r.Context().Done()
-						time.Sleep(time.Second)
-						return nil, r.Context().Err()
-					})}),
-				}, logging.Discard())
+				inbox := inboxOver(t, who, io.Discard, func(r *http.Request) (*http.Response, error) {
+					attempts.Add(1)
+					defer attempts.Add(-1)
+					<-r.Context().Done()
+					time.Sleep(time.Second)
+					return nil, r.Context().Err()
+				})
 				ctx, end := context.WithCancel(t.Context())
 				defer end()
 				done := make(chan error, 1)

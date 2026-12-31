@@ -561,6 +561,28 @@ func TestAFailedSignOutStillSaysThatTheKeychainHoldsAnUnreadSignIn(t *testing.T)
 	w.expect(w.session(http.MethodPost), stateSignedIn, "", "")
 }
 
+func TestOnlyASignOutThatSucceedsAnnouncesTheEndOfAnUnreadSignIn(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.vault.lock(errors.New("locked"))
+	changed := w.signIn.Changed()
+	announced := func() bool {
+		select {
+		case <-changed:
+			return true
+		default:
+			return false
+		}
+	}
+	w.vault.fail(errors.New("locked"))
+	if err := w.signIn.End(t.Context()); err == nil || announced() {
+		t.Errorf("a sign-out that fails: %v, announced: %v", err, announced())
+	}
+	w.vault.fail(nil)
+	if err := w.signIn.End(t.Context()); err != nil || !announced() {
+		t.Errorf("a sign-out: %v, announced: %v", err, announced())
+	}
+}
+
 func TestASignInTheKeychainCouldNotGiveIsTakenUpBySigningIn(t *testing.T) {
 	w := newWorld(t, "token-refresh")
 	w.vault.lock(errors.New("locked"))

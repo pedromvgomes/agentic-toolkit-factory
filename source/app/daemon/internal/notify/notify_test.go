@@ -5,9 +5,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -21,7 +23,7 @@ import (
 type bench struct {
 	t        *testing.T
 	path     string
-	out      *bytes.Buffer
+	out, log *bytes.Buffer
 	signals  chan struct{}
 	inbox    []Item
 	settings Settings
@@ -50,9 +52,9 @@ func (b *bench) read(context.Context) ([]Item, Settings, error) {
 // start starts the daemon anew, and with it Run.
 func (b *bench) start() {
 	b.t.Helper()
-	b.out = &bytes.Buffer{}
+	b.out, b.log = &bytes.Buffer{}, &bytes.Buffer{}
 	b.signals = make(chan struct{}, 1)
-	b.notifier = New(b.path, b.out, logging.Discard())
+	b.notifier = New(b.path, b.out, logTo(b.log))
 	ctx, cancel := context.WithCancel(b.t.Context())
 	done := make(chan error, 1)
 	go func() { done <- b.notifier.Run(ctx, b.signals, b.read) }()
@@ -70,6 +72,27 @@ func (b *bench) restart() {
 	b.stop()
 	b.start()
 }
+
+// logTo returns a logger that writes to log.
+func logTo(log *bytes.Buffer) *logging.Logger {
+	return logging.Wrap(slog.NewTextHandler(log, nil), logging.HandlerOptions{})
+}
+
+// logged checks that log holds only records of messages, one of each in their order.
+func logged(t *testing.T, log *bytes.Buffer, messages ...string) {
+	t.Helper()
+	lines := slices.Collect(strings.Lines(log.String()))
+	if !slices.EqualFunc(lines, messages, strings.Contains) {
+		t.Errorf("log %q, want %q", lines, messages)
+	}
+}
+
+const (
+	unloaded  = "the handled notifications cannot be read"
+	unkept    = "the handled notifications cannot be kept"
+	unremoved = "the handled notifications cannot be removed"
+	unread    = "the inbox cannot be read for notifications"
+)
 
 // signal sets the inbox to the items of ids and signals it.
 func (b *bench) signal(ids ...string) {
@@ -214,9 +237,11 @@ func TestADamagedFileIsAFirstRun(t *testing.T) {
 		b.inbox = items("old", "a")
 		b.restart()
 		b.want("count 2")
+		logged(b.t, b.log, unloaded)
 		b.inbox = items("old", "a", "b")
 		b.restart()
 		b.want("count 3", "notify b")
+		logged(b.t, b.log)
 	})
 }
 
@@ -359,6 +384,30 @@ func TestAFailedReadChangesNothingAndIsRepeated(t *testing.T) {
 	})
 }
 
+func TestEachRunOfFailedReadsIsLoggedOnce(t *testing.T) {
+	run(t, func(b *bench) {
+		b.err = errors.New("offline")
+		b.wake()
+		b.wake()
+		logged(b.t, b.log, unread)
+		b.err = nil
+		b.wake()
+		b.err = errors.New("offline")
+		b.wake()
+		logged(b.t, b.log, unread, unread)
+	})
+}
+
+func TestNothingIsReadAfterTheEnd(t *testing.T) {
+	run(t, func(b *bench) {
+		b.stop()
+		if b.reads != 1 {
+			b.t.Errorf("%d reads, want only the first", b.reads)
+		}
+		b.start()
+	})
+}
+
 // A signal during a read is a change that its answer may lack.
 func TestReadsDoNotOverlapAndASignalDuringOneReadsAgain(t *testing.T) {
 	run(t, func(b *bench) {
@@ -398,6 +447,24 @@ func TestSignOutClearsAndForgets(t *testing.T) {
 		b.signal("of another account", "new")
 		b.want("count 2", "notify new")
 	})
+}
+
+func TestASignOutThatCannotForgetIsLogged(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "notifications.json")
+	var log bytes.Buffer
+	n := New(path, &bytes.Buffer{}, logTo(&log))
+	if err := n.SignOut(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	logged(t, &log)
+	// A folder that holds something is not removed as a file is.
+	if err := os.MkdirAll(filepath.Join(path, "something"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := n.SignOut(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	logged(t, &log, unremoved)
 }
 
 func TestAReadThatOutlastsItsSessionIsDropped(t *testing.T) {
@@ -451,10 +518,12 @@ func TestAnItemIsKeptBeforeItIsShown(t *testing.T) {
 
 func TestAFileThatCannotBeKeptIsWrittenLater(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "absent", "notifications.json")
-	n := New(path, &bytes.Buffer{}, logging.Discard())
+	var log bytes.Buffer
+	n := New(path, &bytes.Buffer{}, logTo(&log))
 	if err := n.apply(t.Context(), 0, items("a"), Settings{}); err != nil {
 		t.Fatal(err)
 	}
+	logged(t, &log, unkept)
 	if err := os.Mkdir(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}

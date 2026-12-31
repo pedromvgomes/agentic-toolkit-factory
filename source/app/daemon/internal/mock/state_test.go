@@ -232,6 +232,8 @@ func TestTheSettingsKeepWhatIsWritten(t *testing.T) {
 		change             func(*Settings)
 	}{
 		{http.MethodPut, kind, `{"enabled":true}`, http.StatusOK, func(s *Settings) { s.Kinds[3].Enabled = true }},
+		{http.MethodPut, "/api/v1/notifications/kinds/session_questions", `{"enabled":false}`, http.StatusOK,
+			func(s *Settings) { s.Kinds[0].Enabled = false }},
 		{http.MethodPut, quietHours, `{"from":"21:30","to":"07:15","timeZone":"Europe/Paris"}`, http.StatusOK,
 			func(s *Settings) { s.QuietHours = &QuietHours{"21:30", "07:15", "Europe/Paris"} }},
 		{http.MethodDelete, quietHours, "", http.StatusNoContent, func(s *Settings) { s.QuietHours = nil }},
