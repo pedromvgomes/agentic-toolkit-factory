@@ -446,11 +446,7 @@ func (g *Google) version(ctx context.Context, idToken string) (int, []byte, erro
 	if err != nil {
 		return 0, nil, err
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, g.origin.String()+"/api/v1/version", nil)
-	if err != nil {
-		return 0, nil, err
-	}
-	response, err := client.RoundTrip(request)
+	response, err := client.Get("/api/v1/version").Response(ctx)
 	if err != nil {
 		return 0, nil, err
 	}

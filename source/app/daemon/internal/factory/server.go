@@ -97,13 +97,14 @@ func newClient(logger *logging.Logger) (*httpclient.Client, error) {
 	)
 }
 
-// clientOf returns client with the tokens of source, which it sends to origin alone.
+// clientOf returns client with the tokens of source, which it sends to origin alone. A path is resolved
+// against origin.
 func clientOf(client *httpclient.Client, origin *url.URL, source httpclient.TokenSource) (*httpclient.Client, error) {
 	auth, err := httpclient.OAuth2(source, httpclient.WithOAuth2BoundOrigin(origin.String()))
 	if err != nil {
 		return nil, err
 	}
-	return client.With(httpclient.WithFilter(auth))
+	return client.With(httpclient.WithBaseURL(origin.String()), httpclient.WithFilter(auth))
 }
 
 // ParseOrigin returns the URL of server, which is an origin that a token may be sent to: anything but
@@ -165,12 +166,11 @@ func (f *forwarder) serve(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), answerTimeout)
 	defer cancel()
-	target := *r.URL
-	target.Scheme, target.Host = f.origin.Scheme, f.origin.Host
-	request, err := http.NewRequestWithContext(ctx, r.Method, target.String(), bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(ctx, r.Method, f.origin.String(), bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
+	request.URL.Path, request.URL.RawPath, request.URL.RawQuery = r.URL.Path, r.URL.RawPath, r.URL.RawQuery
 	copyHeaders(request.Header, r.Header, "Content-Type", "Accept", "If-None-Match")
 
 	response, err := client.RoundTrip(request)
