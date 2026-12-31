@@ -50,9 +50,12 @@ gmake dev-server
 The `api` Worker listens on `http://localhost:8787`. Leave it running. After a change to `.dev.vars`,
 start it again.
 
-Before you stop `dev-server`, quit the app with **Quit Factory** in the menu bar, or turn mock data on.
-Otherwise the app keeps sending the ID token to port 8787, where any program on the Mac, another account's
-included, can listen once `dev-server` has stopped.
+With mock data off and a loopback `server.url`, run the app only while your own `dev-server` holds port
+8787. Otherwise the app sends the ID token to whatever program listens there, another account's included.
+
+- Before you open the app, start `dev-server` and check that the `api` Worker listens on port 8787.
+- Before you stop `dev-server`, quit the app with **Quit Factory** in the menu bar, or turn mock data on.
+- While `server.url` is a loopback address, leave **Open at login** off, or mock data on.
 
 ## 4. The app's settings
 
