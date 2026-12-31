@@ -206,3 +206,9 @@ test('a read that works keeps its mode for one that fails', async () => {
 
   await expect(tauriHost().readState()).rejects.toMatchObject({ mockData: true })
 })
+
+test('a failed read with no mode kept counts mock data as on', async () => {
+  shell(() => Promise.reject('The daemon ended.'))
+
+  await expect(tauriHost().readState()).rejects.toMatchObject({ mockData: true })
+})

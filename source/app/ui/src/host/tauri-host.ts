@@ -35,7 +35,8 @@ async function session(method: 'GET' | 'POST' | 'DELETE' = 'GET'): Promise<Sessi
   return body
 }
 
-// The mode as the page last knew it, for when the shell cannot tell the state.
+// The mode as the page last knew it, for when the shell cannot tell the state. With none kept, mock data
+// may be on, so only a kept 'false' says it is off.
 const mockDataKey = 'factory.mockData'
 
 /** How often the daemon is asked while a sign-in waits for the browser. */
@@ -53,7 +54,7 @@ export function tauriHost(): Host {
         const { state: signIn, email, problem } = await session()
         return { ...state, signedIn: signIn === 'signed_in', email, signInProblem: problem && reasonOf(problem) }
       } catch (error) {
-        throw Object.assign(error as Error, { mockData: localStorage.getItem(mockDataKey) === 'true' })
+        throw Object.assign(error as Error, { mockData: localStorage.getItem(mockDataKey) !== 'false' })
       }
     },
     async setMockData(on) {
