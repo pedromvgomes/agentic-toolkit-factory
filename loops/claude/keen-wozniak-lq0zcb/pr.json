@@ -1880,16 +1880,124 @@
       "path": "docs/ARCHITECTURE.md",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:denial-of-service",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/workers/api/src/server.ts:80-86",
+        "docs/DEPLOY.md:119"
+      ],
+      "finding": {
+        "category": "security:denial-of-service",
+        "failure_scenario": "Somebody without an account learns the workers.dev host name and sends about 100,000 unauthenticated requests to /livez or /api/v1/version, which takes little more than one request a second over a day or minutes from a script. Each one invokes the Worker, even when it is answered 401. By docs/DEPLOY.md:103-108, every later request then fails with error 1027 until midnight UTC, the maintainer's included, and the attacker can repeat it daily. The entry point is the public fetch handler at source/server/workers/api/src/index.ts:21.",
+        "fingerprint": "aed32529b8fc",
+        "issue": "The change puts `api` on a public address on Cloudflare's free plan, where the whole account shares a fixed daily request allowance. Any anonymous caller can use it up, because the Google sign-in runs inside the Worker, so a refused request still counts as an invocation. The threat model lists the new public listener but neither treats exhaustion as a threat nor accepts it as a risk, and docs/DEPLOY.md describes the limit only as a matter of usage. The harm is loss of availability for the one legitimate user; no data is exposed. The unconfirmed step is Cloudflare's accounting, which I took from the limits in docs/DEPLOY.md and did not test.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
+        "roots": [
+          5108835042
+        ],
+        "severity": "AMBER",
+        "start_line": 18,
+        "suggestion": "Have the owner decide this. Either record it under Accepted risks with its condition (for example, while the API serves only its version and nothing depends on it), or plan a control in front of the Worker, such as a custom domain with a rate-limiting rule, before the API does real work. No guard inside the Worker helps, since the invocation is already counted."
+      },
+      "fingerprint": "aed32529b8fc",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "aac22b1e84261229f9c187b158326e4efff14f37",
+        "fingerprints": [
+          "b30966b89c73",
+          "708e3e0df78d"
+        ]
+      },
+      "line": 18,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Spending the free quota costs nothing but a version answer until the daily reset.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Only the version is served and no client calls the deployed address.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:280"
+      ],
+      "finding": {
+        "category": "security:threat-model-change",
+        "failure_scenario": "The maintainer dispatches .github/workflows/deploy_workers.yml (the workflow_dispatch entry point) for a release whose lockfile holds a compromised version of wrangler or one of its transitive packages, for example from a Dependabot patch update that merged unread. The Deploy step runs `make deploy-server` with CLOUDFLARE_API_TOKEN in its environment. The package uses the token to upload its own version of a Worker, which reads that Worker's secrets, or to alter both D1 databases. Under the edited document this counts as settled. Under the base document no such reach had been accepted, and the server's secrets were to be kept in Google Secret Manager.",
+        "fingerprint": "80bf004042c8",
+        "issue": "The change adds a newly accepted risk to the threat model and rewrites the rule on where server secrets live. review-notes/threat-model.md makes such an edit a finding for the owner to confirm. The new row accepts that a hostile dependency or tool of a released server runs with CLOUDFLARE_API_TOKEN, and so can replace every Worker, read every Worker secret and change both databases. The base document says the server's secrets 'belong in Google Secret Manager'. The new text makes them Cloudflare Worker secrets, which puts them within reach of that same token. The base already trusts vetted dependencies in every job that publishes or signs, and trusts Dependabot's updates. A dependency author therefore already holds the trusted position this relies on. What is new is the reach: the deploy token, the live server's secrets and its data. The question for the owner is whether that wider reach is accepted.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
+        "roots": [
+          5108835047
+        ],
+        "severity": "AMBER",
+        "start_line": 280,
+        "suggestion": "Have the owner explicitly confirm two things: the new accepted-risk row, and the move of the server's secrets (the Factory App's private key and client secret among them) from Google Secret Manager to Cloudflare Worker secrets. No code guard is needed if both are confirmed."
+      },
+      "fingerprint": "80bf004042c8",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "878f301c6e52cf46f7476ba3aa9430dbf3467425",
+        "fingerprints": [
+          "ded78e71a5e1",
+          "ce6a21c03f5f"
+        ]
+      },
+      "line": 280,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "The same accepted-risk row, cause and harm as the deploy risk the owner accepted.",
+      "risk": null,
+      "same_as": "a8e0fc8d93ee",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
-    "pass": 5,
-    "review_base": "b21b8338aac1afcbecdc6e872f6378a5ef051947",
-    "started": "2026-12-31T11:48:04Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
   "steps": [
@@ -1984,6 +2092,20 @@
       "head_before": "b21b8338aac1afcbecdc6e872f6378a5ef051947",
       "pass": 4,
       "recorded": "2026-12-31T11:44:31Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "80bf004042c8",
+        "aed32529b8fc"
+      ],
+      "head_after": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
+      "head_before": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
+      "pass": 5,
+      "recorded": "2026-12-31T11:49:28Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
