@@ -882,6 +882,52 @@
   "open": null,
   "origin_base": "2a93f6c086cd4e86a6167528b92547cb28c78397",
   "phase": "pr",
+  "questions": [
+    {
+      "closed": false,
+      "finding": "7b9003f05489",
+      "id": "3qaf7epgt5xz",
+      "options": [
+        "defer",
+        "direct",
+        "stop"
+      ],
+      "pass": 2
+    },
+    {
+      "closed": false,
+      "finding": "190bd8617adc",
+      "id": "4hbizcm4l57s",
+      "options": [
+        "defer",
+        "direct",
+        "stop"
+      ],
+      "pass": 2
+    },
+    {
+      "closed": false,
+      "finding": "45502e73ca95",
+      "id": "eawqszjvpnt2",
+      "options": [
+        "defer",
+        "direct",
+        "stop"
+      ],
+      "pass": 3
+    },
+    {
+      "closed": false,
+      "finding": "74f99620dd21",
+      "id": "wf4hbiawzjig",
+      "options": [
+        "defer",
+        "direct",
+        "stop"
+      ],
+      "pass": 3
+    }
+  ],
   "steps": [
     {
       "commits": [
