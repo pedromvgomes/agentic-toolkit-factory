@@ -117,6 +117,21 @@ test('a time that is not hours and minutes is not sent', async () => {
   expect(sent).toEqual([])
 })
 
+test('turning quiet hours off and on drops a time that was not saved, and what was said about it', async () => {
+  daemon()
+  const quiet = await toggle('Quiet hours')
+  await userEvent.clear(field('from'))
+  await userEvent.type(field('from'), '25:00{Enter}')
+
+  await userEvent.click(quiet)
+  await expect.poll(() => quiet.checked).toBe(false)
+  expect(announced()).toBe('')
+
+  await userEvent.click(quiet)
+  await expect.poll(() => quiet.checked).toBe(true)
+  expect(field('from').value).toBe('22:00')
+})
+
 test('a change that is refused is announced, and the switch stays as saved', async () => {
   const state = daemon()
   const kind = await toggle('Ready to merge')
