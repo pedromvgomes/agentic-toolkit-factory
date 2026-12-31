@@ -82,13 +82,17 @@ func TestServeListensOnLoopbackUntilInterrupted(t *testing.T) {
 		t.Errorf("status = %d, want 200", response.StatusCode)
 	}
 
+	// The notifier writes to a pipe, so the interrupt waits until the first event is there to be read.
+	if _, err := stdout.Peek(1); err != nil {
+		t.Fatal(err)
+	}
 	interrupts <- struct{}{}
 	rest, err := io.ReadAll(stdout)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rest) != 0 {
-		t.Errorf("stdout after the address = %q, want empty", rest)
+	if got := string(rest); got != "{\"event\":\"count\",\"count\":0}\n" {
+		t.Errorf("stdout after the address = %q, want the count of an empty inbox", got)
 	}
 	select {
 	case code := <-exit:

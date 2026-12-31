@@ -46,8 +46,27 @@ func (s *source) Token(context.Context) (httpclient.Token, error) {
 // signIn is a sign-in that a test starts and that Forget ends.
 type signIn struct {
 	factory.SignedOut
-	mu     sync.Mutex
-	source httpclient.TokenSource
+	mu      sync.Mutex
+	source  httpclient.TokenSource
+	changed chan struct{} // made when first asked for
+}
+
+func (s *signIn) Changed() <-chan struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.changed == nil {
+		s.changed = make(chan struct{})
+	}
+	return s.changed
+}
+
+// set makes source the one signed in. The caller holds mu.
+func (s *signIn) set(source httpclient.TokenSource) {
+	s.source = source
+	if s.changed != nil {
+		close(s.changed)
+		s.changed = nil
+	}
 }
 
 func (s *signIn) Source() httpclient.TokenSource {
@@ -60,14 +79,14 @@ func (s *signIn) Forget(_ context.Context, source httpclient.TokenSource) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.source == source {
-		s.source = nil
+		s.set(nil)
 	}
 }
 
 func (s *signIn) start(source httpclient.TokenSource) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.source = source
+	s.set(source)
 }
 
 func signedInWith(tokens ...string) *signIn { return &signIn{source: &source{tokens: tokens}} }
@@ -78,7 +97,8 @@ type received struct {
 	header            http.Header
 }
 
-// backend is a server that records every request and answers it with answer.
+// backend is a server that records every request and answers it with answer. What the daemon asks by itself,
+// for the notifications, gets a 404 and is not recorded.
 type backend struct {
 	*httptest.Server
 	mu       sync.Mutex
@@ -89,6 +109,11 @@ func newBackend(t *testing.T, answer http.HandlerFunc) *backend {
 	t.Helper()
 	b := &backend{}
 	b.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/inbox", "/api/v1/inbox/signals", "/api/v1/notifications/settings":
+			http.NotFound(w, r)
+			return
+		}
 		body, _ := io.ReadAll(r.Body)
 		b.mu.Lock()
 		b.requests = append(b.requests, received{r.Method, r.RequestURI, string(body), r.Header.Clone()})
@@ -115,8 +140,13 @@ func (b *backend) authorizations() []string {
 }
 
 func command(server string, who factory.SignIn) *spec.Command {
+	return commandKeeping(server, who, "")
+}
+
+// commandKeeping is command with handled as the file of what became of each notification.
+func commandKeeping(server string, who factory.SignIn, handled string) *spec.Command {
 	return newCommand(testCases, func(*logging.Logger) (factory.Settings, error) {
-		return factory.Settings{Server: server, SignIn: who}, nil
+		return factory.Settings{Server: server, SignIn: who, Handled: handled}, nil
 	})
 }
 

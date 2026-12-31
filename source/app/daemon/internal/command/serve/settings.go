@@ -13,6 +13,9 @@ import (
 	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/factory"
 )
 
+// handledFile keeps what became of each inbox item's notification, in configDir.
+const handledFile = "notifications.json"
+
 // configDir is the daemon's folder in the person's configuration folder.
 const configDir = "agtk-factory-app-daemon"
 
@@ -43,7 +46,9 @@ func googleSettings(logger *logging.Logger) (factory.Settings, error) {
 	if err != nil {
 		return factory.Settings{}, err
 	}
-	return factory.Settings{Server: file.Server.URL, SignIn: google}, nil
+	return factory.Settings{
+		Server: file.Server.URL, SignIn: google, Handled: filepath.Join(dir, configDir, handledFile),
+	}, nil
 }
 
 // namedKey finds the keys that an error of the config package names.

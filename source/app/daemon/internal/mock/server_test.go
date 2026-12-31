@@ -1,6 +1,7 @@
 package mock
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"io/fs"
@@ -28,9 +29,20 @@ var testCases = fstest.MapFS{"cases.yaml": {Data: []byte(`
     body: {kinds: []}
 `)}}
 
+// newServer returns the server of the mock of cases.
+func newServer(
+	ctx context.Context, cases fs.FS, addr string, origins []string, credential func() string, logger *logging.Logger,
+) (*http.Server, error) {
+	m, err := Load(ctx, cases)
+	if err != nil {
+		return nil, err
+	}
+	return m.Server(ctx, addr, origins, credential, logger)
+}
+
 func serve(t *testing.T, cases fs.FS, origins ...string) *httptest.Server {
 	t.Helper()
-	built, err := New(t.Context(), cases, "127.0.0.1:0", origins, nil, logging.Discard())
+	built, err := newServer(t.Context(), cases, "127.0.0.1:0", origins, nil, logging.Discard())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +92,7 @@ func TestARouteAnswersWithoutCredentialsAndWithAny(t *testing.T) {
 }
 
 func TestAnEmptyCredentialAdmitsNobody(t *testing.T) {
-	built, err := New(t.Context(), testCases, "127.0.0.1:0", nil, func() string { return "" }, logging.Discard())
+	built, err := newServer(t.Context(), testCases, "127.0.0.1:0", nil, func() string { return "" }, logging.Discard())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +216,7 @@ func TestTheBuiltInCasesFitTheContract(t *testing.T) {
 
 func TestACaseThatDoesNotFitTheContractIsNamed(t *testing.T) {
 	cases := fstest.MapFS{"wrong.yaml": {Data: []byte("- operation: noSuchOperation\n  response: {}\n")}}
-	_, err := New(t.Context(), cases, "127.0.0.1:0", nil, nil, logging.Discard())
+	_, err := newServer(t.Context(), cases, "127.0.0.1:0", nil, nil, logging.Discard())
 	if err == nil || !strings.Contains(err.Error(), "wrong.yaml") || !strings.Contains(err.Error(), "noSuchOperation") {
 		t.Errorf("err = %v", err)
 	}

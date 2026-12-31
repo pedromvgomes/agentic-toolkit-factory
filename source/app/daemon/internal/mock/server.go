@@ -45,17 +45,6 @@ func Load(ctx context.Context, cases fs.FS) (*Mock, error) {
 	return m, nil
 }
 
-// New returns the server of the mock Load returns for cases, as Server does.
-func New(
-	ctx context.Context, cases fs.FS, addr string, origins []string, credential func() string, logger *logging.Logger,
-) (*http.Server, error) {
-	m, err := Load(ctx, cases)
-	if err != nil {
-		return nil, err
-	}
-	return m.Server(ctx, addr, origins, credential, logger)
-}
-
 // Server returns the server of the contract's operations and of the routes that change the mock's inbox.
 // A nil credential asks no caller for credentials. Otherwise every request, but for a CORS preflight
 // from one of origins, needs the bearer token credential returns, and an empty one admits nobody. A

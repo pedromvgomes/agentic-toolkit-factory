@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,9 +26,28 @@ const (
 type daemon struct {
 	address    string
 	interrupts chan struct{}
-	stdout     *bufio.Reader
-	stderr     bytes.Buffer // read only after wait
+	events     *output       // what follows the address on standard output
+	drained    chan struct{} // closed once events holds everything
+	stderr     bytes.Buffer  // read only after wait
 	exit       chan int
+}
+
+// output is a text that is written while it is read.
+type output struct {
+	mu   sync.Mutex
+	text bytes.Buffer
+}
+
+func (o *output) Write(p []byte) (int, error) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.text.Write(p)
+}
+
+func (o *output) String() string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.text.String()
 }
 
 // start runs "serve --mock --port 0" with args and stdin, and returns once it prints its address.
@@ -41,18 +61,25 @@ func start(t *testing.T, stdin io.Reader, args ...string) *daemon {
 func startCommand(t *testing.T, command *spec.Command, stdin io.Reader, args ...string) *daemon {
 	t.Helper()
 	reader, writer := io.Pipe()
-	d := &daemon{interrupts: make(chan struct{}, 1), stdout: bufio.NewReader(reader), exit: make(chan int, 1)}
+	d := &daemon{
+		interrupts: make(chan struct{}, 1), events: &output{}, drained: make(chan struct{}), exit: make(chan int, 1),
+	}
 	go func() {
 		env := &spec.Env{Stdin: stdin, Stdout: writer, Stderr: &d.stderr, Interrupts: d.interrupts}
 		code := executeCommand(command, env, append([]string{"--port", "0"}, args...)...)
 		_ = writer.Close()
 		d.exit <- code
 	}()
-	line, err := d.stdout.ReadString('\n')
+	stdout := bufio.NewReader(reader)
+	line, err := stdout.ReadString('\n')
 	if err != nil {
 		t.Fatalf("no address printed: %v", err)
 	}
 	d.address = strings.TrimSuffix(line, "\n")
+	go func() {
+		defer close(d.drained)
+		_, _ = io.Copy(d.events, stdout)
+	}()
 	return d
 }
 
@@ -67,11 +94,8 @@ func (d *daemon) wait(t *testing.T) string {
 	case <-time.After(10 * time.Second):
 		t.Fatal("serve did not end")
 	}
-	rest, err := io.ReadAll(d.stdout)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return d.address + string(rest) + d.stderr.String()
+	<-d.drained
+	return d.address + d.events.String() + d.stderr.String()
 }
 
 // request sends a request whose headers are the name and value pairs, "Host" included, and returns

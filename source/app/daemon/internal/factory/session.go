@@ -56,6 +56,9 @@ func NotConfigured(message string) SignedOut {
 // Source returns nil.
 func (SignedOut) Source() httpclient.TokenSource { return nil }
 
+// Changed returns nil.
+func (SignedOut) Changed() <-chan struct{} { return nil }
+
 // Forget does nothing.
 func (SignedOut) Forget(context.Context, httpclient.TokenSource) {}
 

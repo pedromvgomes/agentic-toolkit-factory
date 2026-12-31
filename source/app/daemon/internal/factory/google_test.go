@@ -130,6 +130,7 @@ type world struct {
 	t                *testing.T
 	google, factory  *httptest.Server
 	handler          http.Handler
+	inbox            *Inbox
 	signIn           *Google
 	vault            *vault
 	log              *output
@@ -229,12 +230,12 @@ func (w *world) start() {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	server, err := New(w.t.Context(), Settings{Server: w.factory.URL, SignIn: w.signIn}, "127.0.0.1:4710",
+	server, inbox, err := New(w.t.Context(), Settings{Server: w.factory.URL, SignIn: w.signIn}, "127.0.0.1:4710",
 		[]string{page}, func() string { return credential }, logger)
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	w.handler = server.Handler
+	w.handler, w.inbox = server.Handler, inbox
 }
 
 func (w *world) openBrowser(_ context.Context, address string) error {
