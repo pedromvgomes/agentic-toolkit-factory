@@ -969,9 +969,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-edit",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -1022,9 +1023,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -1073,9 +1075,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:shutdown-budget",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:128-143",
@@ -1139,9 +1142,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:context-cancellation",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/go.mod:16",
@@ -1190,9 +1194,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/Cargo.lock:3714-3716",
@@ -1270,43 +1275,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "7e90873f28da442b2b69065b9ce53c7a8cf85598",
-    "locks": {
-      "24bc3924e4ee": {
-        "verdict": "agree"
-      },
-      "2e42d89bb344": {
-        "verdict": "agree"
-      },
-      "365d418be42a": {
-        "verdict": "agree"
-      },
-      "6f9d13f62357": {
-        "verdict": "agree"
-      },
-      "ccff970ed437": {
-        "verdict": "agree"
-      }
-    },
-    "pass": 4,
-    "review_base": null,
-    "started": "2026-12-31T22:15:59Z",
-    "step": "check",
-    "violations": [
-      {
-        "at": "2026-12-31T22:17:20Z",
-        "errors": [
-          "'6f9d13f62357': a fix reported for a dismissal the check did not overturn",
-          "'365d418be42a': a fix reported for a dismissal the check did not overturn",
-          "'24bc3924e4ee': a fix reported for a dismissal the check did not overturn",
-          "'ccff970ed437': a fix reported for a dismissal the check did not overturn",
-          "'2e42d89bb344': a fix reported for a dismissal the check did not overturn"
-        ],
-        "head": "7e90873f28da442b2b69065b9ce53c7a8cf85598"
-      }
-    ]
-  },
+  "open": null,
   "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
   "steps": [
@@ -1403,6 +1372,23 @@
       "pass": 4,
       "recorded": "2026-12-31T22:15:42Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "24bc3924e4ee",
+        "2e42d89bb344",
+        "365d418be42a",
+        "6f9d13f62357",
+        "ccff970ed437"
+      ],
+      "head_after": "7e90873f28da442b2b69065b9ce53c7a8cf85598",
+      "head_before": "7e90873f28da442b2b69065b9ce53c7a8cf85598",
+      "pass": 4,
+      "recorded": "2026-12-31T22:17:30Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
