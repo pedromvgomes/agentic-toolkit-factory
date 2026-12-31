@@ -525,9 +525,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/index.ts:12-19",
@@ -922,9 +923,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "Makefile:532",
@@ -973,9 +975,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:denial-of-service",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/server.ts:8-63",
@@ -1231,9 +1234,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "performance:missing-deadline",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".github/workflows/deploy_workers.yml:14-20",
@@ -1281,9 +1285,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "the same place, cause, harm and party as the accepted App key risk",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:241-243"
@@ -1331,9 +1336,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "unsure match only: pass 5 also rests on the secret-storage rule at docs/THREAT_MODEL.md:241-243, which the owner accepted under 12ed287fffa1 and 48d132b64142 rather than a8e0fc8d93ee; no code or rule needs changing, the owner confirms that the two acceptances settle it",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "overturn",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:280"
@@ -1373,7 +1379,7 @@
       "not_worth_because": null,
       "not_worth_fixing": false,
       "origin": "introduced",
-      "outcome": "dismissed",
+      "outcome": "unfixed",
       "pass": 3,
       "path": "docs/THREAT_MODEL.md",
       "reachable_by": null,
@@ -1388,9 +1394,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "Makefile:532",
@@ -1516,9 +1523,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:denial-of-service",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/server.ts:80-86",
@@ -1573,9 +1581,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "the same place, cause, harm and party as the accepted App key risk",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:241-243"
@@ -1623,9 +1632,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:secret-storage-rule",
+      "check_reason": "the same place, cause, harm and party as the accepted App key risk",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:241-243"
@@ -1673,9 +1683,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk-added",
+      "check_reason": "the same row and scenario as the accepted deploy risk",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:280"
@@ -1730,9 +1741,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "the same row and scenario as the accepted deploy risk",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:280"
@@ -1787,9 +1799,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "Makefile:532",
@@ -1885,9 +1898,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:denial-of-service",
+      "check_reason": "the scenario rests on a future edit or costs nobody anything, as the code shows",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/server.ts:80-86",
@@ -1942,9 +1956,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "unsure match only: pass 5 also rests on the secret-storage rule at docs/THREAT_MODEL.md:241-243, which the owner accepted under 12ed287fffa1 and 48d132b64142 rather than a8e0fc8d93ee; no code or rule needs changing, the owner confirms that the two acceptances settle it",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "overturn",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:280"
@@ -1984,7 +1999,7 @@
       "not_worth_because": null,
       "not_worth_fixing": false,
       "origin": "introduced",
-      "outcome": "dismissed",
+      "outcome": "unfixed",
       "pass": 5,
       "path": "docs/THREAT_MODEL.md",
       "reachable_by": null,
@@ -1997,13 +2012,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
-    "pass": 5,
-    "review_base": null,
-    "started": "2026-12-31T11:49:30Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
   "steps": [
@@ -2114,6 +2123,29 @@
       "recorded": "2026-12-31T11:49:28Z",
       "step": "pass",
       "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "0a03200b8a7c",
+        "12ed287fffa1",
+        "80bf004042c8",
+        "9143a216be59",
+        "a8e0fc8d93ee",
+        "ae39c1520e44",
+        "aed32529b8fc",
+        "b1488910a037",
+        "bb00d90ef580"
+      ],
+      "head_after": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
+      "head_before": "a9eebf92fa5b2bf361a410a36903f42f0663d868",
+      "pass": 5,
+      "recorded": "2026-12-31T11:51:50Z",
+      "step": "check",
+      "unfixed": [
+        "80bf004042c8"
+      ],
       "warnings": []
     }
   ],
