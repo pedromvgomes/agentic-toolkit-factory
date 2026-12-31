@@ -82,6 +82,11 @@ dropped: nothing of it is built or planned, so this document does not cover it.
   development sign-in. This covers nothing else: with an `https` server, another account of the machine
   is not trusted, and a request to a port of the daemon or of a sign-in is
   [untrusted](#untrusted-input) in every case.
+- **People with write access to a covered repository**, with the text of its issues and what a
+  session does with it. Whoever opened an issue can edit it without write access, so an issue is
+  trusted only when everybody who wrote or edited it has write access.
+- **One Google account**, the one on the API's allowlist, with every route of the API
+  ([ADR 0005](adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md)).
 
 Trust in a party does not extend to the content of a change under review. That is untrusted whoever
 wrote it.
