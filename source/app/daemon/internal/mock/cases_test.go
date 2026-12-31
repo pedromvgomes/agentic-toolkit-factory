@@ -349,6 +349,99 @@ type node struct {
 	Items []node `json:"items"`
 }
 
+type execution struct {
+	ID         string `json:"id"`
+	Action     string `json:"action"`
+	Repository string `json:"repository"`
+	Title      string `json:"title"`
+	WorkID     string `json:"workId"`
+	Status     string `json:"status"`
+	QueuedAt   string `json:"queuedAt"`
+	Initiative *ref   `json:"initiative"`
+	Feature    *ref   `json:"feature"`
+}
+
+// plannedWork returns the crate at new_work of each piece of work that has one, by its workId.
+func plannedWork(executions []execution) map[string]crate {
+	latest, written := map[string]execution{}, map[string]bool{}
+	for _, e := range executions {
+		if e.Action != "plan" {
+			continue
+		}
+		written[e.WorkID] = written[e.WorkID] || e.Initiative != nil
+		if e.Status != "cancelled" && e.QueuedAt > latest[e.WorkID].QueuedAt {
+			latest[e.WorkID] = e
+		}
+	}
+	crates := map[string]crate{}
+	for work, e := range latest {
+		placed := crate{Repository: e.Repository, Title: e.Title, ExecutionID: e.ID}
+		switch e.Status {
+		case "waiting":
+			placed.State = "waiting"
+		case "queued", "running", "paused":
+			placed.State = "running"
+		case "failed", "blocked", "lost":
+			if written[work] {
+				continue
+			}
+			placed.State = "stopped"
+		default:
+			continue
+		}
+		crates[work] = placed
+	}
+	return crates
+}
+
+func TestAPieceOfPlannedWorkHasOneCrate(t *testing.T) {
+	plan := func(id, work, status string, initiative *ref) execution {
+		return execution{ID: id, Action: "plan", WorkID: work, Title: "Same title", Status: status, QueuedAt: id, Initiative: initiative}
+	}
+	written := &ref{Number: 1}
+	for name, test := range map[string]struct {
+		executions []execution
+		want       map[string]string
+	}{
+		"a live session that wrote its Initiative stays": {
+			[]execution{plan("1", "a", "running", written), plan("2", "b", "waiting", written)},
+			map[string]string{"a": "running 1", "b": "waiting 2"},
+		},
+		"a later attempt takes the place of a stopped one": {
+			[]execution{plan("2", "a", "queued", nil), plan("1", "a", "failed", nil)},
+			map[string]string{"a": "running 2"},
+		},
+		"a cancelled attempt leaves the work stopped": {
+			[]execution{plan("2", "a", "cancelled", nil), plan("1", "a", "lost", nil)},
+			map[string]string{"a": "stopped 1"},
+		},
+		"a third attempt after a cancelled one shares the crate": {
+			[]execution{plan("3", "a", "blocked", nil), plan("2", "a", "cancelled", nil), plan("1", "a", "failed", nil)},
+			map[string]string{"a": "stopped 3"},
+		},
+		"work with the same title keeps its own crate": {
+			[]execution{plan("2", "b", "running", nil), plan("1", "a", "failed", nil)},
+			map[string]string{"a": "stopped 1", "b": "running 2"},
+		},
+		"work whose Initiative is written does not stop": {
+			[]execution{plan("2", "a", "cancelled", written), plan("1", "a", "failed", nil), plan("3", "b", "failed", written)},
+			map[string]string{},
+		},
+		"finished work leaves": {
+			[]execution{plan("2", "a", "succeeded", written), plan("1", "a", "failed", nil)},
+			map[string]string{},
+		},
+	} {
+		got := map[string]string{}
+		for work, placed := range plannedWork(test.executions) {
+			got[work] = placed.State + " " + placed.ExecutionID
+		}
+		if !reflect.DeepEqual(got, test.want) {
+			t.Errorf("%s: %v, want %v", name, got, test.want)
+		}
+	}
+}
+
 // The narrowed cases keep the crates of the repository asked for: an Initiative in the narrowed
 // backlog holds work of other repositories too.
 func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
@@ -393,17 +486,7 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 			} `json:"pullRequests"`
 		}
 		var executions struct {
-			Executions []struct {
-				ID         string `json:"id"`
-				Action     string `json:"action"`
-				Repository string `json:"repository"`
-				Title      string `json:"title"`
-				Status     string `json:"status"`
-				QueuedAt   string `json:"queuedAt"`
-				Initiative *ref   `json:"initiative"`
-				Replaces   string `json:"replaces"`
-				Feature    *ref   `json:"feature"`
-			} `json:"executions"`
+			Executions []execution `json:"executions"`
 		}
 		get("/api/v1/summary", &summary)
 		get("/api/v1/inbox", &inbox)
@@ -501,30 +584,12 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 			}
 			place("detailing", placed)
 		}
-		replaced := map[string]bool{}
 		for _, execution := range executions.Executions {
-			if execution.Action == "plan" && execution.Status != "cancelled" {
-				replaced[execution.Replaces] = true
+			if (execution.Action == "plan") != (execution.WorkID != "") {
+				t.Errorf("%q: %s is a %s with the workId %q", narrowed, execution.ID, execution.Action, execution.WorkID)
 			}
 		}
-		for _, execution := range executions.Executions {
-			if execution.Action != "plan" {
-				continue
-			}
-			placed := crate{Repository: execution.Repository, Title: execution.Title, ExecutionID: execution.ID}
-			switch execution.Status {
-			case "waiting":
-				placed.State = "waiting"
-			case "queued", "running", "paused":
-				placed.State = "running"
-			case "failed", "blocked", "lost":
-				if execution.Initiative != nil || replaced[execution.ID] {
-					continue
-				}
-				placed.State = "stopped"
-			default:
-				continue
-			}
+		for _, placed := range plannedWork(executions.Executions) {
 			place("new_work", placed)
 		}
 
@@ -572,19 +637,74 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 	}
 }
 
-func TestAPlanMayNameTheExecutionItReplaces(t *testing.T) {
+func TestAPlanMayNameTheWorkItPlansAgain(t *testing.T) {
 	const plan = `"action":"plan","startId":"91c6f0d2-5e7a-4b38-8d14-c2a90b7e3f65",` +
 		`"repository":"pedromvgomes/agentic-toolkit","request":"Report what the reviews cost"`
 	const detail = `"action":"detail","issue":{"repository":"pedromvgomes/agentic-toolkit","number":358}`
 	server := serve(t, Cases)
 	for body, status := range map[string]int{
 		`{` + plan + `}`: http.StatusCreated,
-		`{` + plan + `,"replaces":"exec-plan-review-cost-1"}`:          http.StatusCreated,
-		`{` + plan + `,"replaces":"` + strings.Repeat("x", 201) + `"}`: http.StatusBadRequest,
-		`{` + detail + `,"replaces":"exec-plan-review-cost-1"}`:        http.StatusBadRequest,
+		`{` + plan + `,"workId":"work-review-cost"}`:                 http.StatusCreated,
+		`{` + plan + `,"workId":"` + strings.Repeat("x", 201) + `"}`: http.StatusBadRequest,
+		`{` + plan + `,"replaces":"exec-plan-review-cost-1"}`:        http.StatusBadRequest,
+		`{` + detail + `,"workId":"work-review-cost"}`:               http.StatusBadRequest,
 	} {
 		if response, answer := call(t, server, http.MethodPost, "/api/v1/executions", body); response.StatusCode != status {
 			t.Errorf("%s: %d %s, want %d", body, response.StatusCode, answer, status)
+		}
+	}
+}
+
+// The contract's examples and the mock's cases are two datasets. A start that names a piece of work
+// is queued only while that work is stopped, so the example of one names stopped work in both.
+func TestTheExampleThatPlansAgainNamesStoppedWork(t *testing.T) {
+	type list struct {
+		Executions []execution `json:"executions"`
+	}
+	type examples[T any] struct {
+		Content map[string]struct {
+			Examples map[string]struct {
+				Value T `json:"value"`
+			} `json:"examples"`
+		} `json:"content"`
+	}
+	var document struct {
+		Paths map[string]struct {
+			Get struct {
+				Responses map[string]json.RawMessage `json:"responses"`
+			} `json:"get"`
+			Post struct {
+				RequestBody json.RawMessage `json:"requestBody"`
+			} `json:"post"`
+		} `json:"paths"`
+	}
+	decode := func(from []byte, into any) {
+		t.Helper()
+		if err := json.Unmarshal(from, into); err != nil {
+			t.Fatal(err)
+		}
+	}
+	decode(restapi.Document, &document)
+	path := document.Paths["/api/v1/executions"]
+	var starts examples[struct {
+		Repository string `json:"repository"`
+		WorkID     string `json:"workId"`
+	}]
+	var lists examples[list]
+	decode(path.Post.RequestBody, &starts)
+	decode(path.Get.Responses["200"], &lists)
+	var cases list
+	_, body := call(t, serve(t, Cases), http.MethodGet, "/api/v1/executions", "")
+	decode([]byte(body), &cases)
+
+	start := starts.Content["application/json"].Examples["plan_again"].Value
+	for dataset, executions := range map[string][]execution{
+		"contract": lists.Content["application/json"].Examples["all_repositories"].Value.Executions,
+		"mock":     cases.Executions,
+	} {
+		placed := plannedWork(executions)[start.WorkID]
+		if placed.State != "stopped" || placed.Repository != start.Repository {
+			t.Errorf("%s: plan_again names %q in %s, whose crate is %s", dataset, start.WorkID, start.Repository, show(placed))
 		}
 	}
 }

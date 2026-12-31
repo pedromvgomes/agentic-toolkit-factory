@@ -14,5 +14,5 @@ Schemas and descriptions under `contracts/rest-api/`, the daemon's mock cases in
 
 ## Example
 
-A retry of a failed plan names it in `replaces`. A later plan with the same title and no `replaces` is
-another piece of work.
+A plan that plans a piece of work again names its `workId`. A later plan with the same title and no
+`workId` is another piece of work.

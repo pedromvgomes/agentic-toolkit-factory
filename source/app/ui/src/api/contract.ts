@@ -61,6 +61,8 @@ export interface paths {
          * Start a detailing or a planning session
          * @description Queues an Execution that details a Feature or plans work. Starting is safe to repeat: a Feature with a detailing Execution that has not ended answers with that one, and so does a startId that was used before, whatever the rest of the body says. Implementing and reviewing cannot be started here.
          *
+         *     A plan that names no workId is a new piece of work. One that names a workId plans that work again, and is queued only while the work is stopped, as the `new_work` station of the summary decides it. The Factory checks that and queues the Execution in one step, so of two starts that plan the same work again, one is queued and the other is refused with work_not_stopped.
+         *
          *     A session reads issues and comments only through the Factory. At every read, the Factory withholds text unless it can tell that everybody who wrote or edited it has write access to a covered repository. Any other start is refused when it names an issue whose text it would withhold, or a closed issue.
          *
          *     Closing an issue the start names cancels the Execution while it is queued, with an outcome that names the issue.
@@ -1612,7 +1614,7 @@ export interface components {
              *
              *     | Station | Work with a crate | `state` |
              *     |---|---|---|
-             *     | `new_work` | Each `plan` Execution that is `queued`, `running`, `waiting` or `paused`, with or without an `initiative`. Each `failed`, `blocked` or `lost` one with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`, unless a `plan` Execution that is not `cancelled` names it in `replaces`, in which case it has no crate. One started without `replaces` is another piece of work, whatever its request says. A `cancelled` or `succeeded` one has no crate |
+             *     | `new_work` | Each piece of work that `plan` Executions carry as their `workId`, while the state beside gives it one. Its latest Execution, by `queuedAt` and leaving out `cancelled` ones, is the crate | `waiting` when that Execution is `waiting`; `running` when `queued`, `running` or `paused`; both with or without an `initiative`. `stopped` when it is `failed`, `blocked` or `lost` and no Execution of the work, `cancelled` ones included, has an `initiative`. In any other case the work has no crate |
              *     | `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item, or whose latest `detail` Execution, by `queuedAt`, is `queued`, `running`, `waiting` or `paused`. Each `needs_detailing` or `needs_information` item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |
              *     | `backlog` | Each `read_and_queue` item | `waiting` |
              *     | `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |
@@ -1675,8 +1677,8 @@ export interface components {
             endedAt?: string;
             /** @description The Initiative that a planning session wrote, once it has. */
             initiative?: components["schemas"]["IssueRef"];
-            /** @description The id of the plan Execution that this one was started in place of. Present on a plan Execution whose start named one. */
-            replaces?: string;
+            /** @description The piece of work that a plan Execution plans. Present on every plan Execution and on no other. The Factory gives a new one to a start that names none, and every Execution that plans the work again has the same one. */
+            workId?: string;
             /** @description Present while it waits. */
             waitingFor?: {
                 kind: components["schemas"]["QuestionKind"];
@@ -1746,8 +1748,8 @@ export interface components {
             request?: string;
             /** @description The issues to plan from, in any covered repository. Several are findings with one cause. */
             issues?: components["schemas"]["IssueNumberRef"][];
-            /** @description The id of the plan Execution that this one is started in place of. It is in the same repository and is failed, blocked or lost; any other id is answered with execution_not_found. The request and the issues may differ from its own. Absent, this is another piece of work. */
-            replaces?: string;
+            /** @description The piece of work to plan again, as its plan Executions carry it. One that no plan Execution of the repository carries is answered with work_not_found, and one that is not stopped with work_not_stopped. The request and the issues may differ from those of earlier Executions. Absent, this is another piece of work, whatever its request says. */
+            workId?: string;
         } | {
             request: unknown;
         } | {
@@ -2989,7 +2991,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {unknown} */
-                        code?: "issue_not_found" | "repository_not_available" | "execution_not_found";
+                        code?: "issue_not_found" | "repository_not_available" | "work_not_found";
                     };
                 };
             };
@@ -3002,7 +3004,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {unknown} */
-                        code?: "not_a_feature" | "nothing_to_detail" | "issue_closed" | "untrusted_author" | "github_not_connected" | "github_connection_expired";
+                        code?: "not_a_feature" | "nothing_to_detail" | "issue_closed" | "untrusted_author" | "work_not_stopped" | "github_not_connected" | "github_connection_expired";
                     };
                 };
             };

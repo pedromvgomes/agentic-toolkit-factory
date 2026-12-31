@@ -755,10 +755,10 @@
                         "waiting": 3,
                         "paused": 0,
                         "succeeded": 2,
-                        "failed": 0,
-                        "blocked": 0,
-                        "lost": 0,
-                        "cancelled": 0
+                        "failed": 1,
+                        "blocked": 1,
+                        "lost": 1,
+                        "cancelled": 1
                       },
                       "pullRequests": {
                         "needs_you": 3,
@@ -774,13 +774,25 @@
                       "stations": [
                         {
                           "station": "new_work",
-                          "count": 1,
+                          "count": 3,
                           "crates": [
                             {
                               "state": "waiting",
                               "repository": "pedromvgomes/agentic-toolkit-factory",
                               "title": "Start an Execution from the apps",
                               "executionId": "exec-plan-start"
+                            },
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Report what the reviews cost",
+                              "executionId": "exec-plan-review-cost-2"
+                            },
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Report what the reviews cost",
+                              "executionId": "exec-plan-weekly-cost"
                             }
                           ]
                         },
@@ -1374,6 +1386,7 @@
                           "action": "plan",
                           "repository": "pedromvgomes/agentic-toolkit-factory",
                           "title": "Start an Execution from the apps",
+                          "workId": "work-plan-start",
                           "startedBy": "person",
                           "status": "waiting",
                           "harnesses": [
@@ -1530,6 +1543,66 @@
                           "queuedAt": "2026-12-13T16:30:00Z",
                           "startedAt": "2026-12-13T16:31:00Z",
                           "endedAt": "2026-12-13T16:40:00Z"
+                        },
+                        {
+                          "id": "exec-plan-review-cost-3",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Report what the reviews cost",
+                          "workId": "work-review-cost",
+                          "startedBy": "person",
+                          "status": "cancelled",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-13T14:00:00Z",
+                          "startedAt": "2026-12-13T14:01:00Z",
+                          "endedAt": "2026-12-13T14:20:00Z"
+                        },
+                        {
+                          "id": "exec-plan-review-cost-2",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Report what the reviews cost",
+                          "workId": "work-review-cost",
+                          "startedBy": "person",
+                          "status": "blocked",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-13T11:00:00Z",
+                          "startedAt": "2026-12-13T11:01:00Z",
+                          "endedAt": "2026-12-13T11:20:00Z"
+                        },
+                        {
+                          "id": "exec-plan-review-cost-1",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Show what a review costs",
+                          "workId": "work-review-cost",
+                          "startedBy": "person",
+                          "status": "failed",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-13T10:00:00Z",
+                          "startedAt": "2026-12-13T10:01:00Z",
+                          "endedAt": "2026-12-13T10:20:00Z"
+                        },
+                        {
+                          "id": "exec-plan-weekly-cost",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Report what the reviews cost",
+                          "workId": "work-weekly-cost",
+                          "startedBy": "person",
+                          "status": "lost",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-12T09:00:00Z",
+                          "startedAt": "2026-12-12T09:01:00Z",
+                          "endedAt": "2026-12-12T09:20:00Z"
                         }
                       ]
                     }
@@ -1543,6 +1616,7 @@
                           "action": "plan",
                           "repository": "pedromvgomes/agentic-toolkit-factory",
                           "title": "Start an Execution from the apps",
+                          "workId": "work-plan-start",
                           "startedBy": "person",
                           "status": "waiting",
                           "harnesses": [
@@ -1592,7 +1666,7 @@
       "post": {
         "operationId": "startExecution",
         "summary": "Start a detailing or a planning session",
-        "description": "Queues an Execution that details a Feature or plans work. Starting is safe to repeat: a Feature with a detailing Execution that has not ended answers with that one, and so does a startId that was used before, whatever the rest of the body says. Implementing and reviewing cannot be started here.\n\nA session reads issues and comments only through the Factory. At every read, the Factory withholds text unless it can tell that everybody who wrote or edited it has write access to a covered repository. Any other start is refused when it names an issue whose text it would withhold, or a closed issue.\n\nClosing an issue the start names cancels the Execution while it is queued, with an outcome that names the issue.\n\nA start carries no bodyHash, so the text a session reads may differ from what the maintainer read. The session is told to have its plan approved before it writes the items, and the Factory does not enforce it.",
+        "description": "Queues an Execution that details a Feature or plans work. Starting is safe to repeat: a Feature with a detailing Execution that has not ended answers with that one, and so does a startId that was used before, whatever the rest of the body says. Implementing and reviewing cannot be started here.\n\nA plan that names no workId is a new piece of work. One that names a workId plans that work again, and is queued only while the work is stopped, as the `new_work` station of the summary decides it. The Factory checks that and queues the Execution in one step, so of two starts that plan the same work again, one is queued and the other is refused with work_not_stopped.\n\nA session reads issues and comments only through the Factory. At every read, the Factory withholds text unless it can tell that everybody who wrote or edited it has write access to a covered repository. Any other start is refused when it names an issue whose text it would withhold, or a closed issue.\n\nClosing an issue the start names cancels the Execution while it is queued, with an outcome that names the issue.\n\nA start carries no bodyHash, so the text a session reads may differ from what the maintainer read. The session is told to have its plan approved before it writes the items, and the Factory does not enforce it.",
         "x-features": [
           67,
           68,
@@ -1645,13 +1719,13 @@
                   }
                 },
                 "plan_again": {
-                  "summary": "Plan again in place of a session that failed, with the request reworded.",
+                  "summary": "Plan a piece of work again after its session stopped, with the request reworded.",
                   "value": {
                     "action": "plan",
                     "startId": "91c6f0d2-5e7a-4b38-8d14-c2a90b7e3f65",
                     "repository": "pedromvgomes/agentic-toolkit",
                     "request": "Report what the reviews cost",
-                    "replaces": "exec-plan-review-cost-1"
+                    "workId": "work-review-cost"
                   }
                 }
               }
@@ -1677,6 +1751,7 @@
                       "action": "plan",
                       "repository": "pedromvgomes/agentic-toolkit-factory",
                       "title": "Start an Execution from the apps",
+                      "workId": "work-plan-start",
                       "startedBy": "person",
                       "status": "waiting",
                       "harnesses": [
@@ -1738,6 +1813,7 @@
                       "action": "plan",
                       "repository": "pedromvgomes/agentic-toolkit-factory",
                       "title": "Start an Execution from the apps",
+                      "workId": "work-plan-start",
                       "startedBy": "person",
                       "status": "queued",
                       "harnesses": [
@@ -1785,7 +1861,7 @@
                           "enum": [
                             "issue_not_found",
                             "repository_not_available",
-                            "execution_not_found"
+                            "work_not_found"
                           ]
                         }
                       }
@@ -1810,12 +1886,12 @@
                       "detail": "The repository is not covered"
                     }
                   },
-                  "execution_not_found": {
+                  "work_not_found": {
                     "value": {
                       "title": "Not Found",
                       "status": 404,
-                      "code": "execution_not_found",
-                      "detail": "The repository has no such planning Execution to replace"
+                      "code": "work_not_found",
+                      "detail": "The repository has no such piece of work to plan again"
                     }
                   }
                 }
@@ -1843,6 +1919,7 @@
                             "nothing_to_detail",
                             "issue_closed",
                             "untrusted_author",
+                            "work_not_stopped",
                             "github_not_connected",
                             "github_connection_expired"
                           ]
@@ -1883,6 +1960,14 @@
                       "status": 409,
                       "code": "untrusted_author",
                       "detail": "Somebody without write access wrote or edited the text"
+                    }
+                  },
+                  "work_not_stopped": {
+                    "value": {
+                      "title": "Conflict",
+                      "status": 409,
+                      "code": "work_not_stopped",
+                      "detail": "The piece of work is being planned or needs no more planning"
                     }
                   },
                   "github_not_connected": {
@@ -13159,7 +13244,7 @@
           },
           "stations": {
             "type": "array",
-            "description": "What stands at each station: always six entries, in the order `new_work`, `detailing`,\n`backlog`, `build`, `review`, `merge`. A piece of work has one crate. The server\ndecides where work stands, so a client places nothing itself.\n\nAn item here is a Backlog item, never a Feature or an Initiative, and its status is\none of the contract's `StatusKind`. A pull request is on the line when its state is\n`needs_you`, `moving` or `ready`.\n\n| Station | Work with a crate | `state` |\n|---|---|---|\n| `new_work` | Each `plan` Execution that is `queued`, `running`, `waiting` or `paused`, with or without an `initiative`. Each `failed`, `blocked` or `lost` one with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`, unless a `plan` Execution that is not `cancelled` names it in `replaces`, in which case it has no crate. One started without `replaces` is another piece of work, whatever its request says. A `cancelled` or `succeeded` one has no crate |\n| `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item, or whose latest `detail` Execution, by `queuedAt`, is `queued`, `running`, `waiting` or `paused`. Each `needs_detailing` or `needs_information` item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |\n| `backlog` | Each `read_and_queue` item | `waiting` |\n| `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |\n| `review` | Each `needs_you` or `moving` pull request | `needs_you`: the `state` of its inbox entry, `waiting` or `stopped`. `moving`: `running` |\n| `merge` | Each `ready` pull request, releases included | `ready` |\n\n- `queued` and `blocked` items, `held` and `merged` pull requests and closed items are\n  not on the line. An `in_review` item is there only through its pull request.\n- A `stopped` item stays at `build` even when its inbox entry is a decision that is\n  `waiting`, and even when it has a pull request; that pull request then has no crate.\n- Any other item whose pull request is on the line has no crate of its own: the pull\n  request is the crate, and carries the item's `issue` when known.\n- A Feature's `detailing` crate takes no crate from its items: its detailed items\n  have crates of their own further on.\n- A `review` Execution adds no crate.\n- A free slot is not a crate; `dispatch` holds the slots.",
+            "description": "What stands at each station: always six entries, in the order `new_work`, `detailing`,\n`backlog`, `build`, `review`, `merge`. A piece of work has one crate. The server\ndecides where work stands, so a client places nothing itself.\n\nAn item here is a Backlog item, never a Feature or an Initiative, and its status is\none of the contract's `StatusKind`. A pull request is on the line when its state is\n`needs_you`, `moving` or `ready`.\n\n| Station | Work with a crate | `state` |\n|---|---|---|\n| `new_work` | Each piece of work that `plan` Executions carry as their `workId`, while the state beside gives it one. Its latest Execution, by `queuedAt` and leaving out `cancelled` ones, is the crate | `waiting` when that Execution is `waiting`; `running` when `queued`, `running` or `paused`; both with or without an `initiative`. `stopped` when it is `failed`, `blocked` or `lost` and no Execution of the work, `cancelled` ones included, has an `initiative`. In any other case the work has no crate |\n| `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item, or whose latest `detail` Execution, by `queuedAt`, is `queued`, `running`, `waiting` or `paused`. Each `needs_detailing` or `needs_information` item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |\n| `backlog` | Each `read_and_queue` item | `waiting` |\n| `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |\n| `review` | Each `needs_you` or `moving` pull request | `needs_you`: the `state` of its inbox entry, `waiting` or `stopped`. `moving`: `running` |\n| `merge` | Each `ready` pull request, releases included | `ready` |\n\n- `queued` and `blocked` items, `held` and `merged` pull requests and closed items are\n  not on the line. An `in_review` item is there only through its pull request.\n- A `stopped` item stays at `build` even when its inbox entry is a decision that is\n  `waiting`, and even when it has a pull request; that pull request then has no crate.\n- Any other item whose pull request is on the line has no crate of its own: the pull\n  request is the crate, and carries the item's `issue` when known.\n- A Feature's `detailing` crate takes no crate from its items: its detailed items\n  have crates of their own further on.\n- A `review` Execution adds no crate.\n- A free slot is not a crate; `dispatch` holds the slots.",
             "minItems": 6,
             "maxItems": 6,
             "items": {
@@ -13278,10 +13363,9 @@
             "$ref": "#/components/schemas/IssueRef",
             "description": "The Initiative that a planning session wrote, once it has."
           },
-          "replaces": {
+          "workId": {
             "type": "string",
-            "maxLength": 200,
-            "description": "The id of the plan Execution that this one was started in place of. Present on a plan Execution whose start named one."
+            "description": "The piece of work that a plan Execution plans. Present on every plan Execution and on no other. The Factory gives a new one to a start that names none, and every Execution that plans the work again has the same one."
           },
           "waitingFor": {
             "type": "object",
@@ -13482,10 +13566,10 @@
               "$ref": "#/components/schemas/IssueNumberRef"
             }
           },
-          "replaces": {
+          "workId": {
             "type": "string",
             "maxLength": 200,
-            "description": "The id of the plan Execution that this one is started in place of. It is in the same repository and is failed, blocked or lost; any other id is answered with execution_not_found. The request and the issues may differ from its own. Absent, this is another piece of work."
+            "description": "The piece of work to plan again, as its plan Executions carry it. One that no plan Execution of the repository carries is answered with work_not_found, and one that is not stopped with work_not_stopped. The request and the issues may differ from those of earlier Executions. Absent, this is another piece of work, whatever its request says."
           }
         }
       },

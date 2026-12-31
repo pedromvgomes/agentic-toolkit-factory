@@ -102,6 +102,7 @@ paths:
                         action: plan
                         repository: pedromvgomes/agentic-toolkit-factory
                         title: Start an Execution from the apps
+                        workId: work-plan-start
                         startedBy: person
                         status: waiting
                         harnesses: [claude]
@@ -169,6 +170,50 @@ paths:
                         queuedAt: '2026-12-13T16:30:00Z'
                         startedAt: '2026-12-13T16:31:00Z'
                         endedAt: '2026-12-13T16:40:00Z'
+                      - id: exec-plan-review-cost-3
+                        action: plan
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Report what the reviews cost
+                        workId: work-review-cost
+                        startedBy: person
+                        status: cancelled
+                        harnesses: [claude]
+                        queuedAt: '2026-12-13T14:00:00Z'
+                        startedAt: '2026-12-13T14:01:00Z'
+                        endedAt: '2026-12-13T14:20:00Z'
+                      - id: exec-plan-review-cost-2
+                        action: plan
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Report what the reviews cost
+                        workId: work-review-cost
+                        startedBy: person
+                        status: blocked
+                        harnesses: [claude]
+                        queuedAt: '2026-12-13T11:00:00Z'
+                        startedAt: '2026-12-13T11:01:00Z'
+                        endedAt: '2026-12-13T11:20:00Z'
+                      - id: exec-plan-review-cost-1
+                        action: plan
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Show what a review costs
+                        workId: work-review-cost
+                        startedBy: person
+                        status: failed
+                        harnesses: [claude]
+                        queuedAt: '2026-12-13T10:00:00Z'
+                        startedAt: '2026-12-13T10:01:00Z'
+                        endedAt: '2026-12-13T10:20:00Z'
+                      - id: exec-plan-weekly-cost
+                        action: plan
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Report what the reviews cost
+                        workId: work-weekly-cost
+                        startedBy: person
+                        status: lost
+                        harnesses: [claude]
+                        queuedAt: '2026-12-12T09:00:00Z'
+                        startedAt: '2026-12-12T09:01:00Z'
+                        endedAt: '2026-12-12T09:20:00Z'
                 narrowed:
                   summary: repository=pedromvgomes/agentic-toolkit-factory
                   value:
@@ -177,6 +222,7 @@ paths:
                         action: plan
                         repository: pedromvgomes/agentic-toolkit-factory
                         title: Start an Execution from the apps
+                        workId: work-plan-start
                         startedBy: person
                         status: waiting
                         harnesses: [claude]
@@ -198,6 +244,13 @@ paths:
         Feature with a detailing Execution that has not ended answers with that one, and so does a
         startId that was used before, whatever the rest of the body says. Implementing and
         reviewing cannot be started here.
+
+
+        A plan that names no workId is a new piece of work. One that names a workId plans that work
+        again, and is queued only while the work is stopped, as the `new_work` station of the
+        summary decides it. The Factory checks that and queues the Execution in one step, so of two
+        starts that plan the same work again, one is queued and the other is refused with
+        work_not_stopped.
 
 
         A session reads issues and comments only through the Factory. At every read, the Factory
@@ -248,13 +301,13 @@ paths:
                     - repository: pedromvgomes/agentic-toolkit
                       number: 382
               plan_again:
-                summary: Plan again in place of a session that failed, with the request reworded.
+                summary: Plan a piece of work again after its session stopped, with the request reworded.
                 value:
                   action: plan
                   startId: 91c6f0d2-5e7a-4b38-8d14-c2a90b7e3f65
                   repository: pedromvgomes/agentic-toolkit
                   request: Report what the reviews cost
-                  replaces: exec-plan-review-cost-1
+                  workId: work-review-cost
       responses:
         '201':
           description: The Execution is queued.
@@ -270,6 +323,7 @@ paths:
                     action: plan
                     repository: pedromvgomes/agentic-toolkit-factory
                     title: Start an Execution from the apps
+                    workId: work-plan-start
                     startedBy: person
                     status: queued
                     harnesses: [claude]
@@ -295,6 +349,7 @@ paths:
                     action: plan
                     repository: pedromvgomes/agentic-toolkit-factory
                     title: Start an Execution from the apps
+                    workId: work-plan-start
                     startedBy: person
                     status: waiting
                     harnesses: [claude]
@@ -329,15 +384,15 @@ paths:
                   - type: object
                     properties:
                       code:
-                        enum: [issue_not_found, repository_not_available, execution_not_found]
+                        enum: [issue_not_found, repository_not_available, work_not_found]
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
                   value: {title: Not Found, status: 404, code: issue_not_found, detail: No covered repository holds the issue}
                 repository_not_available:
                   value: {title: Not Found, status: 404, code: repository_not_available, detail: The repository is not covered}
-                execution_not_found:
-                  value: {title: Not Found, status: 404, code: execution_not_found, detail: The repository has no such planning Execution to replace}
+                work_not_found:
+                  value: {title: Not Found, status: 404, code: work_not_found, detail: The repository has no such piece of work to plan again}
         '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The session cannot start and nothing is queued.
@@ -349,7 +404,7 @@ paths:
                   - type: object
                     properties:
                       code:
-                        enum: [not_a_feature, nothing_to_detail, issue_closed, untrusted_author, github_not_connected, github_connection_expired]
+                        enum: [not_a_feature, nothing_to_detail, issue_closed, untrusted_author, work_not_stopped, github_not_connected, github_connection_expired]
                 unevaluatedProperties: false
               examples:
                 not_a_feature:
@@ -360,6 +415,8 @@ paths:
                   value: {title: Conflict, status: 409, code: issue_closed, detail: The issue is closed}
                 untrusted_author:
                   value: {title: Conflict, status: 409, code: untrusted_author, detail: Somebody without write access wrote or edited the text}
+                work_not_stopped:
+                  value: {title: Conflict, status: 409, code: work_not_stopped, detail: The piece of work is being planned or needs no more planning}
                 github_not_connected:
                   value: {title: Conflict, status: 409, code: github_not_connected, detail: GitHub is not connected}
                 github_connection_expired:
@@ -1221,12 +1278,12 @@ schemas:
       initiative:
         $ref: '../common.yaml#/schemas/IssueRef'
         description: The Initiative that a planning session wrote, once it has.
-      replaces:
+      workId:
         type: string
-        maxLength: 200
         description: >-
-          The id of the plan Execution that this one was started in place of. Present on a plan
-          Execution whose start named one.
+          The piece of work that a plan Execution plans. Present on every plan Execution and on no
+          other. The Factory gives a new one to a start that names none, and every Execution that
+          plans the work again has the same one.
       waitingFor:
         type: object
         description: Present while it waits.
@@ -1475,14 +1532,14 @@ schemas:
         minItems: 1
         maxItems: 100
         items: {$ref: '#/schemas/IssueNumberRef'}
-      replaces:
+      workId:
         type: string
         maxLength: 200
         description: >-
-          The id of the plan Execution that this one is started in place of. It is in the same
-          repository and is failed, blocked or lost; any other id is answered with
-          execution_not_found. The request and the issues may differ from its own. Absent, this is
-          another piece of work.
+          The piece of work to plan again, as its plan Executions carry it. One that no plan
+          Execution of the repository carries is answered with work_not_found, and one that is not
+          stopped with work_not_stopped. The request and the issues may differ from those of
+          earlier Executions. Absent, this is another piece of work, whatever its request says.
   Answer:
     description: The maintainer's answer, in the form the kind of what was asked takes.
     oneOf:
