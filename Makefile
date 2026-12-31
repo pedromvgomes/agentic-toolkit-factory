@@ -391,7 +391,7 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 
 .PHONY: install-server check-server-imports generate-contracts build-contracts test-contracts
 .PHONY: build-store test-store build-github test-github build-api test-api build-server dev-server
-.PHONY: build-github-sync test-github-sync build-sessions test-sessions
+.PHONY: build-github-sync test-github-sync build-sessions test-sessions deploy-server
 
 # The Workers that build-server bundles and dev-server runs.
 SERVER_WORKERS := api github-sync sessions
@@ -505,6 +505,33 @@ build-server: ## Bundle each Worker of source/server, and hold it to Cloudflare'
 	    echo "::error::the $$worker Worker is over $(WORKER_MAX_KIB) KiB, or its size was not printed" >&2
 	    exit 1
 	  fi
+	done
+
+# Deploys to the Cloudflare account of CLOUDFLARE_ACCOUNT_ID with the token of CLOUDFLARE_API_TOKEN, both
+# databases' migrations first. A Worker is deployed after the one its service binding names, which must
+# exist. Each committed configuration holds local database ids: wrangler gets a copy with the ids of the
+# account's databases of those names.
+deploy-server: export WRANGLER_SEND_METRICS := false
+deploy-server: ## Migrate the databases and deploy the Workers; deploy_workers.yml runs it
+	: "$${RELEASE_VERSION:?}" "$${RELEASE_COMMIT:?}" "$${API_HOST:?}"
+	cd source/server
+	databases="$$(cd workers/api && node_modules/.bin/wrangler d1 list --json)"
+	github_id="$$(jq -er '.[] | select(.name == "agtk-factory-github") | .uuid' <<<"$$databases")"
+	factory_id="$$(jq -er '.[] | select(.name == "agtk-factory") | .uuid' <<<"$$databases")"
+	for worker in $(SERVER_WORKERS); do
+	  sed -e "s/00000000-0000-0000-0000-000000000001/$$github_id/" \
+	    -e "s/00000000-0000-0000-0000-000000000002/$$factory_id/" \
+	    "workers/$$worker/wrangler.jsonc" >"workers/$$worker/wrangler.deploy.jsonc"
+	done
+	for database in agtk-factory-github agtk-factory; do
+	  (cd workers/api && node_modules/.bin/wrangler d1 migrations apply "$$database" --remote --config wrangler.deploy.jsonc)
+	done
+	for worker in github-sync api sessions; do
+	  vars=()
+	  if [ "$$worker" = api ]; then
+	    vars=(--var "APP_VERSION:$$RELEASE_VERSION" --var "APP_COMMIT:$$RELEASE_COMMIT" --var "APP_ALLOWED_HOST:$$API_HOST")
+	  fi
+	  (cd "workers/$$worker" && node_modules/.bin/wrangler deploy --config wrangler.deploy.jsonc --tag "$$RELEASE_VERSION" $${vars[@]+"$${vars[@]}"})
 	done
 
 # ---- contracts ----------------------------------------------------------------------------------

@@ -1,0 +1,100 @@
+# Deploys the server's Workers from a release of source/server (ADR 0012). The maintainer dispatches it
+# on `main` with the release's tag; nothing else starts it. docs/DEPLOY.md is the runbook.
+#
+# What is deployed comes from `main` alone: the newest commit that wrote a release plan listing
+# source/server, at the version that plan names. The tag never chooses the commit: a tag that is missing
+# or on another commit stops the deploy, as after a revert or an edit of the plan.
+#
+# The `release` environment, which only `main` may use, holds:
+#   secrets    CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   variables  API_HOST, the host name the api Worker is reached at
+#
+# No expression is expanded into a script: the scripts read every value from `env:`.
+name: deploy-workers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to deploy, source/server/vX.Y.Z.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-workers
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      # The whole history, so that the newest release plan on main is there.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: release
+        name: Check out the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          # origin/main, not GITHUB_SHA: a run that is run again keeps the commit it was dispatched at.
+          commits="$(git log --format=%H origin/main -- .toleo/release.yaml)"
+          commit= version=
+          for candidate in $commits; do
+            plan="$(git show "${candidate}:.toleo/release.yaml")"
+            version="$(yq '.releases[] | select(.path == "source/server") | .version' <<<"$plan")"
+            if [[ -n "$version" ]]; then
+              commit="$candidate"
+              break
+            fi
+          done
+          if [[ ! "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::main has no release of source/server"
+            exit 1
+          fi
+          newest="source/server/${version}"
+          if [[ "$TAG" != "$newest" ]]; then
+            echo "::error::only the newest release, ${newest}, can be deployed"
+            exit 1
+          fi
+          # A failed release run leaves a release whose Release is not public.
+          if [[ "$(gh release view "$newest" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "false" ]]; then
+            echo "::error::the release of ${newest} is not published"
+            exit 1
+          fi
+          if [[ "$(git rev-parse --verify "refs/tags/${newest}^{commit}")" != "$commit" ]]; then
+            echo "::error::${newest} is not on the commit that released it"
+            exit 1
+          fi
+          git checkout --detach "$commit"
+          echo "version=${version#v}" >> "$GITHUB_OUTPUT"
+          echo "commit=${commit}" >> "$GITHUB_OUTPUT"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: source/server/package.json
+
+      # No cache: nothing another run wrote reaches the job that holds the token.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - run: make install-server
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_HOST: ${{ vars.API_HOST }}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+          RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
+        run: make deploy-server

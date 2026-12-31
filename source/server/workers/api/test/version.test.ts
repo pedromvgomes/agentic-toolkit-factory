@@ -57,3 +57,25 @@ describe("GET /api/v1/version", () => {
     expect((await get(["0.2.0", "abc"], await etagOf("0.1.0", "abc"))).status).toBe(200);
   });
 });
+
+test("serves the allowed host and refuses another named host", async () => {
+  const worker = toWorker(
+    createServer(
+      bearerAuthenticator(async () => userPrincipal("maintainer")),
+      () => true,
+      "0.1.0",
+      "e9077b3",
+      "api.example.com",
+    ),
+  );
+  const status = async (host: string) =>
+    (
+      await worker.fetch(
+        new Request(`https://${host}/api/v1/version`, { headers: { authorization: "Bearer token" } }),
+        {},
+        { waitUntil: () => {} },
+      )
+    ).status;
+  expect(await status("api.example.com")).toBe(200);
+  expect(await status("other.example.com")).toBe(421);
+});

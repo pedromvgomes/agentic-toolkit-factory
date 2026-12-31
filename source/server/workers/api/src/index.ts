@@ -8,10 +8,14 @@ import { createServer } from "./server.ts";
 const defaults: AuthSettings = { googleClientIds: [], allowedEmail: "" };
 const host = Host.forWorker({ defaults, envPrefix: "APP" });
 
-// The bindings that name the release.
-const { APP_VERSION, APP_COMMIT } = env as { APP_VERSION?: string; APP_COMMIT?: string };
+// The bindings a deployment sets: the release, and the host name the Worker is reached at.
+const { APP_VERSION, APP_COMMIT, APP_ALLOWED_HOST } = env as {
+  APP_VERSION?: string;
+  APP_COMMIT?: string;
+  APP_ALLOWED_HOST?: string;
+};
 
 const { authenticator, authorizer } = googleSignIn(host);
-const server = createServer(authenticator, authorizer, APP_VERSION, APP_COMMIT);
+const server = createServer(authenticator, authorizer, APP_VERSION, APP_COMMIT, APP_ALLOWED_HOST);
 
 export default workerBuilder(server).hostedBy(host).build();
