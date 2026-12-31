@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -470,6 +471,11 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 				place("backlog", itemCrate("waiting", item))
 			}
 		}
+		for _, item := range backlog.Unparented {
+			if item.Status.Kind == "needs_detailing" || item.Status.Kind == "needs_information" {
+				place("detailing", itemCrate("idle", item))
+			}
+		}
 		for _, feature := range features {
 			placed := itemCrate("idle", feature)
 			latest := ""
@@ -525,11 +531,15 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 		}
 
 		states := []string{"waiting", "running", "ready", "idle", "stopped"}
+		// A crate with neither a pull request nor an issue has no number and sorts last.
 		number := func(c crate) int {
-			if c.PullRequest != nil {
+			switch {
+			case c.PullRequest != nil:
 				return c.PullRequest.Number
+			case c.Issue != nil:
+				return c.Issue.Number
 			}
-			return c.Issue.Number
+			return math.MaxInt
 		}
 		var stations []string
 		for _, station := range summary.Stations {
@@ -547,23 +557,15 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 			if station.Count != count {
 				t.Errorf("%q: %s counts %d, want %d", narrowed, name, station.Count, count)
 			}
-			switch name {
-			case "new_work", "detailing":
-				for _, placed := range want[name] {
-					if !slices.ContainsFunc(station.Crates, func(c crate) bool { return reflect.DeepEqual(c, placed) }) {
-						t.Errorf("%q: %s lacks %s", narrowed, name, show(placed))
-					}
-				}
-			default:
-				slices.SortFunc(want[name], func(a, b crate) int {
-					return cmp.Or(
-						cmp.Compare(slices.Index(states, a.State), slices.Index(states, b.State)),
-						cmp.Compare(a.Repository, b.Repository),
-						cmp.Compare(number(a), number(b)))
-				})
-				if len(station.Crates)+len(want[name]) > 0 && !reflect.DeepEqual(station.Crates, want[name]) {
-					t.Errorf("%q: %s holds %s, want %s", narrowed, name, show(station.Crates), show(want[name]))
-				}
+			slices.SortFunc(want[name], func(a, b crate) int {
+				return cmp.Or(
+					cmp.Compare(slices.Index(states, a.State), slices.Index(states, b.State)),
+					cmp.Compare(a.Repository, b.Repository),
+					cmp.Compare(number(a), number(b)),
+					cmp.Compare(a.ExecutionID, b.ExecutionID))
+			})
+			if len(station.Crates)+len(want[name]) > 0 && !reflect.DeepEqual(station.Crates, want[name]) {
+				t.Errorf("%q: %s holds %s, want %s", narrowed, name, show(station.Crates), show(want[name]))
 			}
 		}
 		if order := []string{"new_work", "detailing", "backlog", "build", "review", "merge"}; !slices.Equal(stations, order) {
