@@ -564,3 +564,86 @@ func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 		}
 	})
 }
+
+// A sign-out between the reader's first read and the start of Watch closes a channel nobody waits for.
+func TestAWatchThatStartsAfterASignOutSignals(t *testing.T) {
+	inbox := newInbox(&forwarder{signIn: SignedOut{}}, logging.Discard())
+	ctx, end := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- inbox.Watch(ctx, func(context.Context) error { return nil }) }()
+	within(t, "the signal", inbox.Signals())
+	end()
+	if err := within(t, "the end", done); err != nil {
+		t.Error(err)
+	}
+}
+
+// A line logged after the end would be written to an output whose owner has stopped using it.
+func TestNoAttemptToConnectOutlivesTheWatch(t *testing.T) {
+	for name, failure := range map[string]error{"ctx ends": nil, "a sign-out fails": errors.New("nobody reads")} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client, err := newClient(logging.Discard())
+				if err != nil {
+					t.Fatal(err)
+				}
+				origin, err := ParseOrigin("https://factory.example")
+				if err != nil {
+					t.Fatal(err)
+				}
+				var attempts atomic.Int32
+				who := &leaving{source: "token", left: make(chan struct{})}
+				inbox := newInbox(&forwarder{
+					origin: origin, signIn: who, anonymous: client,
+					direct: httpclient.NewClientEngine(&http.Client{Transport: sender(func(r *http.Request) (*http.Response, error) {
+						attempts.Add(1)
+						defer attempts.Add(-1)
+						<-r.Context().Done()
+						time.Sleep(time.Second)
+						return nil, r.Context().Err()
+					})}),
+				}, logging.Discard())
+				ctx, end := context.WithCancel(t.Context())
+				defer end()
+				done := make(chan error, 1)
+				go func() {
+					err := inbox.Watch(ctx, func(context.Context) error { return failure })
+					if got := attempts.Load(); got != 0 {
+						t.Errorf("%d attempts run after the end", got)
+					}
+					done <- err
+				}()
+				synctest.Wait()
+				if got := attempts.Load(); got != 1 {
+					t.Fatalf("%d attempts run, want 1", got)
+				}
+				if failure == nil {
+					end()
+				} else {
+					close(who.left)
+				}
+				if err := <-done; !errors.Is(err, failure) {
+					t.Errorf("Watch: %v, want %v", err, failure)
+				}
+			})
+		})
+	}
+}
+
+// leaving is somebody who is signed in until left is closed.
+type leaving struct {
+	SignedOut
+	source issued
+	left   chan struct{}
+}
+
+func (l *leaving) Changed() <-chan struct{} { return l.left }
+
+func (l *leaving) Source() httpclient.TokenSource {
+	select {
+	case <-l.left:
+		return nil
+	default:
+		return &l.source
+	}
+}

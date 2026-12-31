@@ -96,8 +96,15 @@ func TestTheServersInboxIsReadAtTheStartAndClearedAtASignOut(t *testing.T) {
 	go func() { _, _ = io.WriteString(input, credential+"\n") }()
 	d := startCommand(t, commandKeeping(server.URL, who, handled), stdin, "--credential-stdin")
 	d.says(t, `{"event":"count","count":2}`)
-	if _, err := os.Stat(handled); err != nil {
-		t.Errorf("what was handled is not kept: %v", err)
+	// The count is written before what was handled is kept.
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+		_, err := os.Stat(handled)
+		if err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("what was handled is not kept: %v", err)
+		}
 	}
 	who.start(nil)
 	d.says(t, `{"event":"count","count":2}`, `{"event":"count","count":0}`)

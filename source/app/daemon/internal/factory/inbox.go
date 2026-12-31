@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -139,27 +140,33 @@ func (i *Inbox) get(ctx context.Context, source httpclient.TokenSource, path str
 	return nil
 }
 
-// Watch signals until ctx ends: when somebody signs in or out, when the server says that the inbox
-// changed, when the connection it says so on is made again, after each attempt at it that fails, and when
-// the machine wakes. It calls signOut once a sign-in has ended, and returns the error signOut returns. It
-// is called once, beside a reader that reads at once.
+// Watch signals until ctx ends: at once when nobody is signed in, when somebody signs in or out, when the
+// server says that the inbox changed, when the connection it says so on is made again, after each attempt
+// at it that fails, and when the machine wakes. It calls signOut once a sign-in has ended, and returns the
+// error signOut returns. It is called once, beside a reader that reads at once. What it started has ended
+// when it returns, so nothing is logged after it.
 func (i *Inbox) Watch(ctx context.Context, signOut func(context.Context) error) error {
-	go i.watchClock(ctx)
+	var running sync.WaitGroup
+	defer running.Wait()
+	ctx, stop := context.WithCancel(ctx)
+	defer stop() // before the wait, which an error of signOut reaches while the caller's ctx goes on
+	running.Go(func() { i.watchClock(ctx) })
 	for first := true; ctx.Err() == nil; first = false {
 		// Taken before the source, so that no change after it is missed.
 		changed := i.forward.signIn.Changed()
 		source := i.forward.signIn.Source()
-		if !first {
-			if source == nil {
-				if err := signOut(ctx); err != nil {
-					return err
-				}
+		if !first && source == nil {
+			if err := signOut(ctx); err != nil {
+				return err
 			}
+		}
+		// The reader may have read before a sign-out that Watch started too late to see.
+		if !first || source == nil {
 			i.signal()
 		}
 		session, end := context.WithCancel(ctx)
 		if source != nil {
-			go i.keepConnected(session, source)
+			running.Go(func() { i.keepConnected(session, source) })
 		}
 		select {
 		case <-changed:
