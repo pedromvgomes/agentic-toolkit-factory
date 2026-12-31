@@ -40,7 +40,7 @@ var problemUnread = &Problem{Code: codeSignInFailed, Message: "The sign-in could
 
 // problemUnkept is the problem of an account whose refresh token the Keychain did not take.
 var problemUnkept = &Problem{Code: codeSignInFailed, Message: "The sign-in could not be kept in the Keychain. " +
-	"It ends when the app closes."}
+	"At the next start the app may be signed out, or signed in with an earlier sign-in. Sign out removes what is stored."}
 
 // secretStore is the part of keychain.Store that Google uses.
 type secretStore interface {

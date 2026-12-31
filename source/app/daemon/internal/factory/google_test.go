@@ -331,6 +331,20 @@ func TestASignInTheKeychainDoesNotKeepSaysSo(t *testing.T) {
 	}
 }
 
+func TestASignInTheKeychainDoesNotKeepDoesNotPromiseToEnd(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.vault.lock(errors.New("locked"))
+	w.vault.fail(errors.New("locked"))
+	s := w.settled()
+	w.expect(s, stateSignedIn, "me@example.com", codeSignInFailed)
+	if s.Problem != nil && strings.Contains(s.Problem.Message, "ends") {
+		t.Errorf("message = %q, but the next start takes up the token still stored", s.Problem.Message)
+	}
+	w.vault.lock(nil)
+	w.start()
+	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
+}
+
 func TestAFailedSignOutStillSaysThatTheKeychainDidNotKeepTheSignIn(t *testing.T) {
 	for name, whileStoring := range map[string]bool{"after the store": false, "while the store runs": true} {
 		t.Run(name, func(t *testing.T) {

@@ -33,8 +33,8 @@ test('an address that is not known yet is asked for', () => {
 })
 
 test('a problem of the sign-in is shown until a sign-out fails with its own', async () => {
-  renderAccount(() => Promise.reject(new Error('Sign out again.')), 'me@example.com', 'It ends when the app closes.')
-  expect(screen.getByRole('alert').textContent).toBe('It ends when the app closes.')
+  renderAccount(() => Promise.reject(new Error('Sign out again.')), 'me@example.com', 'The sign-in could not be kept in the Keychain.')
+  expect(screen.getByRole('alert').textContent).toBe('The sign-in could not be kept in the Keychain.')
 
   await userEvent.click(signOutButton())
 
