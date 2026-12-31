@@ -70,6 +70,10 @@ dropped: nothing of it is built or planned, so this document does not cover it.
 - **The maintainers of this repository**, with what they merge, release and configure.
 - **The operator who runs or configures the software**, with its settings and everything their account
   can already do.
+- **The maintainer's own machine, for local development.** The Factory is a personal project, run by
+  one person. The maintainer trusts their laptop, its accounts and the software on it: nothing there is
+  assumed to be out to steal their Factory sign-in. What a web page or a server elsewhere sends to it is
+  [untrusted](#untrusted-input) all the same.
 - **People with write access to a covered repository**, with the text of its issues and what a
   session does with it. Whoever opened an issue can edit it without write access, so an issue is
   trusted only when everybody who wrote or edited it has write access.
@@ -172,7 +176,7 @@ the server answers that the account is not allowed.
 
 The ID token goes to the origin of `server.url` only, which is `https`, or `http` on a loopback address
 (`ParseOrigin` in `internal/factory/server.go`). The app's credential is never sent on. With `http` on a
-loopback address, whatever process holds that port whenever `dev-server` is not running receives the ID token,
+loopback address, which is for local development, whatever process holds that port is taken for the server,
 which is an [accepted risk](#accepted-risks) ([runbook](google-sign-in.md)).
 
 **What the daemon stores.** The refresh token is a Keychain item that the daemon reads and writes through
@@ -299,8 +303,8 @@ under [Accepted risks](#accepted-risks).
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
-| Every program that runs as the maintainer can read the Mac app's refresh token through `/usr/bin/security`, without a prompt, and with it and the client secret of `config.yaml` call the Factory as them until the grant is revoked | the app is signed ad hoc and updates itself, so a Keychain item tied to the daemon's build would ask the maintainer to allow the read after every update ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)) | the app is signed with no Apple team, and the Mac is the maintainer's own |
-| With an `http` loopback `server.url`, whatever process holds the port while `dev-server` is not running, another account's included, receives the maintainer's ID token, with their email address, and can replay it until it expires | local development has no TLS, and over plain `http` the daemon cannot tell who holds the port | a loopback `server.url` is used only for local development, with a client ID no deployed server lists |
+| Every program that runs as the maintainer can read the Mac app's refresh token through `/usr/bin/security`, without a prompt, and with it and the client secret of `config.yaml` call the Factory as them until the grant is revoked | the maintainer's machine is [trusted](#who-is-trusted); and the app is signed ad hoc and updates itself, so a Keychain item tied to the daemon's build would ask the maintainer to allow the read after every update ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)) | the app is signed with no Apple team, and the Mac is the maintainer's own |
+| With an `http` loopback `server.url`, whatever process holds the port while `dev-server` is not running, another account's included, is taken for the server: it receives the maintainer's ID token, with their email address, and can replay it until it expires; it reads what the app sends; what it answers is what the app shows; and by answering that the account is not allowed it signs the app out and revokes the grant | it is for local development, on a machine the maintainer [trusts](#who-is-trusted); local development has no TLS, and over plain `http` the daemon cannot tell who holds the port | a loopback `server.url` is used only for local development, with a client ID no deployed server lists |
 | The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, the image of the browser suite below and Tauri's Linux packages below |
 | Dependabot's patch and minor updates merge unread | Dependabot's updates are trusted: a release has been public for seven days before an update is opened for it, which is time for a bad one to be found and withdrawn | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
