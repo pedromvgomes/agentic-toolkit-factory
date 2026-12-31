@@ -1554,16 +1554,366 @@
       "path": "source/app/daemon/internal/factory/google.go",
       "reason": "A successful sign-in clears the earlier problem.",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": {
+        "head": "a0e861c200e304815e213202315c39b86e2fb5ff",
+        "time": "2026-12-31T13:39:32Z"
+      },
+      "accepted_by": "I trust my local development environment therefore there's no chance of having a malicious software running on my laptop",
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-change",
+        "failure_scenario": "** The maintainer follows docs/google-sign-in.md with `server.url: http://localhost:8787`, signs in, then stops `gmake dev-server` while the app stays open, or has Open at login on. Another local account binds port 8787, which is unprivileged. The page's next read goes through `forwarder.serve` (source/app/daemon/internal/factory/server.go), which attaches `Authorization: Bearer <ID token>` and sends it to that process. The token carries the maintainer's email and is valid for up to an hour at every server that lists the client ID. If the same Desktop client is also in a deployed server's `APP_GOOGLE_CLIENT_IDS`, the attacker calls that server as the maintainer. Answering 403 `{\"code\":\"forbidden\"}` instead makes `Forget` delete the Keychain item and revoke the grant.\n\nHave the owner explicitly confirm the new trusted party and the accepted risk. If it is not accepted, remove the plain-http exception from `ParseOrigin` and run local development over https with a locally trusted certificate, so that the daemon can tell its server from another process on the port.\n\n<sub>reported by security</sub>",
+        "fingerprint": "2d77d458872a",
+        "issue": "The change edits the threat model to trust a new party: every account and all software on the maintainer's laptop, while `server.url` is an http loopback address. It also adds a matching accepted risk (line 320). The base document trusts no other account of the machine. The edit covers a real credential leak in the new daemon: `ParseOrigin` admits http on loopback, and the daemon sends the maintainer's Google ID token to whatever process holds that port. Another account gains the maintainer's ID token and email address, can read and forge the app's data, and can trigger sign-out and revocation. The condition that limits the harm, a client ID no deployed server lists, is only a runbook instruction; no code enforces it. The owner has to confirm this loosening, because the change cannot settle it for itself.\n\n**",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+        "roots": [
+          5109551094
+        ],
+        "severity": "RED",
+        "start_line": 79
+      },
+      "fingerprint": "2d77d458872a",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "5828fd02fab908d56987bff9909a7b30318565cd",
+        "fingerprints": [
+          "95d96bae4c53",
+          "d5209ef5c846"
+        ]
+      },
+      "line": 79,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "local development on a machine the maintainer trusts; a personal project",
+      "risk": "The trusted-machine entry for local development.",
+      "severity": "RED",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "a0e861c200e304815e213202315c39b86e2fb5ff",
+        "time": "2026-12-31T13:39:34Z"
+      },
+      "accepted_by": "I trust my local development environment therefore there's no chance of having a malicious software running on my laptop",
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "** A hostile program running under the maintainer's account asks `/usr/bin/security` for the item `agtk-factory-app-daemon` / `google-refresh-token`, reads `google.client_secret` from `config.yaml`, and mints ID tokens the API admits. It can do so from another machine, and after the program is gone from the Mac, until the grant is revoked.\n\nThe owner confirms the row and its conditions.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "21f5e2b34121",
+        "issue": "For the owner to confirm (review-notes/threat-model.md): the change adds an accepted risk to the threat model. Every program that runs as the maintainer can read the refresh token without a prompt and, with the client secret in `config.yaml`, act as them until the grant is revoked. ADR 0022, already in the base, decided on `/usr/bin/security` and names this consequence, but the threat model did not list it as accepted. Whoever uses it already runs as the maintainer on their Mac, so the question is only whether the owner accepts the gap as written.\n\n**",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+        "roots": [
+          5109551100
+        ],
+        "severity": "AMBER",
+        "start_line": 319
+      },
+      "fingerprint": "21f5e2b34121",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "5828fd02fab908d56987bff9909a7b30318565cd",
+        "fingerprints": [
+          "95d96bae4c53",
+          "d5209ef5c846"
+        ]
+      },
+      "line": 319,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "local development on a machine the maintainer trusts; a personal project",
+      "risk": "A program running as the maintainer can read the refresh token and client secret.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "a0e861c200e304815e213202315c39b86e2fb5ff",
+        "time": "2026-12-31T13:39:36Z"
+      },
+      "accepted_by": "I trust my local development environment therefore there's no chance of having a malicious software running on my laptop",
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model-change",
+        "failure_scenario": "** The maintainer signs in, and `Google.store` writes the refresh token as item `agtk-factory-app-daemon` / `google-refresh-token` through `/usr/bin/security`. Any process of that account, such as a hostile package install script, asks `/usr/bin/security` for the same item and gets the token without a consent prompt. With the client secret from `config.yaml` it mints ID tokens and calls the Factory as the maintainer until the grant is revoked.\n\nThe owner confirms the new row, which follows ADR 0022. Otherwise the item needs access control tied to a stable signing identity.\n\n<sub>reported by security</sub>",
+        "fingerprint": "c30795a3f5ea",
+        "issue": "The change adds a newly accepted risk: any program running as the maintainer can silently read the Mac app's Google refresh token through `/usr/bin/security`. The base threat model does not list this risk. The writer already holds the maintainer's own account, which can already read the sign-in script's refresh-token file, so this is not a privilege gain across accounts. It does expose a long-lived credential without a prompt. The owner should confirm the acceptance, and whether the gap is worth closing where it starts, in how the item is stored.\n\n**",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+        "roots": [
+          5109551102
+        ],
+        "severity": "AMBER",
+        "start_line": 319
+      },
+      "fingerprint": "c30795a3f5ea",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "5828fd02fab908d56987bff9909a7b30318565cd",
+        "fingerprints": [
+          "95d96bae4c53",
+          "d5209ef5c846"
+        ]
+      },
+      "line": 319,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "local development on a machine the maintainer trusts; a personal project",
+      "risk": "A program running as the maintainer can read the refresh token and client secret.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": {
+        "head": "a0e861c200e304815e213202315c39b86e2fb5ff",
+        "time": "2026-12-31T13:39:38Z"
+      },
+      "accepted_by": "I trust my local development environment therefore there's no chance of having a malicious software running on my laptop",
+      "category": "security:threat-model",
+      "commit": null,
+      "decision": "accept",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "** `config.yaml` has `server.url: http://localhost:8787`, and mock data is off. `dev-server` is stopped while the app keeps running or opens at login. Another account on the Mac listens on 8787. The page's 30-second reads (query-client.ts:36) make the daemon send `Authorization: Bearer <ID token>` to that process. If the client ID is also in a deployed server's `APP_GOOGLE_CLIENT_IDS`, which nothing in the code prevents, the token can be replayed against the deployed API until it expires.\n\nThe owner confirms the new trust in the machine's other accounts and this accepted risk, or asks for the loopback mode to be left out of release builds.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "96090ce228f6",
+        "issue": "For the owner to confirm (review-notes/threat-model.md): the change adds a newly trusted party and a newly accepted risk. \"Who is trusted\" now includes the other accounts and the software of the maintainer's laptop while `server.url` is an `http` loopback address. The new accepted-risk row lets whatever holds that port receive the maintainer's ID token and email address, control what the app shows, and sign the app out and revoke the grant. This gives another account of the machine something it does not already hold. The condition that limits it, a client ID no deployed server lists, is held only by the runbook: `ParseOrigin` accepts any loopback `http` origin with any client ID, and the daemon gives no warning.\n\n**",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+        "roots": [
+          5109551106
+        ],
+        "severity": "AMBER",
+        "start_line": 320
+      },
+      "fingerprint": "96090ce228f6",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 320,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "accepted",
+      "pass": 5,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "local development on a machine the maintainer trusts; a personal project",
+      "risk": "Whatever holds the loopback port gets the ID token, local development only.",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": "none"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:information-exposure",
+      "commit": "6bbdad893727a79b7457948722e790c335ef001e",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:information-exposure",
+        "failure_scenario": "** The maintainer clicks Sign in, which reaches `Google.Start` through POST /daemon/v1/session, and the daemon runs `/usr/bin/open <url>`. Another local account polls `ps`, takes `state`, `redirect_uri` and `code_challenge`, and requests the loopback callback with that state before the maintainer finishes in the browser. With a bogus code the exchange fails and the app says the sign-in was not completed. With a code the attacker obtained for their own Google account under the same challenge, the exchange succeeds, the server answers 403 and the app says the account is not allowed. Repeating this keeps the maintainer from signing in. I could not read the source of `go.vipengele.org/oauth` to confirm that the first matching callback ends the wait.\n\nKeep the state out of any argument. For example, open a one-use loopback address that redirects to Google only for the first request, or pass the URL to the opener on standard input. Otherwise list this in the accepted-risks table for the owner to confirm.\n\n<sub>reported by security</sub>",
+        "fingerprint": "edefee1e8325",
+        "issue": "The full authorization URL is passed as a process argument, so its `state`, `redirect_uri` port and PKCE challenge are readable in the process list by every account of the machine. The state is what the daemon relies on to reject redirects from other programs, so it does not protect against another local account. That account can end or hijack the pending sign-in attempt. The server's allowlist stops the wrong account from being kept, so the harm is that another account can deny sign-in and cause a misleading refusal. The change's threat model describes this in prose, but its untrusted-input table still says a redirect counts only when it carries the random state, and the accepted-risks table does not list it.\n\n**",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/factory/google.go",
+        "reviewed_head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+        "roots": [
+          5109551108
+        ],
+        "severity": "AMBER",
+        "start_line": 146
+      },
+      "fingerprint": "edefee1e8325",
+      "fix_files": [
+        "source/app/daemon/internal/factory/google.go",
+        "source/app/daemon/internal/factory/google_test.go"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 146,
+      "loses": "Another account can keep ending a sign-in.",
+      "needs": [
+        {
+          "condition": "Another account runs a hostile program while a sign-in waits",
+          "line": "docs/THREAT_MODEL.md:82"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 5,
+      "path": "source/app/daemon/internal/factory/google.go",
+      "reachable_by": "source/app/daemon/internal/factory/session.go:80",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "source/app/daemon/internal/factory/google_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "a0e861c200e304815e213202315c39b86e2fb5ff",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "** The person clicks \"Sign in with Google\" (sign-in.tsx:33), so the daemon is `signing_in`. Before finishing in the browser, they reload the page, for example from the web view's context menu, which source/app/README.md:195 says the page has; that it offers Reload in a release build is the step not confirmed. The new page calls `readState` once (app.tsx:34), gets `signing_in`, maps it to `signedIn: false` and draws SignIn with `waiting` false. The person finishes in the browser and the daemon becomes `signed_in`. No code reads the state again, because ApiProvider and its polling are not mounted on this screen. The app looks signed out although the account is stored, and clicking the button again starts a second browser sign-in. A single rejected `session()` poll in the loop ends the following in the same way.\n\nExpose the running sign-in in HostState (for example `signingIn`) and have the app keep reading the state while it is set, showing \"Finish in the browser.\" The following then does not depend on the closure of the click.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "09fb6ccd2407",
+        "issue": "The host folds the daemon's `signing_in` state into plain \"not signed in\". The only code that follows a running sign-in is the polling loop inside the one `signIn()` call that started it. If the page is reloaded, or one poll fails, while the browser step is open, nothing follows the sign-in any more. The daemon then completes it and stores the refresh token, but the app stays on the sign-in screen with no waiting text.\n\n**",
+        "origin": "introduced",
+        "path": "source/app/ui/src/host/tauri-host.ts",
+        "reviewed_head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+        "roots": [
+          5109551111
+        ],
+        "severity": "AMBER",
+        "start_line": 55
+      },
+      "fingerprint": "09fb6ccd2407",
+      "fix_files": [
+        "source/app/ui/src/app.tsx"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 55,
+      "loses": "A finished sign-in looks failed after a reload.",
+      "needs": [
+        {
+          "condition": "The page is reloaded while the browser step is open",
+          "line": "source/app/ui/src/app.tsx:34"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 5,
+      "path": "source/app/ui/src/host/tauri-host.ts",
+      "reachable_by": "source/app/README.md:195",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "source/app/ui/src/app.test.tsx",
+      "tracked": null
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "82abd5b17eda",
+      "fix_files": [],
+      "line": 87,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 5,
+      "path": "source/app/daemon/internal/command/serve/serve.go",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "95450544024e",
+      "fix_files": [],
+      "line": 192,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 5,
+      "path": "source/app/daemon/internal/factory/server.go",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
-    "pass": 5,
-    "review_base": "3573f98ab0c4386e593ee2981ada0784351bfff2",
-    "started": "2026-12-31T13:33:07Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
   "steps": [
@@ -1675,6 +2025,27 @@
       "head_before": "3573f98ab0c4386e593ee2981ada0784351bfff2",
       "pass": 4,
       "recorded": "2026-12-31T13:28:55Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "6bbdad893727a79b7457948722e790c335ef001e",
+        "a0e861c200e304815e213202315c39b86e2fb5ff"
+      ],
+      "fingerprints": [
+        "09fb6ccd2407",
+        "21f5e2b34121",
+        "2d77d458872a",
+        "96090ce228f6",
+        "c30795a3f5ea",
+        "edefee1e8325"
+      ],
+      "head_after": "a0e861c200e304815e213202315c39b86e2fb5ff",
+      "head_before": "16e64a0c6bab842eaa632a04dfc1af9b45670ab7",
+      "pass": 5,
+      "recorded": "2026-12-31T13:39:40Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
