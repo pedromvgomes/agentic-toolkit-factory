@@ -3,8 +3,8 @@
 From no Google project to a signed-in app. The app signs in through your own browser, and the Factory's
 server lets in one Google account ([ADR 0005](adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md)).
 
-The server is not deployed, so the one here runs on your Mac with `gmake dev-server`. It answers only its
-version: a signed-in app reaches it, and every screen's read is refused as not implemented.
+The server here runs on your Mac with `gmake dev-server`; [the server's runbook](DEPLOY.md) says how to
+deploy one. Either answers only its version: a signed-in app reaches it, and every screen's read is refused as not implemented.
 
 ## 1. The consent screen
 

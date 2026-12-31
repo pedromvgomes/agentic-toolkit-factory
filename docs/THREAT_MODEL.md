@@ -6,15 +6,16 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 ## What this is and where it runs
 
-The repository holds the server's skeleton (`source/server`), three Cloudflare Workers that are not
-deployed; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+The repository holds the server's skeleton (`source/server`), three Cloudflare Workers that
+`deploy_workers.yml` deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
 (`source/app/shell`) and the script
 that installs it (`source/app/install.sh`) and the one that signs its releases
 (`source/app/sign_release.sh`); the REST API
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, six things listen on a network: the daemon; while a
+Outside `spikes/`, which holds throwaway experiments, seven things listen on a network: the deployed `api`
+Worker, at its public `workers.dev` address (`github-sync` and `sessions` have no public address); the daemon; while a
 developer runs `gmake dev-server`, the server's Workers on `localhost`, on ports from 8787; while a
 developer runs `gmake dev-app-ui`, Vite's development server on `localhost`, which serves the files of that
 project and of `source/brand`; and, while the browser suite (`gmake test-app-ui-browser`) runs there, on a
@@ -31,9 +32,10 @@ Without `--mock` it forwards each request of the contract to the server its sett
 account that signed in, and connects to Google and that server. While somebody signs in, it also listens
 for Google's redirect, on a second free port of `127.0.0.1`. See [The Mac app](#the-mac-app).
 
-Stored credentials are used in GitHub Actions; by the sign-in script, which keeps a Google refresh token
-on the machine it runs on; and by the daemon, which keeps one in the macOS Keychain and reads a client
-secret from its settings file.
+Stored credentials are used in GitHub Actions; by the deployed `api`, which reads its Worker secrets; by
+`wrangler`, while the maintainer is logged in to set up, set a secret or roll back; by the sign-in script,
+which keeps a Google refresh token on the machine it runs on; and by the daemon, which keeps one in the
+macOS Keychain and reads a client secret from its settings file.
 
 The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon in the
 mode of the mock data switch. A release of it also connects to GitHub, to look for updates. The web UI also runs in a browser. There, a stand-in keeps its state in
@@ -64,6 +66,10 @@ dropped: nothing of it is built or planned, so this document does not cover it.
 4. The Google refresh token of the allowed account, which the sign-in script keeps in a file and the Mac
    app's daemon in the Keychain: with the Desktop client's secret it mints the ID tokens the API admits.
 5. That client secret, which the daemon reads from its `config.yaml`.
+6. The Cloudflare API token of the environment `release`: it replaces every Worker, and so reads its
+   secrets, and changes both databases.
+7. The credential `wrangler login` keeps on the maintainer's machine until `wrangler logout`: it reaches the
+   whole Cloudflare account.
 
 ## Who is trusted
 
@@ -271,10 +277,15 @@ under [Accepted risks](#accepted-risks).
 - A stored secret that GitHub Actions uses is allowed only in a GitHub environment, and only when
   that environment is protected to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a
   job is not a stored secret.
-- The server in `source/server` holds no secret and is not deployed. The server's secrets, the Factory App's
-  private key and client secret among them, belong in Google Secret Manager
-  ([#8](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/8)), never in the repository, a log
-  or an image. The GitHub-environment rule does not cover them.
+- The server's secrets, the Factory App's private key and client secret among them, are Cloudflare Worker
+  secrets, set by the maintainer, never in the repository, a log or a build. Each Worker holds only what it needs: `api` has the sign-in's settings, the others nothing
+  ([the runbook](DEPLOY.md)). The GitHub-environment rule does not cover them.
+- `.github/workflows/deploy_workers.yml` deploys the server, when the maintainer dispatches it on `main`,
+  from the newest release of `source/server`: the newest commit of `main` that wrote a release plan listing
+  it, never the commit a tag points at. It reads `CLOUDFLARE_API_TOKEN` of the environment
+  `release`, which edits every Worker and D1 database of its account, so the account holds only the Factory.
+  The code of the release, its dependencies among it, runs with that token. Whoever holds it, or runs
+  code with it, can replace a Worker and so read every Worker secret. The job uses no cache.
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
 - The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
   and its token reads the repository's content only. It builds without caches.
@@ -308,6 +319,7 @@ under [Accepted risks](#accepted-risks).
 | CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. A release it publishes lacks the release key's signature, so `install.sh` and the app refuse it: it reaches the maintainer's Mac only through a change to `main` | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
 | One GitHub App holds code permissions, so the key the server uses for issue work can also write code in every installed repository | one App is simpler to run than two, for one person's own repositories ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)) | the server alone holds the key and client secret, and takes only issue tokens as the App |
 | A dependency or tool that turns hostile in the release run, a Dependabot update that merged unread included, gets its build signed, and `install.sh` and the app install it. The app offers it at its next check and installs it on one click, without the `codesign` check `install.sh` runs | the signature says that the release run of `main` built the files, not that the build was honest, and a verified release from this repository is trusted | the key stays in the environment `release`, limited to `main`; the app's build job holds no secret and uses no cache; its actions and downloads stay pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version; the conditions on Dependabot's updates above hold |
+| A dependency or tool of a released server that turns hostile runs with `CLOUDFLARE_API_TOKEN` in the deploy. It can replace every Worker, read its secrets and change both databases | deploying needs the token, and vetted dependencies and Dependabot's updates are trusted | the token stays in the environment `release`, limited to `main`; only a release whose commit is on `main` is deployed; the deploy job uses no cache; the Cloudflare account holds only the Factory; and the conditions on Dependabot's updates above hold |
 | When the app's updater cannot move the new app into place, macOS asks for an administrator's password, and the app is moved with administrator privileges from a folder the account can write, where a program of the account could exchange it and so have its own app placed in a folder the account cannot write, which other accounts run. An app installed this way can also stay owned by the account, so a program of the account can change it later | it is how Tauri's updater behaves, and using it takes a hostile program already running as the account and a person typing an administrator's password | the app installs through `tauri-plugin-updater`, and the signature is verified before anything is unpacked |
 | Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read. They can also withhold an update: the script then installs the version a Mac already has again and does not say that a newer one existed, and the app says that it found no newer version | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |

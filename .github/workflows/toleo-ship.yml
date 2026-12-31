@@ -8,8 +8,8 @@
 #
 # For `source/app` it runs source/app/sign_release.sh on the files this run built and uploads what the
 # script makes to the draft Release: checksums.txt.minisig, which source/app/install.sh reads, and
-# factory-app_darwin_arm64.tar.gz.minisig and latest.json, which the app's updater reads. Any
-# other module fails it.
+# factory-app_darwin_arm64.tar.gz.minisig and latest.json, which the app's updater reads. For
+# `source/server` it ships nothing. Any other module fails it.
 #
 # toleo-scaffold-contract: 2
 #
@@ -68,6 +68,7 @@ jobs:
         run: |
           case "$MODULE" in
             source/app) echo "${MODULE} ships its signatures and latest.json." ;;
+            source/server) echo "${MODULE} ships nothing: deploy_workers.yml deploys its tag." ;;
             *)
               echo "::error::toleo-ship.yml does not say what ${MODULE} ships"
               exit 1
