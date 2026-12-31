@@ -13,8 +13,9 @@ a second resource: a stopped item is a Backlog item, and a ready or merged pull 
 request. An answer holds no screen name and no field that only lays out a screen.
 
 Two answers span resources on purpose: the inbox, because deciding what needs the maintainer and
-in what order is the Worker's job, and the summary of current totals, so that every client
-counts the same way.
+in what order is the Worker's job, and the summary, which holds current totals and the crates at
+each station, so that every client counts the same way and none decides where a piece of work
+stands.
 
 ## Rejected alternatives
 

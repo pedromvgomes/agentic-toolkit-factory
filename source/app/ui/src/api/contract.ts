@@ -32,8 +32,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Current totals of items, Executions, pull requests and deferred findings
-         * @description Numbers only, for every covered repository or those asked for. Executions are counted over the records kept. A repository named that is not covered matches nothing.
+         * Current totals, and the work at each station
+         * @description Totals of items, Executions, pull requests and deferred findings, and the crates at each station, for every covered repository or those asked for. Executions are read over the records kept. A repository named that is not covered matches nothing.
          */
         get: operations["getSummary"];
         put?: never;
@@ -1537,6 +1537,32 @@ export interface components {
             items: components["schemas"]["InboxItem"][];
             elsewhere?: components["schemas"]["Elsewhere"];
         };
+        /** @description One piece of work at a station. It names the work with at least one of `issue`, `pullRequest` and `executionId`. */
+        Crate: {
+            /**
+             * @description `waiting`: the work waits for the maintainer to act. `running`: it is under way. `ready`: it can be merged. `idle`: it can be started when the maintainer likes, and holds nothing up by itself. `stopped`: it has stopped.
+             * @enum {string}
+             */
+            state: "waiting" | "running" | "ready" | "idle" | "stopped";
+            /** @description The repository of the planning Execution, Feature, item or pull request that is the crate. A request narrowed by repository keeps the crates whose `repository` it names, and `count` counts those. */
+            repository: components["schemas"]["RepositoryName"];
+            /** @description The title of the planning Execution, Feature, item or pull request that is the crate. */
+            title: string;
+            /** @description The Feature or item. On a pull request's crate, the item it implements, when known. Absent when the work has none. */
+            issue?: components["schemas"]["IssueRef"];
+            /** @description Present on every crate at `review` and `merge`, and on no other. */
+            pullRequest?: components["schemas"]["PullRequestRef"];
+            /** @description The Execution whose status gives the crate its state. Present on every `new_work` crate and on a `waiting` or `running` `detailing` crate, and on no other, whether or not an Execution works on it. */
+            executionId?: string;
+        };
+        Station: {
+            /** @enum {string} */
+            station: "new_work" | "detailing" | "backlog" | "build" | "review" | "merge";
+            /** @description The number of crates, except at `build`, where it is the number of crates that are `running`. */
+            count: number;
+            /** @description In order of `state`: `waiting`, `running`, `ready`, `idle`, `stopped`. Within a state by `repository`. Within a repository by number, which is the pull request's on a crate with a `pullRequest` and the issue's otherwise; crates with neither come last, by `executionId`. */
+            crates: components["schemas"]["Crate"][];
+        };
         Summary: {
             github: components["schemas"]["GitHubRead"];
             /** @description Backlog items per status. Features and Initiatives are not counted. */
@@ -1575,6 +1601,36 @@ export interface components {
                 amber: number;
                 green: number;
             };
+            /**
+             * @description What stands at each station: always six entries, in the order `new_work`, `detailing`,
+             *     `backlog`, `build`, `review`, `merge`. A piece of work has one crate. The server
+             *     decides where work stands, so a client places nothing itself.
+             *
+             *     An item here is a Backlog item, never a Feature or an Initiative, and its status is
+             *     one of the contract's `StatusKind`. A pull request is on the line when its state is
+             *     `needs_you`, `moving` or `ready`.
+             *
+             *     | Station | Work with a crate | `state` |
+             *     |---|---|---|
+             *     | `new_work` | Each `plan` Execution with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`. A `cancelled` or `succeeded` one has no crate |
+             *     | `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item. Each such item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |
+             *     | `backlog` | Each `read_and_queue` item | `waiting` |
+             *     | `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |
+             *     | `review` | Each `needs_you` or `moving` pull request | `needs_you`: the `state` of its inbox entry, `waiting` or `stopped`. `moving`: `running` |
+             *     | `merge` | Each `ready` pull request, releases included | `ready` |
+             *
+             *     - `queued` and `blocked` items, `held` and `merged` pull requests and closed items are
+             *       not on the line. An `in_review` item is there only through its pull request.
+             *     - A `stopped` item stays at `build` even when its inbox entry is a decision that is
+             *       `waiting`, and even when it has a pull request; that pull request then has no crate.
+             *     - Any other item whose pull request is on the line has no crate of its own: the pull
+             *       request is the crate, and carries the item's `issue` when known.
+             *     - A Feature still to detail has its `detailing` crate, and its detailed items have
+             *       crates of their own further on.
+             *     - A `review` Execution adds no crate.
+             *     - A free slot is not a crate; `dispatch` holds the slots.
+             */
+            stations: components["schemas"]["Station"][];
         };
         /**
          * @description waiting means that something the session put to the maintainer is open. paused means that the subscription's limit stopped it. Neither holds a slot or a lease. Only a queued Execution waits for a slot. A session that goes on, after an answer or a pause, waits for neither a slot nor a lease.
@@ -2790,7 +2846,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The totals. */
+            /** @description The totals and the stations. */
             200: {
                 headers: {
                     ETag: components["headers"]["ETag"];
