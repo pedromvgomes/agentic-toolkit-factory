@@ -58,14 +58,16 @@ impl Center {
     }
 
     pub(super) fn remove(self, id: &str) {
-        UNUserNotificationCenter::currentNotificationCenter()
-            .removeDeliveredNotificationsWithIdentifiers(&NSArray::from_retained_slice(&[
-                NSString::from_str(id),
-            ]));
+        let center = UNUserNotificationCenter::currentNotificationCenter();
+        let ids = NSArray::from_retained_slice(&[NSString::from_str(id)]);
+        center.removePendingNotificationRequestsWithIdentifiers(&ids);
+        center.removeDeliveredNotificationsWithIdentifiers(&ids);
     }
 
     pub(super) fn clear(self) {
-        UNUserNotificationCenter::currentNotificationCenter().removeAllDeliveredNotifications();
+        let center = UNUserNotificationCenter::currentNotificationCenter();
+        center.removeAllPendingNotificationRequests();
+        center.removeAllDeliveredNotifications();
     }
 }
 
