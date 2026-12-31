@@ -197,6 +197,7 @@ func (f *forwarder) serve(w http.ResponseWriter, r *http.Request) error {
 	}
 	copyHeaders(w.Header(), response.Header, "Content-Type", "ETag")
 	w.WriteHeader(response.StatusCode)
+	// nosemgrep: go.lang.security.audit.xss.no-direct-write-to-responsewriter.no-direct-write-to-responsewriter -- the server's API answer goes on under its own Content-Type, and no HTML is built here
 	_, _ = w.Write(answer) // fails only when the caller is gone
 	return nil
 }

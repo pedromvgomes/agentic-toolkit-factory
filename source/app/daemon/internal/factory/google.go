@@ -108,6 +108,7 @@ func NewGoogle(server, clientID, clientSecret string, logger *logging.Logger) (*
 	if err != nil {
 		return nil, err
 	}
+	// #nosec G101 -- TokenURL is the address of Google's public token endpoint, not a credential
 	return newGoogle(server, oauth.Config{
 		AuthorizationURL: "https://accounts.google.com/o/oauth2/v2/auth",
 		TokenURL:         "https://oauth2.googleapis.com/token",
@@ -159,6 +160,7 @@ func browserCommand(ctx context.Context, address string) (*exec.Cmd, error) {
 	if strings.ContainsAny(address, `"\`) {
 		return nil, errors.New("the address to open holds a quote or a backslash")
 	}
+	// #nosec G204 -- a fixed program run without a shell, whose arguments are constant: the address goes on standard input
 	cmd := exec.CommandContext(ctx, "/usr/bin/osascript", "-")
 	cmd.Stdin = strings.NewReader(`open location "` + address + `"`)
 	return cmd, nil
