@@ -839,3 +839,26 @@ func TestALateRenewalDoesNotRestoreASignInThatEnded(t *testing.T) {
 		t.Errorf("revoked %q, want the token of the renewal", got)
 	}
 }
+
+func TestTheBrowserCommandKeepsTheAddressOutOfItsArguments(t *testing.T) {
+	const address = "https://accounts.google.com/o/oauth2/v2/auth?code_challenge=c&state=s"
+	cmd, err := browserCommand(context.Background(), address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(cmd.Args, func(a string) bool { return strings.Contains(a, address) }) {
+		t.Errorf("an argument holds the address: %q", cmd.Args)
+	}
+	script, err := io.ReadAll(cmd.Stdin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `open location "` + address + `"`; string(script) != want {
+		t.Errorf("standard input holds %q, want %q", script, want)
+	}
+	for _, bad := range []string{address + `"`, address + `\`} {
+		if _, err := browserCommand(context.Background(), bad); err == nil || strings.Contains(err.Error(), address) {
+			t.Errorf("for %q the error is %v, want a refusal that does not quote the address", bad, err)
+		}
+	}
+}

@@ -176,10 +176,9 @@ sign-in and `DELETE` signs out. No answer holds a token, and the page and the sh
 ([ADR 0016](adr/0016-the-mac-apps-daemon-owns-the-sign-in.md)).
 
 The daemon signs in through a Google Desktop client, with PKCE and a random state, and opens the
-authorization URL with `/usr/bin/open`. The URL, the state and the PKCE challenge in it, is that
-command's argument, which every account of the machine can read in the process list. One that reaches
-the daemon's callback first can end the sign-in with a code of another account, which the server refuses.
-The daemon keeps a sign-in only when the server's `/api/v1/version` takes its ID token, and ends it when
+authorization URL with `/usr/bin/osascript`. The URL, the state and the PKCE challenge in it, goes on
+that command's standard input and never as an argument, which every account of the machine could read in
+the process list. The daemon's callback counts a request only when it holds that state. The daemon keeps a sign-in only when the server's `/api/v1/version` takes its ID token, and ends it when
 the server answers that the account is not allowed.
 
 The ID token goes to the origin of `server.url` only, which is `https`, or `http` on a loopback address

@@ -143,9 +143,25 @@ func newGoogle(
 	return g, nil
 }
 
-// openBrowser asks macOS to open url in the person's browser.
-func openBrowser(ctx context.Context, url string) error {
-	return exec.CommandContext(ctx, "/usr/bin/open", url).Run()
+// openBrowser asks macOS to open address in the person's browser.
+func openBrowser(ctx context.Context, address string) error {
+	cmd, err := browserCommand(ctx, address)
+	if err != nil {
+		return err
+	}
+	return cmd.Run()
+}
+
+// browserCommand returns the command that opens address. The address goes on standard input, since every
+// account of the machine can read a process's arguments, and an authorization URL holds the state of its
+// sign-in. An address that would end the string of the script is refused.
+func browserCommand(ctx context.Context, address string) (*exec.Cmd, error) {
+	if strings.ContainsAny(address, `"\`) {
+		return nil, errors.New("the address to open holds a quote or a backslash")
+	}
+	cmd := exec.CommandContext(ctx, "/usr/bin/osascript", "-")
+	cmd.Stdin = strings.NewReader(`open location "` + address + `"`)
+	return cmd, nil
 }
 
 // restore takes up the sign-in that the Keychain holds, and reports whether somebody is signed in. What
