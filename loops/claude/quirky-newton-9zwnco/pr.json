@@ -922,16 +922,254 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "contracts/rest-api/domains/summary.yaml:272"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The maintainer starts a plan through POST /api/v1/executions and cancels it before it ends, with no Initiative written. listExecutions still shows that Execution with its `workId`. A client posts a plan with that `workId`, as the PlanStart description invites. `work_not_found` does not apply, because a plan Execution carries the id. summary.yaml:272 leaves out `cancelled` Executions, so 'In any other case the work has no crate' applies and the work is not stopped. The answer is 409 `work_not_stopped`, although nothing is planning the work and nothing was written. The same state arises for work that failed and was then cancelled, once the 90-day retention (ADR 0008) drops the older failed record. No server implements the route yet (server.ts:12 is `unimplemented`), so this is the behaviour the contract prescribes.",
+        "fingerprint": "7b9003f05489",
+        "issue": "Work whose only kept plan Executions are `cancelled` can never be planned again, and the refusal gives a false reason. The `new_work` rule leaves out `cancelled` Executions, so such work has no latest Execution, no crate and is not `stopped`. The start is therefore refused with `work_not_stopped`, whose detail says the work is being planned or needs no more planning. Neither is true. The only way on is a start without `workId`, which makes it a different piece of work and loses the relation the field exists to keep.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/executions.yaml",
+        "reviewed_head": "7045909b8e30b37825730dabce758fd092433393",
+        "roots": [
+          5110925968
+        ],
+        "severity": "AMBER",
+        "start_line": 419
+      },
+      "fingerprint": "7b9003f05489",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": "https://github.com/pedromvgomes/agentic-toolkit-factory/issues/221",
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 419,
+      "loses": "planned work leaves the line or stays on it wrongly",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "3qaf7epgt5xz",
+        "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/216#discussion_r5111013334"
+      },
+      "pass": 4,
+      "path": "contracts/rest-api/domains/executions.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:239",
+      "reason": "the owner's agtk: defer on the question's thread",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "contracts/rest-api/domains/summary.yaml:272"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A planning session ends with its report but writes no Initiative, for example because the maintainer's answers led it to stop. The Execution is `succeeded` with no `initiative`. By this row it falls under 'In any other case the work has no crate', so the summary shows the work nowhere. A start naming its `workId` is refused with `work_not_stopped` and the detail 'being planned or needs no more planning'. The gap in the mechanism is that no document says whether a planning session can succeed without writing an Initiative. The `ended` example in executions.yaml:797-807 shows that an implementing one can succeed without its product.",
+        "fingerprint": "190bd8617adc",
+        "issue": "A plan Execution that `succeeded` without an `initiative` has no crate and cannot be planned again, so the work disappears from the line with nothing written. The rule reads `succeeded` as 'the Initiative exists', but the contract does not say that. `initiative` is optional ('once it has'), and an implementing Execution is shown as `succeeded` while it opened no pull request.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/summary.yaml",
+        "reviewed_head": "7045909b8e30b37825730dabce758fd092433393",
+        "roots": [
+          5110925974
+        ],
+        "severity": "AMBER",
+        "start_line": 272
+      },
+      "fingerprint": "190bd8617adc",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": "https://github.com/pedromvgomes/agentic-toolkit-factory/issues/221",
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 272,
+      "loses": "planned work leaves the line or stays on it wrongly",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "4hbizcm4l57s",
+        "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/216#discussion_r5111013460"
+      },
+      "pass": 4,
+      "path": "contracts/rest-api/domains/summary.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:239",
+      "reason": "the owner's agtk: defer on the question's thread",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:state-gap",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "contracts/rest-api/domains/summary.yaml:272"
+      ],
+      "finding": {
+        "category": "correctness:state-gap",
+        "failure_scenario": "POST /api/v1/executions with action plan (contracts/rest-api/domains/executions.yaml:239) queues a plan. The session creates the Initiative issue, so the Execution gets `initiative` ('The Initiative that a planning session wrote, once it has', executions.yaml:1279-1281). It is then lost before it creates the Feature sub-issues. The status is `lost` with an initiative, so this row gives no crate. The Initiative has no Features, so `detailing` has no crate either. The maintainer sees nothing on the line, and a plan with that workId is refused because it is queued 'only while the work is stopped, as the `new_work` station of the summary decides it'. The unconfirmed step is that the session writes the Initiative and its Features as separate GitHub writes. The mock's plannedWork test fixes the same outcome in 'work whose Initiative is written does not stop'.",
+        "fingerprint": "45502e73ca95",
+        "issue": "A planning session that dies after it wrote its Initiative but before it wrote any Feature leaves work that is at no station and cannot be planned again. `new_work` drops it because an Execution of the work has an `initiative`, and `detailing` only places Features, of which there are none. The unfinished work silently disappears from the line, and a start that names its workId gets 409 work_not_stopped, whose detail says it 'is being planned or needs no more planning', which is false here.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/summary.yaml",
+        "reviewed_head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+        "roots": [
+          5110967231
+        ],
+        "severity": "AMBER",
+        "start_line": 272
+      },
+      "fingerprint": "45502e73ca95",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": "https://github.com/pedromvgomes/agentic-toolkit-factory/issues/221",
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 272,
+      "loses": "planned work leaves the line or stays on it wrongly",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "eawqszjvpnt2",
+        "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/216#discussion_r5111013568"
+      },
+      "pass": 4,
+      "path": "contracts/rest-api/domains/summary.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:239",
+      "reason": "the owner's agtk: defer on the question's thread",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:no-exit-state",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "contracts/rest-api/domains/summary.yaml:272"
+      ],
+      "finding": {
+        "category": "correctness:no-exit-state",
+        "failure_scenario": "The maintainer starts a plan and it fails, then decides not to do the work. The crate is `stopped`. Cancelling that Execution answers 409 execution_finished (contracts/rest-api/domains/executions.yaml:904-918). Planning again and cancelling that attempt leaves the earlier failed Execution as the latest non-cancelled one, so the crate comes back as `stopped`; the test case 'a cancelled attempt leaves the work stopped' in cases_test.go fixes this. The same happens when the request is restarted without a workId, which creates a second piece of work beside the first. Stopped Backlog items have closeStoppedItem, but no operation closes planned work.",
+        "fingerprint": "74f99620dd21",
+        "issue": "A stopped piece of planned work cannot be dismissed. It leaves `new_work` only when it is planned again to an end or when its records expire. Cancelling a later attempt is explicitly ignored, and cancelling the ended one is refused. Abandoned plans therefore stay as `stopped` crates and inflate the station's `count` for as long as records are kept.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/summary.yaml",
+        "reviewed_head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+        "roots": [
+          5110967240
+        ],
+        "severity": "AMBER",
+        "start_line": 272
+      },
+      "fingerprint": "74f99620dd21",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": "pedromvgomes/agentic-toolkit-factory#217",
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 272,
+      "loses": "planned work leaves the line or stays on it wrongly",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "wf4hbiawzjig",
+        "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/216#discussion_r5111013666"
+      },
+      "pass": 4,
+      "path": "contracts/rest-api/domains/summary.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:239",
+      "reason": "the owner's agtk: defer on the question's thread",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
-    "pass": 4,
-    "review_base": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
-    "started": "2026-12-31T16:49:20Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2a93f6c086cd4e86a6167528b92547cb28c78397",
   "phase": "pr",
   "questions": [
@@ -1055,6 +1293,22 @@
       "pass": 3,
       "recorded": "2026-12-31T16:45:18Z",
       "step": "check",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "190bd8617adc",
+        "45502e73ca95",
+        "74f99620dd21",
+        "7b9003f05489"
+      ],
+      "head_after": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "head_before": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "pass": 4,
+      "recorded": "2026-12-31T16:49:24Z",
+      "step": "pass",
       "unfixed": [],
       "warnings": []
     }
