@@ -282,6 +282,27 @@ fn a_held_daemon_is_gone_and_starts_again_only_after_its_release() {
 }
 
 #[test]
+fn a_switch_while_held_is_heard_at_once_and_starts_no_daemon() {
+    use notifications::Event::{Down, Switched};
+
+    let bench = Bench::new("held-switch", Limits::default());
+    bench.start();
+    bench.supervisor.hold();
+    bench.heard.try_iter().for_each(drop);
+
+    bench.supervisor.want(false);
+    // It returns once the want before it is handled.
+    bench.supervisor.hold();
+    assert_eq!(bench.heard.try_iter().collect::<Vec<_>>(), [Switched, Down]);
+    bench.assert_none_runs();
+
+    bench.supervisor.release(false);
+    assert!(bench.settle());
+    bench.replaced(false, &[]);
+    assert!(bench.heard.try_iter().all(|event| event != Switched));
+}
+
+#[test]
 fn no_process_starts_while_other_work_starts_its_own() {
     let (started, starts) = mpsc::channel();
     let starting = in_place_of_spawn(|| {

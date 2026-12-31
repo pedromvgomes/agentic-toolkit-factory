@@ -97,8 +97,8 @@ impl Supervisor {
     /// Runs the daemon `program`, once it is wanted. `settled` is called on the supervisor's thread,
     /// which must not wait for the caller of `quit`, each time a request or a restart is over: the
     /// daemon answers, or has been given up. `heard` is called there with what the daemon has to show,
-    /// with `Down` before a daemon starts and once one has ended, and with `Switched` before the first
-    /// daemon of another mode than the last one's starts.
+    /// with `Down` before a daemon starts and once one has ended, and with `Switched` when the mode
+    /// changes after a daemon was started, before one of the new mode starts.
     pub fn new(
         program: PathBuf,
         limits: Limits,
@@ -225,15 +225,14 @@ impl Owner {
                     let _ = answer.send(());
                 }
                 Ok(Event::Release) => self.held = false,
-                Ok(Event::Want(_) | Event::Retry) if self.held => {}
+                Ok(Event::Retry) if self.held => {}
+                // The mode is taken on at once, so that nothing of the other one stays while held.
+                Ok(Event::Want(mock_data)) if self.held => self.switch_to(mock_data),
                 Ok(Event::Want(mock_data))
                     if self.daemon.is_none() || mock_data != self.mock_data =>
                 {
                     self.end();
-                    if self.started > 0 && mock_data != self.mock_data {
-                        (self.heard)(notifications::Event::Switched);
-                    }
-                    self.mock_data = mock_data;
+                    self.switch_to(mock_data);
                     self.start_afresh();
                 }
                 // A daemon that is starting settles when it answers.
@@ -280,6 +279,14 @@ impl Owner {
 
     fn set(&self, status: Status) {
         *self.status.lock().unwrap() = status;
+    }
+
+    /// Takes on the mode of the next start, and says so when the last daemon's was another.
+    fn switch_to(&mut self, mock_data: bool) {
+        if self.started > 0 && mock_data != self.mock_data {
+            (self.heard)(notifications::Event::Switched);
+        }
+        self.mock_data = mock_data;
     }
 
     /// Starts the daemon without holding its earlier ends against it.
