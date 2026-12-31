@@ -75,7 +75,7 @@ func (m *Mock) signal() {
 }
 
 // arrive adds the next of arrivals to the inbox, starting over after the last. Each has an id of its
-// own, since an id that was settled and came back would not notify again.
+// own, since the same arrival can wait in the inbox more than once.
 func (m *Mock) arrive() {
 	m.mu.Lock()
 	defer m.mu.Unlock()

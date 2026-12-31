@@ -162,8 +162,9 @@ func TestAnItemNotifiesOnceAndIsRemovedOnce(t *testing.T) {
 		b.want("count 1")
 		b.signal()
 		b.want("count 0", "remove a")
-		b.signal("a", "old")
-		b.want("count 2")
+		b.inbox = items("a", "old")
+		b.restart()
+		b.want("count 2", "notify a", "notify old")
 	})
 }
 

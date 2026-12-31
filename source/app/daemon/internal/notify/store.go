@@ -20,8 +20,7 @@ const (
 	notified fate = "notified"
 )
 
-// store is the path of the file that keeps the fate of each id, or empty to keep nothing. Ids of items
-// that are gone stay in it until the person signs out, so it grows with every item.
+// store is the path of the file that keeps the fate of each id that waits, or empty to keep nothing.
 type store string
 
 // load returns what the file holds, or nil when there is no file or it cannot be read.

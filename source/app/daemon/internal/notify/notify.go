@@ -32,15 +32,16 @@ var ErrSignedOut = errors.New("nobody is signed in")
 // Read reads every item of the inbox, narrowed to no repository, and the notification settings.
 type Read func(context.Context) ([]Item, Settings, error)
 
-// Notifier writes the events of one inbox. An item notifies once: what became of each id is kept, also
-// after its item is gone. It is safe for concurrent use.
+// Notifier writes the events of one inbox. An item notifies once for as long as it waits: what became of
+// its id is kept until the inbox no longer has it, so an item that comes back is new. It is safe for
+// concurrent use.
 type Notifier struct {
 	out    *json.Encoder
 	store  store
 	logger *logging.Logger
 
 	mu sync.Mutex
-	// items is what became of each id, or nil before the first inbox, which is silent.
+	// items is what became of each id that waits, or nil before the first inbox, which is silent.
 	items map[string]fate
 	// unsaved is whether the store lacks a change of items.
 	unsaved bool
@@ -204,13 +205,16 @@ func (n *Notifier) apply(ctx context.Context, session int, inbox []Item, setting
 	}
 	for _, id := range slices.Sorted(maps.Keys(n.items)) {
 		switch {
-		case n.items[id] == held && !quiet:
-			n.set(id, silent) // gone, or its kind is off
-		case n.items[id] == notified && !waiting[id]:
-			if err := n.out.Encode(removeEvent{"remove", id}); err != nil {
-				return err
+		case !waiting[id]:
+			if n.items[id] == notified {
+				if err := n.out.Encode(removeEvent{"remove", id}); err != nil {
+					return err
+				}
 			}
-			n.set(id, silent)
+			delete(n.items, id)
+			n.unsaved = true
+		case n.items[id] == held && !quiet:
+			n.set(id, silent) // its kind is off
 		}
 	}
 	// Saved before anything is shown: an end in between loses a notification, and never repeats one.

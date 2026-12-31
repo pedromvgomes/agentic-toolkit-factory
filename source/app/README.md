@@ -51,8 +51,8 @@ the permission there is only the count. Settings in the app says which kinds not
 The first inbox after a sign-in, or after the daemon starts on mock data, notifies nothing. More than three
 new items at once give one summary, as do the items that arrive in quiet hours, when those end. A
 notification goes away when its item waits no more, and all of them at sign-out and at a change of the mock
-data switch. The daemon keeps which items it has handled in `notifications.json` beside `config.yaml`, so
-an item notifies once; signing out deletes the file.
+data switch. The daemon keeps which of the waiting items it has handled in `notifications.json` beside
+`config.yaml`, so an item notifies once for as long as it waits; signing out deletes the file.
 
 The daemon learns that the inbox changed over a WebSocket to the server
 ([ADR 0025](../../docs/adr/0025-the-server-signals-the-apps-over-a-websocket.md)), which the server in
