@@ -198,3 +198,11 @@ test('a daemon that does not answer is reported, in the mode the page last knew'
 
   await expect(tauriHost().readState()).rejects.toMatchObject({ message: 'The daemon ended.', mockData: true })
 })
+
+test('a read that works keeps its mode for one that fails', async () => {
+  shell(() => shellState)
+  await tauriHost().readState()
+  shell(() => Promise.reject('The daemon ended.'))
+
+  await expect(tauriHost().readState()).rejects.toMatchObject({ mockData: true })
+})
