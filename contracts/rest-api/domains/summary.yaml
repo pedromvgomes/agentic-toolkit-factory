@@ -261,7 +261,7 @@ schemas:
 
           | Station | Work with a crate | `state` |
           |---|---|---|
-          | `new_work` | Each `plan` Execution with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`. A `cancelled` or `succeeded` one has no crate |
+          | `new_work` | Each `plan` Execution with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`, unless a later `plan` Execution, by `queuedAt`, has the same `repository` and `title`, in which case it has no crate. A `cancelled` or `succeeded` one has no crate |
           | `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item. Each such item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |
           | `backlog` | Each `read_and_queue` item | `waiting` |
           | `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |
