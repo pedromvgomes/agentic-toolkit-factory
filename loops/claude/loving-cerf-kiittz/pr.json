@@ -1,0 +1,17 @@
+{
+  "branch": "claude/loving-cerf-kiittz",
+  "created": "2026-12-31T12:10:36Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "5b944b9fb6840a9427dbd55ea2d4eef2602305f9",
+    "pass": 1,
+    "review_base": null,
+    "started": "2026-12-31T12:10:36Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
