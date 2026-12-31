@@ -514,16 +514,8 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 				if execution.Initiative != nil {
 					continue
 				}
+				// The retried-request exception is not applied: a list row carries no `request`.
 				placed.State = "stopped"
-				for _, other := range executions.Executions {
-					if other.Action == "plan" && other.Repository == execution.Repository &&
-						other.Title == execution.Title && other.QueuedAt > execution.QueuedAt {
-						placed.State = ""
-					}
-				}
-				if placed.State == "" {
-					continue
-				}
 			default:
 				continue
 			}
