@@ -29,7 +29,6 @@ export function App({ host }: { host: Host }) {
     return host.readState().then(
       ifNewest((answer) => {
         setState(answer)
-        setFailure(undefined)
       }),
       ifNewest(setFailure),
     )

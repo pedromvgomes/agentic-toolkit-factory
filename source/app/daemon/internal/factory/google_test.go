@@ -10,12 +10,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+	"weak"
 
 	"go.vipengele.org/commons/logging"
 	"go.vipengele.org/keychain"
@@ -132,6 +134,7 @@ type world struct {
 	vault            *vault
 	log              *output
 	browse           func(callback string) // ends the browser step at callback, which carries a code
+	exchange         http.HandlerFunc      // answers a sign-in's code
 	renew, answer    http.HandlerFunc
 	mu               sync.Mutex
 	issued           int
@@ -164,6 +167,9 @@ func newWorld(t *testing.T, stored string) *world {
 	t.Helper()
 	w := &world{t: t, vault: &vault{value: stored}, log: &output{}}
 	w.browse = func(callback string) { get(callback) }
+	w.exchange = func(rw http.ResponseWriter, r *http.Request) {
+		w.issue(rw, "me@example.com", "token-refresh-"+r.Form.Get("code"))
+	}
 	w.renew = func(rw http.ResponseWriter, _ *http.Request) { w.issue(rw, "me@example.com", "") }
 	w.answer = func(rw http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(rw, "{}") }
 
@@ -177,7 +183,7 @@ func newWorld(t *testing.T, stored string) *world {
 		case r.Form.Get("grant_type") == "refresh_token":
 			w.renew(rw, r)
 		default:
-			w.issue(rw, "me@example.com", "token-refresh-"+r.Form.Get("code"))
+			w.exchange(rw, r)
 		}
 	}))
 	w.factory = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
@@ -285,6 +291,18 @@ func (w *world) settled() Session {
 	return w.session(http.MethodGet)
 }
 
+// logs reports whether the log holds a record of level and message with every one of details.
+func (w *world) logs(level, message string, details ...string) bool {
+	record := "level=" + level + " msg=" + strconv.Quote(message)
+	for line := range strings.Lines(w.log.String()) {
+		missing := func(detail string) bool { return !strings.Contains(line, detail) }
+		if strings.Contains(line, record) && !slices.ContainsFunc(details, missing) {
+			return true
+		}
+	}
+	return false
+}
+
 func eventually(t *testing.T, what string, done func() bool) {
 	t.Helper()
 	for deadline := time.Now().Add(10 * time.Second); !done(); time.Sleep(time.Millisecond) {
@@ -311,6 +329,9 @@ func TestASignInIsKeptAcrossARestart(t *testing.T) {
 	if got := w.vault.holds(); got != "token-refresh-1" {
 		t.Errorf("the Keychain holds %q, want the refresh token alone", got)
 	}
+	if w.logs("ERROR", "the sign-in in the Keychain cannot be changed") {
+		t.Errorf("a write that succeeds is logged as failed: %s", w.log)
+	}
 	w.start()
 	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
 	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusOK {
@@ -331,6 +352,9 @@ func TestASignInTheKeychainDoesNotKeepSaysSo(t *testing.T) {
 	w := newWorld(t, "")
 	w.vault.fail(errors.New("locked"))
 	w.expect(w.settled(), stateSignedIn, "me@example.com", codeSignInFailed)
+	if !w.logs("ERROR", "the sign-in in the Keychain cannot be changed", "error=locked") {
+		t.Errorf("the log does not hold the failed write: %s", w.log)
+	}
 	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusOK {
 		t.Errorf("%d %s, want it forwarded", answer.Code, answer.Body)
 	}
@@ -446,6 +470,21 @@ func TestTheSessionNeedsTheCredential(t *testing.T) {
 	w.expect(w.session(http.MethodGet), stateSignedIn, "", "")
 }
 
+func TestTheSessionIsJSONThatIsNotStored(t *testing.T) {
+	// The routes alone, since the server puts a Cache-Control of its own on every answer.
+	mux := http.NewServeMux()
+	handleSession(mux, SignedOut{})
+	recorder := httptest.NewRecorder()
+	mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, sessionPath, nil))
+	header := recorder.Header()
+	if got := header.Get("Content-Type"); got != "application/json" {
+		t.Errorf("Content-Type = %q", got)
+	}
+	if got := header.Get("Cache-Control"); got != "no-store" {
+		t.Errorf("Cache-Control = %q", got)
+	}
+}
+
 func TestSigningOutRevokesAndForgets(t *testing.T) {
 	for name, googleAnswers := range map[string]bool{"Google answers": true, "Google is gone": false} {
 		t.Run(name, func(t *testing.T) {
@@ -463,6 +502,9 @@ func TestSigningOutRevokesAndForgets(t *testing.T) {
 			}
 			if got := w.revocations(); googleAnswers && !slices.Equal(got, []string{"token-refresh"}) {
 				t.Errorf("revoked %q", got)
+			}
+			if got := w.logs("WARN", "the sign-in cannot be revoked at Google", "error="); got == googleAnswers {
+				t.Errorf("a failed revocation is logged: %t, want %t: %s", got, !googleAnswers, w.log)
 			}
 			if answer := w.send(http.MethodGet, version); answer.Code != http.StatusUnauthorized {
 				t.Errorf("status = %d, want 401", answer.Code)
@@ -494,6 +536,18 @@ func TestASignOutThatLeavesTheTokenInTheKeychainFailsAndCanBeRepeated(t *testing
 	}
 }
 
+func TestARenewalAfterAFailedSignOutIsStored(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.renew = func(rw http.ResponseWriter, _ *http.Request) { w.issue(rw, "me@example.com", "token-refresh-new") }
+	w.vault.fail(errors.New("locked"))
+	w.send(http.MethodDelete, sessionPath)
+	w.vault.fail(nil)
+	w.send(http.MethodGet, version)
+	if got := w.vault.holds(); got != "token-refresh-new" {
+		t.Errorf("the Keychain holds %q, want the token of the renewal", got)
+	}
+}
+
 func TestAFailedSignOutStillSaysThatTheKeychainHoldsAnUnreadSignIn(t *testing.T) {
 	w := newWorld(t, "token-refresh")
 	w.vault.lock(errors.New("locked"))
@@ -510,6 +564,9 @@ func TestASignInTheKeychainCouldNotGiveIsTakenUpBySigningIn(t *testing.T) {
 	w := newWorld(t, "token-refresh")
 	w.vault.lock(errors.New("locked"))
 	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
+	if !w.logs("ERROR", "the stored sign-in cannot be read", "error=locked") {
+		t.Errorf("the log does not hold the failed read: %s", w.log)
+	}
 	w.vault.lock(nil)
 	if answer := w.send(http.MethodGet, version); answer.Code != http.StatusUnauthorized {
 		t.Errorf("status = %d, want 401: only signing in reads the Keychain again", answer.Code)
@@ -551,14 +608,16 @@ func TestASignInTheServerDoesNotTakeIsNotKept(t *testing.T) {
 	for name, tc := range map[string]struct {
 		answer  http.HandlerFunc
 		code    string
+		status  string // in the log, or empty when the answer is not logged
 		revoked []string
 	}{
-		"the account is refused": {forbidden, codeAccountNotAllowed, []string{"token-refresh-1"}},
+		"the account is refused": {forbidden, codeAccountNotAllowed, "", []string{"token-refresh-1"}},
 		"another 403": {func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusForbidden) },
-			codeServerUnreachable, nil},
+			codeServerUnreachable, "status=403 ", nil},
 		"the token is refused": {func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusUnauthorized) },
-			codeSignInFailed, nil},
-		"no answer": {func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }, codeServerUnreachable, nil},
+			codeSignInFailed, "status=401 ", nil},
+		"no answer": {func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) },
+			codeServerUnreachable, "status=0 ", nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newWorld(t, "")
@@ -570,7 +629,25 @@ func TestASignInTheServerDoesNotTakeIsNotKept(t *testing.T) {
 			if got := w.revocations(); !slices.Equal(got, tc.revoked) {
 				t.Errorf("revoked %q, want %q", got, tc.revoked)
 			}
+			if got := w.logs("WARN", "the server did not take the sign-in", tc.status); got != (tc.status != "") {
+				t.Errorf("the log holds the answer: %t, want it with %q: %s", got, tc.status, w.log)
+			}
 		})
+	}
+}
+
+func TestASignInWithoutAnIDTokenFails(t *testing.T) {
+	w := newWorld(t, "")
+	w.exchange = func(rw http.ResponseWriter, _ *http.Request) {
+		rw.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(rw, `{"access_token":"token-access","token_type":"Bearer","refresh_token":"token-refresh"}`)
+	}
+	w.expect(w.settled(), stateSignedOut, "", codeSignInFailed)
+	if !w.logs("WARN", "the sign-in with Google failed", "Google issued no ID token") {
+		t.Errorf("the log does not say why the sign-in failed: %s", w.log)
+	}
+	if len(w.bearers) != 0 {
+		t.Errorf("the Factory got %d requests, want none", len(w.bearers))
 	}
 }
 
@@ -601,6 +678,14 @@ func TestAnAccountRefusedLaterWhoseGrantMayLiveOnSaysBoth(t *testing.T) {
 	if s.Problem != nil && !strings.HasPrefix(s.Problem.Message, messageNotAllowed) {
 		t.Errorf("message = %q, want it to say that the account is not allowed", s.Problem.Message)
 	}
+}
+
+func TestAFailedRevocationKeepsTheProblemOfALaterSignIn(t *testing.T) {
+	w := newWorld(t, "")
+	w.exchange = func(rw http.ResponseWriter, _ *http.Request) { rw.WriteHeader(http.StatusBadRequest) }
+	w.expect(w.settled(), stateSignedOut, "", codeSignInFailed)
+	w.signIn.revokeEnded(t.Context(), nil, nil)
+	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
 }
 
 func TestRemovingASignInLeavesTimeForTheRevoking(t *testing.T) {
@@ -699,6 +784,46 @@ func TestNothingBeginsAfterStop(t *testing.T) {
 	w.expect(w.session(http.MethodPost), stateSignedIn, "", "")
 	if got := w.vault.holds(); got != "token-refresh" {
 		t.Errorf("the Keychain holds %q", got)
+	}
+}
+
+func TestASignInRefusedWhileStoppingHoldsNothing(t *testing.T) {
+	w := newWorld(t, "")
+	w.signIn.Stop(t.Context())
+	type key struct{}
+	// A context that is not cancelled stays reachable from its timer until the sign-in would time out.
+	held := func() weak.Pointer[[64]byte] {
+		value := new([64]byte)
+		w.signIn.Start(context.WithValue(t.Context(), key{}, value))
+		return weak.Make(value)
+	}()
+	eventually(t, "the release of the sign-in's context", func() bool {
+		runtime.GC()
+		return held.Value() == nil
+	})
+}
+
+func TestWhatEndsASignInCancelsIt(t *testing.T) {
+	for name, end := range map[string]func(w *world){
+		"another sign-in": func(w *world) { w.session(http.MethodPost) },
+		"a sign-out":      func(w *world) { w.session(http.MethodDelete) },
+		"a stop": func(w *world) {
+			ctx, cancel := context.WithTimeout(w.t.Context(), 10*time.Second)
+			defer cancel()
+			w.signIn.Stop(ctx)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t, "")
+			w.browse = func(string) {}
+			// Longer than eventually waits, and short enough for the cleanup to wait for a sign-in left running.
+			w.signIn.timeout = 15 * time.Second
+			w.session(http.MethodPost)
+			end(w)
+			eventually(t, "the end of the first sign-in", func() bool {
+				return w.logs("WARN", "the sign-in with Google failed", context.Canceled.Error())
+			})
+		})
 	}
 }
 
@@ -810,6 +935,9 @@ func TestOnlyARefusedRenewalForgetsTheSignIn(t *testing.T) {
 		t.Errorf("status = %d, want 401", answer.Code)
 	}
 	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
+	if !w.logs("WARN", "Google refused to renew the sign-in", "invalid_grant") {
+		t.Errorf("the log does not hold the refusal: %s", w.log)
+	}
 	if got := w.vault.holds(); got != "" {
 		t.Errorf("the Keychain holds %q", got)
 	}
