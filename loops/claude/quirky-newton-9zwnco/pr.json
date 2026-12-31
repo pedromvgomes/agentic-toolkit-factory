@@ -434,9 +434,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "clearing needs a new operation, outside a change that adds stations to the summary",
       "commit": null,
       "decision": "defer",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/rest-api/domains/summary.yaml:264"
@@ -672,9 +673,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "both getBacklog cases hold unparented: [], so the loop never runs",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/mock/cases/backlog.yaml:374",
@@ -829,9 +831,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-oracle",
+      "check_reason": "same code and evidence",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/mock/cases/backlog.yaml:374",
@@ -876,13 +879,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
-    "pass": 3,
-    "review_base": null,
-    "started": "2026-12-31T16:44:32Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "2a93f6c086cd4e86a6167528b92547cb28c78397",
   "phase": "pr",
   "steps": [
@@ -933,6 +930,21 @@
       "pass": 3,
       "recorded": "2026-12-31T16:44:18Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "2c720074402e",
+        "4ff631fd51c6",
+        "57290e5a079f"
+      ],
+      "head_after": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "head_before": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "pass": 3,
+      "recorded": "2026-12-31T16:45:18Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
