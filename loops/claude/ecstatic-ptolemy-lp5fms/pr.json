@@ -1272,10 +1272,40 @@
   "max": 5,
   "open": {
     "head": "7e90873f28da442b2b69065b9ce53c7a8cf85598",
+    "locks": {
+      "24bc3924e4ee": {
+        "verdict": "agree"
+      },
+      "2e42d89bb344": {
+        "verdict": "agree"
+      },
+      "365d418be42a": {
+        "verdict": "agree"
+      },
+      "6f9d13f62357": {
+        "verdict": "agree"
+      },
+      "ccff970ed437": {
+        "verdict": "agree"
+      }
+    },
     "pass": 4,
     "review_base": null,
     "started": "2026-12-31T22:15:59Z",
-    "step": "check"
+    "step": "check",
+    "violations": [
+      {
+        "at": "2026-12-31T22:17:20Z",
+        "errors": [
+          "'6f9d13f62357': a fix reported for a dismissal the check did not overturn",
+          "'365d418be42a': a fix reported for a dismissal the check did not overturn",
+          "'24bc3924e4ee': a fix reported for a dismissal the check did not overturn",
+          "'ccff970ed437': a fix reported for a dismissal the check did not overturn",
+          "'2e42d89bb344': a fix reported for a dismissal the check did not overturn"
+        ],
+        "head": "7e90873f28da442b2b69065b9ce53c7a8cf85598"
+      }
+    ]
   },
   "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
