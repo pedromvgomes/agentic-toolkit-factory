@@ -511,16 +511,215 @@
       "path": "source/app/daemon/internal/mock/cases_test.go",
       "reason": "it changes a test's behaviour; no case holds an unparented item",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The maintainer starts a plan through POST /api/v1/executions and cancels it before it ends, with no Initiative written. listExecutions still shows that Execution with its `workId`. A client posts a plan with that `workId`, as the PlanStart description invites. `work_not_found` does not apply, because a plan Execution carries the id. summary.yaml:272 leaves out `cancelled` Executions, so 'In any other case the work has no crate' applies and the work is not stopped. The answer is 409 `work_not_stopped`, although nothing is planning the work and nothing was written. The same state arises for work that failed and was then cancelled, once the 90-day retention (ADR 0008) drops the older failed record. No server implements the route yet (server.ts:12 is `unimplemented`), so this is the behaviour the contract prescribes.",
+        "fingerprint": "7b9003f05489",
+        "issue": "Work whose only kept plan Executions are `cancelled` can never be planned again, and the refusal gives a false reason. The `new_work` rule leaves out `cancelled` Executions, so such work has no latest Execution, no crate and is not `stopped`. The start is therefore refused with `work_not_stopped`, whose detail says the work is being planned or needs no more planning. Neither is true. The only way on is a start without `workId`, which makes it a different piece of work and loses the relation the field exists to keep.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/executions.yaml",
+        "reviewed_head": "7045909b8e30b37825730dabce758fd092433393",
+        "roots": [
+          5110925968
+        ],
+        "severity": "AMBER",
+        "start_line": 419
+      },
+      "fingerprint": "7b9003f05489",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 419,
+      "loses": "work whose plan session was cancelled cannot be planned again, and the refusal says something false",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 2,
+      "path": "contracts/rest-api/domains/executions.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:869",
+      "reason": "lands on a chain that has had its redesign",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "A planning session ends with its report but writes no Initiative, for example because the maintainer's answers led it to stop. The Execution is `succeeded` with no `initiative`. By this row it falls under 'In any other case the work has no crate', so the summary shows the work nowhere. A start naming its `workId` is refused with `work_not_stopped` and the detail 'being planned or needs no more planning'. The gap in the mechanism is that no document says whether a planning session can succeed without writing an Initiative. The `ended` example in executions.yaml:797-807 shows that an implementing one can succeed without its product.",
+        "fingerprint": "190bd8617adc",
+        "issue": "A plan Execution that `succeeded` without an `initiative` has no crate and cannot be planned again, so the work disappears from the line with nothing written. The rule reads `succeeded` as 'the Initiative exists', but the contract does not say that. `initiative` is optional ('once it has'), and an implementing Execution is shown as `succeeded` while it opened no pull request.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/summary.yaml",
+        "reviewed_head": "7045909b8e30b37825730dabce758fd092433393",
+        "roots": [
+          5110925974
+        ],
+        "severity": "AMBER",
+        "start_line": 272
+      },
+      "fingerprint": "190bd8617adc",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 272,
+      "loses": "work whose planning finished with no Initiative is at no station and cannot be planned again",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 2,
+      "path": "contracts/rest-api/domains/summary.yaml",
+      "reachable_by": "contracts/session-tools/finish.schema.json:11",
+      "reason": "lands on a chain that has had its redesign",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security",
+      "commit": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security",
+        "failure_scenario": "A PlanStart may carry both `workId` and `issues`, and the issues 'may differ from those of earlier Executions'. An implementer reads the description in order and applies the `untrusted_author` and `issue_closed` refusals only to starts without a `workId`. The maintainer plans stopped work again and names an issue written by somebody without write access, or a closed one. The start is queued instead of answered with 409. The read-time withholding rule in the same paragraph still applies, so the text itself is not exposed. What fails is the refusal: the session runs without the issue it was asked to plan from. No server implements the route yet (server.ts:12 is `unimplemented`).",
+        "fingerprint": "af693908155a",
+        "issue": "The new paragraph sits between the replay rule and the sentence that begins 'Any other start is refused', and changes what that sentence appears to refer to. 'Any other start' means every start that is not answered by an existing Execution. With the `workId` paragraph in between, it reads as every start other than one that plans work again. That would exempt plan-again starts from the check on untrusted authors and closed issues. docs/THREAT_MODEL.md:85 cites this operation for how text from people without write access is handled.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/executions.yaml",
+        "reviewed_head": "7045909b8e30b37825730dabce758fd092433393",
+        "roots": [
+          5110926142
+        ],
+        "severity": "AMBER",
+        "start_line": 1
+      },
+      "fingerprint": "af693908155a",
+      "fix_files": [
+        "contracts/rest-api/domains/executions.yaml"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 1,
+      "loses": "a plan-again start reads as exempt from the untrusted and closed issue refusals",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "contracts/rest-api/domains/executions.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:258",
+      "reason": "the sentence stands by itself",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "none: description text only",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/mock/cases/backlog.yaml:374",
+        "source/app/daemon/internal/mock/cases/backlog.yaml:486"
+      ],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Somebody adds an unparented `needs_detailing` item to cases/backlog.yaml and a `ready`, `moving` or `needs_you` pull request whose `item` is that issue. The contract (summary.yaml:283-284) gives one crate, at `review` or `merge`. This loop also places an `idle` crate at `detailing`, so the test fails correct mock data and passes data that shows the work twice, against 'A piece of work has one crate'. Today cases/backlog.yaml:374 and :486 are both `unparented: []`, so removing the loop altogether would change no result.",
+        "fingerprint": "2c720074402e",
+        "issue": "The test's placement model contradicts the contract for items with no Feature, and no case exercises that branch. The contract says any item other than a `stopped` one whose pull request is on the line has no crate of its own. The loop over `items` honours that through `onTheLine`, but this loop does not check it. Both getBacklog cases have `unparented: []`, so the branch never runs. The test passes although its model is wrong and although the rule for an item with no Feature is unverified.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/mock/cases_test.go",
+        "reviewed_head": "7045909b8e30b37825730dabce758fd092433393",
+        "roots": [
+          5110925986
+        ],
+        "severity": "AMBER",
+        "start_line": 562
+      },
+      "fingerprint": "2c720074402e",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 562,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Both getBacklog cases have unparented: [], so no shipped data reaches the branch and nobody gets a wrong result",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/app/daemon/internal/mock/cases_test.go",
+      "reachable_by": null,
+      "reason": "a case no data holds",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "7045909b8e30b37825730dabce758fd092433393",
-    "pass": 2,
-    "review_base": "3a65630de1f649cd38b436d5ea1ef49abbb4086f",
-    "started": "2026-12-31T16:37:14Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2a93f6c086cd4e86a6167528b92547cb28c78397",
   "phase": "pr",
   "steps": [
@@ -537,6 +736,24 @@
       "head_before": "3a65630de1f649cd38b436d5ea1ef49abbb4086f",
       "pass": 1,
       "recorded": "2026-12-31T16:34:06Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb"
+      ],
+      "fingerprints": [
+        "190bd8617adc",
+        "2c720074402e",
+        "7b9003f05489",
+        "af693908155a"
+      ],
+      "head_after": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "head_before": "7045909b8e30b37825730dabce758fd092433393",
+      "pass": 2,
+      "recorded": "2026-12-31T16:39:48Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
