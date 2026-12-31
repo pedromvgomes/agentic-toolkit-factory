@@ -50,7 +50,8 @@ Only a person can take these steps. They need Node.js 22.18 or later, pnpm, GNU 
 | `api` | `APP_ALLOWED_EMAIL` | the one Google account that is let in |
 
 `github-sync` and `sessions` have none. [The sign-in script's README](../source/server/workers/api/scripts/README.md)
-says how to get a client ID and a token. Set each from `source/server/workers/api`, which asks for the value
+says how to get a client ID and a token. The deployed server gets a Desktop client of its own, never one used
+with an `http` loopback server ([why](google-sign-in.md#2-the-desktop-client)). Set each secret from `source/server/workers/api`, which asks for the value
 instead of taking it on the command line, between `wrangler login` and `wrangler logout`:
 
 ```bash
@@ -116,7 +117,7 @@ Cloudflare's pages have the current numbers:
 [D1](https://developers.cloudflare.com/d1/platform/pricing/). The dashboard shows how close the account is,
 under each Worker's **Metrics** and each database's **Metrics**. A request over a limit is answered with a
 Cloudflare error, such as 1027 for the daily requests or 1102 for CPU time, not with the API's own error.
-The Mac app does not call the server, so it shows nothing of this.
+The Mac app shows it as an error of the Factory.
 
 To move to the paid plan, at 5 USD a month, choose **Workers Paid** under **Workers & Pages > Plans** in the
 dashboard. Nothing in the repository changes.

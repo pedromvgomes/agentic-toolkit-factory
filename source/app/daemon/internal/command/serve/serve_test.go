@@ -26,10 +26,15 @@ var testCases = fstest.MapFS{"cases.yaml": {Data: []byte(`
 
 // execute runs "serve" with args, answering from cases, and writing to stdout.
 func execute(cases fs.FS, env *spec.Env, args ...string) int {
+	return executeCommand(New(cases), env, args...)
+}
+
+// executeCommand runs command, a "serve", with args, and writing to stdout.
+func executeCommand(command *spec.Command, env *spec.Env, args ...string) int {
 	app := cli.New(spec.Identity{
 		Name: "daemon", Owner: "o", Repo: "r", EnvPrefix: "DAEMON", DirName: "daemon",
 	})
-	app.Add(New(cases))
+	app.Add(command)
 	return app.ExecuteArgs(env, append([]string{"serve"}, args...))
 }
 
@@ -95,7 +100,7 @@ func TestServeListensOnLoopbackUntilInterrupted(t *testing.T) {
 	}
 }
 
-func TestServeWithoutMockOpensNoPort(t *testing.T) {
+func TestServeWithoutMockOrACredentialOpensNoPort(t *testing.T) {
 	taken, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +109,7 @@ func TestServeWithoutMockOpensNoPort(t *testing.T) {
 	if err := taken.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if got := failed(t, testCases, "--port", port); !strings.Contains(got, ErrMockOnly.Error()) {
+	if got := failed(t, testCases, "--port", port); !strings.Contains(got, ErrNoCredential.Error()) {
 		t.Errorf("stderr = %q", got)
 	}
 	free, err := net.Listen("tcp4", "127.0.0.1:"+port)

@@ -1,5 +1,6 @@
 // Package serve provides the "serve" command, which serves the REST API contract on a loopback
-// port until it is interrupted or, when it reads its credential there, its standard input ends.
+// port, from the Factory's server or from mock cases, until it is interrupted or, when it reads its
+// credential there, its standard input ends.
 package serve
 
 import (
@@ -8,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net"
+	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -17,6 +19,7 @@ import (
 	"go.vipengele.org/commons/logging"
 	"go.vipengele.org/httpserver"
 
+	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/factory"
 	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/mock"
 )
 
@@ -26,18 +29,22 @@ const (
 	drainGrace = 5 * time.Second
 )
 
-// ErrMockOnly is the error the command returns without --mock: it has no other mode.
-var ErrMockOnly = errors.New("only mock mode exists: run serve --mock")
+// ErrNoCredential is the error the command returns without --mock when it is given no credential: the
+// daemon then acts for the maintainer, so it never admits any program on the machine.
+var ErrNoCredential = errors.New("serve without --mock requires --credential-stdin")
 
 // New returns the "serve" command, whose mock mode answers from cases.
-func New(cases fs.FS) *spec.Command {
+func New(cases fs.FS) *spec.Command { return newCommand(cases, googleSettings) }
+
+// newCommand returns the "serve" command. settings is called only without --mock.
+func newCommand(cases fs.FS, settings func(*logging.Logger) (factory.Settings, error)) *spec.Command {
 	mockFlag := spec.BoolFlag("mock", "serve mock data; nothing is stored and no setting is read")
 	portFlag := spec.IntFlag("port", "port on 127.0.0.1; 0 takes a free one", spec.Default(defaultPort))
 	originFlag := spec.StringSliceFlag("allow-origin",
 		"origin of a web page that may call the daemon, such as http://localhost:5173; repeatable")
 	credentialFlag := spec.BoolFlag("credential-stdin",
 		"read a credential from the first line of standard input, admit only requests that carry it as a "+
-			"bearer token, and end when standard input ends")
+			"bearer token, and end when standard input ends; required without --mock")
 	return &spec.Command{
 		Name:    "serve",
 		Summary: "Serve the REST API on this machine",
@@ -45,8 +52,8 @@ func New(cases fs.FS) *spec.Command {
 			"listens on.",
 		Flags: []spec.Flag{mockFlag, portFlag, originFlag, credentialFlag},
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
-			if !mockFlag.Get(inv) {
-				return ErrMockOnly
+			if !mockFlag.Get(inv) && !credentialFlag.Get(inv) {
+				return ErrNoCredential
 			}
 			origins := originFlag.Get(inv)
 			for _, origin := range origins {
@@ -69,7 +76,21 @@ func New(cases fs.FS) *spec.Command {
 				credential = func() string { return line }
 			}
 			addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(portFlag.Get(inv)))
-			server, err := mock.New(ctx, cases, addr, origins, credential, logger)
+			var server *http.Server
+			if mockFlag.Get(inv) {
+				server, err = mock.New(ctx, cases, addr, origins, credential, logger)
+			} else {
+				var configured factory.Settings
+				if configured, err = settings(logger); err != nil {
+					return err
+				}
+				defer func() {
+					stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), drainGrace)
+					defer cancel()
+					configured.SignIn.Stop(stopping)
+				}()
+				server, err = factory.New(ctx, configured, addr, origins, credential, logger)
+			}
 			if err != nil {
 				return err
 			}

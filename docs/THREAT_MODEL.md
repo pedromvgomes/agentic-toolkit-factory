@@ -24,23 +24,30 @@ developer's machine or in CI, Vite's preview server on `127.0.0.1:4173`, which s
 `127.0.0.1:4175`, which serves that build's update; and, while somebody signs in with
 `source/server/workers/api/scripts/google-id-token.ts`, that script, on a free port of `127.0.0.1`. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
 start the daemon, on
-`127.0.0.1:4710` and without a credential. The
-daemon's one mode, `serve --mock`, listens on `127.0.0.1` and answers from cases
-built into the binary. It stores nothing and connects to nothing. The one credential it can hold is the
-Mac app's, in memory (see [The Mac app](#the-mac-app)). Stored credentials are used only in GitHub
-Actions, by the deployed `api`, which reads its Worker secrets, by `wrangler` while the maintainer is logged
-in to set up, set a secret or roll back, and by that script, which keeps a Google refresh token on the machine it runs on.
+`127.0.0.1:4710` and without a credential.
 
-The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon while
-mock data is on. A release of it also connects to GitHub, to look for updates. The web UI also runs in a browser. There, a stand-in keeps its state in
+The daemon listens on `127.0.0.1` in both of its modes, and nowhere else. In mock mode, `serve --mock`,
+it answers from cases built into the binary, reads no setting, stores nothing and connects to nothing.
+Without `--mock` it forwards each request of the contract to the server its settings name, as the Google
+account that signed in, and connects to Google and that server. While somebody signs in, it also listens
+for Google's redirect, on a second free port of `127.0.0.1`. See [The Mac app](#the-mac-app).
+
+Stored credentials are used in GitHub Actions; by the deployed `api`, which reads its Worker secrets; by
+`wrangler`, while the maintainer is logged in to set up, set a secret or roll back; by the sign-in script,
+which keeps a Google refresh token on the machine it runs on; and by the daemon, which keeps one in the
+macOS Keychain and reads a client secret from its settings file.
+
+The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon in the
+mode of the mock data switch. A release of it also connects to GitHub, to look for updates. The web UI also runs in a browser. There, a stand-in keeps its state in
 `localStorage`: whether mock data is on, the appearance, whether it opens at login, and whether
 somebody is signed in, which nothing in the page writes. In the app, the shell keeps whether mock data
 is on and the appearance in `settings.json`, and "Open at login" is a LaunchAgent. None of these is a
 secret. The stand-in and the shell also keep the choice of repositories, a list of repository names for mock
-data and one for the real Factory, which are not secret either. The app cannot sign in.
+data and one for the real Factory, which are not secret either. In the app, the page also keeps a copy of
+the mock data switch in `localStorage`.
 
-The page reads its data and sends its actions through the daemon, so the data it shows is made up. Without mock data it has
-no address to call, and every read fails.
+The page reads its data and sends its actions through the daemon. On mock data what it shows is made up.
+Without it the data is the server's, and nothing shows until somebody has signed in.
 
 The design on Cloudflare containers in ADRs 0002, 0003, 0006, 0008, 0009, 0010 (the image) and 0014 is
 dropped: nothing of it is built or planned, so this document does not cover it.
@@ -56,11 +63,12 @@ dropped: nothing of it is built or planned, so this document does not cover it.
    Mac app.
 3. The secret key that signs the Mac app's releases, held in the GitHub environment `release`: what it
    signs, `install.sh` and the app install on the maintainer's Mac.
-4. The Google refresh token of the allowed account, which the sign-in script keeps: with the Desktop
-   client's secret it mints the ID tokens the API admits.
-5. The Cloudflare API token of the environment `release`: it replaces every Worker, and so reads its
+4. The Google refresh token of the allowed account, which the sign-in script keeps in a file and the Mac
+   app's daemon in the Keychain: with the Desktop client's secret it mints the ID tokens the API admits.
+5. That client secret, which the daemon reads from its `config.yaml`.
+6. The Cloudflare API token of the environment `release`: it replaces every Worker, and so reads its
    secrets, and changes both databases.
-6. The credential `wrangler login` keeps on the maintainer's machine until `wrangler logout`: it reaches the
+7. The credential `wrangler login` keeps on the maintainer's machine until `wrangler logout`: it reaches the
    whole Cloudflare account.
 
 ## Who is trusted
@@ -68,6 +76,12 @@ dropped: nothing of it is built or planned, so this document does not cover it.
 - **The maintainers of this repository**, with what they merge, release and configure.
 - **The operator who runs or configures the software**, with its settings and everything their account
   can already do.
+- **The maintainer's own machine, for local development only.** The Factory is a personal project, run by
+  one person. While `server.url` is an `http` loopback address, with a client ID no deployed server
+  lists, the maintainer trusts the accounts and the software of their laptop not to go after that
+  development sign-in. This covers nothing else: with an `https` server, another account of the machine
+  is not trusted, and a request to a port of the daemon or of a sign-in is
+  [untrusted](#untrusted-input) in every case.
 - **People with write access to a covered repository**, with the text of its issues and what a
   session does with it. Whoever opened an issue can edit it without write access, so an issue is
   trusted only when everybody who wrote or edited it has write access.
@@ -88,7 +102,8 @@ wrote it.
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
 | A request to the API | `contracts/rest-api`, `source/server/workers/api/src/server.ts` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) or passes a bound of it; the contract bounds every string and array a caller sends in a parameter or a JSON body, but for an `enum` or a `const` (`contracts/rest-api/rules.js`) |
 | The redirect to the sign-in script's port, from any program on the machine or a web page open in its browser | `source/server/workers/api/scripts/google-id-token.ts` | a code is exchanged only when the redirect carries the state of this sign-in, and with its PKCE verifier |
-| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/mock/server.go` | refused when it holds anything the contract does not define, when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential |
+| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/admission`, for both modes | refused when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential. Mock mode (`internal/mock`) also refuses anything the contract does not define; without `--mock` (`internal/factory`) the daemon forwards a request under `/api/v1/` with its method, path, query, body and the `Content-Type`, `Accept` and `If-None-Match` headers, and the server checks it |
+| The redirect to the daemon's port for a sign-in, from any program on the machine or a web page open in its browser | `go.vipengele.org/oauth`, called by `source/app/daemon/internal/factory/google.go` | it counts only when it carries the random state of this sign-in, and a code is exchanged only with the sign-in's PKCE verifier |
 
 ## Entry points of the API
 
@@ -102,6 +117,8 @@ The contract defines them, and code that serves them keeps these rules:
   the server is started with `serve --mock`, listens on `127.0.0.1`, answers only from the cases built
   into the binary, stores nothing, holds no credential but the one its caller must present and connects
   to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
+  Without `--mock` the daemon forwards a request only with the signed-in account's ID token, which the
+  server checks.
 - `/livez` and `/readyz` of the `api` Worker are the third, and need no token. They answer only `ok`,
   `down` or `unready` in plain text, with no name, version or error of a check.
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
@@ -132,8 +149,8 @@ one that others can read or write.
 
 ## The Mac app
 
-**Who may call its daemon.** The app starts `serve --mock --credential-stdin`
-(`source/app/shell/src/daemon.rs`). Every request then needs `Authorization: Bearer <credential>`,
+**Who may call its daemon.** The app starts `serve --credential-stdin`, with `--mock` while mock data is
+on (`source/app/shell/src/daemon.rs`). Every request then needs `Authorization: Bearer <credential>`,
 health probes included. Only a CORS preflight from an allowed origin needs none, and the one origin
 the app allows is `tauri://localhost`. A foreign `Origin` or `Host` is refused even with the
 credential.
@@ -147,9 +164,35 @@ argument or an environment variable.
 The credential does not stop a program that runs as the maintainer and reads the app's memory.
 
 **Without the option.** `serve --mock` alone answers any program on the machine. It is for development
-and tests, on made-up data only. `gmake dev-app-ui` and the browser suite start it so, and the page in a
+and tests, on made-up data only. Without `--mock` the daemon does not start unless it is given
+`--credential-stdin`. `gmake dev-app-ui` and the browser suite start it so, and the page in a
 browser calls it without a credential. Each allows one origin, that of the page it serves:
 `http://localhost:5173` (`Makefile`) and `http://127.0.0.1:4173` (`source/app/ui/playwright.config.ts`).
+
+**Signing in** (`source/app/daemon/internal/factory`, without `--mock`). The daemon serves its own
+routes at `/daemon/v1/session`, behind the same checks as every other request to it: `GET` answers the
+state of the sign-in, the account's address when known and why the last one failed, `POST` starts a
+sign-in and `DELETE` signs out. No answer holds a token, and the page and the shell never hold one
+([ADR 0016](adr/0016-the-mac-apps-daemon-owns-the-sign-in.md)).
+
+The daemon signs in through a Google Desktop client, with PKCE and a random state, and opens the
+authorization URL with `/usr/bin/osascript`. The URL, the state and the PKCE challenge in it, goes on
+that command's standard input and never as an argument, which every account of the machine could read in
+the process list. The daemon's callback counts a request only when it holds that state. The daemon keeps a sign-in only when the server's `/api/v1/version` takes its ID token, and ends it when
+the server answers that the account is not allowed.
+
+The ID token goes to the origin of `server.url` only, which is `https`, or `http` on a loopback address
+(`ParseOrigin` in `internal/factory/server.go`). The app's credential is never sent on. With `http` on a
+loopback address, which is for local development, whatever process holds that port is taken for the server,
+which is an [accepted risk](#accepted-risks) ([runbook](google-sign-in.md)).
+
+**What the daemon stores.** The refresh token is a Keychain item that the daemon reads and writes through
+`/usr/bin/security`, the secret on standard input and never as an argument
+([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)). Signing out deletes the
+item and revokes the grant at Google. The client secret is in `config.yaml`, in
+`agtk-factory-app-daemon` in the maintainer's configuration folder, which the maintainer makes with mode
+0600 ([runbook](google-sign-in.md)); the daemon does not check the mode. A message about that file names
+its path and keys, never a value.
 
 **What the page may do** (`source/app/shell/tauri.conf.json`, `capabilities/main.json`, held by the
 tests in `src/main.rs`):
@@ -260,7 +303,8 @@ under [Accepted risks](#accepted-risks).
 ## Mechanisms to reuse
 
 - **A caller's credential** on a loopback server is checked by `BearerTokenFunc` of
-  `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/mock/server.go`).
+  `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/factory/server.go`). The
+  `Host` and `Origin` checks both modes share are in `source/app/daemon/internal/admission`.
 - **A request to a Worker** that serves the contract is matched, authenticated, authorised and checked by
   `HttpServer` of `@vipengele/ts-core-httpserver` (`source/server/workers/api/src/server.ts`).
 - **A Google ID token** is checked by `googleSignIn` (`source/server/workers/api/src/auth.ts`), over the
@@ -271,6 +315,8 @@ under [Accepted risks](#accepted-risks).
 
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
+| Every program that runs as the maintainer can read the Mac app's refresh token through `/usr/bin/security`, without a prompt, and with it and the client secret of `config.yaml` call the Factory as them until the grant is revoked | the app is signed ad hoc and updates itself, so a Keychain item tied to the daemon's build would ask the maintainer to allow the read after every update ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)) | the app is signed with no Apple team, and the Mac is the maintainer's own |
+| With an `http` loopback `server.url`, whatever process holds the port while `dev-server` is not running, another account's included, is taken for the server: it receives the maintainer's ID token, with their email address, and can replay it until it expires; it reads what the app sends; what it answers is what the app shows; and by answering that the account is not allowed it signs the app out and revokes the grant | it is for local development, on a machine the maintainer [trusts](#who-is-trusted); local development has no TLS, and over plain `http` the daemon cannot tell who holds the port | a loopback `server.url` is used only for local development, with a client ID no deployed server lists |
 | The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, the image of the browser suite below and Tauri's Linux packages below |
 | Dependabot's patch and minor updates merge unread | Dependabot's updates are trusted: a release has been public for seven days before an update is opened for it, which is time for a bad one to be found and withdrawn | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |

@@ -31,6 +31,9 @@ export function browserHost(reload = () => window.location.reload()): Host {
     async signIn() {
       throw new Error('Signing in works only in the Mac app.')
     },
+    async signOut() {
+      throw new Error('Signing out works only in the Mac app.')
+    },
     async setAppearance(appearance) {
       localStorage.setItem(appearanceKey, appearance)
     },

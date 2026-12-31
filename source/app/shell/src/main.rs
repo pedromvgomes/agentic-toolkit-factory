@@ -106,7 +106,7 @@ fn read_state(app: AppHandle, shell: State<'_, Shell>) -> Result<HostState, Stri
     })
 }
 
-/// The window loads again once the daemon runs or has ended.
+/// The window loads again once the daemon of the chosen mode answers or has been given up.
 #[tauri::command(async)]
 fn set_mock_data(on: bool, shell: State<'_, Shell>) -> Result<(), String> {
     let _settings = shell.change(|settings| settings.mock_data = on)?;
