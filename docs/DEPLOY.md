@@ -80,8 +80,9 @@ cause and dispatch the same tag again: applied migrations are skipped, and deplo
 
 ## Roll back
 
-In the folder of each Worker the bad release reached, list its versions, find the one tagged with the release
-to return to, and name it, between `wrangler login` and `wrangler logout`:
+A version carries the secrets it was made with, and changing a secret makes a version that has no release tag.
+In the folder of each Worker the bad release reached, between `wrangler login` and `wrangler logout`, list its
+versions, take the one made just before the first that is tagged with the bad release, and name it:
 
 ```bash
 node_modules/.bin/wrangler versions list
@@ -89,10 +90,13 @@ node_modules/.bin/wrangler rollback <version-id>
 ```
 
 Without an id wrangler takes the deployment just before, which may be a change of a secret and not a release.
-Leave a Worker the deploy did not reach as it is. Afterwards check the secrets of `api`, and set them again if
-needed. No database is restored: migrations stay, which the previous version works with. Then fix forward with
-a new release. D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) restores a
-database's data.
+Leave a Worker the deploy did not reach as it is. A rollback brings back the chosen version's secrets, whose
+values cannot be read. Wrangler names the secrets that changed since that version and asks whether to go on:
+for `api`, answer no and fix forward, so that a withdrawn account is not let in again. `wrangler secret put`
+is refused while the newest version is not the deployed one, so secrets are set again only after the next
+release is deployed. No database is restored: migrations stay, which the previous version works with. Then fix
+forward with a new release. D1's [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)
+restores a database's data.
 
 ## The free plan
 
