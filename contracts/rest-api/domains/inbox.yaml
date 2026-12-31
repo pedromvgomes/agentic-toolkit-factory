@@ -435,6 +435,29 @@ paths:
         '415':
           $ref: ../common.yaml#/responses/UnsupportedMediaType
 
+  signals:
+    get:
+      operationId: openInboxSignals
+      summary: Learn that the inbox changed
+      description: >-
+        A WebSocket upgrade. A message says only that something changed: a client takes nothing
+        from its content and reads the inbox again. The server closes the connection when the
+        token it was opened with expires.
+      x-features: [62, 61, 66, 95]
+      responses:
+        '101':
+          description: The connection is a WebSocket.
+        '400':
+          $ref: ../common.yaml#/responses/BadRequest
+        '401':
+          $ref: ../common.yaml#/responses/Unauthorized
+        '403':
+          $ref: ../common.yaml#/responses/Forbidden
+        '408':
+          $ref: ../common.yaml#/responses/RequestTimeout
+        '415':
+          $ref: ../common.yaml#/responses/UnsupportedMediaType
+
 schemas:
   Inbox:
     type: object

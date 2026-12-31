@@ -1,0 +1,6 @@
+# Each entry excepts one place of one document from one lint rule.
+
+# A WebSocket upgrade succeeds with a 101, so it has no 2xx response.
+openapi.bundle.json:
+  operation-2xx-response:
+    - '#/paths/~1api~1v1~1inbox~1signals/get/responses'
