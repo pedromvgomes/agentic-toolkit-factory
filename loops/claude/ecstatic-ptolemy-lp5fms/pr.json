@@ -1277,9 +1277,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -1328,9 +1329,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -1381,9 +1383,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/command/serve/serve.go:128-143",
@@ -1447,9 +1450,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/auth.ts:29",
@@ -1580,13 +1584,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "0981893e1ce735104aa1abfc855dffd1392bde48",
-    "pass": 5,
-    "review_base": null,
-    "started": "2026-12-31T22:55:06Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
   "steps": [
@@ -1719,6 +1717,22 @@
       "pass": 5,
       "recorded": "2026-12-31T22:54:58Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "11e4a1a3162f",
+        "260553ea03e7",
+        "2f687b883f1f",
+        "365d418be42a"
+      ],
+      "head_after": "0981893e1ce735104aa1abfc855dffd1392bde48",
+      "head_before": "0981893e1ce735104aa1abfc855dffd1392bde48",
+      "pass": 5,
+      "recorded": "2026-12-31T22:56:15Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
