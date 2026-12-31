@@ -90,7 +90,7 @@ func New(
 	forward := &forwarder{
 		origin: origin, signIn: settings.SignIn, anonymous: client, direct: httpclient.NewEngineWithRedirects(stay),
 	}
-	inbox := newInbox(forward)
+	inbox := newInbox(forward, logger)
 	forward.settingsWritten = inbox.signal
 	mux := http.NewServeMux()
 	mux.Handle("/api/v1/", httpserver.Handler(forward.serve))

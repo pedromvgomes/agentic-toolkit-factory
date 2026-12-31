@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -452,12 +454,42 @@ type sender func(*http.Request) (*http.Response, error)
 
 func (s sender) RoundTrip(r *http.Request) (*http.Response, error) { return s(r) }
 
+const unconnected = "the signal connection to the Factory cannot be made"
+
+func TestEachRunOfFailuresToConnectIsLoggedOnce(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	d := newDesk(w)
+	accept := d.signals
+	var asked atomic.Int32
+	// Two refusals, a connection, then refusals.
+	d.signals = func(rw http.ResponseWriter, r *http.Request) {
+		if asked.Add(1) == 3 {
+			accept(rw, r)
+			return
+		}
+		rw.WriteHeader(http.StatusNotFound)
+	}
+	quick := usualPace
+	quick.retry, quick.maxRetry = time.Millisecond, time.Millisecond
+	d.watch(quick, time.Now)
+	conn := within(t, "the connection", d.conns)
+	if got := strings.Count(w.log.String(), unconnected); got != 1 {
+		t.Errorf("%d log lines for the first run of failures, want 1", got)
+	}
+	_ = conn.CloseNow()
+	eventually(t, "more refusals", func() bool { return asked.Load() >= 6 })
+	if got := strings.Count(w.log.String(), unconnected); got != 2 {
+		t.Errorf("%d log lines for two runs of failures, want 2", got)
+	}
+}
+
 // The clock is that of a synctest bubble, so the server is a function: a socket would hold the clock.
 func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var mu sync.Mutex
 		var asked []time.Time
 		var slept time.Duration
+		log := &output{}
 		client, err := newClient(logging.Discard())
 		if err != nil {
 			t.Fatal(err)
@@ -474,7 +506,7 @@ func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 				asked = append(asked, time.Now())
 				return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody, Request: r}, nil
 			})}),
-		})
+		}, logging.Wrap(slog.NewTextHandler(log, nil), logging.HandlerOptions{}))
 		inbox.now = func() time.Time {
 			mu.Lock()
 			defer mu.Unlock()
@@ -493,7 +525,19 @@ func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 			}
 			return between
 		}
-		time.Sleep(1112 * time.Second)
+		signalled := func(after string) {
+			t.Helper()
+			synctest.Wait()
+			select {
+			case <-inbox.Signals():
+			default:
+				t.Errorf("%s does not signal", after)
+			}
+		}
+		signalled("an attempt that fails")
+		time.Sleep(time.Second)
+		signalled("a retry that fails")
+		time.Sleep(1111 * time.Second)
 		synctest.Wait()
 		var want []time.Duration
 		for _, seconds := range []int{1, 2, 4, 8, 16, 32, 64, 128, 256, 300, 300} {
@@ -501,9 +545,6 @@ func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 		}
 		if got := waits(); !slices.Equal(got, want) {
 			t.Errorf("waits %v, want %v", got, want)
-		}
-		if len(inbox.Signals()) != 0 {
-			t.Error("a connection that fails signals")
 		}
 
 		mu.Lock()
@@ -514,8 +555,8 @@ func TestAServerWithoutTheRouteIsAskedLessAndLessUntilAWake(t *testing.T) {
 		if got := waits(); len(got) < 2 || !slices.Equal(got[:2], want[:2]) {
 			t.Errorf("waits after a wake %v, want them to start over", got)
 		}
-		if len(inbox.Signals()) != 1 {
-			t.Error("a wake does not signal")
+		if got := strings.Count(log.String(), unconnected); got != 1 {
+			t.Errorf("%d log lines for one run of failures, want 1: %s", got, log)
 		}
 		end()
 		if err := <-done; err != nil {

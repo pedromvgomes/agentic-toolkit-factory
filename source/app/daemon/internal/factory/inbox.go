@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"go.vipengele.org/commons/logging"
 	"go.vipengele.org/httpclient"
 
 	"github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon/internal/notify"
@@ -47,11 +48,12 @@ type Inbox struct {
 	now     func() time.Time
 	signals chan struct{}
 	wakes   chan struct{}
+	logger  *logging.Logger
 }
 
-func newInbox(forward *forwarder) *Inbox {
+func newInbox(forward *forwarder, logger *logging.Logger) *Inbox {
 	return &Inbox{
-		forward: forward, pace: usualPace, now: time.Now,
+		forward: forward, logger: logger, pace: usualPace, now: time.Now,
 		signals: make(chan struct{}, 1), wakes: make(chan struct{}, 1),
 	}
 }
@@ -138,9 +140,9 @@ func (i *Inbox) get(ctx context.Context, source httpclient.TokenSource, path str
 }
 
 // Watch signals until ctx ends: when somebody signs in or out, when the server says that the inbox
-// changed, when the connection it says so on is made again, and when the machine wakes. It calls signOut
-// once a sign-in has ended, and returns the error signOut returns. It is called once, beside a reader
-// that reads at once.
+// changed, when the connection it says so on is made again, after each attempt at it that fails, and when
+// the machine wakes. It calls signOut once a sign-in has ended, and returns the error signOut returns. It
+// is called once, beside a reader that reads at once.
 func (i *Inbox) Watch(ctx context.Context, signOut func(context.Context) error) error {
 	go i.watchClock(ctx)
 	for first := true; ctx.Err() == nil; first = false {
@@ -189,20 +191,45 @@ func (i *Inbox) watchClock(ctx context.Context) {
 	}
 }
 
-// keepConnected holds a connection as source until ctx ends, and makes it again when it ends.
+// keepConnected holds a connection as source until ctx ends, and makes it again when it ends. After an
+// attempt that cannot connect it signals, so the inbox is read without the connection. It logs the first
+// failure of each run of them.
 func (i *Inbox) keepConnected(ctx context.Context, source httpclient.TokenSource) {
+	type outcome struct {
+		lasted bool
+		err    error
+	}
 	wait := i.pace.retry
+	failing := false
 	for ctx.Err() == nil {
 		attempt, end := context.WithCancel(ctx)
-		ended := make(chan bool, 1)
-		go func() { ended <- i.connect(attempt, source) }()
+		ended := make(chan outcome, 1)
+		go func() {
+			lasted, err := i.connect(attempt, source)
+			ended <- outcome{lasted, err}
+		}()
 		var woken bool
 		select {
 		case <-i.wakes:
 			woken = true
-		case lasted := <-ended:
-			if lasted {
+			end()
+			// An error here may be the wake's own doing, so it says nothing of the server.
+			if (<-ended).err == nil {
+				failing = false
+			}
+		case o := <-ended:
+			if o.lasted {
 				wait = i.pace.retry
+			}
+			switch {
+			case o.err == nil:
+				failing = false
+			case ctx.Err() == nil:
+				if !failing {
+					i.logger.WarnContext(ctx, "the signal connection to the Factory cannot be made", "error", o.err)
+				}
+				failing = true
+				i.signal()
 			}
 			timer := time.NewTimer(wait)
 			select {
@@ -223,12 +250,13 @@ func (i *Inbox) keepConnected(ctx context.Context, source httpclient.TokenSource
 }
 
 // connect opens the signal connection as source and signals at once and at each message, until the
-// connection or ctx ends. It reports whether the connection lasted until the answer to a ping: a server
-// that accepts and hangs up at once is not to be asked again without a growing wait.
-func (i *Inbox) connect(ctx context.Context, source httpclient.TokenSource) (lasted bool) {
+// connection or ctx ends. It returns an error when no connection is made. lasted reports whether the
+// connection lasted until the answer to a ping: a server that accepts and hangs up at once is not to be
+// asked again without a growing wait.
+func (i *Inbox) connect(ctx context.Context, source httpclient.TokenSource) (lasted bool, _ error) {
 	client, err := i.forward.directClientOf(source)
 	if err != nil {
-		return false
+		return false, err
 	}
 	// The connection ends with the context it was opened with, so a deadline there would end it too.
 	ctx, end := context.WithCancel(ctx)
@@ -245,7 +273,7 @@ func (i *Inbox) connect(ctx context.Context, source httpclient.TokenSource) (las
 				i.forward.signIn.Forget(ctx, source)
 			}
 		}
-		return false
+		return false, err
 	}
 	defer func() { _ = conn.CloseNow() }()
 	i.signal() // what changed while there was no connection
@@ -272,7 +300,7 @@ func (i *Inbox) connect(ctx context.Context, source httpclient.TokenSource) (las
 	}()
 	for {
 		if _, _, err := conn.Read(ctx); err != nil {
-			return answered.Load()
+			return answered.Load(), nil
 		}
 		i.signal()
 	}
