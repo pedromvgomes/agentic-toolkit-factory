@@ -1,6 +1,7 @@
 ---
 about: "the contract's examples and the daemon's mock cases are separate data that no test holds equal"
-saw: "implementing the summary's stations"
+saw:
+  - "implementing the summary's stations"
 ---
 
 A change to an example under `contracts/rest-api/domains/` does not change what the mock daemon
