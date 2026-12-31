@@ -2015,6 +2015,19 @@
   "open": null,
   "origin_base": "edb90792a3812581d8c9bdf4209a71f0ad5a6d69",
   "phase": "pr",
+  "questions": [
+    {
+      "closed": false,
+      "finding": "80bf004042c8",
+      "id": "pjskeyx6uwhd",
+      "options": [
+        "defer",
+        "direct",
+        "stop"
+      ],
+      "pass": 5
+    }
+  ],
   "steps": [
     {
       "commits": [
