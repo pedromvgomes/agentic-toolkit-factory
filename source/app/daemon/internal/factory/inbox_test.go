@@ -609,6 +609,37 @@ func TestAWakeDuringAnAttemptStartsNoNewRunOfFailures(t *testing.T) {
 	})
 }
 
+// No attempt here ever connects or fails by itself, so only the wake can signal.
+func TestAWakeSignalsWhileTheServerDoesNotAnswer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var asked atomic.Int32
+		inbox := inboxOver(t, &always{source: "token"}, io.Discard, func(r *http.Request) (*http.Response, error) {
+			asked.Add(1)
+			<-r.Context().Done()
+			return nil, r.Context().Err()
+		})
+		ctx, end := context.WithCancel(t.Context())
+		done := make(chan error, 1)
+		go func() { done <- inbox.Watch(ctx, func(context.Context) error { return nil }) }()
+		synctest.Wait()
+		if got := len(inbox.Signals()); got != 0 {
+			t.Errorf("%d signals before the wake, want none", got)
+		}
+		offer(inbox.wakes)
+		synctest.Wait()
+		if got := len(inbox.Signals()); got != 1 {
+			t.Errorf("%d signals after the wake, want 1", got)
+		}
+		if got := asked.Load(); got != 2 {
+			t.Errorf("%d attempts, want one before the wake and one after", got)
+		}
+		end()
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
+	})
+}
+
 func TestOnlyAJumpOfTheClockBeyondItsLimitIsAWake(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		inbox := newInbox(nil, logging.Discard())

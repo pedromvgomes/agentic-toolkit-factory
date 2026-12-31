@@ -583,6 +583,20 @@ func TestOnlyASignOutThatSucceedsAnnouncesTheEndOfAnUnreadSignIn(t *testing.T) {
 	}
 }
 
+// Watch takes the channel before the source, so a change here would end the connection it has just begun.
+func TestTakingUpTheStoredSignInIsNoChange(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	changed := w.signIn.Changed()
+	if w.signIn.Source() == nil {
+		t.Fatal("the stored sign-in is not taken up")
+	}
+	select {
+	case <-changed:
+		t.Error("taking up the stored sign-in is announced as a change")
+	default:
+	}
+}
+
 func TestASignInTheKeychainCouldNotGiveIsTakenUpBySigningIn(t *testing.T) {
 	w := newWorld(t, "token-refresh")
 	w.vault.lock(errors.New("locked"))
