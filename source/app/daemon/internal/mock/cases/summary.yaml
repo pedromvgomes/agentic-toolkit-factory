@@ -21,10 +21,10 @@
         waiting: 3
         paused: 0
         succeeded: 2
-        failed: 0
-        blocked: 0
-        lost: 0
-        cancelled: 0
+        failed: 1
+        blocked: 1
+        lost: 1
+        cancelled: 1
       pullRequests:
         needs_you: 3
         moving: 2
@@ -34,6 +34,197 @@
         red: 3
         amber: 7
         green: 0
+      stations:
+        - station: new_work
+          count: 3
+          crates:
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Start an Execution from the apps
+              executionId: exec-plan-start
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit
+              title: Report what the reviews cost
+              executionId: exec-plan-review-cost-2
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit
+              title: Report what the reviews cost
+              executionId: exec-plan-weekly-cost
+        - station: detailing
+          count: 6
+          crates:
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit
+              title: A Feature is queued as a whole
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 358
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/358
+              executionId: exec-358
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit
+              title: Fan-in of Go declarations across modules
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 401
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/401
+              executionId: exec-401
+            - state: idle
+              repository: pedromvgomes/agentic-toolkit
+              title: Bump package versions pinned in locally owned definitions
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 324
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/324
+            - state: idle
+              repository: pedromvgomes/agentic-toolkit
+              title: The App resolves its own review threads when evidence settles them
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 359
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/359
+            - state: idle
+              repository: pedromvgomes/agentic-toolkit
+              title: A repository declares its merge risk limit and gets a risk assessment
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 360
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/360
+            - state: idle
+              repository: pedromvgomes/agentic-toolkit
+              title: Fan-in covers TypeScript
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 403
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/403
+        - station: backlog
+          count: 3
+          crates:
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit
+              title: Declare a critical surface
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 391
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/391
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit
+              title: Review the critical surface on its own pass
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 392
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/392
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit
+              title: Name the critical files in the review summary
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 393
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/393
+        - station: build
+          count: 2
+          crates:
+            - state: running
+              repository: pedromvgomes/agentic-toolkit
+              title: Compute fan-in for Go declarations
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 407
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/407
+            - state: running
+              repository: pedromvgomes/agentic-toolkit
+              title: Merge settings env per variable
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 448
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/448
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit
+              title: Collect from onboarded repos with an opt-in stack
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 150
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/150
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit
+              title: Let any manifest node say inherit
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 389
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/389
+        - station: review
+          count: 5
+          crates:
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit
+              title: Add agtk monitor to start and stop the collector
+              issue:
+                repository: pedromvgomes/agentic-toolkit
+                number: 447
+                url: https://github.com/pedromvgomes/agentic-toolkit/issues/447
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit
+                number: 465
+                url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit
+              title: A capped phase still finishes its replies
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit
+                number: 467
+                url: https://github.com/pedromvgomes/agentic-toolkit/pull/467
+            - state: running
+              repository: pedromvgomes/agentic-toolkit
+              title: Add the collector's loopback receiver
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit
+                number: 461
+                url: https://github.com/pedromvgomes/agentic-toolkit/pull/461
+            - state: running
+              repository: pedromvgomes/agentic-toolkit
+              title: Bump reusable lydite clearance from 2 to 4
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit
+                number: 466
+                url: https://github.com/pedromvgomes/agentic-toolkit/pull/466
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Bump vipengele cli core from 0.1.0 to 0.4.0
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 47
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
+        - station: merge
+          count: 4
+          crates:
+            - state: ready
+              repository: pedromvgomes/agentic-toolkit
+              title: Release source/toolkit v0.34.0
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit
+                number: 464
+                url: https://github.com/pedromvgomes/agentic-toolkit/pull/464
+            - state: ready
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Bump setup-go from 7.0.0 to 7.1.0
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 37
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
+            - state: ready
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 48
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
+            - state: ready
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Copy the Initiative, Feature and Stub terms
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 59
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
 
 - operation: getSummary
   request:
@@ -73,3 +264,54 @@
         red: 0
         amber: 5
         green: 0
+      stations:
+        - station: new_work
+          count: 1
+          crates:
+            - state: waiting
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Start an Execution from the apps
+              executionId: exec-plan-start
+        - station: detailing
+          count: 0
+          crates: []
+        - station: backlog
+          count: 0
+          crates: []
+        - station: build
+          count: 0
+          crates: []
+        - station: review
+          count: 1
+          crates:
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Bump vipengele cli core from 0.1.0 to 0.4.0
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 47
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
+        - station: merge
+          count: 3
+          crates:
+            - state: ready
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Bump setup-go from 7.0.0 to 7.1.0
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 37
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
+            - state: ready
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 48
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
+            - state: ready
+              repository: pedromvgomes/agentic-toolkit-factory
+              title: Copy the Initiative, Feature and Stub terms
+              pullRequest:
+                repository: pedromvgomes/agentic-toolkit-factory
+                number: 59
+                url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59

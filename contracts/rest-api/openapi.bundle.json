@@ -703,8 +703,8 @@
     "/api/v1/summary": {
       "get": {
         "operationId": "getSummary",
-        "summary": "Current totals of items, Executions, pull requests and deferred findings",
-        "description": "Numbers only, for every covered repository or those asked for. Executions are counted over the records kept. A repository named that is not covered matches nothing.",
+        "summary": "Current totals, and the work at each station",
+        "description": "Totals of items, Executions, pull requests and deferred findings, and the crates at each station, for every covered repository or those asked for. Executions are read over the records kept. A repository named that is not covered matches nothing.",
         "x-features": [
           62,
           61,
@@ -720,7 +720,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The totals.",
+            "description": "The totals and the stations.",
             "headers": {
               "ETag": {
                 "$ref": "#/components/headers/ETag"
@@ -755,10 +755,10 @@
                         "waiting": 3,
                         "paused": 0,
                         "succeeded": 2,
-                        "failed": 0,
-                        "blocked": 0,
-                        "lost": 0,
-                        "cancelled": 0
+                        "failed": 1,
+                        "blocked": 1,
+                        "lost": 1,
+                        "cancelled": 1
                       },
                       "pullRequests": {
                         "needs_you": 3,
@@ -770,7 +770,290 @@
                         "red": 3,
                         "amber": 20,
                         "green": 0
-                      }
+                      },
+                      "stations": [
+                        {
+                          "station": "new_work",
+                          "count": 3,
+                          "crates": [
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Start an Execution from the apps",
+                              "executionId": "exec-plan-start"
+                            },
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Report what the reviews cost",
+                              "executionId": "exec-plan-review-cost-2"
+                            },
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Report what the reviews cost",
+                              "executionId": "exec-plan-weekly-cost"
+                            }
+                          ]
+                        },
+                        {
+                          "station": "detailing",
+                          "count": 6,
+                          "crates": [
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "A Feature is queued as a whole",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 358,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/358"
+                              },
+                              "executionId": "exec-358"
+                            },
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Fan-in of Go declarations across modules",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 401,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/401"
+                              },
+                              "executionId": "exec-401"
+                            },
+                            {
+                              "state": "idle",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Bump package versions pinned in locally owned definitions",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 324,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/324"
+                              }
+                            },
+                            {
+                              "state": "idle",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "The App resolves its own review threads when evidence settles them",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 359,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/359"
+                              }
+                            },
+                            {
+                              "state": "idle",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "A repository declares its merge risk limit and gets a risk assessment",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 360,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/360"
+                              }
+                            },
+                            {
+                              "state": "idle",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Fan-in covers TypeScript",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 403,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/403"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "station": "backlog",
+                          "count": 3,
+                          "crates": [
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Declare a critical surface",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 391,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/391"
+                              }
+                            },
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Review the critical surface on its own pass",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 392,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/392"
+                              }
+                            },
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Name the critical files in the review summary",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 393,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/393"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "station": "build",
+                          "count": 2,
+                          "crates": [
+                            {
+                              "state": "running",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Compute fan-in for Go declarations",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 407,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/407"
+                              }
+                            },
+                            {
+                              "state": "running",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Merge settings env per variable",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 448,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/448"
+                              }
+                            },
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Collect from onboarded repos with an opt-in stack",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 150,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/150"
+                              }
+                            },
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Let any manifest node say inherit",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 389,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/389"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "station": "review",
+                          "count": 5,
+                          "crates": [
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Add agtk monitor to start and stop the collector",
+                              "issue": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 447,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/447"
+                              },
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 465,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/pull/465"
+                              }
+                            },
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "A capped phase still finishes its replies",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 467,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/pull/467"
+                              }
+                            },
+                            {
+                              "state": "running",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Add the collector's loopback receiver",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 461,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/pull/461"
+                              }
+                            },
+                            {
+                              "state": "running",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Bump reusable lydite clearance from 2 to 4",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 466,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/pull/466"
+                              }
+                            },
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Bump vipengele cli core from 0.1.0 to 0.4.0",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 47,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "station": "merge",
+                          "count": 4,
+                          "crates": [
+                            {
+                              "state": "ready",
+                              "repository": "pedromvgomes/agentic-toolkit",
+                              "title": "Release source/toolkit v0.34.0",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit",
+                                "number": 464,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit/pull/464"
+                              }
+                            },
+                            {
+                              "state": "ready",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Bump setup-go from 7.0.0 to 7.1.0",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 37,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37"
+                              }
+                            },
+                            {
+                              "state": "ready",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Bump vipengele cli spec from 0.1.0 to 0.3.1",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 48,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48"
+                              }
+                            },
+                            {
+                              "state": "ready",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Copy the Initiative, Feature and Stub terms",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 59,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59"
+                              }
+                            }
+                          ]
+                        }
+                      ]
                     }
                   },
                   "narrowed": {
@@ -811,7 +1094,88 @@
                         "red": 0,
                         "amber": 9,
                         "green": 0
-                      }
+                      },
+                      "stations": [
+                        {
+                          "station": "new_work",
+                          "count": 1,
+                          "crates": [
+                            {
+                              "state": "waiting",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Start an Execution from the apps",
+                              "executionId": "exec-plan-start"
+                            }
+                          ]
+                        },
+                        {
+                          "station": "detailing",
+                          "count": 0,
+                          "crates": []
+                        },
+                        {
+                          "station": "backlog",
+                          "count": 0,
+                          "crates": []
+                        },
+                        {
+                          "station": "build",
+                          "count": 0,
+                          "crates": []
+                        },
+                        {
+                          "station": "review",
+                          "count": 1,
+                          "crates": [
+                            {
+                              "state": "stopped",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Bump vipengele cli core from 0.1.0 to 0.4.0",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 47,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "station": "merge",
+                          "count": 3,
+                          "crates": [
+                            {
+                              "state": "ready",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Bump setup-go from 7.0.0 to 7.1.0",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 37,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37"
+                              }
+                            },
+                            {
+                              "state": "ready",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Bump vipengele cli spec from 0.1.0 to 0.3.1",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 48,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48"
+                              }
+                            },
+                            {
+                              "state": "ready",
+                              "repository": "pedromvgomes/agentic-toolkit-factory",
+                              "title": "Copy the Initiative, Feature and Stub terms",
+                              "pullRequest": {
+                                "repository": "pedromvgomes/agentic-toolkit-factory",
+                                "number": 59,
+                                "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59"
+                              }
+                            }
+                          ]
+                        }
+                      ]
                     }
                   }
                 }
@@ -1022,6 +1386,7 @@
                           "action": "plan",
                           "repository": "pedromvgomes/agentic-toolkit-factory",
                           "title": "Start an Execution from the apps",
+                          "workId": "work-plan-start",
                           "startedBy": "person",
                           "status": "waiting",
                           "harnesses": [
@@ -1178,6 +1543,66 @@
                           "queuedAt": "2026-12-13T16:30:00Z",
                           "startedAt": "2026-12-13T16:31:00Z",
                           "endedAt": "2026-12-13T16:40:00Z"
+                        },
+                        {
+                          "id": "exec-plan-review-cost-3",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Report what the reviews cost",
+                          "workId": "work-review-cost",
+                          "startedBy": "person",
+                          "status": "cancelled",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-13T14:00:00Z",
+                          "startedAt": "2026-12-13T14:01:00Z",
+                          "endedAt": "2026-12-13T14:20:00Z"
+                        },
+                        {
+                          "id": "exec-plan-review-cost-2",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Report what the reviews cost",
+                          "workId": "work-review-cost",
+                          "startedBy": "person",
+                          "status": "blocked",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-13T11:00:00Z",
+                          "startedAt": "2026-12-13T11:01:00Z",
+                          "endedAt": "2026-12-13T11:20:00Z"
+                        },
+                        {
+                          "id": "exec-plan-review-cost-1",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Show what a review costs",
+                          "workId": "work-review-cost",
+                          "startedBy": "person",
+                          "status": "failed",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-13T10:00:00Z",
+                          "startedAt": "2026-12-13T10:01:00Z",
+                          "endedAt": "2026-12-13T10:20:00Z"
+                        },
+                        {
+                          "id": "exec-plan-weekly-cost",
+                          "action": "plan",
+                          "repository": "pedromvgomes/agentic-toolkit",
+                          "title": "Report what the reviews cost",
+                          "workId": "work-weekly-cost",
+                          "startedBy": "person",
+                          "status": "lost",
+                          "harnesses": [
+                            "claude"
+                          ],
+                          "queuedAt": "2026-12-12T09:00:00Z",
+                          "startedAt": "2026-12-12T09:01:00Z",
+                          "endedAt": "2026-12-12T09:20:00Z"
                         }
                       ]
                     }
@@ -1191,6 +1616,7 @@
                           "action": "plan",
                           "repository": "pedromvgomes/agentic-toolkit-factory",
                           "title": "Start an Execution from the apps",
+                          "workId": "work-plan-start",
                           "startedBy": "person",
                           "status": "waiting",
                           "harnesses": [
@@ -1240,7 +1666,7 @@
       "post": {
         "operationId": "startExecution",
         "summary": "Start a detailing or a planning session",
-        "description": "Queues an Execution that details a Feature or plans work. Starting is safe to repeat: a Feature with a detailing Execution that has not ended answers with that one, and so does a startId that was used before, whatever the rest of the body says. Implementing and reviewing cannot be started here.\n\nA session reads issues and comments only through the Factory. At every read, the Factory withholds text unless it can tell that everybody who wrote or edited it has write access to a covered repository. Any other start is refused when it names an issue whose text it would withhold, or a closed issue.\n\nClosing an issue the start names cancels the Execution while it is queued, with an outcome that names the issue.\n\nA start carries no bodyHash, so the text a session reads may differ from what the maintainer read. The session is told to have its plan approved before it writes the items, and the Factory does not enforce it.",
+        "description": "Queues an Execution that details a Feature or plans work. Starting is safe to repeat: a Feature with a detailing Execution that has not ended answers with that one, and so does a startId that was used before, whatever the rest of the body says. Implementing and reviewing cannot be started here.\n\nA plan that names no workId is a new piece of work. One that names a workId plans that work again, and is queued only while the work is stopped, as the `new_work` station of the summary decides it. The Factory checks that and queues the Execution in one step, so of two starts that plan the same work again, one is queued and the other is refused with work_not_stopped.\n\nA session reads issues and comments only through the Factory. At every read, the Factory withholds text unless it can tell that everybody who wrote or edited it has write access to a covered repository. Every start that would queue an Execution, one that names a workId included, is refused when it names an issue whose text the Factory would withhold, or a closed issue.\n\nClosing an issue the start names cancels the Execution while it is queued, with an outcome that names the issue.\n\nA start carries no bodyHash, so the text a session reads may differ from what the maintainer read. The session is told to have its plan approved before it writes the items, and the Factory does not enforce it.",
         "x-features": [
           67,
           68,
@@ -1291,6 +1717,16 @@
                       }
                     ]
                   }
+                },
+                "plan_again": {
+                  "summary": "Plan a piece of work again after its session stopped, with the request reworded.",
+                  "value": {
+                    "action": "plan",
+                    "startId": "91c6f0d2-5e7a-4b38-8d14-c2a90b7e3f65",
+                    "repository": "pedromvgomes/agentic-toolkit",
+                    "request": "Report what the reviews cost",
+                    "workId": "work-review-cost"
+                  }
                 }
               }
             }
@@ -1315,6 +1751,7 @@
                       "action": "plan",
                       "repository": "pedromvgomes/agentic-toolkit-factory",
                       "title": "Start an Execution from the apps",
+                      "workId": "work-plan-start",
                       "startedBy": "person",
                       "status": "waiting",
                       "harnesses": [
@@ -1376,6 +1813,7 @@
                       "action": "plan",
                       "repository": "pedromvgomes/agentic-toolkit-factory",
                       "title": "Start an Execution from the apps",
+                      "workId": "work-plan-start",
                       "startedBy": "person",
                       "status": "queued",
                       "harnesses": [
@@ -1422,7 +1860,8 @@
                         "code": {
                           "enum": [
                             "issue_not_found",
-                            "repository_not_available"
+                            "repository_not_available",
+                            "work_not_found"
                           ]
                         }
                       }
@@ -1445,6 +1884,14 @@
                       "status": 404,
                       "code": "repository_not_available",
                       "detail": "The repository is not covered"
+                    }
+                  },
+                  "work_not_found": {
+                    "value": {
+                      "title": "Not Found",
+                      "status": 404,
+                      "code": "work_not_found",
+                      "detail": "The repository has no such piece of work to plan again"
                     }
                   }
                 }
@@ -1472,6 +1919,7 @@
                             "nothing_to_detail",
                             "issue_closed",
                             "untrusted_author",
+                            "work_not_stopped",
                             "github_not_connected",
                             "github_connection_expired"
                           ]
@@ -1512,6 +1960,14 @@
                       "status": 409,
                       "code": "untrusted_author",
                       "detail": "Somebody without write access wrote or edited the text"
+                    }
+                  },
+                  "work_not_stopped": {
+                    "value": {
+                      "title": "Conflict",
+                      "status": 409,
+                      "code": "work_not_stopped",
+                      "detail": "The piece of work is being planned or needs no more planning"
                     }
                   },
                   "github_not_connected": {
@@ -12538,6 +12994,83 @@
           }
         }
       },
+      "Crate": {
+        "type": "object",
+        "description": "One piece of work at a station. It names the work with at least one of `issue`, `pullRequest` and `executionId`.",
+        "required": [
+          "state",
+          "repository",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "ready",
+              "idle",
+              "stopped"
+            ],
+            "description": "`waiting`: the work waits for the maintainer to act. `running`: it is under way. `ready`: it can be merged. `idle`: it can be started when the maintainer likes, and holds nothing up by itself. `stopped`: it has stopped."
+          },
+          "repository": {
+            "$ref": "#/components/schemas/RepositoryName",
+            "description": "The repository of the planning Execution, Feature, item or pull request that is the crate. A request narrowed by repository keeps the crates whose `repository` it names, and `count` counts those."
+          },
+          "title": {
+            "type": "string",
+            "description": "The title of the planning Execution, Feature, item or pull request that is the crate."
+          },
+          "issue": {
+            "$ref": "#/components/schemas/IssueRef",
+            "description": "The Feature or item. On a pull request's crate, the item it implements, when known. Absent when the work has none."
+          },
+          "pullRequest": {
+            "$ref": "#/components/schemas/PullRequestRef",
+            "description": "Present on every crate at `review` and `merge`, and on no other."
+          },
+          "executionId": {
+            "type": "string",
+            "description": "The Execution whose status gives the crate its state. Present on every `new_work` crate and on a `waiting` or `running` `detailing` crate, and on no other, whether or not an Execution works on it."
+          }
+        }
+      },
+      "Station": {
+        "type": "object",
+        "required": [
+          "station",
+          "count",
+          "crates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "station": {
+            "type": "string",
+            "enum": [
+              "new_work",
+              "detailing",
+              "backlog",
+              "build",
+              "review",
+              "merge"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The number of crates, except at `build`, where it is the number of crates that are `running`."
+          },
+          "crates": {
+            "type": "array",
+            "description": "In order of `state`: `waiting`, `running`, `ready`, `idle`, `stopped`. Within a state by `repository`. Within a repository by number, which is the pull request's on a crate with a `pullRequest` and the issue's otherwise; crates with neither come last, by `executionId`.",
+            "items": {
+              "$ref": "#/components/schemas/Crate"
+            }
+          }
+        }
+      },
       "Summary": {
         "type": "object",
         "required": [
@@ -12545,7 +13078,8 @@
           "backlogItems",
           "executions",
           "pullRequests",
-          "deferredFindings"
+          "deferredFindings",
+          "stations"
         ],
         "additionalProperties": false,
         "properties": {
@@ -12707,6 +13241,15 @@
                 "minimum": 0
               }
             }
+          },
+          "stations": {
+            "type": "array",
+            "description": "What stands at each station: always six entries, in the order `new_work`, `detailing`,\n`backlog`, `build`, `review`, `merge`. A piece of work has one crate. The server\ndecides where work stands, so a client places nothing itself.\n\nAn item here is a Backlog item, never a Feature or an Initiative, and its status is\none of the contract's `StatusKind`. A pull request is on the line when its state is\n`needs_you`, `moving` or `ready`.\n\n| Station | Work with a crate | `state` |\n|---|---|---|\n| `new_work` | Each piece of work that `plan` Executions carry as their `workId`, while the state beside gives it one. Its latest Execution, by `queuedAt` and leaving out `cancelled` ones, is the crate | `waiting` when that Execution is `waiting`; `running` when `queued`, `running` or `paused`; both with or without an `initiative`. `stopped` when it is `failed`, `blocked` or `lost` and no Execution of the work, `cancelled` ones included, has an `initiative`. In any other case the work has no crate |\n| `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item, or whose latest `detail` Execution, by `queuedAt`, is `queued`, `running`, `waiting` or `paused`. Each `needs_detailing` or `needs_information` item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |\n| `backlog` | Each `read_and_queue` item | `waiting` |\n| `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |\n| `review` | Each `needs_you` or `moving` pull request | `needs_you`: the `state` of its inbox entry, `waiting` or `stopped`. `moving`: `running` |\n| `merge` | Each `ready` pull request, releases included | `ready` |\n\n- `queued` and `blocked` items, `held` and `merged` pull requests and closed items are\n  not on the line. An `in_review` item is there only through its pull request.\n- A `stopped` item stays at `build` even when its inbox entry is a decision that is\n  `waiting`, and even when it has a pull request; that pull request then has no crate.\n- Any other item whose pull request is on the line has no crate of its own: the pull\n  request is the crate, and carries the item's `issue` when known.\n- A Feature's `detailing` crate takes no crate from its items: its detailed items\n  have crates of their own further on.\n- A `review` Execution adds no crate.\n- A free slot is not a crate; `dispatch` holds the slots.",
+            "minItems": 6,
+            "maxItems": 6,
+            "items": {
+              "$ref": "#/components/schemas/Station"
+            }
           }
         }
       },
@@ -12819,6 +13362,10 @@
           "initiative": {
             "$ref": "#/components/schemas/IssueRef",
             "description": "The Initiative that a planning session wrote, once it has."
+          },
+          "workId": {
+            "type": "string",
+            "description": "The piece of work that a plan Execution plans. Present on every plan Execution and on no other. The Factory gives a new one to a start that names none, and every Execution that plans the work again has the same one."
           },
           "waitingFor": {
             "type": "object",
@@ -13018,6 +13565,11 @@
             "items": {
               "$ref": "#/components/schemas/IssueNumberRef"
             }
+          },
+          "workId": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The piece of work to plan again, as its plan Executions carry it. One that no plan Execution of the repository carries is answered with work_not_found, and one that is not stopped with work_not_stopped. The request and the issues may differ from those of earlier Executions. Absent, this is another piece of work, whatever its request says."
           }
         }
       },

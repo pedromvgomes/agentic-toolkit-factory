@@ -1,8 +1,10 @@
 package mock
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -321,6 +323,395 @@ func TestCasesCountTheLinesTheirPatchesHold(t *testing.T) {
 	if len(files.Files) == 0 || sum != detail.Changes {
 		t.Errorf("the files sum to %+v, the pull request states %+v", sum, detail.Changes)
 	}
+}
+
+type ref struct {
+	Repository string `json:"repository"`
+	Number     int    `json:"number"`
+	URL        string `json:"url"`
+}
+
+type crate struct {
+	State       string `json:"state"`
+	Repository  string `json:"repository"`
+	Title       string `json:"title"`
+	Issue       *ref   `json:"issue"`
+	PullRequest *ref   `json:"pullRequest"`
+	ExecutionID string `json:"executionId"`
+}
+
+type node struct {
+	Issue  ref    `json:"issue"`
+	Title  string `json:"title"`
+	Status struct {
+		Kind string `json:"kind"`
+	} `json:"status"`
+	Items []node `json:"items"`
+}
+
+type execution struct {
+	ID         string `json:"id"`
+	Action     string `json:"action"`
+	Repository string `json:"repository"`
+	Title      string `json:"title"`
+	WorkID     string `json:"workId"`
+	Status     string `json:"status"`
+	QueuedAt   string `json:"queuedAt"`
+	Initiative *ref   `json:"initiative"`
+	Feature    *ref   `json:"feature"`
+}
+
+// plannedWork returns the crate at new_work of each piece of work that has one, by its workId.
+func plannedWork(executions []execution) map[string]crate {
+	latest, written := map[string]execution{}, map[string]bool{}
+	for _, e := range executions {
+		if e.Action != "plan" {
+			continue
+		}
+		written[e.WorkID] = written[e.WorkID] || e.Initiative != nil
+		if e.Status != "cancelled" && e.QueuedAt > latest[e.WorkID].QueuedAt {
+			latest[e.WorkID] = e
+		}
+	}
+	crates := map[string]crate{}
+	for work, e := range latest {
+		placed := crate{Repository: e.Repository, Title: e.Title, ExecutionID: e.ID}
+		switch e.Status {
+		case "waiting":
+			placed.State = "waiting"
+		case "queued", "running", "paused":
+			placed.State = "running"
+		case "failed", "blocked", "lost":
+			if written[work] {
+				continue
+			}
+			placed.State = "stopped"
+		default:
+			continue
+		}
+		crates[work] = placed
+	}
+	return crates
+}
+
+func TestAPieceOfPlannedWorkHasOneCrate(t *testing.T) {
+	plan := func(id, work, status string, initiative *ref) execution {
+		return execution{ID: id, Action: "plan", WorkID: work, Title: "Same title", Status: status, QueuedAt: id, Initiative: initiative}
+	}
+	written := &ref{Number: 1}
+	for name, test := range map[string]struct {
+		executions []execution
+		want       map[string]string
+	}{
+		"a live session that wrote its Initiative stays": {
+			[]execution{plan("1", "a", "running", written), plan("2", "b", "waiting", written)},
+			map[string]string{"a": "running 1", "b": "waiting 2"},
+		},
+		"a later attempt takes the place of a stopped one": {
+			[]execution{plan("2", "a", "queued", nil), plan("1", "a", "failed", nil)},
+			map[string]string{"a": "running 2"},
+		},
+		"a cancelled attempt leaves the work stopped": {
+			[]execution{plan("2", "a", "cancelled", nil), plan("1", "a", "lost", nil)},
+			map[string]string{"a": "stopped 1"},
+		},
+		"a third attempt after a cancelled one shares the crate": {
+			[]execution{plan("3", "a", "blocked", nil), plan("2", "a", "cancelled", nil), plan("1", "a", "failed", nil)},
+			map[string]string{"a": "stopped 3"},
+		},
+		"work with the same title keeps its own crate": {
+			[]execution{plan("2", "b", "running", nil), plan("1", "a", "failed", nil)},
+			map[string]string{"a": "stopped 1", "b": "running 2"},
+		},
+		"work whose Initiative is written does not stop": {
+			[]execution{plan("2", "a", "cancelled", written), plan("1", "a", "failed", nil), plan("3", "b", "failed", written)},
+			map[string]string{},
+		},
+		"finished work leaves": {
+			[]execution{plan("2", "a", "succeeded", written), plan("1", "a", "failed", nil)},
+			map[string]string{},
+		},
+	} {
+		got := map[string]string{}
+		for work, placed := range plannedWork(test.executions) {
+			got[work] = placed.State + " " + placed.ExecutionID
+		}
+		if !reflect.DeepEqual(got, test.want) {
+			t.Errorf("%s: %v, want %v", name, got, test.want)
+		}
+	}
+}
+
+// The narrowed cases keep the crates of the repository asked for: an Initiative in the narrowed
+// backlog holds work of other repositories too.
+func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
+	const factory = "pedromvgomes/agentic-toolkit-factory"
+	server := serve(t, Cases)
+	for _, narrowed := range []string{"", factory} {
+		get := func(path string, answer any) {
+			t.Helper()
+			if narrowed != "" {
+				path += "?" + url.Values{"repository": {narrowed}}.Encode()
+			}
+			response, body := call(t, server, http.MethodGet, path, "")
+			if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), answer) != nil {
+				t.Fatalf("%s: %d %s", path, response.StatusCode, body)
+			}
+		}
+		var summary struct {
+			Stations []struct {
+				Station string  `json:"station"`
+				Count   int     `json:"count"`
+				Crates  []crate `json:"crates"`
+			} `json:"stations"`
+		}
+		var inbox struct {
+			Items []struct {
+				State       string `json:"state"`
+				PullRequest *ref   `json:"pullRequest"`
+			} `json:"items"`
+		}
+		var backlog struct {
+			Initiatives []struct {
+				Features []node `json:"features"`
+			} `json:"initiatives"`
+			Unparented []node `json:"unparented"`
+		}
+		var pullRequests struct {
+			PullRequests []struct {
+				State       string `json:"state"`
+				Title       string `json:"title"`
+				PullRequest ref    `json:"pullRequest"`
+				Item        *ref   `json:"item"`
+			} `json:"pullRequests"`
+		}
+		var executions struct {
+			Executions []execution `json:"executions"`
+		}
+		get("/api/v1/summary", &summary)
+		get("/api/v1/inbox", &inbox)
+		get("/api/v1/backlog", &backlog)
+		get("/api/v1/pull-requests", &pullRequests)
+		get("/api/v1/executions", &executions)
+
+		want := map[string][]crate{}
+		place := func(station string, placed crate) {
+			if narrowed == "" || placed.Repository == narrowed {
+				want[station] = append(want[station], placed)
+			}
+		}
+		itemCrate := func(state string, item node) crate {
+			return crate{State: state, Repository: item.Issue.Repository, Title: item.Title, Issue: &item.Issue}
+		}
+
+		items := slices.Clone(backlog.Unparented)
+		var features []node
+		for _, initiative := range backlog.Initiatives {
+			for _, feature := range initiative.Features {
+				features = append(features, feature)
+				items = append(items, feature.Items...)
+			}
+		}
+		stopped, onTheLine := map[ref]bool{}, map[ref]bool{}
+		for _, item := range items {
+			stopped[item.Issue] = item.Status.Kind == "stopped"
+		}
+		for _, row := range pullRequests.PullRequests {
+			if row.Item != nil && stopped[*row.Item] {
+				continue
+			}
+			placed := crate{
+				Repository: row.PullRequest.Repository, Title: row.Title,
+				Issue: row.Item, PullRequest: &row.PullRequest,
+			}
+			station := "review"
+			switch row.State {
+			case "needs_you":
+				for _, entry := range inbox.Items {
+					if entry.PullRequest != nil && *entry.PullRequest == row.PullRequest {
+						placed.State = entry.State
+					}
+				}
+			case "moving":
+				placed.State = "running"
+			case "ready":
+				station, placed.State = "merge", "ready"
+			default:
+				continue
+			}
+			if row.Item != nil {
+				onTheLine[*row.Item] = true
+			}
+			place(station, placed)
+		}
+		for _, item := range items {
+			switch kind := item.Status.Kind; {
+			case kind == "stopped":
+				place("build", itemCrate("stopped", item))
+			case onTheLine[item.Issue]:
+			case kind == "running":
+				place("build", itemCrate("running", item))
+			case kind == "read_and_queue":
+				place("backlog", itemCrate("waiting", item))
+			}
+		}
+		for _, item := range backlog.Unparented {
+			if item.Status.Kind == "needs_detailing" || item.Status.Kind == "needs_information" {
+				place("detailing", itemCrate("idle", item))
+			}
+		}
+		for _, feature := range features {
+			placed := itemCrate("idle", feature)
+			latest := ""
+			for _, execution := range executions.Executions {
+				if execution.Action != "detail" || execution.Feature == nil || *execution.Feature != feature.Issue ||
+					execution.QueuedAt < latest {
+					continue
+				}
+				latest = execution.QueuedAt
+				placed.State, placed.ExecutionID = "idle", ""
+				switch execution.Status {
+				case "waiting":
+					placed.State, placed.ExecutionID = "waiting", execution.ID
+				case "queued", "running", "paused":
+					placed.State, placed.ExecutionID = "running", execution.ID
+				}
+			}
+			if placed.State == "idle" && len(feature.Items) > 0 && !slices.ContainsFunc(feature.Items, func(item node) bool {
+				return item.Status.Kind == "needs_detailing" || item.Status.Kind == "needs_information"
+			}) {
+				continue
+			}
+			place("detailing", placed)
+		}
+		for _, execution := range executions.Executions {
+			if (execution.Action == "plan") != (execution.WorkID != "") {
+				t.Errorf("%q: %s is a %s with the workId %q", narrowed, execution.ID, execution.Action, execution.WorkID)
+			}
+		}
+		for _, placed := range plannedWork(executions.Executions) {
+			place("new_work", placed)
+		}
+
+		states := []string{"waiting", "running", "ready", "idle", "stopped"}
+		// A crate with neither a pull request nor an issue has no number and sorts last.
+		number := func(c crate) int {
+			switch {
+			case c.PullRequest != nil:
+				return c.PullRequest.Number
+			case c.Issue != nil:
+				return c.Issue.Number
+			}
+			return math.MaxInt
+		}
+		var stations []string
+		for _, station := range summary.Stations {
+			name := station.Station
+			stations = append(stations, name)
+			count := len(station.Crates)
+			if name == "build" {
+				count = 0
+				for _, c := range station.Crates {
+					if c.State == "running" {
+						count++
+					}
+				}
+			}
+			if station.Count != count {
+				t.Errorf("%q: %s counts %d, want %d", narrowed, name, station.Count, count)
+			}
+			slices.SortFunc(want[name], func(a, b crate) int {
+				return cmp.Or(
+					cmp.Compare(slices.Index(states, a.State), slices.Index(states, b.State)),
+					cmp.Compare(a.Repository, b.Repository),
+					cmp.Compare(number(a), number(b)),
+					cmp.Compare(a.ExecutionID, b.ExecutionID))
+			})
+			if len(station.Crates)+len(want[name]) > 0 && !reflect.DeepEqual(station.Crates, want[name]) {
+				t.Errorf("%q: %s holds %s, want %s", narrowed, name, show(station.Crates), show(want[name]))
+			}
+		}
+		if order := []string{"new_work", "detailing", "backlog", "build", "review", "merge"}; !slices.Equal(stations, order) {
+			t.Errorf("%q: the stations are %v, want %v", narrowed, stations, order)
+		}
+	}
+}
+
+func TestAPlanMayNameTheWorkItPlansAgain(t *testing.T) {
+	const plan = `"action":"plan","startId":"91c6f0d2-5e7a-4b38-8d14-c2a90b7e3f65",` +
+		`"repository":"pedromvgomes/agentic-toolkit","request":"Report what the reviews cost"`
+	const detail = `"action":"detail","issue":{"repository":"pedromvgomes/agentic-toolkit","number":358}`
+	server := serve(t, Cases)
+	for body, status := range map[string]int{
+		`{` + plan + `}`: http.StatusCreated,
+		`{` + plan + `,"workId":"work-review-cost"}`:                 http.StatusCreated,
+		`{` + plan + `,"workId":"` + strings.Repeat("x", 201) + `"}`: http.StatusBadRequest,
+		`{` + plan + `,"replaces":"exec-plan-review-cost-1"}`:        http.StatusBadRequest,
+		`{` + detail + `,"workId":"work-review-cost"}`:               http.StatusBadRequest,
+	} {
+		if response, answer := call(t, server, http.MethodPost, "/api/v1/executions", body); response.StatusCode != status {
+			t.Errorf("%s: %d %s, want %d", body, response.StatusCode, answer, status)
+		}
+	}
+}
+
+// The contract's examples and the mock's cases are two datasets. A start that names a piece of work
+// is queued only while that work is stopped, so the example of one names stopped work in both.
+func TestTheExampleThatPlansAgainNamesStoppedWork(t *testing.T) {
+	type list struct {
+		Executions []execution `json:"executions"`
+	}
+	type examples[T any] struct {
+		Content map[string]struct {
+			Examples map[string]struct {
+				Value T `json:"value"`
+			} `json:"examples"`
+		} `json:"content"`
+	}
+	var document struct {
+		Paths map[string]struct {
+			Get struct {
+				Responses map[string]json.RawMessage `json:"responses"`
+			} `json:"get"`
+			Post struct {
+				RequestBody json.RawMessage `json:"requestBody"`
+			} `json:"post"`
+		} `json:"paths"`
+	}
+	decode := func(from []byte, into any) {
+		t.Helper()
+		if err := json.Unmarshal(from, into); err != nil {
+			t.Fatal(err)
+		}
+	}
+	decode(restapi.Document, &document)
+	path := document.Paths["/api/v1/executions"]
+	var starts examples[struct {
+		Repository string `json:"repository"`
+		WorkID     string `json:"workId"`
+	}]
+	var lists examples[list]
+	decode(path.Post.RequestBody, &starts)
+	decode(path.Get.Responses["200"], &lists)
+	var cases list
+	_, body := call(t, serve(t, Cases), http.MethodGet, "/api/v1/executions", "")
+	decode([]byte(body), &cases)
+
+	start := starts.Content["application/json"].Examples["plan_again"].Value
+	for dataset, executions := range map[string][]execution{
+		"contract": lists.Content["application/json"].Examples["all_repositories"].Value.Executions,
+		"mock":     cases.Executions,
+	} {
+		placed := plannedWork(executions)[start.WorkID]
+		if placed.State != "stopped" || placed.Repository != start.Repository {
+			t.Errorf("%s: plan_again names %q in %s, whose crate is %s", dataset, start.WorkID, start.Repository, show(placed))
+		}
+	}
+}
+
+func show(value any) string {
+	text, _ := json.Marshal(value)
+	return string(text)
 }
 
 // repositories returns every value of a member named repository, at any depth.

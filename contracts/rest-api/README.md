@@ -118,13 +118,15 @@ something implements the contract.
   Executions carry none, since the inbox answers it.
 - A list that grows without bound takes `../common.yaml#/parameters/Cursor` and answers
   `nextCursor` while there is more. `GET /api/v1/repositories?covered=false` is the
-  exception: it has no cursor, since an app searches the whole list.
+  exception: it has no cursor, since an app searches the whole list. `crates`, in the summary's
+  `stations`, is a list that takes no `Cursor` either: a station answers all its work.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
   `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback is the exception.
 - Each answer is read on its own, so counts in two answers can disagree until both are read again.
   A client counts what needs the maintainer, by type, from the inbox's items, so that a count
   agrees with the list beside it. The
-  summary's totals are not the inbox's count.
+  summary holds totals and, in `stations`, the crates at each station; neither is the inbox's
+  count.
 - An answer read from GitHub carries `../common.yaml#/schemas/GitHubRead`. An action on GitHub
   answers `GitHubNotUsable` and `GitHubUnreachable`. `GET /api/v1/repositories?covered=false` is a
   read that answers both, since it is read from GitHub at each request.

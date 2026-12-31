@@ -1,13 +1,15 @@
-# The summary: current totals, so that every client counts the same way.
+# The summary: current totals and the work at each station, so that every client counts the same way
+# and draws the same line.
 
 paths:
   summary:
     get:
       operationId: getSummary
-      summary: Current totals of items, Executions, pull requests and deferred findings
+      summary: Current totals, and the work at each station
       description: >-
-        Numbers only, for every covered repository or those asked for. Executions are
-        counted over the records kept. A repository named that is not covered matches
+        Totals of items, Executions, pull requests and deferred findings, and the crates
+        at each station, for every covered repository or those asked for. Executions are
+        read over the records kept. A repository named that is not covered matches
         nothing.
       x-features: [62, 61, 95]
       parameters:
@@ -15,7 +17,7 @@ paths:
         - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
       responses:
         '200':
-          description: The totals.
+          description: The totals and the stations.
           headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
           content:
             application/json:
@@ -26,9 +28,131 @@ paths:
                   value:
                     github: {readAt: '2026-12-14T09:26:00Z', reachable: true}
                     backlogItems: {read_and_queue: 3, needs_detailing: 4, needs_information: 0, blocked: 3, queued: 1, running: 2, in_review: 1, stopped: 2}
-                    executions: {queued: 1, running: 2, waiting: 3, paused: 0, succeeded: 2, failed: 0, blocked: 0, lost: 0, cancelled: 0}
+                    executions: {queued: 1, running: 2, waiting: 3, paused: 0, succeeded: 2, failed: 1, blocked: 1, lost: 1, cancelled: 1}
                     pullRequests: {needs_you: 3, moving: 2, ready: 4, held: 1}
                     deferredFindings: {red: 3, amber: 20, green: 0}
+                    stations:
+                      - station: new_work
+                        count: 3
+                        crates:
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Start an Execution from the apps'
+                            executionId: exec-plan-start
+                          - state: stopped
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Report what the reviews cost'
+                            executionId: exec-plan-review-cost-2
+                          - state: stopped
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Report what the reviews cost'
+                            executionId: exec-plan-weekly-cost
+                      - station: detailing
+                        count: 6
+                        crates:
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'A Feature is queued as a whole'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                            executionId: exec-358
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Fan-in of Go declarations across modules'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 401, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/401'}
+                            executionId: exec-401
+                          - state: idle
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Bump package versions pinned in locally owned definitions'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 324, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/324'}
+                          - state: idle
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'The App resolves its own review threads when evidence settles them'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 359, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/359'}
+                          - state: idle
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'A repository declares its merge risk limit and gets a risk assessment'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 360, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/360'}
+                          - state: idle
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Fan-in covers TypeScript'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 403, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/403'}
+                      - station: backlog
+                        count: 3
+                        crates:
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Declare a critical surface'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 391, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/391'}
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Review the critical surface on its own pass'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 392, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/392'}
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Name the critical files in the review summary'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 393, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/393'}
+                      - station: build
+                        count: 2
+                        crates:
+                          - state: running
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Compute fan-in for Go declarations'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 407, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/407'}
+                          - state: running
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Merge settings env per variable'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 448, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/448'}
+                          - state: stopped
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Collect from onboarded repos with an opt-in stack'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 150, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/150'}
+                          - state: stopped
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Let any manifest node say inherit'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 389, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/389'}
+                      - station: review
+                        count: 5
+                        crates:
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Add agtk monitor to start and stop the collector'
+                            issue: {repository: pedromvgomes/agentic-toolkit, number: 447, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/447'}
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 465, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/465'}
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'A capped phase still finishes its replies'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 467, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/467'}
+                          - state: running
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Add the collector''s loopback receiver'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 461, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/461'}
+                          - state: running
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Bump reusable lydite clearance from 2 to 4'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 466, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/466'}
+                          - state: stopped
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Bump vipengele cli core from 0.1.0 to 0.4.0'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
+                      - station: merge
+                        count: 4
+                        crates:
+                          - state: ready
+                            repository: pedromvgomes/agentic-toolkit
+                            title: 'Release source/toolkit v0.34.0'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 464, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/464'}
+                          - state: ready
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Bump setup-go from 7.0.0 to 7.1.0'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 37, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37'}
+                          - state: ready
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Bump vipengele cli spec from 0.1.0 to 0.3.1'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 48, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48'}
+                          - state: ready
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Copy the Initiative, Feature and Stub terms'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 59, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59'}
                 narrowed:
                   summary: repository=pedromvgomes/agentic-toolkit-factory
                   value:
@@ -37,6 +161,39 @@ paths:
                     executions: {queued: 0, running: 0, waiting: 1, paused: 0, succeeded: 0, failed: 0, blocked: 0, lost: 0, cancelled: 0}
                     pullRequests: {needs_you: 1, moving: 0, ready: 3, held: 0}
                     deferredFindings: {red: 0, amber: 9, green: 0}
+                    stations:
+                      - station: new_work
+                        count: 1
+                        crates:
+                          - state: waiting
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Start an Execution from the apps'
+                            executionId: exec-plan-start
+                      - {station: detailing, count: 0, crates: []}
+                      - {station: backlog, count: 0, crates: []}
+                      - {station: build, count: 0, crates: []}
+                      - station: review
+                        count: 1
+                        crates:
+                          - state: stopped
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Bump vipengele cli core from 0.1.0 to 0.4.0'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 47, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47'}
+                      - station: merge
+                        count: 3
+                        crates:
+                          - state: ready
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Bump setup-go from 7.0.0 to 7.1.0'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 37, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37'}
+                          - state: ready
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Bump vipengele cli spec from 0.1.0 to 0.3.1'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 48, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48'}
+                          - state: ready
+                            repository: pedromvgomes/agentic-toolkit-factory
+                            title: 'Copy the Initiative, Feature and Stub terms'
+                            pullRequest: {repository: pedromvgomes/agentic-toolkit-factory, number: 59, url: 'https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59'}
         '304': {$ref: '../common.yaml#/responses/NotModified'}
         '400': {$ref: '../common.yaml#/responses/BadRequest'}
         '401': {$ref: '../common.yaml#/responses/Unauthorized'}
@@ -47,7 +204,7 @@ paths:
 schemas:
   Summary:
     type: object
-    required: [github, backlogItems, executions, pullRequests, deferredFindings]
+    required: [github, backlogItems, executions, pullRequests, deferredFindings, stations]
     additionalProperties: false
     properties:
       github: {$ref: '../common.yaml#/schemas/GitHubRead'}
@@ -99,3 +256,97 @@ schemas:
           red: {type: integer, minimum: 0}
           amber: {type: integer, minimum: 0}
           green: {type: integer, minimum: 0}
+      stations:
+        type: array
+        description: |-
+          What stands at each station: always six entries, in the order `new_work`, `detailing`,
+          `backlog`, `build`, `review`, `merge`. A piece of work has one crate. The server
+          decides where work stands, so a client places nothing itself.
+
+          An item here is a Backlog item, never a Feature or an Initiative, and its status is
+          one of the contract's `StatusKind`. A pull request is on the line when its state is
+          `needs_you`, `moving` or `ready`.
+
+          | Station | Work with a crate | `state` |
+          |---|---|---|
+          | `new_work` | Each piece of work that `plan` Executions carry as their `workId`, while the state beside gives it one. Its latest Execution, by `queuedAt` and leaving out `cancelled` ones, is the crate | `waiting` when that Execution is `waiting`; `running` when `queued`, `running` or `paused`; both with or without an `initiative`. `stopped` when it is `failed`, `blocked` or `lost` and no Execution of the work, `cancelled` ones included, has an `initiative`. In any other case the work has no crate |
+          | `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item, or whose latest `detail` Execution, by `queuedAt`, is `queued`, `running`, `waiting` or `paused`. Each `needs_detailing` or `needs_information` item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |
+          | `backlog` | Each `read_and_queue` item | `waiting` |
+          | `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |
+          | `review` | Each `needs_you` or `moving` pull request | `needs_you`: the `state` of its inbox entry, `waiting` or `stopped`. `moving`: `running` |
+          | `merge` | Each `ready` pull request, releases included | `ready` |
+
+          - `queued` and `blocked` items, `held` and `merged` pull requests and closed items are
+            not on the line. An `in_review` item is there only through its pull request.
+          - A `stopped` item stays at `build` even when its inbox entry is a decision that is
+            `waiting`, and even when it has a pull request; that pull request then has no crate.
+          - Any other item whose pull request is on the line has no crate of its own: the pull
+            request is the crate, and carries the item's `issue` when known.
+          - A Feature's `detailing` crate takes no crate from its items: its detailed items
+            have crates of their own further on.
+          - A `review` Execution adds no crate.
+          - A free slot is not a crate; `dispatch` holds the slots.
+        minItems: 6
+        maxItems: 6
+        items: {$ref: '#/schemas/Station'}
+  Station:
+    type: object
+    required: [station, count, crates]
+    additionalProperties: false
+    properties:
+      station:
+        type: string
+        enum: [new_work, detailing, backlog, build, review, merge]
+      count:
+        type: integer
+        minimum: 0
+        description: >-
+          The number of crates, except at `build`, where it is the number of crates that are
+          `running`.
+      crates:
+        type: array
+        description: >-
+          In order of `state`: `waiting`, `running`, `ready`, `idle`, `stopped`. Within a state
+          by `repository`. Within a repository by number, which is the pull request's on a
+          crate with a `pullRequest` and the issue's otherwise; crates with neither come last,
+          by `executionId`.
+        items: {$ref: '#/schemas/Crate'}
+  Crate:
+    type: object
+    description: >-
+      One piece of work at a station. It names the work with at least one of `issue`,
+      `pullRequest` and `executionId`.
+    required: [state, repository, title]
+    additionalProperties: false
+    properties:
+      state:
+        type: string
+        enum: [waiting, running, ready, idle, stopped]
+        description: >-
+          `waiting`: the work waits for the maintainer to act. `running`: it is under way.
+          `ready`: it can be merged. `idle`: it can be started when the maintainer likes, and
+          holds nothing up by itself. `stopped`: it has stopped.
+      repository:
+        $ref: '../common.yaml#/schemas/RepositoryName'
+        description: >-
+          The repository of the planning Execution, Feature, item or pull request that is the
+          crate. A request narrowed by repository keeps the crates whose `repository` it names,
+          and `count` counts those.
+      title:
+        type: string
+        description: >-
+          The title of the planning Execution, Feature, item or pull request that is the crate.
+      issue:
+        $ref: '../common.yaml#/schemas/IssueRef'
+        description: >-
+          The Feature or item. On a pull request's crate, the item it implements, when known.
+          Absent when the work has none.
+      pullRequest:
+        $ref: '../common.yaml#/schemas/PullRequestRef'
+        description: Present on every crate at `review` and `merge`, and on no other.
+      executionId:
+        type: string
+        description: >-
+          The Execution whose status gives the crate its state. Present on every `new_work`
+          crate and on a `waiting` or `running` `detailing` crate, and on no other, whether or
+          not an Execution works on it.
