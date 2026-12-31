@@ -751,16 +751,214 @@
       "path": "source/app/shell/src/notifications.rs",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-change",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:358",
+        "docs/THREAT_MODEL.md:214-218",
+        "docs/THREAT_MODEL.md:29-31",
+        "docs/THREAT_MODEL.md:119-122",
+        "docs/THREAT_MODEL.md:220-222"
+      ],
+      "finding": {
+        "category": "security:threat-model-change",
+        "failure_scenario": "The maintainer is signed in and a private repository gets a new inbox item. The daemon writes its title and reference (source/app/daemon/internal/notify/notify.go, apply), and the shell hands them to UNUserNotificationCenter (source/app/shell/src/notifications/macos.rs, add). With macOS previews allowed on the lock screen, anybody near the locked Mac reads the private title. At the base no inbox text left the app's window, and no accepted risk covered this.",
+        "fingerprint": "2f687b883f1f",
+        "issue": "This change edits the threat model to accept a new risk: titles and `owner/repo#N` of private repositories are shown in macOS notifications, which macOS keeps in Notification Center and may show on the lock screen. The same edit widens the mock-mode exception from \"answers only from the cases built into the binary\" to also cover what requests change in memory, and adds two mock routes outside the contract. review-notes/threat-model.md says a newly accepted risk is a finding that names what it loosens, so the owner confirms it. Whoever causes the disclosure gains nothing beyond the write access to the repository they already hold. The person who gains is somebody looking at the maintainer's screen.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
+        "roots": [
+          5112524694
+        ],
+        "severity": "AMBER",
+        "start_line": 358,
+        "text": "This change edits the threat model to accept a new risk: titles and `owner/repo#N` of private repositories are shown in macOS notifications, which macOS keeps in Notification Center and may show on the lock screen. The same edit widens the mock-mode exception from \"answers only from the cases built into the binary\" to also cover what requests change in memory, and adds two mock routes outside the contract. review-notes/threat-model.md says a newly accepted risk is a finding that names what it loosens, so the owner confirms it. Whoever causes the disclosure gains nothing beyond the write access to the repository they already hold. The person who gains is somebody looking at the maintainer's screen.\n\n**Fails when:** The maintainer is signed in and a private repository gets a new inbox item. The daemon writes its title and reference (source/app/daemon/internal/notify/notify.go, apply), and the shell hands them to UNUserNotificationCenter (source/app/shell/src/notifications/macos.rs, add). With macOS previews allowed on the lock screen, anybody near the locked Mac reads the private title. At the base no inbox text left the app's window, and no accepted risk covered this.\n\nThe owner should explicitly confirm the new accepted risk and the widened mock-mode exception before merge.\n\n"
+      },
+      "fingerprint": "2f687b883f1f",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 358,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Same place and risk as the accepted 385e03c6ee51; the threat model is unchanged since that review and the mock routes add nothing to the scenario.",
+      "risk": null,
+      "same_as": "385e03c6ee51",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "docs/THREAT_MODEL.md:358",
+        "docs/THREAT_MODEL.md:214-218"
+      ],
+      "finding": {
+        "category": "security:accepted-risk",
+        "failure_scenario": "The app runs without mock data and is signed in, with its window closed. A new item from a private repository arrives. `apply` in source/app/daemon/internal/notify/notify.go writes a `notify` event with the item's title and reference. `show` in source/app/shell/src/notifications.rs passes both to macOS as the body and subtitle. If macOS shows previews on the lock screen, anybody passing the locked Mac reads the private issue or pull request title. Before this change that text appeared only inside the app's window.",
+        "fingerprint": "365d418be42a",
+        "issue": "The change adds a new row to the accepted-risks table. It allows the titles and `owner/repo#N` of private-repository inbox items to be shown outside the app's window: on screen, in Notification Center and, depending on macOS's preview setting, on the lock screen. The base threat model does not accept this disclosure. review-notes/threat-model.md says a newly accepted risk introduced by the change under review must be filed so the owner confirms it. The stated condition ('the Mac is the maintainer's own') does not limit who can see the screen. The attacker's only access is sight of the display, so the row accepts a small disclosure to someone with no account on the Mac.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
+        "roots": [
+          5112524704
+        ],
+        "severity": "AMBER",
+        "start_line": 358,
+        "text": "The change adds a new row to the accepted-risks table. It allows the titles and `owner/repo#N` of private-repository inbox items to be shown outside the app's window: on screen, in Notification Center and, depending on macOS's preview setting, on the lock screen. The base threat model does not accept this disclosure. review-notes/threat-model.md says a newly accepted risk introduced by the change under review must be filed so the owner confirms it. The stated condition ('the Mac is the maintainer's own') does not limit who can see the screen. The attacker's only access is sight of the display, so the row accepts a small disclosure to someone with no account on the Mac.\n\n**Fails when:** The app runs without mock data and is signed in, with its window closed. A new item from a private repository arrives. `apply` in source/app/daemon/internal/notify/notify.go writes a `notify` event with the item's title and reference. `show` in source/app/shell/src/notifications.rs passes both to macOS as the body and subtitle. If macOS shows previews on the lock screen, anybody passing the locked Mac reads the private issue or pull request title. Before this change that text appeared only inside the app's window.\n\nThe owner should confirm this row explicitly. If they accept it, make the condition match the exposure, for example that macOS's 'Show previews' setting for Factory is 'When Unlocked' or 'Never', and add that setting to the notification steps in source/app/README.md.\n\n"
+      },
+      "fingerprint": "365d418be42a",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 358,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Same row, cause, harm and severity as the accepted 886c24606cb8, whose scenario has the Mac locked.",
+      "risk": null,
+      "same_as": "886c24606cb8",
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:shutdown",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/command/serve/serve.go:122-129",
+        "source/app/daemon/internal/command/serve/serve.go:93-97",
+        "source/app/shell/src/daemon.rs:58-59",
+        "source/app/daemon/internal/factory/inbox.go:129-132",
+        "source/app/daemon/internal/factory/google.go:404-418",
+        "source/app/daemon/internal/factory/google.go:661-663"
+      ],
+      "finding": {
+        "category": "correctness:shutdown",
+        "failure_scenario": "The notifier's read gets a 403 `forbidden`, so Inbox.get calls Forget synchronously. Forget runs on `outlasting`, a context detached from cancellation that lasts 20 s, while the Keychain or Google's revocation is slow. A page request to the stalled server is in flight at the same time. The maintainer quits the app and standard input closes. ServeListener drains for 5 s. The notifier is still inside Forget, so `<-time.After(drainGrace)` takes 5 s more. Only then does SignIn.Stop begin its 5 s wait. At 11 s the shell's wait_or_kill sends SIGKILL while the sign-in is still being removed or revoked, so the refresh token can stay in the Keychain or its grant stay alive.",
+        "fingerprint": "4b78509c08eb",
+        "issue": "Shutdown gains a third sequential wait of up to 5 s, for the notifier, between the 5 s request drain and the deferred 5 s `SignIn.Stop`. The worst case is now 15 s. The shell still kills the daemon after 11 s, a limit its comment derives from two waits: \"The daemon gives requests in flight 5 seconds, and a sign-in it still has to store 5 more\" (source/app/shell/src/daemon.rs:58-59). The time reserved for storing, removing or revoking the sign-in can therefore be cut from 5 s to about 1 s by a SIGKILL.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/command/serve/serve.go",
+        "reviewed_head": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
+        "roots": [
+          5112524714
+        ],
+        "severity": "AMBER",
+        "start_line": 122,
+        "text": "Shutdown gains a third sequential wait of up to 5 s, for the notifier, between the 5 s request drain and the deferred 5 s `SignIn.Stop`. The worst case is now 15 s. The shell still kills the daemon after 11 s, a limit its comment derives from two waits: \"The daemon gives requests in flight 5 seconds, and a sign-in it still has to store 5 more\" (source/app/shell/src/daemon.rs:58-59). The time reserved for storing, removing or revoking the sign-in can therefore be cut from 5 s to about 1 s by a SIGKILL.\n\n**Fails when:** The notifier's read gets a 403 `forbidden`, so Inbox.get calls Forget synchronously. Forget runs on `outlasting`, a context detached from cancellation that lasts 20 s, while the Keychain or Google's revocation is slow. A page request to the stalled server is in flight at the same time. The maintainer quits the app and standard input closes. ServeListener drains for 5 s. The notifier is still inside Forget, so `<-time.After(drainGrace)` takes 5 s more. Only then does SignIn.Stop begin its 5 s wait. At 11 s the shell's wait_or_kill sends SIGKILL while the sign-in is still being removed or revoked, so the refresh token can stay in the Keychain or its grant stay alive.\n\nShare one deadline between the request drain and the wait for the notifier (start the 5 s when `serving` ends), or raise `Limits::end` in daemon.rs above the sum of the three waits and correct its comment.\n\n"
+      },
+      "fingerprint": "4b78509c08eb",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "line": 122,
+      "loses": null,
+      "needs": [
+        {
+          "condition": "The server answers 403 to the notifier's read just as the maintainer quits",
+          "line": "source/app/daemon/internal/factory/inbox.go:129"
+        },
+        {
+          "condition": "The Keychain removal or revocation still runs about 10 s after the quit",
+          "line": "source/app/daemon/internal/factory/google.go:411"
+        },
+        {
+          "condition": "A page request stalls through the whole 5 s drain",
+          "line": "source/app/daemon/internal/command/serve/serve.go:122"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "A sign-in left in the Keychain is refused again and forgotten at the next start; at most a grant stays unrevoked, and the server refuses that account.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/daemon/internal/command/serve/serve.go",
+      "reachable_by": null,
+      "reason": "The waits can add to 15 s against the shell's 11 s, but losing work needs three unlikely conditions at once.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "correctness:stale-notification",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "2be522da7d32",
+      "fix_files": [],
+      "line": 53,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "source/app/daemon/internal/command/serve/notifications.go",
+      "reason": "",
+      "severity": "GREEN"
+    },
+    {
+      "category": "correctness:lost-event",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "c4c8ba0a0a87",
+      "fix_files": [],
+      "line": 208,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "source/app/daemon/internal/notify/notify.go",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
-    "pass": 3,
-    "review_base": "6135942875d497578e71a59eef073a4e9b01ec17",
-    "started": "2026-12-31T20:25:22Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
   "steps": [
@@ -804,6 +1002,21 @@
       "head_before": "6135942875d497578e71a59eef073a4e9b01ec17",
       "pass": 2,
       "recorded": "2026-12-31T20:25:09Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "2f687b883f1f",
+        "365d418be42a",
+        "4b78509c08eb"
+      ],
+      "head_after": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
+      "head_before": "71c829b2cf906b5d2de47c78f7c3f457569c2a4f",
+      "pass": 3,
+      "recorded": "2026-12-31T20:30:56Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
