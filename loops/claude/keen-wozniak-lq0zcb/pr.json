@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "12ed287fffa1",
+      "head": "c40d5874ee7a5de39a4ce7cb3d700994f33afd56",
+      "pass": 2,
+      "step": "pass",
+      "time": "2026-12-31T11:31:36Z"
+    }
+  ],
   "branch": "claude/keen-wozniak-lq0zcb",
   "created": "2026-12-30T13:47:02Z",
   "entries": [
