@@ -27,7 +27,8 @@ start the daemon, on
 `127.0.0.1:4710` and without a credential.
 
 The daemon listens on `127.0.0.1` in both of its modes, and nowhere else. In mock mode, `serve --mock`,
-it answers from cases built into the binary, reads no setting, stores nothing and connects to nothing.
+it answers from cases built into the binary, whose inbox and notification settings its requests change in
+memory, reads no setting, stores nothing and connects to nothing.
 Without `--mock` it forwards each request of the contract to the server its settings name, as the Google
 account that signed in, and connects to Google and that server. While somebody signs in, it also listens
 for Google's redirect, on a second free port of `127.0.0.1`. See [The Mac app](#the-mac-app).
@@ -102,8 +103,10 @@ wrote it.
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
 | A request to the API | `contracts/rest-api`, `source/server/workers/api/src/server.ts` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) or passes a bound of it; the contract bounds every string and array a caller sends in a parameter or a JSON body, but for an `enum` or a `const` (`contracts/rest-api/rules.js`) |
 | The redirect to the sign-in script's port, from any program on the machine or a web page open in its browser | `source/server/workers/api/scripts/google-id-token.ts` | a code is exchanged only when the redirect carries the state of this sign-in, and with its PKCE verifier |
-| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/admission`, for both modes | refused when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential. Mock mode (`internal/mock`) also refuses anything the contract does not define; without `--mock` (`internal/factory`) the daemon forwards a request under `/api/v1/` with its method, path, query, body and the `Content-Type`, `Accept` and `If-None-Match` headers, and the server checks it |
+| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/admission`, for both modes | refused when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential. Mock mode (`internal/mock`) also refuses anything the contract does not define, but for its two routes under `/daemon/v1/mock/`, which take nothing from a request; without `--mock` (`internal/factory`) the daemon forwards a request under `/api/v1/` with its method, path, query, body and the `Content-Type`, `Accept` and `If-None-Match` headers, and the server checks it |
 | The redirect to the daemon's port for a sign-in, from any program on the machine or a web page open in its browser | `go.vipengele.org/oauth`, called by `source/app/daemon/internal/factory/google.go` | it counts only when it carries the random state of this sign-in, and a code is exchanged only with the sign-in's PKCE verifier |
+| The server's inbox, whose titles and repository names come from GitHub | `source/app/daemon/internal/notify`, `source/app/shell/src/notifications.rs` | only ever shown as text. Each event is one line of JSON, so no text starts another event. The page a click opens follows from the item's type, never from its text, and the shell opens one only when it matches `^/[a-z-]+$` |
+| A message on the signal connection | `source/app/daemon/internal/factory/inbox.go` | its content is discarded: it only makes the daemon read the inbox again |
 
 ## Entry points of the API
 
@@ -115,12 +118,16 @@ The contract defines them, and code that serves them keeps these rules:
   account, protects it (`contracts/rest-api/domains/github-connection.yaml`).
 - The daemon's mock mode is another, and serves every route without a sign-in. It holds only while
   the server is started with `serve --mock`, listens on `127.0.0.1`, answers only from the cases built
-  into the binary, stores nothing, holds no credential but the one its caller must present and connects
+  into the binary and what requests change of them in memory, stores nothing, holds no credential but the one its caller must present and connects
   to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
   Without `--mock` the daemon forwards a request only with the signed-in account's ID token, which the
   server checks.
 - `/livez` and `/readyz` of the `api` Worker are the third, and need no token. They answer only `ok`,
   `down` or `unready` in plain text, with no name, version or error of a check.
+- `GET /api/v1/inbox/signals` is a WebSocket upgrade that needs the same token. A message on it says
+  only that something changed, and the server closes the connection when the token it was opened with
+  expires (`contracts/rest-api/domains/inbox.yaml`,
+  [ADR 0025](adr/0025-the-server-signals-the-apps-over-a-websocket.md)).
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
 - Acting as the Factory App, the server takes installation tokens with `issues: write` and
@@ -186,13 +193,33 @@ The ID token goes to the origin of `server.url` only, which is `https`, or `http
 loopback address, which is for local development, whatever process holds that port is taken for the server,
 which is an [accepted risk](#accepted-risks) ([runbook](google-sign-in.md)).
 
+**The signal connection** (`internal/factory/inbox.go`). While somebody is signed in, the daemon holds a
+WebSocket to `/api/v1/inbox/signals` of the server, with the window closed too, and reads the inbox and the
+notification settings at each message. The ID token goes to the origin of `server.url` only, and neither
+the connection nor these reads follow a redirect. The connection closes when the sign-in ends or changes.
+When Google refuses to renew because the grant has ended, the daemon signs out, and when the server
+answers the connection or a read with a 403 of code `forbidden`, it forgets the sign-in and revokes the
+grant.
+
 **What the daemon stores.** The refresh token is a Keychain item that the daemon reads and writes through
 `/usr/bin/security`, the secret on standard input and never as an argument
 ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)). Signing out deletes the
-item and revokes the grant at Google. The client secret is in `config.yaml`, in
+item and revokes the grant at Google. Beside `config.yaml`, `notifications.json` keeps the id of each
+inbox item the daemon has handled and what became of it, with mode 0600 and no title or repository name.
+The daemon deletes it when the sign-in ends. The client secret is in `config.yaml`, in
 `agtk-factory-app-daemon` in the maintainer's configuration folder, which the maintainer makes with mode
 0600 ([runbook](google-sign-in.md)); the daemon does not check the mode. A message about that file names
 its path and keys, never a value.
+
+**Where an item's text goes** (`internal/notify`). For a new item, the daemon writes its id, type label,
+title and repository, with the number of its issue or pull request, on its standard output, which the shell
+reads. The shell hands them to macOS as a notification, which macOS keeps and shows as the maintainer's
+settings for the app say. A title of a private repository is so readable by whoever sees the screen.
+Signing out and changing the mock data switch remove the app's notifications.
+
+**The mock's inbox** (`internal/mock`). `POST /daemon/v1/mock/arrival` and
+`POST /daemon/v1/mock/settlement` add and remove a made-up item. Only mock mode serves them, behind the
+same checks as its other routes.
 
 **What the page may do** (`source/app/shell/tauri.conf.json`, `capabilities/main.json`, held by the
 tests in `src/main.rs`):

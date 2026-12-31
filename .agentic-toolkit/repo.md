@@ -55,13 +55,17 @@ redefined in this repo.
   the app's updater reads; `sign_release_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
-  `internal/mock/cases/`, asking for no sign-in. Without `--mock`, `serve` signs the maintainer in with
+  `internal/mock/cases/`, asking for no sign-in; its inbox and notification settings change in memory, and
+  `POST /daemon/v1/mock/arrival` and `/settlement` add and remove an item. Without `--mock`, `serve` signs the maintainer in with
   Google (`internal/factory`), serves `/daemon/v1/session` and forwards the contract to the server that its
   `config.yaml` names, and it needs `--credential-stdin`. `internal/admission` holds the checks of both
   modes. With `--credential-stdin` it reads a credential from the first line of standard input, answers only
-  requests that carry it and ends when that input ends. `version` (`--json`) comes from the framework.
+  requests that carry it and ends when that input ends. After its address `serve` prints one event on each
+  line, which `internal/notify` decides from the inbox: the count, notifications and their removal. Without
+  `--mock` it learns of changes over a WebSocket to the server's `/api/v1/inbox/signals`
+  (`docs/adr/0025-*`). `version` (`--json`) comes from the framework.
 - `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon,
-  updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
+  notifications, updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
   `dist/` in place, which the `Makefile` targets build.
 - `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
   components, built with Vite. It takes its colours from `source/brand/palette.json`. It reads the REST
