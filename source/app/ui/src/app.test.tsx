@@ -2,11 +2,12 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './app.tsx'
-import { browserHost } from './host/index.ts'
+import { browserHost, type Host } from './host/index.ts'
 
 afterEach(() => {
   localStorage.clear()
   window.history.replaceState(null, '', '/')
+  vi.useRealTimers()
 })
 
 /** The browser host, where loading the window again is mounting the app again. */
@@ -117,6 +118,26 @@ test('the sign-in screen says why the last sign-in ended', async () => {
   render(<App host={{ ...browserHost(), readState }} />)
 
   expect((await screen.findByRole('alert')).textContent).toBe('Sign in again.')
+})
+
+test('a sign-in under way at the first read is followed to the window, past a read that fails', async () => {
+  vi.useFakeTimers()
+  const state = await browserHost().readState()
+  const readState = vi
+    .fn<Host['readState']>(async () => ({ ...state, signedIn: true }))
+    .mockResolvedValueOnce({ ...state, signingIn: true })
+    .mockRejectedValueOnce(new Error('The Factory cannot be reached.'))
+  render(<App host={{ ...browserHost(), readState }} />)
+  await act(() => vi.advanceTimersByTimeAsync(0))
+  expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
+
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(readState).toHaveBeenCalledTimes(2)
+  expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
+
+  await act(() => vi.advanceTimersByTimeAsync(1000))
+  expect(screen.getByRole('navigation', { name: 'Main' })).toBeDefined()
+  expect(screen.queryByRole('button', { name: 'Sign in with Google' })).toBeNull()
 })
 
 test('the app opens on Floor', async () => {

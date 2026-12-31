@@ -22,7 +22,7 @@ const fakeHost = (part: Partial<Host> = {}): Host => ({
 
 test('trying it with mock data turns mock data on', async () => {
   const host = fakeHost()
-  render(<SignIn host={host} onSignedIn={() => {}} />)
+  render(<SignIn host={host} onStateChange={async () => {}} />)
 
   await userEvent.click(screen.getByRole('button', { name: 'Try it with mock data' }))
 
@@ -30,21 +30,21 @@ test('trying it with mock data turns mock data on', async () => {
 })
 
 test('a sign-in that fails announces its reason', async () => {
-  const onSignedIn = vi.fn()
+  const onStateChange = vi.fn(async () => {})
   const host = fakeHost({ signIn: () => Promise.reject(new Error('Google said no.')) })
-  render(<SignIn host={host} onSignedIn={onSignedIn} />)
+  render(<SignIn host={host} onStateChange={onStateChange} />)
   expect(screen.getByRole('alert').textContent).toBe('')
 
   await userEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }))
 
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Google said no.'))
-  expect(onSignedIn).not.toHaveBeenCalled()
+  expect(onStateChange).not.toHaveBeenCalled()
 })
 
 test('a second sign-in empties the reason the first one failed', async () => {
   const signIn = vi.fn<Host['signIn']>().mockRejectedValueOnce(new Error('Google said no.'))
   signIn.mockReturnValueOnce(new Promise(() => {}))
-  render(<SignIn host={fakeHost({ signIn })} onSignedIn={() => {}} />)
+  render(<SignIn host={fakeHost({ signIn })} onStateChange={async () => {}} />)
   const button = screen.getByRole('button', { name: 'Sign in with Google' })
   await userEvent.click(button)
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Google said no.'))
@@ -54,18 +54,18 @@ test('a second sign-in empties the reason the first one failed', async () => {
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(''))
 })
 
-test('a sign-in that works is reported', async () => {
-  const onSignedIn = vi.fn()
-  render(<SignIn host={fakeHost()} onSignedIn={onSignedIn} />)
+test('a sign-in that has begun has the state read again', async () => {
+  const onStateChange = vi.fn(async () => {})
+  render(<SignIn host={fakeHost()} onStateChange={onStateChange} />)
 
   await userEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }))
 
-  expect(onSignedIn).toHaveBeenCalledOnce()
+  expect(onStateChange).toHaveBeenCalledOnce()
 })
 
 test('trying mock data that fails announces its reason, until it works', async () => {
   const setMockData = vi.fn(async () => {}).mockRejectedValueOnce(new Error('The settings could not be saved.'))
-  render(<SignIn host={fakeHost({ setMockData })} onSignedIn={() => {}} />)
+  render(<SignIn host={fakeHost({ setMockData })} onStateChange={async () => {}} />)
   const button = screen.getByRole('button', { name: 'Try it with mock data' })
 
   await userEvent.click(button)
@@ -75,10 +75,14 @@ test('trying mock data that fails announces its reason, until it works', async (
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(''))
 })
 
-test('a sign-in says to finish in the browser while it waits, without the earlier reason', async () => {
-  let finish = () => {}
-  const signIn = () => new Promise<void>((resolve) => (finish = resolve))
-  render(<SignIn host={fakeHost({ signIn })} problem="The sign-in was not finished in time." onSignedIn={() => {}} />)
+test('a sign-in says to finish in the browser until the state is read again, without the earlier reason', async () => {
+  let begin = () => {}
+  let read = () => {}
+  const signIn = () => new Promise<void>((resolve) => (begin = resolve))
+  const onStateChange = () => new Promise<void>((resolve) => (read = resolve))
+  render(
+    <SignIn host={fakeHost({ signIn })} problem="The sign-in was not finished in time." onStateChange={onStateChange} />,
+  )
   expect(screen.getByRole('alert').textContent).toBe('The sign-in was not finished in time.')
   expect(screen.getByRole('status').textContent).toBe('')
 
@@ -86,6 +90,15 @@ test('a sign-in says to finish in the browser while it waits, without the earlie
 
   expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
   expect(screen.getByRole('alert').textContent).toBe('')
-  await act(async () => finish())
+  await act(async () => begin())
+  expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
+  expect(screen.getByRole('alert').textContent).toBe('')
+  await act(async () => read())
   expect(screen.getByRole('status').textContent).toBe('')
+})
+
+test('a sign-in under way says to finish in the browser, with no click', () => {
+  render(<SignIn host={fakeHost()} signingIn onStateChange={async () => {}} />)
+
+  expect(screen.getByRole('status').textContent).toBe('Finish in the browser.')
 })

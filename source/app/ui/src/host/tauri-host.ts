@@ -39,9 +39,6 @@ async function session(method: 'GET' | 'POST' | 'DELETE' = 'GET'): Promise<Sessi
 // may be on, so only a kept 'false' says it is off.
 const mockDataKey = 'factory.mockData'
 
-/** How often the daemon is asked while a sign-in waits for the browser. */
-const askEvery = 1000
-
 /** The host inside the Mac app, where the shell keeps the state and loads the window again by itself. */
 export function tauriHost(): Host {
   return {
@@ -52,7 +49,13 @@ export function tauriHost(): Host {
         // The mock daemon has no sign-in.
         if (state.mockData) return { ...state, signedIn: false }
         const { state: signIn, email, problem } = await session()
-        return { ...state, signedIn: signIn === 'signed_in', email, signInProblem: problem && reasonOf(problem) }
+        return {
+          ...state,
+          signedIn: signIn === 'signed_in',
+          signingIn: signIn === 'signing_in',
+          email,
+          signInProblem: problem && reasonOf(problem),
+        }
       } catch (error) {
         throw Object.assign(error as Error, { mockData: localStorage.getItem(mockDataKey) !== 'false' })
       }
@@ -62,13 +65,7 @@ export function tauriHost(): Host {
       localStorage.setItem(mockDataKey, String(on))
     },
     async signIn() {
-      let now = await session('POST')
-      while (now.state === 'signing_in') {
-        await new Promise((resolve) => setTimeout(resolve, askEvery))
-        now = await session()
-      }
-      // A problem beside signed_in is for the state to show: the person is signed in.
-      if (now.problem && now.state !== 'signed_in') throw new Error(reasonOf(now.problem))
+      await session('POST')
     },
     async signOut() {
       await session('DELETE')

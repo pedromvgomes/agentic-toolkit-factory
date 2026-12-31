@@ -8,7 +8,6 @@ afterEach(() => {
   clearMocks()
   localStorage.clear()
   vi.unstubAllGlobals()
-  vi.useRealTimers()
 })
 
 const shellState = {
@@ -130,28 +129,31 @@ const methods = (fetch: ReturnType<typeof daemon>) => fetch.mock.calls.map(([, i
 test('the state has the daemon’s account, read from its route with its credential', async () => {
   const fetch = daemon([{ state: 'signed_in', email: 'me@example.com' }])
 
-  expect(await tauriHost().readState()).toEqual({ ...onRealFactory, signedIn: true, email: 'me@example.com' })
+  expect(await tauriHost().readState()).toEqual({
+    ...onRealFactory,
+    signedIn: true,
+    signingIn: false,
+    email: 'me@example.com',
+  })
 
   expect(fetch.mock.calls).toEqual([
     [`${connection.address}/daemon/v1/session`, { method: 'GET', headers: { authorization: 'Bearer secret' } }],
   ])
 })
 
-test('a sign-in waits, asking every second, until it is over', async () => {
-  vi.useFakeTimers()
-  const fetch = daemon([{ state: 'signing_in' }], [{ state: 'signing_in' }], [{ state: 'signed_in' }])
-  const done = vi.fn()
-  const signIn = tauriHost().signIn().then(done)
+test('a sign-in resolves once it has begun, and the state says that it goes on', async () => {
+  const fetch = daemon([{ state: 'signing_in' }])
 
-  await vi.advanceTimersByTimeAsync(999)
+  await tauriHost().signIn()
+
   expect(methods(fetch)).toEqual(['POST'])
-  await vi.advanceTimersByTimeAsync(1)
-  expect(methods(fetch)).toEqual(['POST', 'GET'])
-  expect(done).not.toHaveBeenCalled()
+  expect(await tauriHost().readState()).toMatchObject({ signedIn: false, signingIn: true })
+})
 
-  await vi.advanceTimersByTimeAsync(1000)
-  await signIn
-  expect(done).toHaveBeenCalledOnce()
+test('a sign-in rejects when the daemon cannot be reached', async () => {
+  shell()
+
+  await expect(tauriHost().signIn()).rejects.toStrictEqual(new Error('The Factory cannot be reached.'))
 })
 
 test.each([
@@ -159,15 +161,19 @@ test.each([
   { state: 'signed_out', code: 'sign_in_failed', reason: 'The sign-in was not finished in time.' },
   { state: 'signed_out', code: 'server_unreachable', reason: 'The Factory cannot be reached.' },
   { state: 'signed_out', code: 'account_not_allowed', reason: 'This account is not allowed to use the Factory.' },
-])('a sign-in that ends $state with $code rejects, and the state says why', async ({ state, code, reason }) => {
+])('a sign-in that ends $state with $code leaves the reason in the state', async ({ state, code, reason }) => {
   const message = code === 'account_not_allowed' ? 'This account is not allowed.' : reason
   daemon([{ state, problem: { code, message } }])
 
-  await expect(tauriHost().signIn()).rejects.toStrictEqual(new Error(reason))
-  expect(await tauriHost().readState()).toMatchObject({ signedIn: false, signInProblem: reason })
+  await tauriHost().signIn()
+  expect(await tauriHost().readState()).toMatchObject({
+    signedIn: false,
+    signingIn: false,
+    signInProblem: reason,
+  })
 })
 
-test('a sign-in that ends signed in with a problem succeeds, and the state has the problem', async () => {
+test('a sign-in that ends signed in with a problem leaves both in the state', async () => {
   const message = 'The sign-in could not be kept in the Keychain.'
   daemon([{ state: 'signed_in', problem: { code: 'sign_in_failed', message } }])
 

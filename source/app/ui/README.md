@@ -86,8 +86,8 @@ A command that fails rejects with a string, which the host turns into an `Error`
 credential is never logged or stored.
 
 Without mock data the host also calls the daemon's own route `/daemon/v1/session`, which is not of the
-contract: `GET` for the state of the sign-in, `POST` to sign in, asking again every second until the browser
-is done with it, and `DELETE` to sign out. An answer that refuses the account makes the page read the state
+contract: `GET` for the state of the sign-in, `POST` to start one and `DELETE` to sign out. While the state says
+that a sign-in waits for the browser, the page reads it again every second, whoever started the sign-in. An answer that refuses the account makes the page read the state
 again. On mock data nobody is signed in and the route is not called. The host keeps the last mock data
 switch it saw in `localStorage` (`factory.mockData`), so that the screen that says the app could not start
 knows its mode.

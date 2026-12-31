@@ -6,15 +6,27 @@ import type { Host } from '../../host/index.ts'
 import { orangeButtonClass } from '../../theme/index.ts'
 import { useHostCall } from '../../window/use-host-call.ts'
 
-export function SignIn({ host, problem, onSignedIn }: { host: Host; problem?: string; onSignedIn: () => void }) {
+export function SignIn({
+  host,
+  signingIn,
+  problem,
+  onStateChange,
+}: {
+  host: Host
+  signingIn?: boolean
+  problem?: string
+  /** Resolves once the state has been read again. */
+  onStateChange: () => Promise<void>
+}) {
   const [failure, attempt] = useHostCall()
-  const [waiting, setWaiting] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const waiting = starting || signingIn
 
   async function signIn() {
-    setWaiting(true)
-    const signedIn = await attempt(() => host.signIn())
-    setWaiting(false)
-    if (signedIn) onSignedIn()
+    setStarting(true)
+    // The state is read before the wait ends, so that the reason an earlier sign-in ended does not show between.
+    if (await attempt(() => host.signIn())) await onStateChange()
+    setStarting(false)
   }
 
   return (

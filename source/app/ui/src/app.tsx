@@ -9,6 +9,9 @@ import { Theme } from './theme/index.ts'
 import { AppWindow } from './window/app-window.tsx'
 import { useHostCall } from './window/use-host-call.ts'
 
+/** How often the state is read while a sign-in waits for the browser. */
+const readEvery = 1000
+
 export function App({ host }: { host: Host }) {
   const [state, setState] = useState<HostState>()
   const [failure, setFailure] = useState<StartError>()
@@ -23,7 +26,7 @@ export function App({ host }: { host: Host }) {
       (answer: T) => {
         if (read === reads.current) use(answer)
       }
-    host.readState().then(
+    return host.readState().then(
       ifNewest((answer) => {
         setState(answer)
         setFailure(undefined)
@@ -31,7 +34,17 @@ export function App({ host }: { host: Host }) {
       ifNewest(setFailure),
     )
   }, [host])
-  useEffect(readState, [readState])
+  useEffect(() => {
+    readState()
+  }, [readState])
+
+  const signingIn = state?.signingIn
+  useEffect(() => {
+    if (!signingIn) return
+    // An interval goes on after a read that fails.
+    const reading = setInterval(readState, readEvery)
+    return () => clearInterval(reading)
+  }, [signingIn, readState])
 
   // A failed read after the start keeps the running app, on the last state that was read.
   if (failure && !state) {
@@ -62,7 +75,7 @@ export function App({ host }: { host: Host }) {
           </HashRouter>
         </ApiProvider>
       ) : (
-        <SignIn host={host} problem={state.signInProblem} onSignedIn={readState} />
+        <SignIn host={host} signingIn={state.signingIn} problem={state.signInProblem} onStateChange={readState} />
       )}
     </Theme>
   )

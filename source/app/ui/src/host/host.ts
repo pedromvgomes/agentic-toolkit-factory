@@ -4,6 +4,8 @@ export interface HostState {
   /** Whether the app runs on mock data, rather than on the real Factory. */
   mockData: boolean
   signedIn: boolean
+  /** Whether a sign-in waits for the person to finish it in the browser. */
+  signingIn?: boolean
   /** The signed-in account's address, when it is known. */
   email?: string
   /** Why the last sign-in ended or did not start. */
@@ -45,8 +47,8 @@ export interface Host {
    */
   setMockData(on: boolean): Promise<void>
   /**
-   * Starts the Google sign-in in the person's browser and resolves once it is over. Rejects with an `Error`
-   * whose message says why it does not work.
+   * Starts the Google sign-in in the person's browser and resolves once it has begun: `readState` tells how
+   * it goes and why it ended. Rejects with an `Error` whose message says why it could not be asked for.
    */
   signIn(): Promise<void>
   /** Rejects with an `Error` whose message says why the sign-in is still kept. */
