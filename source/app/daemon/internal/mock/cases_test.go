@@ -471,11 +471,6 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 			}
 		}
 		for _, feature := range features {
-			if len(feature.Items) > 0 && !slices.ContainsFunc(feature.Items, func(item node) bool {
-				return item.Status.Kind == "needs_detailing" || item.Status.Kind == "needs_information"
-			}) {
-				continue
-			}
 			placed := itemCrate("idle", feature)
 			latest := ""
 			for _, execution := range executions.Executions {
@@ -492,10 +487,15 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 					placed.State, placed.ExecutionID = "running", execution.ID
 				}
 			}
+			if placed.State == "idle" && len(feature.Items) > 0 && !slices.ContainsFunc(feature.Items, func(item node) bool {
+				return item.Status.Kind == "needs_detailing" || item.Status.Kind == "needs_information"
+			}) {
+				continue
+			}
 			place("detailing", placed)
 		}
 		for _, execution := range executions.Executions {
-			if execution.Action != "plan" || execution.Initiative != nil {
+			if execution.Action != "plan" {
 				continue
 			}
 			placed := crate{Repository: execution.Repository, Title: execution.Title, ExecutionID: execution.ID}
@@ -505,6 +505,9 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 			case "queued", "running", "paused":
 				placed.State = "running"
 			case "failed", "blocked", "lost":
+				if execution.Initiative != nil {
+					continue
+				}
 				placed.State = "stopped"
 				for _, other := range executions.Executions {
 					if other.Action == "plan" && other.Repository == execution.Repository &&

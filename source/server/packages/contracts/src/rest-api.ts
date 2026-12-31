@@ -1612,8 +1612,8 @@ export interface components {
              *
              *     | Station | Work with a crate | `state` |
              *     |---|---|---|
-             *     | `new_work` | Each `plan` Execution with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`, unless a later `plan` Execution, by `queuedAt`, has the same `repository` and `title`, in which case it has no crate. A `cancelled` or `succeeded` one has no crate |
-             *     | `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item. Each such item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |
+             *     | `new_work` | Each `plan` Execution that is `queued`, `running`, `waiting` or `paused`, with or without an `initiative`. Each `failed`, `blocked` or `lost` one with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`, unless a later `plan` Execution, by `queuedAt`, has the same `repository` and `title`, in which case it has no crate. A `cancelled` or `succeeded` one has no crate |
+             *     | `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item, or whose latest `detail` Execution, by `queuedAt`, is `queued`, `running`, `waiting` or `paused`. Each `needs_detailing` or `needs_information` item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |
              *     | `backlog` | Each `read_and_queue` item | `waiting` |
              *     | `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |
              *     | `review` | Each `needs_you` or `moving` pull request | `needs_you`: the `state` of its inbox entry, `waiting` or `stopped`. `moving`: `running` |
@@ -1625,8 +1625,8 @@ export interface components {
              *       `waiting`, and even when it has a pull request; that pull request then has no crate.
              *     - Any other item whose pull request is on the line has no crate of its own: the pull
              *       request is the crate, and carries the item's `issue` when known.
-             *     - A Feature still to detail has its `detailing` crate, and its detailed items have
-             *       crates of their own further on.
+             *     - A Feature's `detailing` crate takes no crate from its items: its detailed items
+             *       have crates of their own further on.
              *     - A `review` Execution adds no crate.
              *     - A free slot is not a crate; `dispatch` holds the slots.
              */
