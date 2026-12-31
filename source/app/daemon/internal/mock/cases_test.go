@@ -401,6 +401,7 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 				Status     string `json:"status"`
 				QueuedAt   string `json:"queuedAt"`
 				Initiative *ref   `json:"initiative"`
+				Replaces   string `json:"replaces"`
 				Feature    *ref   `json:"feature"`
 			} `json:"executions"`
 		}
@@ -500,6 +501,12 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 			}
 			place("detailing", placed)
 		}
+		replaced := map[string]bool{}
+		for _, execution := range executions.Executions {
+			if execution.Action == "plan" && execution.Status != "cancelled" {
+				replaced[execution.Replaces] = true
+			}
+		}
 		for _, execution := range executions.Executions {
 			if execution.Action != "plan" {
 				continue
@@ -511,10 +518,9 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 			case "queued", "running", "paused":
 				placed.State = "running"
 			case "failed", "blocked", "lost":
-				if execution.Initiative != nil {
+				if execution.Initiative != nil || replaced[execution.ID] {
 					continue
 				}
-				// The retried-request exception is not applied: a list row carries no `request`.
 				placed.State = "stopped"
 			default:
 				continue
@@ -562,6 +568,23 @@ func TestCasesPlaceTheWorkAtTheStations(t *testing.T) {
 		}
 		if order := []string{"new_work", "detailing", "backlog", "build", "review", "merge"}; !slices.Equal(stations, order) {
 			t.Errorf("%q: the stations are %v, want %v", narrowed, stations, order)
+		}
+	}
+}
+
+func TestAPlanMayNameTheExecutionItReplaces(t *testing.T) {
+	const plan = `"action":"plan","startId":"91c6f0d2-5e7a-4b38-8d14-c2a90b7e3f65",` +
+		`"repository":"pedromvgomes/agentic-toolkit","request":"Report what the reviews cost"`
+	const detail = `"action":"detail","issue":{"repository":"pedromvgomes/agentic-toolkit","number":358}`
+	server := serve(t, Cases)
+	for body, status := range map[string]int{
+		`{` + plan + `}`: http.StatusCreated,
+		`{` + plan + `,"replaces":"exec-plan-review-cost-1"}`:          http.StatusCreated,
+		`{` + plan + `,"replaces":"` + strings.Repeat("x", 201) + `"}`: http.StatusBadRequest,
+		`{` + detail + `,"replaces":"exec-plan-review-cost-1"}`:        http.StatusBadRequest,
+	} {
+		if response, answer := call(t, server, http.MethodPost, "/api/v1/executions", body); response.StatusCode != status {
+			t.Errorf("%s: %d %s, want %d", body, response.StatusCode, answer, status)
 		}
 	}
 }

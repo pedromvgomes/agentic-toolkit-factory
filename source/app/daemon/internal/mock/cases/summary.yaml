@@ -21,10 +21,10 @@
         waiting: 3
         paused: 0
         succeeded: 2
-        failed: 0
-        blocked: 0
-        lost: 0
-        cancelled: 0
+        failed: 1
+        blocked: 1
+        lost: 1
+        cancelled: 1
       pullRequests:
         needs_you: 3
         moving: 2
@@ -36,12 +36,20 @@
         green: 0
       stations:
         - station: new_work
-          count: 1
+          count: 3
           crates:
             - state: waiting
               repository: pedromvgomes/agentic-toolkit-factory
               title: Start an Execution from the apps
               executionId: exec-plan-start
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit
+              title: Report what the reviews cost
+              executionId: exec-plan-review-cost-2
+            - state: stopped
+              repository: pedromvgomes/agentic-toolkit
+              title: Report what the reviews cost
+              executionId: exec-plan-weekly-cost
         - station: detailing
           count: 6
           crates:

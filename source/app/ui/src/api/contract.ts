@@ -1612,7 +1612,7 @@ export interface components {
              *
              *     | Station | Work with a crate | `state` |
              *     |---|---|---|
-             *     | `new_work` | Each `plan` Execution that is `queued`, `running`, `waiting` or `paused`, with or without an `initiative`. Each `failed`, `blocked` or `lost` one with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`, unless a later `plan` Execution, by `queuedAt`, that is not `cancelled` has the same `repository` and the same `request` (its text and its issues), in which case it has no crate. A `cancelled` or `succeeded` one has no crate |
+             *     | `new_work` | Each `plan` Execution that is `queued`, `running`, `waiting` or `paused`, with or without an `initiative`. Each `failed`, `blocked` or `lost` one with no `initiative` | `waiting` when the Execution is `waiting`; `running` when `queued`, `running` or `paused`; `stopped` when `failed`, `blocked` or `lost`, unless a `plan` Execution that is not `cancelled` names it in `replaces`, in which case it has no crate. One started without `replaces` is another piece of work, whatever its request says. A `cancelled` or `succeeded` one has no crate |
              *     | `detailing` | Each open Feature that has no item at all, open or closed, or has a `needs_detailing` or `needs_information` item, or whose latest `detail` Execution, by `queuedAt`, is `queued`, `running`, `waiting` or `paused`. Each `needs_detailing` or `needs_information` item with no Feature | A Feature's comes from its latest `detail` Execution, by `queuedAt`: `waiting` when that is `waiting`; `running` when `queued`, `running` or `paused`; `idle` in any other status, or with none. An item with no Feature is `idle` |
              *     | `backlog` | Each `read_and_queue` item | `waiting` |
              *     | `build` | Each `running` item and each `stopped` item | A `running` item is `running`, whatever its Execution's status; a `stopped` item is `stopped` |
@@ -1675,6 +1675,8 @@ export interface components {
             endedAt?: string;
             /** @description The Initiative that a planning session wrote, once it has. */
             initiative?: components["schemas"]["IssueRef"];
+            /** @description The id of the plan Execution that this one was started in place of. Present on a plan Execution whose start named one. */
+            replaces?: string;
             /** @description Present while it waits. */
             waitingFor?: {
                 kind: components["schemas"]["QuestionKind"];
@@ -1744,6 +1746,8 @@ export interface components {
             request?: string;
             /** @description The issues to plan from, in any covered repository. Several are findings with one cause. */
             issues?: components["schemas"]["IssueNumberRef"][];
+            /** @description The id of the plan Execution that this one is started in place of. It is in the same repository and is failed, blocked or lost; any other id is answered with execution_not_found. The request and the issues may differ from its own. Absent, this is another piece of work. */
+            replaces?: string;
         } | {
             request: unknown;
         } | {
@@ -2985,7 +2989,7 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem"] & {
                         /** @enum {unknown} */
-                        code?: "issue_not_found" | "repository_not_available";
+                        code?: "issue_not_found" | "repository_not_available" | "execution_not_found";
                     };
                 };
             };

@@ -247,6 +247,14 @@ paths:
                       number: 379
                     - repository: pedromvgomes/agentic-toolkit
                       number: 382
+              plan_again:
+                summary: Plan again in place of a session that failed, with the request reworded.
+                value:
+                  action: plan
+                  startId: 91c6f0d2-5e7a-4b38-8d14-c2a90b7e3f65
+                  repository: pedromvgomes/agentic-toolkit
+                  request: Report what the reviews cost
+                  replaces: exec-plan-review-cost-1
       responses:
         '201':
           description: The Execution is queued.
@@ -321,13 +329,15 @@ paths:
                   - type: object
                     properties:
                       code:
-                        enum: [issue_not_found, repository_not_available]
+                        enum: [issue_not_found, repository_not_available, execution_not_found]
                 unevaluatedProperties: false
               examples:
                 issue_not_found:
                   value: {title: Not Found, status: 404, code: issue_not_found, detail: No covered repository holds the issue}
                 repository_not_available:
                   value: {title: Not Found, status: 404, code: repository_not_available, detail: The repository is not covered}
+                execution_not_found:
+                  value: {title: Not Found, status: 404, code: execution_not_found, detail: The repository has no such planning Execution to replace}
         '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
         '409':
           description: The session cannot start and nothing is queued.
@@ -1211,6 +1221,12 @@ schemas:
       initiative:
         $ref: '../common.yaml#/schemas/IssueRef'
         description: The Initiative that a planning session wrote, once it has.
+      replaces:
+        type: string
+        maxLength: 200
+        description: >-
+          The id of the plan Execution that this one was started in place of. Present on a plan
+          Execution whose start named one.
       waitingFor:
         type: object
         description: Present while it waits.
@@ -1459,6 +1475,14 @@ schemas:
         minItems: 1
         maxItems: 100
         items: {$ref: '#/schemas/IssueNumberRef'}
+      replaces:
+        type: string
+        maxLength: 200
+        description: >-
+          The id of the plan Execution that this one is started in place of. It is in the same
+          repository and is failed, blocked or lost; any other id is answered with
+          execution_not_found. The request and the issues may differ from its own. Absent, this is
+          another piece of work.
   Answer:
     description: The maintainer's answer, in the form the kind of what was asked takes.
     oneOf:

@@ -168,6 +168,54 @@
           queuedAt: '2026-12-13T16:30:00Z'
           startedAt: '2026-12-13T16:31:00Z'
           endedAt: '2026-12-13T16:40:00Z'
+        # A reworded retry replaces the first attempt and a cancelled one replaces nothing. The last
+        # row shares the retry's title and is another piece of work.
+        - id: exec-plan-review-cost-3
+          action: plan
+          repository: pedromvgomes/agentic-toolkit
+          title: Report what the reviews cost
+          startedBy: person
+          status: cancelled
+          harnesses:
+            - claude
+          queuedAt: '2026-12-13T14:00:00Z'
+          startedAt: '2026-12-13T14:01:00Z'
+          endedAt: '2026-12-13T14:20:00Z'
+          replaces: exec-plan-review-cost-2
+        - id: exec-plan-review-cost-2
+          action: plan
+          repository: pedromvgomes/agentic-toolkit
+          title: Report what the reviews cost
+          startedBy: person
+          status: blocked
+          harnesses:
+            - claude
+          queuedAt: '2026-12-13T11:00:00Z'
+          startedAt: '2026-12-13T11:01:00Z'
+          endedAt: '2026-12-13T11:20:00Z'
+          replaces: exec-plan-review-cost-1
+        - id: exec-plan-review-cost-1
+          action: plan
+          repository: pedromvgomes/agentic-toolkit
+          title: Show what a review costs
+          startedBy: person
+          status: failed
+          harnesses:
+            - claude
+          queuedAt: '2026-12-13T10:00:00Z'
+          startedAt: '2026-12-13T10:01:00Z'
+          endedAt: '2026-12-13T10:20:00Z'
+        - id: exec-plan-weekly-cost
+          action: plan
+          repository: pedromvgomes/agentic-toolkit
+          title: Report what the reviews cost
+          startedBy: person
+          status: lost
+          harnesses:
+            - claude
+          queuedAt: '2026-12-12T09:00:00Z'
+          startedAt: '2026-12-12T09:01:00Z'
+          endedAt: '2026-12-12T09:20:00Z'
 
 - operation: listExecutions
   request:
