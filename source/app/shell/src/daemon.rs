@@ -231,8 +231,10 @@ impl Owner {
                 Ok(Event::Want(mock_data))
                     if self.daemon.is_none() || mock_data != self.mock_data =>
                 {
-                    self.end();
+                    // Said before the daemon ends, which takes time: what the app is told once a
+                    // quit has begun is lost, and the other mode's notifications would stay.
                     self.switch_to(mock_data);
+                    self.end();
                     self.start_afresh();
                 }
                 // A daemon that is starting settles when it answers.

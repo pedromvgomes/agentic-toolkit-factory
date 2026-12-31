@@ -486,11 +486,11 @@ fn what_a_daemon_shows_is_heard_and_only_a_switch_of_mode_takes_it_back() {
     let next = || bench.heard.recv_timeout(PATIENCE).expect("it is heard");
     for (mock_data, count) in [(true, 2), (false, 3)] {
         bench.supervisor.want(mock_data);
-        assert_eq!(next(), Down);
         // The app's first daemon follows none of another mode.
         if !mock_data {
             assert_eq!(next(), Switched);
         }
+        assert_eq!(next(), Down);
         assert_eq!(next(), Count { count });
         assert_eq!(next(), Summary { count: 5 });
         assert_eq!(next(), Remove { id: "a".to_owned() });
