@@ -716,16 +716,167 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:state-gap",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness:state-gap",
+        "failure_scenario": "POST /api/v1/executions with action plan (contracts/rest-api/domains/executions.yaml:239) queues a plan. The session creates the Initiative issue, so the Execution gets `initiative` ('The Initiative that a planning session wrote, once it has', executions.yaml:1279-1281). It is then lost before it creates the Feature sub-issues. The status is `lost` with an initiative, so this row gives no crate. The Initiative has no Features, so `detailing` has no crate either. The maintainer sees nothing on the line, and a plan with that workId is refused because it is queued 'only while the work is stopped, as the `new_work` station of the summary decides it'. The unconfirmed step is that the session writes the Initiative and its Features as separate GitHub writes. The mock's plannedWork test fixes the same outcome in 'work whose Initiative is written does not stop'.",
+        "fingerprint": "45502e73ca95",
+        "issue": "A planning session that dies after it wrote its Initiative but before it wrote any Feature leaves work that is at no station and cannot be planned again. `new_work` drops it because an Execution of the work has an `initiative`, and `detailing` only places Features, of which there are none. The unfinished work silently disappears from the line, and a start that names its workId gets 409 work_not_stopped, whose detail says it 'is being planned or needs no more planning', which is false here.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/summary.yaml",
+        "reviewed_head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+        "roots": [
+          5110967231
+        ],
+        "severity": "AMBER",
+        "start_line": 272
+      },
+      "fingerprint": "45502e73ca95",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "silent",
+      "issue": null,
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 272,
+      "loses": "unfinished planning leaves the line and cannot be planned again",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 3,
+      "path": "contracts/rest-api/domains/summary.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:239",
+      "reason": "lands on a chain that has had its redesign",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:no-exit-state",
+      "commit": null,
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness:no-exit-state",
+        "failure_scenario": "The maintainer starts a plan and it fails, then decides not to do the work. The crate is `stopped`. Cancelling that Execution answers 409 execution_finished (contracts/rest-api/domains/executions.yaml:904-918). Planning again and cancelling that attempt leaves the earlier failed Execution as the latest non-cancelled one, so the crate comes back as `stopped`; the test case 'a cancelled attempt leaves the work stopped' in cases_test.go fixes this. The same happens when the request is restarted without a workId, which creates a second piece of work beside the first. Stopped Backlog items have closeStoppedItem, but no operation closes planned work.",
+        "fingerprint": "74f99620dd21",
+        "issue": "A stopped piece of planned work cannot be dismissed. It leaves `new_work` only when it is planned again to an end or when its records expire. Cancelling a later attempt is explicitly ignored, and cancelling the ended one is refused. Abandoned plans therefore stay as `stopped` crates and inflate the station's `count` for as long as records are kept.",
+        "origin": "introduced",
+        "path": "contracts/rest-api/domains/summary.yaml",
+        "reviewed_head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+        "roots": [
+          5110967240
+        ],
+        "severity": "AMBER",
+        "start_line": 272
+      },
+      "fingerprint": "74f99620dd21",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "lands_on": {
+        "commit": "7045909b8e30b37825730dabce758fd092433393",
+        "fingerprints": [
+          "d65efe8d49e1",
+          "4f94e0fc0f19",
+          "ab6a04906c0e"
+        ]
+      },
+      "line": 272,
+      "loses": "abandoned plans stay on the line as stopped; tracked already in pedromvgomes/agentic-toolkit-factory#217",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "asked",
+      "pass": 3,
+      "path": "contracts/rest-api/domains/summary.yaml",
+      "reachable_by": "contracts/rest-api/domains/executions.yaml:239",
+      "reason": "lands on a chain that has had its redesign",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-oracle",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/mock/cases/backlog.yaml:374",
+        "source/app/daemon/internal/mock/cases/backlog.yaml:486"
+      ],
+      "finding": {
+        "category": "correctness:test-oracle",
+        "failure_scenario": "Somebody adds to cases/backlog.yaml an unparented item with status needs_information, and to cases/pull-requests.yaml a `moving` pull request whose `item` is that issue. By summary.yaml:283-284 the summary must hold only the `review` crate. The test wants a second, `idle` crate at `detailing`, so it fails on the correct summary and passes on one that shows the same work twice. No current case reaches this: `unparented` is empty in both getBacklog cases (cases/backlog.yaml:374 and :486).",
+        "fingerprint": "57290e5a079f",
+        "issue": "The test's model of the stations disagrees with the contract for an item with no Feature. The contract says any non-stopped item whose pull request is on the line has no crate of its own, but this loop places the item at `detailing` without checking `onTheLine`. Both mock backlogs have `unparented: []`, so the branch never runs and the disagreement is hidden. The test would accept a wrong summary and reject a right one once such a case is added.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/mock/cases_test.go",
+        "reviewed_head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+        "roots": [
+          5110967252
+        ],
+        "severity": "AMBER",
+        "start_line": 562
+      },
+      "fingerprint": "57290e5a079f",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 562,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Both getBacklog cases hold unparented: [], so the loop places nothing and nobody gets a wrong result",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/daemon/internal/mock/cases_test.go",
+      "reachable_by": null,
+      "reason": "a case no data holds",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
-    "pass": 3,
-    "review_base": "7045909b8e30b37825730dabce758fd092433393",
-    "started": "2026-12-31T16:42:53Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "2a93f6c086cd4e86a6167528b92547cb28c78397",
   "phase": "pr",
   "steps": [
@@ -760,6 +911,21 @@
       "head_before": "7045909b8e30b37825730dabce758fd092433393",
       "pass": 2,
       "recorded": "2026-12-31T16:39:48Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "45502e73ca95",
+        "57290e5a079f",
+        "74f99620dd21"
+      ],
+      "head_after": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "head_before": "ece86a92ec1c4cd9eece2a87b0178ec6f458eafb",
+      "pass": 3,
+      "recorded": "2026-12-31T16:44:18Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
