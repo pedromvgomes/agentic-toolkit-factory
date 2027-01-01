@@ -52,8 +52,10 @@ func TestCasesNarrowToOneRepository(t *testing.T) {
 		if body == general {
 			t.Errorf("%s: narrowed answers the general case", path)
 		}
-		// The inbox has a case for each choice of repositories.
-		if other, _ := get(path + "?" + several); path != "/api/v1/inbox" && other != general {
+		// The inbox, the summary's stations and the Executions are narrowed to each choice of
+		// repositories.
+		narrows := slices.Contains([]string{"/api/v1/inbox", "/api/v1/summary", "/api/v1/executions"}, path)
+		if other, _ := get(path + "?" + several); !narrows && other != general {
 			t.Errorf("%s: several repositories do not answer the general case", path)
 		}
 		// elsewhere is about the repositories left out.
@@ -155,6 +157,144 @@ func TestCasesNarrowTheInboxToEveryChoiceOfRepositories(t *testing.T) {
 		}
 		if len(rest) == 0 || !reflect.DeepEqual(answer.Elsewhere.MostBlocking, rest[0]) {
 			t.Errorf("%s: mostBlocking is %v", query, answer.Elsewhere.MostBlocking)
+		}
+	}
+}
+
+func TestCasesNarrowTheStationsAndExecutionsToEveryChoiceOfRepositories(t *testing.T) {
+	const toolkit = "pedromvgomes/agentic-toolkit"
+	const factory = "pedromvgomes/agentic-toolkit-factory"
+	const driver = "pedromvgomes/agentic-driver"
+	type summary struct {
+		totals   map[string]any
+		stations []Station
+	}
+	server := serve(t, Cases)
+	get := func(path string, answer any) {
+		t.Helper()
+		response, body := call(t, server, http.MethodGet, path, "")
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), answer) != nil {
+			t.Fatalf("%s: %d %s", path, response.StatusCode, body)
+		}
+	}
+	summaryOf := func(query string) summary {
+		t.Helper()
+		var answer summary
+		var stations struct {
+			Stations []Station `json:"stations"`
+		}
+		get("/api/v1/summary?"+query, &answer.totals)
+		get("/api/v1/summary?"+query, &stations)
+		delete(answer.totals, "stations")
+		answer.stations = stations.Stations
+		return answer
+	}
+	type list struct {
+		Executions []execution `json:"executions"`
+	}
+	general, narrowedToFactory := summaryOf(""), summaryOf(url.Values{"repository": {factory}}.Encode())
+	var all list
+	get("/api/v1/executions", &all)
+	for _, chosen := range [][]string{
+		{toolkit}, {factory}, {driver}, {toolkit, factory}, {toolkit, driver}, {factory, driver},
+	} {
+		query := url.Values{"repository": chosen}.Encode()
+		answer := summaryOf(query)
+		totals := general.totals
+		if slices.Equal(chosen, []string{factory}) {
+			totals = narrowedToFactory.totals
+		}
+		if !reflect.DeepEqual(answer.totals, totals) {
+			t.Errorf("%s: totals are %s, want %s", query, show(answer.totals), show(totals))
+		}
+		var want []Station
+		for _, station := range general.stations {
+			kept := Station{Station: station.Station, Crates: []Crate{}}
+			for _, placed := range station.Crates {
+				if slices.Contains(chosen, placed.Repository) {
+					kept.Crates = append(kept.Crates, placed)
+					if station.Station != "build" || placed.State == "running" {
+						kept.Count++
+					}
+				}
+			}
+			want = append(want, kept)
+		}
+		if !reflect.DeepEqual(answer.stations, want) {
+			t.Errorf("%s: stations are %s, want %s", query, show(answer.stations), show(want))
+		}
+		var narrowed list
+		get("/api/v1/executions?"+query, &narrowed)
+		kept := []execution{}
+		for _, e := range all.Executions {
+			if slices.Contains(chosen, e.Repository) {
+				kept = append(kept, e)
+			}
+		}
+		if !reflect.DeepEqual(narrowed.Executions, kept) {
+			t.Errorf("%s: executions are %s, want %s", query, show(narrowed.Executions), show(kept))
+		}
+	}
+}
+
+func TestCasesFilterTheExecutionsByStatus(t *testing.T) {
+	const factory = "pedromvgomes/agentic-toolkit-factory"
+	server := serve(t, Cases)
+	list := func(query url.Values) []execution {
+		t.Helper()
+		response, body := call(t, server, http.MethodGet, "/api/v1/executions?"+query.Encode(), "")
+		var answer struct {
+			Executions []execution `json:"executions"`
+		}
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &answer) != nil {
+			t.Fatalf("%v: %d %s", query, response.StatusCode, body)
+		}
+		return answer.Executions
+	}
+	all := list(nil)
+	for _, query := range []url.Values{
+		{"status": {"running"}},
+		{"status": {"queued", "waiting"}},
+		{"status": {"waiting"}, "repository": {factory}},
+		{"status": {"paused"}},
+	} {
+		want := []execution{}
+		for _, e := range all {
+			if slices.Contains(query["status"], e.Status) &&
+				(!query.Has("repository") || slices.Contains(query["repository"], e.Repository)) {
+				want = append(want, e)
+			}
+		}
+		if got := list(query); !reflect.DeepEqual(got, want) {
+			t.Errorf("%v: holds %s, want %s", query, show(got), show(want))
+		}
+	}
+}
+
+func TestCasesOrderTheInboxByAge(t *testing.T) {
+	const toolkit = "pedromvgomes/agentic-toolkit"
+	server := serve(t, Cases)
+	list := func(query url.Values) []Item {
+		t.Helper()
+		response, body := call(t, server, http.MethodGet, "/api/v1/inbox?"+query.Encode(), "")
+		var answer struct {
+			Items []Item `json:"items"`
+		}
+		if response.StatusCode != http.StatusOK || json.Unmarshal([]byte(body), &answer) != nil {
+			t.Fatalf("%v: %d %s", query, response.StatusCode, body)
+		}
+		return answer.Items
+	}
+	byAge := func(a, b Item) int { return a.Since.Compare(b.Since) }
+	for _, query := range []url.Values{{}, {"repository": {toolkit}}} {
+		want := list(query)
+		if slices.IsSortedFunc(want, byAge) {
+			t.Fatalf("%v: most blocking first is also oldest first", query)
+		}
+		slices.SortStableFunc(want, byAge)
+		query.Set("order", "oldest")
+		if got := list(query); !reflect.DeepEqual(got, want) {
+			t.Errorf("%v: holds %s, want %s", query, show(got), show(want))
 		}
 	}
 }

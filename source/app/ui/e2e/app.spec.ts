@@ -15,10 +15,10 @@ test('the first start leads through mock data to Settings and back', async ({ pa
   await expect(signInButton(page)).toBeVisible()
 
   await tryMockData(page).click()
-  await expect(title(page, 'Floor')).toBeVisible()
+  await expect(title(page, '18 things need you')).toBeVisible()
   await expect(mockDataLabel(page)).toBeVisible()
 
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(title(page, 'Settings')).toBeVisible()
   await expect(mockDataSwitch(page)).toBeChecked()
 

@@ -1,6 +1,6 @@
 // Package mock serves the REST API contract from written cases, to any caller or only to those that
-// hold a credential, and without reaching anything else. The inbox and the notification settings start
-// as the cases have them and change in memory.
+// hold a credential, and without reaching anything else. The inbox, the stations, the notification
+// settings and whether GitHub answers start as the cases have them and change in memory.
 package mock
 
 import (
@@ -45,7 +45,7 @@ func Load(ctx context.Context, cases fs.FS) (*Mock, error) {
 	return m, nil
 }
 
-// Server returns the server of the contract's operations and of the routes that change the mock's inbox.
+// Server returns the server of the contract's operations and of the routes that change the mock's data.
 // A nil credential asks no caller for credentials. Otherwise every request, but for a CORS preflight
 // from one of origins, needs the bearer token credential returns, and an empty one admits nobody. A
 // request that carries an Origin header is served only when origins lists it. addr is the loopback

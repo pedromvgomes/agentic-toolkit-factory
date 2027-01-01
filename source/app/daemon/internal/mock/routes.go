@@ -28,14 +28,15 @@ func (f front) ConfigureServer(ctx context.Context, info httpserver.ServerInfo) 
 	mux := http.NewServeMux()
 	mux.Handle("/", config.Handler)
 	mux.Handle("GET /api/v1/inbox/signals", httpserver.Handler(f.mock.serveSignals))
-	mux.HandleFunc("POST /daemon/v1/mock/arrival", func(w http.ResponseWriter, _ *http.Request) {
-		f.mock.arrive()
-		w.WriteHeader(http.StatusNoContent)
-	})
-	mux.HandleFunc("POST /daemon/v1/mock/settlement", func(w http.ResponseWriter, _ *http.Request) {
-		f.mock.settle()
-		w.WriteHeader(http.StatusNoContent)
-	})
+	for name, act := range map[string]func(){
+		"arrival": f.mock.arrive, "settlement": f.mock.settle, "clearance": f.mock.clearance,
+		"outage": f.mock.outage, "recovery": f.mock.recovery, "reset": f.mock.reset,
+	} {
+		mux.HandleFunc("POST /daemon/v1/mock/"+name, func(w http.ResponseWriter, _ *http.Request) {
+			act()
+			w.WriteHeader(http.StatusNoContent)
+		})
+	}
 	config.Handler = mux
 	if f.closed {
 		config.Unauthenticated = nil

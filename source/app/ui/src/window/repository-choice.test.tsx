@@ -5,6 +5,7 @@ import type { components } from '../api/contract.ts'
 import { browserHost } from '../host/index.ts'
 import type { Choice } from './choice.ts'
 import { RepositoryChoice } from './repository-choice.tsx'
+import { useRepositoryChoice } from './use-repository-choice.ts'
 
 const covered = ['o/a', 'o/b', 'o/c'].map(
   (repository) => ({ repository, covered: true, needsYou: 0 }) as components['schemas']['Repository'],
@@ -15,21 +16,14 @@ async function openMenu(kept: Choice) {
   const setRepositories = vi.fn(async (_names: Choice, _mockData: boolean) => {})
   const host = { ...browserHost(), setRepositories }
   const onStateChange = vi.fn()
-  const control = (choice: Choice) => (
-    <RepositoryChoice
-      host={host}
-      mockData={false}
-      kept={choice}
-      covered={covered}
-      chosen={choice}
-      elsewhere={0}
-      onStateChange={onStateChange}
-    />
-  )
-  const { rerender } = render(control(kept))
+  function Control({ choice }: { choice: Choice }) {
+    const saving = useRepositoryChoice(host, false, choice, onStateChange)
+    return <RepositoryChoice kept={choice} covered={covered} chosen={choice} elsewhere={0} {...saving} />
+  }
+  const { rerender } = render(<Control choice={kept} />)
   await userEvent.click(screen.getByRole('button'))
   await screen.findByRole('dialog', { name: 'Choose repositories' })
-  return { setRepositories, onStateChange, keep: (choice: Choice) => rerender(control(choice)) }
+  return { setRepositories, onStateChange, keep: (choice: Choice) => rerender(<Control choice={choice} />) }
 }
 
 /** Whether all, a, b and c are ticked. */

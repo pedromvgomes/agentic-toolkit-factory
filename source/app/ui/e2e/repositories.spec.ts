@@ -34,7 +34,7 @@ test('two of three repositories narrow the counts, and "Show all" brings them ba
   await expectCounts(page, ofTwo)
 
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Show all' }).click()
+  await page.locator('.sidebar').getByRole('button', { name: 'Show all' }).click()
 
   await expect(control(page, 'All repositories')).toBeVisible()
   await expectCounts(page, ofAll)

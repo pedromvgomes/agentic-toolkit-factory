@@ -23,10 +23,10 @@ const entries = [
   ['Settings', '/settings'],
 ] as const
 
-const renderAt = (address: string, host = browserHost(), mockData = false) =>
+const renderAt = (address: string, host = browserHost(), mockData = false, fetch?: typeof globalThis.fetch) =>
   render(
     <MemoryRouter initialEntries={[address]}>
-      <ApiProvider host={host}>
+      <ApiProvider host={host} fetch={fetch}>
         <AppWindow
           host={host}
           state={{
@@ -111,6 +111,8 @@ test('leaving mock data that fails announces its reason in the panel, until it w
 test.each([
   ['Something new needs you', 'arrival'],
   ['Settle it elsewhere', 'settlement'],
+  ['Settle everything', 'clearance'],
+  ['Start over', 'reset'],
 ] as const)('"%s" in the mock data panel changes the mock inbox', async (name, change) => {
   const changeMockInbox = vi.fn(async () => {}).mockRejectedValueOnce(new Error('The Factory cannot be reached.'))
   renderAt('/usage', { ...browserHost(), changeMockInbox }, true)
@@ -124,4 +126,24 @@ test.each([
   await userEvent.click(button)
   await expect.poll(() => within(panel).getByRole('alert').textContent).toBe('')
   expect(changeMockInbox.mock.calls).toEqual([[change], [change]])
+})
+
+test.each([
+  { reachable: true, name: 'GitHub stops answering', change: 'outage' },
+  { reachable: false, name: 'GitHub answers again', change: 'recovery' },
+])('the panel offers "$name" by what the inbox says of GitHub', async ({ reachable, name, change }) => {
+  const changeMockInbox = vi.fn(async () => {})
+  const host = { ...browserHost(), connection: async () => ({ address: 'http://127.0.0.1:5000' }), changeMockInbox }
+  const inbox = { github: { readAt: '2026-12-14T09:26:00Z', reachable }, items: [] }
+  const fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    const body = new Request(input, init).url.includes('/repositories') ? { repositories: [] } : inbox
+    return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+  }
+  renderAt('/usage', host, true, fetch)
+  await userEvent.click(screen.getByRole('button', { name: 'Mock data' }))
+  const panel = await screen.findByRole('dialog', { name: 'Mock data' })
+
+  await userEvent.click(await within(panel).findByRole('button', { name }))
+
+  expect(changeMockInbox).toHaveBeenCalledExactlyOnceWith(change)
 })

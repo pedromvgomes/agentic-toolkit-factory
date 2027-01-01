@@ -36,6 +36,7 @@ function renderSettings(overrides: Partial<Host>, onStateChange = () => {}) {
           repositories: null,
         }}
         onStateChange={onStateChange}
+        choose={async () => {}}
       />
     </ApiProvider>,
   )
