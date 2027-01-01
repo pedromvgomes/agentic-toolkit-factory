@@ -1583,10 +1583,17 @@
       "severity": "GREEN"
     }
   ],
-  "max": 5,
+  "max": 6,
   "open": null,
   "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
+  "raised": [
+    {
+      "at": "2027-01-01T01:05:17Z",
+      "from": 5,
+      "to": 6
+    }
+  ],
   "steps": [
     {
       "commits": [
