@@ -1,0 +1,17 @@
+{
+  "branch": "claude/cool-einstein-5qv744",
+  "created": "2027-01-01T08:01:17Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "5f10c2627f95cfd29a0620c0dc68816d51e56c96",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-01T08:01:17Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
