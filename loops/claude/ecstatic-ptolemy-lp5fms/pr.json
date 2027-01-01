@@ -1586,9 +1586,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -1637,9 +1638,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:358",
@@ -1688,9 +1690,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:account-replacement",
+      "check_reason": "The dismissal check re-read the code and agrees.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/auth.ts:28-29",
@@ -1754,13 +1757,7 @@
     }
   ],
   "max": 6,
-  "open": {
-    "head": "4d9ea384e5a5c2fdd8c7f78d5e3b4db408ced0ae",
-    "pass": 6,
-    "review_base": null,
-    "started": "2027-01-01T01:14:34Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "21f73869cc6018e9d3a412f52e2de6fb8ea46472",
   "phase": "pr",
   "raised": [
@@ -1931,6 +1928,21 @@
       "pass": 6,
       "recorded": "2027-01-01T01:14:32Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "0b88a74eb72d",
+        "2f687b883f1f",
+        "365d418be42a"
+      ],
+      "head_after": "4d9ea384e5a5c2fdd8c7f78d5e3b4db408ced0ae",
+      "head_before": "4d9ea384e5a5c2fdd8c7f78d5e3b4db408ced0ae",
+      "pass": 6,
+      "recorded": "2027-01-01T01:15:48Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
