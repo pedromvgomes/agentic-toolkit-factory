@@ -161,6 +161,19 @@ test('Production lists what runs, the free slots, the pause and what is next wit
   ])
 })
 
+test('a hold of a kind the app does not know is shown as it is', async () => {
+  answers.queued = { executions: [execution(8, { queue: { position: 1, heldBy: { kind: 'new_kind' } } })] }
+  renderPanel()
+  await heading('2 things need you')
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Production' }))
+
+  const body = screen.getByRole('tabpanel')
+  await expect
+    .poll(() => [...body.querySelectorAll('ol li')].map((row) => row.textContent))
+    .toEqual(['Work 8Queued · waits: new_kind'])
+})
+
 test('more running than slots shows them all and no free card', async () => {
   answers.dispatch = { slots: { total: 1, free: 0 }, harnesses: [] }
   answers.running = { executions: [execution(1), execution(2)] }

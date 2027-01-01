@@ -64,6 +64,8 @@ function waits({ queue }: Execution, dispatch: Dispatch) {
       return 'waits while dispatch is paused'
     case 'harness_paused':
       return `waits while ${harness} is paused`
+    default:
+      return `waits: ${String(heldBy.kind)}`
   }
 }
 
