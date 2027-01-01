@@ -73,10 +73,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
+  delete window.factoryPanelShown
 })
 
 /** The panel over a host on mock data, but for what `state` says. */
-function renderPanel(state: Partial<HostState> = {}, more: Partial<Host> = {}) {
+function renderPanel(state: Partial<HostState> = {}, more: Partial<Host> = {}, inShell = false) {
   const kept: Partial<HostState> = { mockData: true, repositories: ['o/other'], ...state }
   const host: Host = {
     ...browserHost(),
@@ -87,9 +88,16 @@ function renderPanel(state: Partial<HostState> = {}, more: Partial<Host> = {}) {
     openGitHub: vi.fn(async () => false),
     ...more,
   }
-  render(<Panel host={host} />)
+  render(<Panel host={host} inShell={inShell} />)
   return { host, kept }
 }
+
+/** What the shell runs in the page when it shows the panel, or closes it. */
+const tellPage = (shown: boolean) =>
+  act(async () => {
+    window.factoryPanelShown = shown
+    window.dispatchEvent(new Event(shown ? shownEvent : hiddenEvent))
+  })
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 
@@ -205,6 +213,39 @@ test('a closed panel holds nothing, and the next showing draws nothing before th
   pending = true
   await act(async () => void window.dispatchEvent(new Event(shownEvent)))
   expect(screen.queryByText('Item 1')).toBeNull()
+})
+
+test('in the shell, a panel never shown asks for nothing and is empty, and showing it fills it', async () => {
+  const readState = vi.fn(async () => ({ ...(await browserHost().readState()), mockData: true }))
+  renderPanel({}, { readState }, true)
+  await act(async () => {})
+  expect(readState).not.toHaveBeenCalled()
+  expect(asked).toEqual([])
+  expect(document.body.textContent).toBe('')
+
+  await tellPage(true)
+
+  await heading('2 things need you')
+})
+
+test('in the shell, a page that mounts after the panel was shown reads at once', async () => {
+  window.factoryPanelShown = true
+  renderPanel({}, {}, true)
+
+  await heading('2 things need you')
+})
+
+test('a state still being read when the panel closes is dropped', async () => {
+  const state = { ...(await browserHost().readState()), mockData: true }
+  const read = Promise.withResolvers<HostState>()
+  window.factoryPanelShown = true
+  renderPanel({}, { readState: () => read.promise }, true)
+
+  await tellPage(false)
+  await act(async () => read.resolve(state))
+
+  expect(document.body.textContent).toBe('')
+  expect(asked).toEqual([])
 })
 
 test('signed out, it offers to open Factory and nothing else', async () => {

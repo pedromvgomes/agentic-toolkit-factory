@@ -3,6 +3,7 @@
 use std::time::{Duration, Instant};
 
 use tauri::tray::MouseButton;
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, WebviewWindowBuilder};
 
 use crate::{Shell, theme};
@@ -14,11 +15,14 @@ mod native;
 /// The panel's label, which `capabilities/panel.json` names too.
 pub const PANEL: &str = "panel";
 
-/// The page reads everything again on this event, `shownEvent` in the page's `panel.tsx`.
-const SHOWN: &str = "window.dispatchEvent(new Event('factory:panel-shown'))";
+/// The page reads everything again on this event, `shownEvent` in the page's `panel.tsx`. The flag is for
+/// a page that does not listen yet, which reads when it mounts.
+const SHOWN: &str =
+    "window.factoryPanelShown = true; window.dispatchEvent(new Event('factory:panel-shown'))";
 
 /// The page drops what it holds on this event, `hiddenEvent` in the page's `panel.tsx`.
-const HIDDEN: &str = "window.dispatchEvent(new Event('factory:panel-hidden'))";
+const HIDDEN: &str =
+    "window.factoryPanelShown = false; window.dispatchEvent(new Event('factory:panel-hidden'))";
 
 /// A press on the icon this soon after the panel lost the focus is the one that took the focus.
 const ONE_PRESS: Duration = Duration::from_millis(300);
@@ -30,6 +34,16 @@ pub fn make(app: &AppHandle) -> tauri::Result<()> {
         .theme(theme(appearance))
         // Tauri's debug builds have the inspector unless it is switched off.
         .devtools(cfg!(feature = "inspector"))
+        // A page reads nothing until it is told that the panel is open, and a page that loads while it
+        // is open has not been told.
+        .on_page_load(|window, load| {
+            if load.event() == PageLoadEvent::Finished
+                && with_openness(window.app_handle(), |openness| openness.is_open())
+                && let Err(error) = window.eval(SHOWN)
+            {
+                eprintln!("the panel's page could not be told that it is open: {error}");
+            }
+        })
         .build()?;
     let handle = app.clone();
     native::make(&window, move || {
@@ -108,6 +122,10 @@ impl Openness {
 
     fn close(&mut self) {
         self.is_open = false;
+    }
+
+    fn is_open(&self) -> bool {
+        self.is_open
     }
 }
 
@@ -221,10 +239,13 @@ mod tests {
     fn a_press_on_the_icon_opens_the_panel_and_the_next_closes_it() {
         let now = Instant::now();
         let mut openness = Openness::default();
+        assert!(!openness.is_open());
         assert!(openness.press(now));
+        assert!(openness.is_open());
         assert!(!openness.press(now));
         assert!(openness.press(now));
         openness.close();
+        assert!(!openness.is_open());
         assert!(openness.press(now));
     }
 

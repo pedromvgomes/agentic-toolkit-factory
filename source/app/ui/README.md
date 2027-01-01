@@ -43,6 +43,12 @@ The shell dispatches the event `factory:panel-shown` on the page's `window` each
 and the page reads the app's state and its data again. It dispatches `factory:panel-hidden` each time it
 closes the panel, and the page drops the state and the data it holds, so a closed panel has no content.
 
+The shell also loads the page while the panel is closed, so in the app the page reads nothing when it mounts
+unless `window.factoryPanelShown` is set. The shell sets it before `factory:panel-shown` and clears it before
+`factory:panel-hidden`. When the page has loaded while the panel is open, the shell sends
+`factory:panel-shown` again, and the flag covers a page that does not listen yet. In a browser the page reads
+when it mounts.
+
 ## Check it
 
 ```bash

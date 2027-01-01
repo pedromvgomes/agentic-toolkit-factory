@@ -7,10 +7,11 @@ import { Panel } from './panel.tsx'
 const root = document.getElementById('root')
 if (!root) throw new Error('panel.html has no #root element')
 
-const host = isTauri() ? tauriHost() : browserHost()
+const inShell = isTauri()
+const host = inShell ? tauriHost() : browserHost()
 
 createRoot(root).render(
   <StrictMode>
-    <Panel host={host} />
+    <Panel host={host} inShell={inShell} />
   </StrictMode>,
 )

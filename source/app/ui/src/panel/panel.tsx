@@ -16,6 +16,13 @@ export const shownEvent = 'factory:panel-shown'
 /** The event the shell dispatches on the panel's `window` each time it closes the panel. */
 export const hiddenEvent = 'factory:panel-hidden'
 
+declare global {
+  interface Window {
+    /** Set by the shell before `shownEvent` and cleared before `hiddenEvent`: the page can mount after either. */
+    factoryPanelShown?: boolean
+  }
+}
+
 /** Calls `listener` each time the shell dispatches `event` on the panel's `window`. */
 function useShellEvent(event: string, listener: () => void) {
   useEffect(() => {
@@ -24,12 +31,17 @@ function useShellEvent(event: string, listener: () => void) {
   }, [event, listener])
 }
 
-/** What the menu bar's panel shows. */
-export function Panel({ host }: { host: Host }) {
+/**
+ * What the menu bar's panel shows. `inShell` says that the app's shell opens and closes it: the shell loads
+ * the page while the panel is closed. In a browser the page is always open.
+ */
+export function Panel({ host, inShell }: { host: Host; inShell: boolean }) {
   const [state, setState] = useState<HostState>()
   const [failure, setFailure] = useState('')
   const reads = useRef(0)
   const readState = useCallback(() => {
+    // The shell loads the page while the panel is closed, and a closed panel holds nothing.
+    if (inShell && !window.factoryPanelShown) return
     reads.current += 1
     const read = reads.current
     // Answers can arrive out of order, and only the newest read is sure to have the latest state.
@@ -43,7 +55,7 @@ export function Panel({ host }: { host: Host }) {
         if (read === reads.current) setFailure(error.message)
       },
     )
-  }, [host])
+  }, [host, inShell])
   useEffect(readState, [readState])
   useShellEvent(shownEvent, readState)
   // A closed panel holds nothing: what it held may not be this person's to see when it opens again.
