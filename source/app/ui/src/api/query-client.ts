@@ -30,15 +30,9 @@ export function createQueryClient(onRefused?: () => void): QueryClient {
   }
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
-    // An action that succeeded stays pending until what is shown is read again, so that nothing offers it on
-    // an answer from before it. One whose `meta` has `closesAtOnce`, and a refused one, is done without waiting.
-    mutationCache: new MutationCache({
-      onError,
-      onSettled: (_data, error, _variables, _onMutateResult, mutation) => {
-        const reads = client.invalidateQueries()
-        return error || mutation.meta?.closesAtOnce ? undefined : reads
-      },
-    }),
+    // Not returned, because an action is done once it is answered: returned, the slowest read would hold up what
+    // comes after the action. Its hook puts into the store what the action changed.
+    mutationCache: new MutationCache({ onError, onSettled: () => void client.invalidateQueries() }),
     defaultOptions: {
       // The daemon is on this computer, so it is called without a network too, and a failure shows at once.
       queries: { networkMode: 'always', retry: false, refetchInterval: 30_000 },

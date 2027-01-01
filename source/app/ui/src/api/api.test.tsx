@@ -6,15 +6,20 @@ import { browserHost, type Host } from '../host/index.ts'
 import { ApiProvider } from './provider.tsx'
 import {
   type InboxOrder,
+  useAnswerQuestion,
   useCoverRepository,
   useCoveredRepositories,
   useDispatch,
   useEndGitHubConnection,
+  useExecution,
   useExecutions,
   useGitHubConnection,
   useInbox,
   useMergedToday,
   useNotificationSettings,
+  useSendForFixes,
+  useSetDispatchPause,
+  useSetNotificationKind,
   useSetQuietHours,
   useSummary,
   useUncoverRepository,
@@ -188,46 +193,143 @@ test('an action, a failed one too, reads again', async () => {
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
 })
 
-test.each([
-  { name: 'quiet hours', hook: () => ({ read: useNotificationSettings(), action: useSetQuietHours() }), variables: null },
+const hours = { from: '22:00', to: '08:00', timeZone: 'Europe/Lisbon' }
+const row = (name: string, runsQueuedWork: boolean) => ({ repository: `o/${name}`, covered: true, runsQueuedWork })
+const settings = (enabled: boolean, quietHours?: object) => ({ kinds: [{ kind: 'pull_requests', enabled }], quietHours })
+const entry = (id: string, more: object) => ({ id, type: 'decision_to_make', ...more })
+const settle = (number: number) => entry(`settle-${number}`, { type: 'pr_to_settle', pullRequest: { repository: 'o/a', number } })
+
+/** Each change, what was read before it, its answer, and what is shown once it is done. */
+const changes: {
+  name: string
+  hook: () => { read: { isSuccess: boolean; data?: unknown }; action: unknown }
+  variables?: unknown
+  before: unknown
+  answer?: unknown
+  after: unknown
+}[] = [
+  {
+    name: 'quiet hours, set,',
+    hook: () => ({ read: useNotificationSettings(), action: useSetQuietHours() }),
+    variables: hours,
+    before: settings(true),
+    answer: settings(true, hours),
+    after: settings(true, hours),
+  },
+  {
+    name: 'quiet hours, cleared,',
+    hook: () => ({ read: useNotificationSettings(), action: useSetQuietHours() }),
+    variables: null,
+    before: settings(true, hours),
+    after: settings(true),
+  },
+  {
+    name: 'a kind of notification',
+    hook: () => ({ read: useNotificationSettings(), action: useSetNotificationKind() }),
+    variables: { kind: 'pull_requests', enabled: false },
+    before: settings(true),
+    answer: settings(false),
+    after: settings(false),
+  },
   {
     name: 'a covered repository',
     hook: () => ({ read: useCoveredRepositories(), action: useCoverRepository() }),
     variables: { repository: 'o/a', runsQueuedWork: true },
+    before: { repositories: [row('a', false), row('b', false)] },
+    answer: row('a', true),
+    after: { repositories: [row('a', true), row('b', false)] },
+  },
+  {
+    name: 'a repository, added,',
+    hook: () => ({ read: useCoveredRepositories(), action: useCoverRepository() }),
+    variables: { repository: 'o/b', runsQueuedWork: false },
+    before: { repositories: [row('a', false)] },
+    answer: row('b', false),
+    after: { repositories: [row('a', false), row('b', false)] },
   },
   {
     name: 'an uncovered repository',
     hook: () => ({ read: useCoveredRepositories(), action: useUncoverRepository() }),
     variables: 'o/a',
+    before: { repositories: [row('a', false), row('b', false)] },
+    after: { repositories: [row('b', false)] },
   },
   {
     name: 'the GitHub connection, ended,',
     hook: () => ({ read: useGitHubConnection(), action: useEndGitHubConnection() }),
-    variables: undefined,
+    before: { status: 'connected' },
+    answer: { status: 'not_connected' },
+    after: { status: 'not_connected' },
   },
-])('a change of $name is done only once it is read again', async ({ hook, variables }) => {
-  const again = Promise.withResolvers<Response>()
-  const answer = () => new Response('{}', { headers: { 'content-type': 'application/json' } })
-  let reads = 0
-  const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-    if (new Request(input, init).method !== 'GET') return answer()
-    reads += 1
-    return reads === 1 ? answer() : again.promise
-  })
-  const { result } = render(
-    hook as () => { read: { isSuccess: boolean }; action: UseMutationResult<void, Error, unknown> },
-    daemon(),
-    fetch,
-  )
-  await waitFor(() => expect(result.current.read.isSuccess).toBe(true))
+  {
+    name: 'dispatch, paused,',
+    hook: () => ({ read: useDispatch(), action: useSetDispatchPause() }),
+    variables: true,
+    before: { harnesses: [] },
+    answer: { harnesses: [], pause: { by: 'person' } },
+    after: { harnesses: [], pause: { by: 'person' } },
+  },
+  {
+    name: 'an Execution, its question answered,',
+    hook: () => ({ read: useExecution('exec-1'), action: useAnswerQuestion() }),
+    variables: { executionId: 'exec-1', questionId: 'q-1', option: 0 },
+    before: { id: 'exec-1', question: { id: 'q-1' } },
+    answer: { id: 'exec-1' },
+    after: { id: 'exec-1' },
+  },
+  {
+    name: 'the inbox, a question of it answered,',
+    hook: () => ({ read: useInbox(), action: useAnswerQuestion() }),
+    variables: { executionId: 'exec-1', questionId: 'q-1', option: 0 },
+    before: { items: [entry('1', { executionId: 'exec-1' }), entry('2', { executionId: 'exec-2' }), entry('3', {})] },
+    answer: { id: 'exec-1' },
+    after: { items: [entry('2', { executionId: 'exec-2' }), entry('3', {})] },
+  },
+  {
+    name: 'the inbox, an answer sent again while a later question is open,',
+    hook: () => ({ read: useInbox(), action: useAnswerQuestion() }),
+    variables: { executionId: 'exec-1', questionId: 'q-1', option: 0 },
+    before: { items: [entry('1', { executionId: 'exec-1' })] },
+    answer: { id: 'exec-1', question: { id: 'q-2' } },
+    after: { items: [entry('1', { executionId: 'exec-1' })] },
+  },
+  {
+    name: 'the inbox, a pull request of it sent for fixes,',
+    hook: () => ({ read: useInbox(), action: useSendForFixes() }),
+    variables: { repository: 'o/a', number: 4, headCommit: 'abc' },
+    before: {
+      items: [settle(4), settle(5), entry('1', { executionId: 'exec-1', pullRequest: { repository: 'o/a', number: 4 } })],
+    },
+    answer: {},
+    after: { items: [settle(5), entry('1', { executionId: 'exec-1', pullRequest: { repository: 'o/a', number: 4 } })] },
+  },
+]
 
-  act(() => result.current.action.mutate(variables))
-  await waitFor(() => expect(reads).toBeGreaterThan(1))
-  expect(result.current.action.isPending).toBe(true)
+test.each(changes)(
+  'a change of $name is done once it is answered, and is shown while no later read answers',
+  async ({ hook, variables, before, answer, after }) => {
+    let reads = 0
+    const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      if (new Request(input, init).method !== 'GET') {
+        return answer === undefined ? new Response(null, { status: 204 }) : json(answer)
+      }
+      reads += 1
+      return reads === 1 ? json(before) : new Promise<Response>(() => {})
+    })
+    const { result } = render(
+      hook as () => { read: { isSuccess: boolean; data?: unknown }; action: UseMutationResult<void, Error, unknown> },
+      daemon(),
+      fetch,
+    )
+    await waitFor(() => expect(result.current.read.data).toEqual(before))
 
-  await act(async () => again.resolve(answer()))
-  await waitFor(() => expect(result.current.action.isSuccess).toBe(true))
-})
+    act(() => result.current.action.mutate(variables))
+
+    await waitFor(() => expect(result.current.action.isSuccess).toBe(true))
+    expect(result.current.read.data).toEqual(after)
+    expect(reads).toBe(2)
+  },
+)
 
 test('the real Factory without an address fails and asks nothing', async () => {
   const fetch = fetchOf()

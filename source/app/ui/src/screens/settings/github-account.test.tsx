@@ -152,6 +152,36 @@ test('the connection is ended only after a confirmation', async () => {
   await waitFor(() => expect(document.activeElement).toBe(button('Connect…')))
 })
 
+/** Has every read after the first change wait for good. */
+function holdReadsAfter(change: string, answers: Record<string, Answer>) {
+  const answer = answers[change]
+  answers[change] = () => {
+    answers[READ] = () => new Promise(() => {})
+    return answer()
+  }
+}
+
+test('the browser opens before anything is read again', async () => {
+  const { host, answers } = renderAccount()
+  holdReadsAfter(START, answers)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Reconnect…' }))
+
+  await waitFor(() => expect(host.openGitHub).toHaveBeenCalledExactlyOnceWith(authorizeUrl))
+})
+
+test('an ended connection is shown as ended before anything is read again', async () => {
+  const { answers } = renderAccount({ [END]: () => json(notConnected) })
+  holdReadsAfter(END, answers)
+  await userEvent.click(await screen.findByRole('button', { name: 'Disconnect…' }))
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Disconnect' }))
+
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(buttons()).toEqual(['Connect…'])
+  expect(document.activeElement).toBe(button('Connect…'))
+})
+
 test('cancelling the question sends nothing', async () => {
   const { asked } = renderAccount()
   await userEvent.click(await screen.findByRole('button', { name: 'Disconnect…' }))

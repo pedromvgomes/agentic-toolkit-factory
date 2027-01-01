@@ -167,6 +167,25 @@ test('a repository is searched by name and added, with lists only at first', asy
   expect(document.activeElement).toBe(button('Add a repository…'))
 })
 
+test('an added repository is listed and its dialog closed before anything is read again', async () => {
+  const path = 'PUT repositories/pedromvgomes/toleo'
+  const { answers } = renderScreen({
+    answers: {
+      [path]: () => {
+        answers['GET repositories'] = answers['GET repositories?covered=false'] = () => new Promise(() => {})
+        return json(row('toleo', false))
+      },
+    },
+  })
+  await openAdd()
+  await userEvent.click(await screen.findByRole('radio', { name: 'toleo' }))
+
+  await userEvent.click(button('Add'))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(button('Change toleo…')).toBeDefined()
+})
+
 test('a chosen repository that the search hides is not added', async () => {
   const { sent } = renderScreen()
   await openAdd()
