@@ -38,7 +38,8 @@ Stored credentials are used in GitHub Actions; by the deployed `api`, which read
 which keeps a Google refresh token on the machine it runs on; and by the daemon, which keeps one in the
 macOS Keychain and reads a client secret from its settings file.
 
-The Mac app is for the maintainer's own machines. It runs the web UI in a window, and the daemon in the
+The Mac app is for the maintainer's own machines. It runs the web UI in two webviews, a window and the menu
+bar's panel, and the daemon in the
 mode of the mock data switch. A release of it also connects to GitHub, to look for updates. The web UI also runs in a browser. There, a stand-in keeps its state in
 `localStorage`: whether mock data is on, the appearance, whether it opens at login, and whether
 somebody is signed in, which nothing in the page writes. In the app, the shell keeps whether mock data
@@ -164,8 +165,8 @@ credential.
 
 **The credential.** At each start of the daemon the shell makes 32 random bytes, written as 64
 hexadecimal digits, and writes them to the daemon's standard input, which it keeps open. The daemon
-ends when that input closes. The page gets the address and the credential from the shell's
-`connection` command. The credential ends with its daemon and is never written to a file, a log, an
+ends when that input closes. The window's page and the panel's each get the address and the credential from
+the shell's `connection` command. The credential ends with its daemon and is never written to a file, a log, an
 argument or an environment variable.
 
 The credential does not stop a program that runs as the maintainer and reads the app's memory.
@@ -215,25 +216,33 @@ its path and keys, never a value.
 title and repository, with the number of its issue or pull request, on its standard output, which the shell
 reads. The shell hands them to macOS as a notification, which macOS keeps and shows as the maintainer's
 settings for the app say. A title of a private repository is so readable by whoever sees the screen.
-Signing out and changing the mock data switch remove the app's notifications.
+Signing out and changing the mock data switch remove the app's notifications. The panel shows the inbox's
+titles and repository names, and those of the running and queued Executions, as text, when the maintainer
+opens it from the menu bar.
 
 **The mock's inbox** (`internal/mock`). `POST /daemon/v1/mock/arrival` and
 `POST /daemon/v1/mock/settlement` add and remove a made-up item. Only mock mode serves them, behind the
 same checks as its other routes.
 
-**What the page may do** (`source/app/shell/tauri.conf.json`, `capabilities/main.json`, held by the
-tests in `src/main.rs`):
+**What the pages may do** (`source/app/shell/tauri.conf.json`, `capabilities/`, held by the tests in
+`src/main.rs`). The window shows `index.html` (`capabilities/main.json`) and the menu bar's panel
+`panel.html` (`capabilities/panel.json`), both from the app's own files.
 
-- It calls the app's own commands and moves the window. It has no shell, file or network permission of
-  Tauri.
+- The window's page calls the app's commands, but for `open_screen` and `hide_panel`, and moves the window.
+- The panel's page calls `connection`, `read_state`, `open_github`, `open_screen` and `hide_panel`, and no
+  other command. It holds the daemon's credential as the window's page does, and the credential admits
+  every route of the daemon, so its shorter list of commands does not narrow what it can ask the daemon.
+- Neither has a shell, file or network permission of Tauri.
+- `open_screen` shows the window, at the route given only when it matches `^/[a-z-]+$`
+  (`source/app/shell/src/notifications.rs`).
 - `set_repositories` keeps the list of names it is given in `settings.json`, for the one mode the call names.
 - `open_github` hands an address, which comes from an answer of the API, to `/usr/bin/open` as one argument, so
   that the maintainer's browser opens it. It refuses an address that does not start with
   `https://github.com/`, and on mock data it opens nothing (`source/app/shell/src/github.rs`).
-- Its policy allows its own files, `data:` images, Tauri's own channel and `http://127.0.0.1:*`.
+- The policy of both allows their own files, `data:` images, Tauri's own channel and `http://127.0.0.1:*`.
   Inline styles are allowed, because the components write them while the page runs. Inline scripts are
   not.
-- The web inspector is only in a build made with `APP_INSPECTOR=1`.
+- The web inspector, of either, is only in a build made with `APP_INSPECTOR=1`.
 
 **Signature.** The app is signed ad hoc, with no Apple Developer membership and no notarization
 ([ADR 0017](adr/0017-the-mac-app-is-a-tauri-shell-installed-by-script.md)), so that signature does not

@@ -1705,6 +1705,21 @@ export interface components {
                 /** Format: date-time */
                 since: string;
             };
+            /** @description Present while status is queued, and in no other status. */
+            queue?: {
+                /** @description Its place among the queued Executions of every repository, 1 being next. The filters of a list do not change it. */
+                position: number;
+                /** @description What keeps it from starting, absent when nothing does. Where several things do, it is the one the Dispatcher has to see cleared first: a pause before a lease, a lease before a slot. */
+                heldBy?: {
+                    /**
+                     * @description no_slot means that every slot is taken, no_lease that a harness has no free lease, dispatch_paused that every new start is paused, and harness_paused that new starts which use a harness are.
+                     * @enum {string}
+                     */
+                    kind: "no_slot" | "no_lease" | "dispatch_paused" | "harness_paused";
+                    /** @description The harness that no_lease or harness_paused is about, present with those kinds alone. */
+                    harness?: components["schemas"]["Harness"];
+                };
+            };
             /** @description Present while it is paused. */
             pause?: {
                 /** Format: date-time */

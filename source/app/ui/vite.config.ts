@@ -5,6 +5,12 @@ export default defineConfig({
   plugins: [react()],
   // Relative asset addresses, so the build also loads from files inside the app.
   base: './',
+  // The window's page and the menu bar panel's.
+  build: {
+    rolldownOptions: {
+      input: ['index.html', 'panel.html'],
+    },
+  },
   server: {
     // The mock daemon admits this port's origin only, so another port would be refused.
     port: 5173,

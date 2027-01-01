@@ -1,5 +1,5 @@
-/// The commands the page may call. Each gets a permission, `allow-` and its name with dashes, which
-/// `capabilities/main.json` grants. A command missing here is refused.
+/// The commands the pages may call. Each gets a permission, `allow-` and its name with dashes, which
+/// the page's file in `capabilities/` grants. A command missing here is refused.
 const COMMANDS: &[&str] = &[
     "read_state",
     "set_mock_data",
@@ -11,6 +11,8 @@ const COMMANDS: &[&str] = &[
     "update_state",
     "check_for_update",
     "install_update",
+    "open_screen",
+    "hide_panel",
 ];
 
 fn main() {

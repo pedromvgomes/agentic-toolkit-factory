@@ -235,3 +235,18 @@ test('a change to the mock inbox goes to the daemon’s route with its credentia
   fetch.mockResolvedValueOnce(new Response(null, { status: 404 }))
   await expect(tauriHost().changeMockInbox('arrival')).rejects.toThrow('The mock data was not changed (404).')
 })
+
+test('opening a screen and hiding the panel are commands of the shell', async () => {
+  const calls = shell()
+  const host = tauriHost()
+
+  await host.openScreen('/merge')
+  await host.openScreen()
+  await host.hidePanel()
+
+  expect(calls).toEqual([
+    ['open_screen', { route: '/merge' }],
+    ['open_screen', { route: undefined }],
+    ['hide_panel', {}],
+  ])
+})

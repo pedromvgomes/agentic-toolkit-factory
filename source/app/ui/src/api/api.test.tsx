@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { browserHost, type Host } from '../host/index.ts'
 import { ApiProvider } from './provider.tsx'
-import { useCoveredRepositories, useGitHubConnection, useInbox } from './queries.ts'
+import { useCoveredRepositories, useDispatch, useExecutions, useGitHubConnection, useInbox } from './queries.ts'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -57,6 +57,7 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
     path: '/api/v1/inbox?repository=a&repository=b',
   },
   { name: 'the covered repositories', hook: () => useCoveredRepositories(), path: '/api/v1/repositories' },
+  { name: 'dispatch', hook: () => useDispatch(), path: '/api/v1/dispatch' },
 ])('$name is read from its route', async ({ hook, path }) => {
   const fetch = fetchOf()
   const { result } = render(hook, daemon(), fetch)
@@ -64,6 +65,19 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
   expect(requests(fetch).map((request) => request.url)).toEqual([`${address}${path}`])
+})
+
+test('the Executions of a status are read to the last page', async () => {
+  const pages = [{ executions: [{ id: 'one' }], nextCursor: 'next' }, { executions: [{ id: 'two' }] }]
+  const fetch = fetchOf(() => json(pages.shift()))
+  const { result } = render(() => useExecutions('queued'), daemon(), fetch)
+
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 'one' }, { id: 'two' }]))
+
+  expect(requests(fetch).map((request) => request.url)).toEqual([
+    `${address}/api/v1/executions?status=queued`,
+    `${address}/api/v1/executions?status=queued&cursor=next`,
+  ])
 })
 
 test('a failed later read keeps the data', async () => {

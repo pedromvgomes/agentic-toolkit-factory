@@ -86,6 +86,7 @@ paths:
                         status: queued
                         harnesses: [codex]
                         queuedAt: '2026-12-14T09:20:00Z'
+                        queue: {position: 1, heldBy: {kind: harness_paused, harness: codex}}
                       - id: exec-358
                         action: detail
                         repository: pedromvgomes/agentic-toolkit
@@ -329,6 +330,7 @@ paths:
                     status: queued
                     harnesses: [claude]
                     queuedAt: '2026-12-14T08:48:00Z'
+                    queue: {position: 1, heldBy: {kind: no_slot}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit-factory}
                     sessionIds: []
@@ -454,6 +456,7 @@ paths:
                     status: queued
                     harnesses: [claude]
                     queuedAt: '2026-12-14T09:05:00Z'
+                    queue: {position: 1, heldBy: {kind: no_slot}}
                     inputs:
                       - {name: repository, value: pedromvgomes/agentic-toolkit}
                       - {name: issue, value: '358'}
@@ -1293,6 +1296,37 @@ schemas:
         properties:
           kind: {$ref: '#/schemas/QuestionKind'}
           since: {type: string, format: date-time}
+      queue:
+        type: object
+        description: Present while status is queued, and in no other status.
+        required: [position]
+        additionalProperties: false
+        properties:
+          position:
+            type: integer
+            minimum: 1
+            description: >-
+              Its place among the queued Executions of every repository, 1 being next. The filters
+              of a list do not change it.
+          heldBy:
+            type: object
+            description: >-
+              What keeps it from starting, absent when nothing does. Where several things do, it is
+              the one the Dispatcher has to see cleared first: a pause before a lease, a lease
+              before a slot.
+            required: [kind]
+            additionalProperties: false
+            properties:
+              kind:
+                type: string
+                description: >-
+                  no_slot means that every slot is taken, no_lease that a harness has no free lease,
+                  dispatch_paused that every new start is paused, and harness_paused that new starts
+                  which use a harness are.
+                enum: [no_slot, no_lease, dispatch_paused, harness_paused]
+              harness:
+                $ref: ./dispatch.yaml#/schemas/Harness
+                description: The harness that no_lease or harness_paused is about, present with those kinds alone.
       pause:
         type: object
         description: Present while it is paused.

@@ -709,6 +709,130 @@ func TestTheExampleThatPlansAgainNamesStoppedWork(t *testing.T) {
 	}
 }
 
+type queuedExecution struct {
+	ID        string   `json:"id"`
+	Status    string   `json:"status"`
+	Harnesses []string `json:"harnesses"`
+	Queue     *struct {
+		Position int `json:"position"`
+		HeldBy   *struct {
+			Kind    string `json:"kind"`
+			Harness string `json:"harness"`
+		} `json:"heldBy"`
+	} `json:"queue"`
+}
+
+// The schema does not tie queue to status, nor the harness of heldBy to its kind.
+func TestCasesGiveAQueueToQueuedExecutionsAlone(t *testing.T) {
+	server := serve(t, Cases)
+	check := func(from string, executions ...queuedExecution) {
+		t.Helper()
+		for _, e := range executions {
+			if (e.Queue != nil) != (e.Status == "queued") {
+				t.Errorf("%s: %s is %s, with a queue: %t", from, e.ID, e.Status, e.Queue != nil)
+				continue
+			}
+			if e.Queue == nil || e.Queue.HeldBy == nil {
+				continue
+			}
+			held := e.Queue.HeldBy
+			if named := held.Kind == "no_lease" || held.Kind == "harness_paused"; named != (held.Harness != "") {
+				t.Errorf("%s: %s is held by %s with the harness %q", from, e.ID, held.Kind, held.Harness)
+			}
+		}
+	}
+	for _, query := range []string{
+		"", "?status=running", "?status=queued", "?repository=pedromvgomes%2Fagentic-toolkit-factory",
+	} {
+		path := "/api/v1/executions" + query
+		check(path, read[struct {
+			Executions []queuedExecution `json:"executions"`
+		}](t, server, path).Executions...)
+	}
+	check("getExecution", read[queuedExecution](t, server, "/api/v1/executions/exec-358"))
+	response, body := call(t, server, http.MethodPost, "/api/v1/executions",
+		`{"action":"detail","issue":{"repository":"pedromvgomes/agentic-toolkit","number":358}}`)
+	var started queuedExecution
+	if response.StatusCode != http.StatusCreated || json.Unmarshal([]byte(body), &started) != nil {
+		t.Fatalf("startExecution: %d %s", response.StatusCode, body)
+	}
+	check("startExecution", started)
+}
+
+func TestCasesListTheRunningAndTheQueuedAsDispatchHasThem(t *testing.T) {
+	server := serve(t, Cases)
+	list := func(query string) []queuedExecution {
+		t.Helper()
+		return read[struct {
+			Executions []queuedExecution `json:"executions"`
+		}](t, server, "/api/v1/executions"+query).Executions
+	}
+	all := list("")
+	for _, status := range []string{"running", "queued"} {
+		var want []queuedExecution
+		for _, e := range all {
+			if e.Status == status {
+				want = append(want, e)
+			}
+		}
+		if got := list("?status=" + status); !reflect.DeepEqual(got, want) {
+			t.Errorf("status=%s holds %s, want %s", status, show(got), show(want))
+		}
+	}
+
+	dispatch := read[struct {
+		Slots struct {
+			Total int `json:"total"`
+			Free  int `json:"free"`
+		} `json:"slots"`
+		Harnesses []struct {
+			Harness string `json:"harness"`
+			Leases  struct {
+				Held  int `json:"held"`
+				Total int `json:"total"`
+			} `json:"leases"`
+			Pause *struct{} `json:"pause"`
+		} `json:"harnesses"`
+	}](t, server, "/api/v1/dispatch")
+	running := list("?status=running")
+	if taken := dispatch.Slots.Total - dispatch.Slots.Free; len(running) != taken {
+		t.Errorf("%d run, %d slots are taken", len(running), taken)
+	}
+	paused, free := map[string]bool{}, map[string]bool{}
+	for _, harness := range dispatch.Harnesses {
+		paused[harness.Harness] = harness.Pause != nil
+		free[harness.Harness] = harness.Leases.Held < harness.Leases.Total
+		held := 0
+		for _, e := range running {
+			if slices.Contains(e.Harnesses, harness.Harness) {
+				held++
+			}
+		}
+		if held != harness.Leases.Held {
+			t.Errorf("%d run on %s, which has %d leases held", held, harness.Harness, harness.Leases.Held)
+		}
+	}
+
+	var positions []int
+	for _, e := range list("?status=queued") {
+		if e.Queue == nil {
+			t.Fatalf("%s has no queue", e.ID)
+		}
+		positions = append(positions, e.Queue.Position)
+		if held := e.Queue.HeldBy; held == nil {
+			if dispatch.Slots.Free == 0 || slices.ContainsFunc(e.Harnesses, func(h string) bool { return paused[h] || !free[h] }) {
+				t.Errorf("%s is held by nothing, and dispatch holds it", e.ID)
+			}
+		} else if held.Kind != "harness_paused" || !paused[held.Harness] || !slices.Contains(e.Harnesses, held.Harness) {
+			t.Errorf("%s is held by %s %s, which dispatch does not show", e.ID, held.Kind, held.Harness)
+		}
+	}
+	slices.Sort(positions)
+	if !slices.Equal(positions, []int{1, 2}) {
+		t.Errorf("the positions are %v, want 1 and 2", positions)
+	}
+}
+
 func show(value any) string {
 	text, _ := json.Marshal(value)
 	return string(text)
