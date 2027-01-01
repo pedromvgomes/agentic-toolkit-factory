@@ -1505,6 +1505,15 @@ export interface components {
             /** @description How many things need the maintainer, across every repository. */
             needsYou?: number;
         };
+        /** @description The merge gate's assessment. The Factory does not compute it. */
+        Risk: {
+            /**
+             * @description not_assessed when no assessment exists.
+             * @enum {string}
+             */
+            level: "low" | "high" | "not_assessed";
+            reason: string;
+        };
         /** @description One thing that needs the maintainer. An inbox item with an executionId names the work its Execution is for. */
         InboxItem: {
             /** @description Opaque, and the same for as long as the thing waits, so that it notifies once. */
@@ -1532,6 +1541,8 @@ export interface components {
             headline?: string;
             /** @description Why it waits, without what it holds up or how long ago. */
             reason: string;
+            /** @description Present on a pr_to_merge whose level is high, a release among them, and absent from every other item. */
+            risk?: components["schemas"]["Risk"];
             /**
              * Format: date-time
              * @description When it started to need the maintainer.
@@ -2133,15 +2144,6 @@ export interface components {
             };
             /** @description What happens next, in words. */
             next: string;
-        };
-        /** @description The merge gate's assessment. The Factory does not compute it. */
-        Risk: {
-            /**
-             * @description not_assessed when no assessment exists.
-             * @enum {string}
-             */
-            level: "low" | "high" | "not_assessed";
-            reason: string;
         };
         /** @description What merging publishes. */
         Release: {

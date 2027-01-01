@@ -15,10 +15,17 @@ type Item struct {
 	Title        string    `json:"title"`
 	Headline     string    `json:"headline,omitempty"`
 	Reason       string    `json:"reason"`
+	Risk         *Risk     `json:"risk,omitempty"`
 	Since        time.Time `json:"since"`
 	HoldsUpItems int       `json:"holdsUpItems"`
 	ExecutionID  string    `json:"executionId,omitempty"`
 	Actions      []Action  `json:"actions"`
+}
+
+// Risk is the merge gate's assessment of a pull request.
+type Risk struct {
+	Level  string `json:"level"`
+	Reason string `json:"reason"`
 }
 
 // Station is a station of the summary and the work that stands at it.

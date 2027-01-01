@@ -364,6 +364,10 @@
                           "headCommit": "37d5c137d5c137d5c137d5c137d5c137d5c137d5",
                           "title": "Bump setup-go from 7.0.0 to 7.1.0",
                           "reason": "high risk",
+                          "risk": {
+                            "level": "high",
+                            "reason": "Changes a CI workflow"
+                          },
                           "since": "2026-12-13T08:20:00Z",
                           "holdsUpItems": 0,
                           "actions": [
@@ -388,6 +392,10 @@
                           "headCommit": "464f8a464f8a464f8a464f8a464f8a464f8a464f",
                           "title": "Release source/toolkit v0.34.0",
                           "reason": "publishes a release",
+                          "risk": {
+                            "level": "high",
+                            "reason": "Publishes v0.34.0 to users"
+                          },
                           "since": "2026-12-14T07:50:00Z",
                           "holdsUpItems": 0,
                           "actions": [
@@ -645,6 +653,10 @@
                           "headCommit": "37d5c137d5c137d5c137d5c137d5c137d5c137d5",
                           "title": "Bump setup-go from 7.0.0 to 7.1.0",
                           "reason": "high risk",
+                          "risk": {
+                            "level": "high",
+                            "reason": "Changes a CI workflow"
+                          },
                           "since": "2026-12-13T08:20:00Z",
                           "holdsUpItems": 0,
                           "actions": [
@@ -12915,6 +12927,29 @@
           }
         ]
       },
+      "Risk": {
+        "type": "object",
+        "description": "The merge gate's assessment. The Factory does not compute it.",
+        "required": [
+          "level",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "not_assessed when no assessment exists.",
+            "enum": [
+              "low",
+              "high",
+              "not_assessed"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "InboxItem": {
         "type": "object",
         "description": "One thing that needs the maintainer. An inbox item with an executionId names the work its Execution is for.",
@@ -12987,6 +13022,10 @@
           "reason": {
             "type": "string",
             "description": "Why it waits, without what it holds up or how long ago."
+          },
+          "risk": {
+            "$ref": "#/components/schemas/Risk",
+            "description": "Present on a pr_to_merge whose level is high, a release among them, and absent from every other item."
           },
           "since": {
             "type": "string",
@@ -14798,29 +14837,6 @@
           "next": {
             "type": "string",
             "description": "What happens next, in words."
-          }
-        }
-      },
-      "Risk": {
-        "type": "object",
-        "description": "The merge gate's assessment. The Factory does not compute it.",
-        "required": [
-          "level",
-          "reason"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "level": {
-            "type": "string",
-            "description": "not_assessed when no assessment exists.",
-            "enum": [
-              "low",
-              "high",
-              "not_assessed"
-            ]
-          },
-          "reason": {
-            "type": "string"
           }
         }
       },

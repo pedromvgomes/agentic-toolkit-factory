@@ -224,6 +224,7 @@ paths:
                         headCommit: '37d5c137d5c137d5c137d5c137d5c137d5c137d5'
                         title: 'Bump setup-go from 7.0.0 to 7.1.0'
                         reason: 'high risk'
+                        risk: {level: high, reason: Changes a CI workflow}
                         since: '2026-12-13T08:20:00Z'
                         holdsUpItems: 0
                         actions:
@@ -240,6 +241,7 @@ paths:
                         headCommit: '464f8a464f8a464f8a464f8a464f8a464f8a464f'
                         title: 'Release source/toolkit v0.34.0'
                         reason: 'publishes a release'
+                        risk: {level: high, reason: Publishes v0.34.0 to users}
                         since: '2026-12-14T07:50:00Z'
                         holdsUpItems: 0
                         actions:
@@ -400,6 +402,7 @@ paths:
                         headCommit: '37d5c137d5c137d5c137d5c137d5c137d5c137d5'
                         title: 'Bump setup-go from 7.0.0 to 7.1.0'
                         reason: 'high risk'
+                        risk: {level: high, reason: Changes a CI workflow}
                         since: '2026-12-13T08:20:00Z'
                         holdsUpItems: 0
                         actions:
@@ -540,6 +543,11 @@ schemas:
       reason:
         type: string
         description: Why it waits, without what it holds up or how long ago.
+      risk:
+        $ref: ./merge.yaml#/schemas/Risk
+        description: >-
+          Present on a pr_to_merge whose level is high, a release among them, and absent
+          from every other item.
       since:
         type: string
         format: date-time

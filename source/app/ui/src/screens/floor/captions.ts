@@ -51,7 +51,7 @@ function newWork(waiting: InboxItem[]) {
 function readyLine(ready: InboxItem[]) {
   const releases = ready.filter((item) => item.actions.some((action) => action.kind === 'review_release')).length
   if (releases > 0) return `${releases} ${releases === 1 ? 'publishes' : 'publish'} a release`
-  const risky = ready.filter((item) => item.actions.some((action) => action.confirm)).length
+  const risky = ready.filter((item) => item.risk?.level === 'high').length
   if (risky > 0) return `${risky} ${risky === 1 ? 'is' : 'are'} high risk`
   return undefined
 }
