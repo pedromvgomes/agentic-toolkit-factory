@@ -573,6 +573,7 @@ fn a_version_that_cannot_be_read_is_unknown_until_it_can() {
         daemon_version: OnceLock::new(),
         updates: Default::default(),
         page: Default::default(),
+        panel: Default::default(),
     };
     assert_eq!(shell.daemon_version(), "unknown");
 

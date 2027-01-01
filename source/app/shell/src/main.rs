@@ -4,6 +4,7 @@ mod daemon;
 mod github;
 mod notifications;
 mod only_copy;
+mod panel;
 mod settings;
 mod update;
 
@@ -14,13 +15,14 @@ use std::time::Duration;
 use serde::Serialize;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
-use tauri::tray::TrayIconBuilder;
+use tauri::tray::{MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::webview::PageLoadEvent;
 use tauri::{App, AppHandle, Manager, RunEvent, State, Theme, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 
 use daemon::{Connection, Limits, Supervisor};
 use notifications::{Center, Page};
+use panel::{Openness, PANEL};
 use settings::{Appearance, Settings};
 use update::Updates;
 
@@ -41,6 +43,7 @@ struct Shell {
     supervisor: Supervisor,
     updates: Updates,
     page: Mutex<Page>,
+    panel: Mutex<Openness>,
 }
 
 impl Shell {
@@ -109,7 +112,7 @@ fn read_state(app: AppHandle, shell: State<'_, Shell>) -> Result<HostState, Stri
     })
 }
 
-/// The window loads again once the daemon of the chosen mode answers or has been given up.
+/// The pages load again once the daemon of the chosen mode answers or has been given up.
 #[tauri::command(async)]
 fn set_mock_data(on: bool, shell: State<'_, Shell>) -> Result<(), String> {
     let _settings = shell.change(|settings| settings.mock_data = on)?;
@@ -120,13 +123,16 @@ fn set_mock_data(on: bool, shell: State<'_, Shell>) -> Result<(), String> {
 #[tauri::command(async)]
 fn set_appearance(
     appearance: Appearance,
-    window: tauri::WebviewWindow,
+    app: AppHandle,
     shell: State<'_, Shell>,
 ) -> Result<(), String> {
     let _settings = shell.change(|settings| settings.appearance = appearance)?;
-    window
-        .set_theme(theme(appearance))
-        .map_err(|error| error.to_string())
+    for window in app.webview_windows().values() {
+        window
+            .set_theme(theme(appearance))
+            .map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 #[tauri::command(async)]
@@ -171,6 +177,18 @@ fn install_update(app: AppHandle) {
     update::install(&app);
 }
 
+/// Shows the window at `route`, or as it is without one.
+#[tauri::command(async)]
+fn open_screen(route: Option<String>, app: AppHandle) {
+    panel::hide(&app);
+    notifications::open(&app, route.as_deref().unwrap_or_default());
+}
+
+#[tauri::command(async)]
+fn hide_panel(app: AppHandle) {
+    panel::hide(&app);
+}
+
 /// The native window's theme, or none to follow the system.
 fn theme(appearance: Appearance) -> Option<Theme> {
     match appearance {
@@ -199,7 +217,9 @@ fn main() {
             connection,
             update_state,
             check_for_update,
-            install_update
+            install_update,
+            open_screen,
+            hide_panel
         ])
         .setup(set_up)
         .on_window_event(|window, event| {
@@ -273,6 +293,7 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         daemon_version: OnceLock::new(),
         updates: Updates::default(),
         page: Mutex::default(),
+        panel: Mutex::default(),
     });
     add_menu_bar_icon(app)?;
     // The first window opens when this is settled.
@@ -286,6 +307,18 @@ fn add_menu_bar_icon(app: &App) -> tauri::Result<()> {
     TrayIconBuilder::with_id(TRAY)
         .icon_templated(menu_bar_image())
         .menu(&menu)
+        // Linux tells of no presses, and its icon opens the menu with either button.
+        .show_menu_on_left_click(false)
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button,
+                button_state: MouseButtonState::Down,
+                ..
+            } = event
+            {
+                panel::pressed(tray.app_handle(), button);
+            }
+        })
         .on_menu_event(|app, event| match event.id().as_ref() {
             "open" => show_window(app),
             "update" => update::install(app),
@@ -351,8 +384,8 @@ fn menu_bar_image() -> Image<'static> {
     Image::new_owned(pixels, SIDE as u32, SIDE as u32)
 }
 
-/// Loads the page again, in a new window the first time. It returns at once, because the main thread
-/// may be waiting for the supervisor to quit.
+/// Loads the window's page and the panel's again, and makes both the first time. It returns at once,
+/// because the main thread may be waiting for the supervisor to quit.
 fn load_window(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -362,6 +395,11 @@ fn load_window(app: &AppHandle) {
             None => open_window(&handle),
         }
         .expect("load the window");
+        match handle.get_webview_window(PANEL) {
+            Some(panel) => panel.reload(),
+            None => panel::make(&handle),
+        }
+        .expect("load the panel");
     });
 }
 
@@ -467,6 +505,37 @@ mod tests {
     }
 
     #[test]
+    fn the_windows_are_made_from_their_own_config() {
+        let config: Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = &config["app"]["windows"];
+        assert_eq!(windows[0]["label"], WINDOW);
+        assert_eq!(windows[1]["label"], PANEL);
+        assert_eq!(windows[1]["url"], "panel.html");
+        for window in windows.as_array().unwrap() {
+            assert_eq!(window["create"], false);
+            assert_eq!(window["visible"], false);
+        }
+    }
+
+    #[test]
+    fn the_panel_may_read_open_and_close_only() {
+        let capability: Value =
+            serde_json::from_str(include_str!("../capabilities/panel.json")).unwrap();
+        assert_eq!(capability["windows"], serde_json::json!([PANEL]));
+        assert!(capability.get("remote").is_none());
+        assert_eq!(
+            capability["permissions"],
+            serde_json::json!([
+                "allow-connection",
+                "allow-read-state",
+                "allow-open-github",
+                "allow-open-screen",
+                "allow-hide-panel"
+            ])
+        );
+    }
+
+    #[test]
     fn the_page_may_call_the_apps_commands_and_move_the_window_only() {
         let capability: Value =
             serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
@@ -479,6 +548,10 @@ mod tests {
                 !permission.contains(':')
                     || permission == "core:window:allow-start-dragging"
                     || permission == "core:window:allow-internal-toggle-maximize",
+                "{permission}"
+            );
+            assert!(
+                !["allow-open-screen", "allow-hide-panel"].contains(&permission),
                 "{permission}"
             );
         }
