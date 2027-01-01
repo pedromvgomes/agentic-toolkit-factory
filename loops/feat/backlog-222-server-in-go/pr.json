@@ -809,16 +809,282 @@
       "severity": "AMBER",
       "test": null,
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:architecture-invariant",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/internal/api/server.go:3-16",
+        "source/server/internal/githubsync/server.go:5",
+        "docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md:16-17",
+        "docs/adr/0028-the-server-is-go.md:14-20"
+      ],
+      "finding": {
+        "category": "correctness:architecture-invariant",
+        "failure_scenario": "The next change gives the Go server storage. An author or reviewer reads ARCHITECTURE.md, finds no rule on who writes which table, and lets both `api` and `sessions` write the run queue, or lets internal/api/server.go query a repository directly. Neither .golangci.yml nor internal/archtest refuses it, because internal/api's root files match only the cross-service rule. The base document and its tests would have refused it. The result is two processes writing the same rows with nothing flagging it.\n\nHave the owner confirm the removals. Where the data-ownership rules still hold for the Go design, keep them stated independently of any language; where they are dropped on purpose, say so in ADR 0028.",
+        "fingerprint": "6a2da47d21c2",
+        "issue": "The change rewrites the server's invariants, and review-notes/architecture.md makes that a finding for the owner to confirm. The base document also held these, which are now gone: every table has one writer and `github-sync` alone writes the GitHub database; a service imports only its own writes; only the store package calls a database; only the entry point wires repositories and gateways from outside a domain; a service calls another only over a private binding, never a public route. ADR 0028 says only two rules of ADRs 0011 and 0012 hold (layers, and who starts a deploy), and does not say that single-writer and store-only access are dropped. The checks that enforced them are deleted too.",
+        "origin": "introduced",
+        "path": "docs/ARCHITECTURE.md",
+        "reviewed_head": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
+        "roots": [
+          5116932826
+        ],
+        "severity": "AMBER",
+        "start_line": 59
+      },
+      "fingerprint": "6a2da47d21c2",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "line": 59,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "No storage code exists, so no two processes can write the same rows.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "docs/ARCHITECTURE.md",
+      "reachable_by": null,
+      "reason": "The server has no table, store, repository or gateway for the dropped data-ownership rules to govern; ADR 0011 still states the per-domain table rule.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model-loosened",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/internal/api/server.go:54-64",
+        "source/server/internal/api/version/controller/controller.go:34-46",
+        "source/server/internal/api/auth.go:19-21",
+        "source/server/internal/api/auth.go:52-57",
+        "source/server/internal/platform/serve/serve.go:60-61"
+      ],
+      "finding": {
+        "category": "security:threat-model-loosened",
+        "failure_scenario": "The operator sets APP_LISTEN=0.0.0.0, a documented and tested setting, so the accepted risk's condition no longer holds and the program gives no warning. Anyone on the network then sends GET /api/v1/version with tokens that have a well-formed RS256 header and a random `kid`. Each token that is not concurrent with another starts a new outbound request to Google and holds a handler for up to 10 s. Google can throttle the host, and the maintainer's own sign-ins then fail with `keys-unavailable`. Only the operator can set APP_LISTEN; the network caller needs no access.\n\nHave the owner confirm the accepted risk. Record next to APP_LISTEN, in the command's description or the threat model's entry for it, that a non-loopback address voids this acceptance, and have #225 settle a refresh cooldown and a maximum key age before `api` is exposed.",
+        "fingerprint": "61c62ec9357d",
+        "issue": "The change adds an accepted risk for its own token check, and review-notes/threat-model.md makes a newly accepted risk a finding for the owner to confirm. It loosens three things: a signing key Google withdraws keeps verifying until an unknown key arrives or the process restarts; any unauthenticated caller can make `api` fetch Google's keys again with each token no cached key verifies, with no cooldown, each request waiting up to `keysTimeout` (10 s); and a token is accepted up to five minutes before its not-before time. The acceptance holds only while `api` listens on loopback addresses, but nothing in the code enforces that: APP_LISTEN takes any IP address, and serve_test.go tests `0.0.0.0` and `::`.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
+        "roots": [
+          5116932829
+        ],
+        "severity": "AMBER",
+        "start_line": 353
+      },
+      "fingerprint": "61c62ec9357d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "0f747bebbffa7429119f97745029457a741065bb",
+        "fingerprints": [
+          "7226c6617b06",
+          "63adde34f270"
+        ]
+      },
+      "line": 353,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Nobody loses data or an action by it. This stops holding when api serves more or is deployed (#225).",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "Listening beyond loopback takes the operator's own APP_LISTEN, httpserver warns about it, and an admitted caller reads only the version.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/internal/api/server.go:54-64",
+        "source/server/internal/api/version/controller/controller.go:34-46",
+        "source/server/internal/api/auth.go:19-21",
+        "source/server/internal/api/auth.go:52-57",
+        "source/server/internal/platform/serve/serve.go:60-61"
+      ],
+      "finding": {
+        "category": "security:accepted-risk",
+        "failure_scenario": "`gmake dev-server` starts `api`, and one valid sign-in makes go-oidc's RemoteKeySet cache Google's keys (source/server/internal/api/auth.go:52). Google then withdraws a leaked signing key. Somebody holding that key and able to reach port 8787 signs a token with the configured audience and allowed email and the old `kid`. The cached key verifies it without a refetch, so the request is admitted as the allowed account for as long as the process runs and no unknown `kid` arrives. With `APP_LISTEN=0.0.0.0`, which the code accepts without a warning, the same request can come from the network, outside the condition the risk was accepted under.\n\nHave the owner confirm the new row explicitly. If it is not accepted, bound the key set's age, for example by rebuilding the RemoteKeySet periodically in newGoogleSignIn. Also state in the row that setting `APP_LISTEN` to a non-loopback address ends the acceptance.",
+        "fingerprint": "b1f3de5a014d",
+        "issue": "The change adds a new accepted risk to the threat model for its own token check, so the owner has to confirm it. It loosens three things. A signing key Google has withdrawn keeps verifying until an unknown key ID arrives or the process restarts. Any unauthenticated caller can make `api` send a request to Google with each unverifiable token. A token is accepted up to five minutes before its `nbf`. The row's condition that `api` listens on loopback only is also not enforced: `APP_LISTEN` accepts any IP literal (source/server/internal/platform/serve/serve.go:96-107), and serve_test.go covers `0.0.0.0`. The operator who sets `APP_LISTEN` already controls the process. The service currently returns only its version, so the harm today is small, but this is the admission check for every future operation.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
+        "roots": [
+          5116932834
+        ],
+        "severity": "AMBER",
+        "start_line": 353
+      },
+      "fingerprint": "b1f3de5a014d",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "lands_on": {
+        "commit": "0f747bebbffa7429119f97745029457a741065bb",
+        "fingerprints": [
+          "7226c6617b06",
+          "63adde34f270"
+        ]
+      },
+      "line": 353,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The version controller is the only one registered. This stops holding when api serves more or is deployed (#225).",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 4,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": null,
+      "reason": "A withdrawn key would admit a caller to nothing but the version.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "ea14e917fe09f2b9c7bba4c19b5ed14e3a15e221",
+      "decision": "escalate",
+      "dismissal_check": null,
+      "escalation": "reproduced",
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "Somebody adds internal/api/backlog/{controller,service} and, as the comment says, puts `allow: [.../internal/api/backlog/service]` in the `controller` rule. `gmake build-server` runs golangci-lint. The service import is still refused, because it matches the denied prefix .../internal/api. The controller's other imports (`context`, `net/http`, go.vipengele.org/httpserver/openapi), and those of the existing version/controller, are now refused too, because they are not in `allow`. CI blocks the layering that ADR 0011 and ADR 0028 require, and the easy way out is to weaken the deny list that holds the architecture invariant. Trigger: the first domain with a service; none exists in the tree today.\n\nSet `list-mode: lax` on each layer rule (controller, service, repository, gateway, domain-helpers). Add an archtest case that lints a controller importing its service, plus a standard-library import, with the service named under `allow`, and expects it to pass.",
+        "fingerprint": "05b8741d18b1",
+        "issue": "The file says an import a layer may make is named under `allow`, and that `allow` wins over a shorter `deny`. No rule sets `list-mode`, so depguard runs in its default `original` mode. In that mode an import passes only when it is in `allow` and not in `deny`: a longer `allow` does not win, and a non-empty `allow` refuses everything it does not list. Only `lax` and `strict` compare prefix lengths. The documented way to let a controller call its service therefore does not work, and no test in internal/archtest covers an allowed layer import (the only positive case is internal/api importing version/controller). The one step not confirmed here is depguard's `original` semantics: its source and the linter could not be read or run in this review.",
+        "origin": "introduced",
+        "path": "source/server/.golangci.yml",
+        "reviewed_head": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
+        "roots": [
+          5116932837
+        ],
+        "severity": "AMBER",
+        "start_line": 4
+      },
+      "fingerprint": "05b8741d18b1",
+      "fix_files": [
+        "source/server/.golangci.yml",
+        "source/server/internal/archtest/depguard_test.go"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 4,
+      "loses": "The maintainer: following the file's instruction fails the build on a layer import the architecture permits.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 4,
+      "path": "source/server/.golangci.yml",
+      "reachable_by": "source/server/.golangci.yml:3",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestDepguardAllowsWhatALayerNames",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:repository-rule",
+      "commit": null,
+      "decision": "defer",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/internal/platform/serve/serve.go:83-159",
+        "source/server/internal/api/version/controller/controller.go:48-53"
+      ],
+      "finding": {
+        "category": "correctness:repository-rule",
+        "failure_scenario": "The Mac app's daemon, or another program of the owner, needs to listen on both loopback families and fail when one is held. The logic is in source/server/internal, which Go does not let another module import, so it is written a second time. A later fix to the EADDRNOTAVAIL handling then reaches only one copy.\n\nMove the multi-address listen and serve code to go.vipengele.org/httpserver first, or have the owner name it as a further exception in ADR 0028 and the rule file.",
+        "fingerprint": "b052a7f90df7",
+        "issue": "The change builds general-purpose server code locally while adding the rule that forbids it. ADR 0028 says reusable code comes from go.vipengele.org, that a missing piece is built there first, and that the ID token check is the one exception. bind and serveAll (several listeners, address-family skipping, joint shutdown), the closed server and the If-None-Match matcher in the version controller name nothing specific to the Factory. The cost is the one the new rule file states: the next program solves the same problem again in its own way.",
+        "origin": "introduced",
+        "path": "source/server/internal/platform/serve/serve.go",
+        "reviewed_head": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
+        "roots": [
+          5116523231
+        ],
+        "severity": "AMBER",
+        "start_line": 88
+      },
+      "fingerprint": "b052a7f90df7",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": "https://github.com/pedromvgomes/agentic-toolkit-factory/issues/233",
+      "line": 88,
+      "loses": "The maintainer: one shared implementation of general server code.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "deferred",
+      "owner_answer": {
+        "by": "pedromvgomes",
+        "question": "ahfaxt3txott",
+        "url": "https://github.com/pedromvgomes/agentic-toolkit-factory/pull/232#discussion_r5116917456"
+      },
+      "pass": 4,
+      "path": "source/server/internal/platform/serve/serve.go",
+      "reachable_by": "source/server/internal/platform/serve/serve.go:86",
+      "reason": "The owner answered agtk: defer: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/232#discussion_r5116917456",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
-    "pass": 4,
-    "review_base": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
-    "started": "2027-01-01T14:05:52Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "8055f080a519f985d1cede292ae2e60ec0e20bfb",
   "phase": "pr",
   "questions": [
@@ -915,6 +1181,25 @@
       "unfixed": [
         "b052a7f90df7"
       ],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "ea14e917fe09f2b9c7bba4c19b5ed14e3a15e221"
+      ],
+      "fingerprints": [
+        "05b8741d18b1",
+        "61c62ec9357d",
+        "6a2da47d21c2",
+        "b052a7f90df7",
+        "b1f3de5a014d"
+      ],
+      "head_after": "ea14e917fe09f2b9c7bba4c19b5ed14e3a15e221",
+      "head_before": "ca21ced9e68b2c2020f76312037ed6f28a1ee173",
+      "pass": 4,
+      "recorded": "2027-01-01T14:08:55Z",
+      "step": "pass",
+      "unfixed": [],
       "warnings": []
     }
   ],
