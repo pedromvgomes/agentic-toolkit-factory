@@ -216,6 +216,17 @@ test('"Oldest first" asks for that order and shows it, and the sidebar keeps its
   await waitFor(() => expect(titles()).toEqual(['Thing 1', 'Thing 2']))
 })
 
+test('when the first "Oldest first" read fails, "Most blocking first" leads back to the list', async () => {
+  renderFloor({ answers: { 'inbox?order=oldest': refused } })
+  await heading('2 things need you')
+  await userEvent.click(main().getByRole('radio', { name: 'Oldest first' }))
+
+  await userEvent.click(await main().findByRole('button', { name: 'Most blocking first' }))
+
+  await waitFor(() => expect(titles()).toEqual(['Thing 1', 'Thing 2']))
+  expect(main().queryByRole('alert')).toBeNull()
+})
+
 test('"New work" opens New work', async () => {
   renderFloor()
 

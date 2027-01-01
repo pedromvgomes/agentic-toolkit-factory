@@ -129,6 +129,13 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
                     <Button variant="secondary" onClick={() => failed.refetch()}>
                       Try again
                     </Button>
+                    {/* The list holds the order control, so a failed read of another order needs its own way back. */}
+                    {order !== 'most_blocking' && ' '}
+                    {order !== 'most_blocking' && (
+                      <Button variant="secondary" onClick={() => setOrder('most_blocking')}>
+                        Most blocking first
+                      </Button>
+                    )}
                   </>
                 ) : (
                   <Typography variant="body-sm">Reading…</Typography>
