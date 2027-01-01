@@ -217,9 +217,11 @@ reads. The shell hands them to macOS as a notification, which macOS keeps and sh
 settings for the app say. A title of a private repository is so readable by whoever sees the screen.
 Signing out and changing the mock data switch remove the app's notifications.
 
-**The mock's inbox** (`internal/mock`). `POST /daemon/v1/mock/arrival` and
-`POST /daemon/v1/mock/settlement` add and remove a made-up item. Only mock mode serves them, behind the
-same checks as its other routes.
+**The mock's data** (`internal/mock`). `POST /daemon/v1/mock/arrival` and
+`POST /daemon/v1/mock/settlement` add and remove a made-up item and its work at the stations,
+`/clearance` removes every item and the work that is not running, `/outage` and `/recovery` change
+whether GitHub is said to answer, and `/reset` puts the built-in data back. They take nothing from the
+request. Only mock mode serves them, behind the same checks as its other routes.
 
 **What the page may do** (`source/app/shell/tauri.conf.json`, `capabilities/main.json`, held by the
 tests in `src/main.rs`):

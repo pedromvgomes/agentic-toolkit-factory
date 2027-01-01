@@ -55,8 +55,9 @@ redefined in this repo.
   the app's updater reads; `sign_release_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
-  `internal/mock/cases/`, asking for no sign-in; its inbox and notification settings change in memory, and
-  `POST /daemon/v1/mock/arrival` and `/settlement` add and remove an item. Without `--mock`, `serve` signs the maintainer in with
+  `internal/mock/cases/`, asking for no sign-in; its inbox, stations, notification settings and whether GitHub answers change
+  in memory. `POST /daemon/v1/mock/arrival` and `/settlement` add and remove an item, `/clearance` empties
+  the inbox, `/outage` and `/recovery` change whether GitHub answers, and `/reset` goes back to the cases. Without `--mock`, `serve` signs the maintainer in with
   Google (`internal/factory`), serves `/daemon/v1/session` and forwards the contract to the server that its
   `config.yaml` names, and it needs `--credential-stdin`. `internal/admission` holds the checks of both
   modes. With `--credential-stdin` it reads a credential from the first line of standard input, answers only

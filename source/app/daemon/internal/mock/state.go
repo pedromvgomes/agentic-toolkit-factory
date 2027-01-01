@@ -13,18 +13,23 @@ import (
 	"go.vipengele.org/httpserver/openapi"
 )
 
-// Mock holds the inbox, the stations and the notification settings the mock server answers, seeded
-// from the cases and changed only in memory. It is safe for concurrent use.
+// Mock holds the inbox, the stations, the notification settings and whether GitHub answers, as the
+// mock server answers them: seeded from the cases and changed only in memory. It is safe for concurrent
+// use.
 type Mock struct {
 	// cases answer every operation, those of the state from the state.
 	cases *openapi.Cases
 	// github is when the inbox says GitHub was read, and covered the repositories of listRepositories.
 	github  json.RawMessage
 	covered []string
-	// stations are those of the work of every repository.
-	stations []Station
+	// seeded is what the cases say of what can change.
+	seeded seeded
 
 	mu sync.Mutex
+	// stations are those of the work of every repository.
+	stations []Station
+	// unreachable is whether GitHub is not answering.
+	unreachable bool
 	// items end with the added ones, newest last.
 	items []Item
 	added int // how many of items were added
@@ -32,6 +37,22 @@ type Mock struct {
 	arrived     int
 	settings    Settings
 	subscribers map[chan struct{}]struct{}
+}
+
+// seeded is the state as the cases have it.
+type seeded struct {
+	items    []Item
+	stations []Station
+	settings Settings
+}
+
+// restore puts the state back to the cases.
+func (m *Mock) restore() {
+	m.items = slices.Clone(m.seeded.items)
+	m.stations = cloneStations(m.seeded.stations)
+	m.settings = m.seeded.settings
+	m.settings.Kinds = slices.Clone(m.settings.Kinds)
+	m.added, m.arrived, m.unreachable = 0, 0, false
 }
 
 // Inbox returns what needs the maintainer in every repository, most blocking first. The caller must
@@ -51,8 +72,7 @@ func (m *Mock) Settings() Settings {
 	return settings
 }
 
-// Subscribe returns a channel that receives after the inbox changes or a setting is written, until stop
-// is called. Changes nobody has received yet are one signal, so a receiver reads the state again and
+// Subscribe returns a channel that receives after the state changes, until stop is called. Changes nobody has received yet are one signal, so a receiver reads the state again and
 // counts nothing. The channel is never closed.
 func (m *Mock) Subscribe() (changes <-chan struct{}, stop func()) {
 	subscriber := make(chan struct{}, 1)
@@ -76,8 +96,8 @@ func (m *Mock) signal() {
 	}
 }
 
-// arrive adds the next of arrivals to the inbox, starting over after the last. Each has an id of its
-// own, since the same arrival can wait in the inbox more than once.
+// arrive adds the next of arrivals to the inbox, and its crate to the stations, starting over after the
+// last. Each has an id of its own, since the same arrival can wait in the inbox more than once.
 func (m *Mock) arrive() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -86,22 +106,58 @@ func (m *Mock) arrive() {
 	item.ID = fmt.Sprintf("inbox-arrival-%d", m.arrived)
 	m.items = append(m.items, item)
 	m.added++
+	m.addCrate(item)
 	m.signal()
 }
 
-// settle removes the newest added item, or else the first. An empty inbox stays as it is.
+// settle removes the newest added item, or else the first, and takes its crate off the stations. An
+// empty inbox stays as it is.
 func (m *Mock) settle() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	var settled Item
 	switch {
 	case m.added > 0:
+		settled = m.items[len(m.items)-1]
 		m.items = m.items[:len(m.items)-1]
 		m.added--
 	case len(m.items) > 0:
+		settled = m.items[0]
 		m.items = m.items[1:]
 	default:
 		return
 	}
+	m.removeCrates(func(crate Crate) bool { return sameWork(settled, crate) })
+	m.signal()
+}
+
+// clearance empties the inbox and takes every crate that is not running off the stations.
+func (m *Mock) clearance() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.items, m.added = []Item{}, 0
+	m.removeCrates(func(crate Crate) bool { return crate.State != "running" })
+	m.signal()
+}
+
+// outage has GitHub stop answering.
+func (m *Mock) outage() { m.setUnreachable(true) }
+
+// recovery has GitHub answer again.
+func (m *Mock) recovery() { m.setUnreachable(false) }
+
+func (m *Mock) setUnreachable(unreachable bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.unreachable = unreachable
+	m.signal()
+}
+
+// reset puts the state back to the cases.
+func (m *Mock) reset() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.restore()
 	m.signal()
 }
 
@@ -194,19 +250,19 @@ func (m *Mock) seed(ctx context.Context, written *openapi.Cases) error {
 		return err
 	}
 	if found {
-		m.settings = settings
+		m.seeded.settings = settings
 		handlers["getNotificationSettings"] = m.answerSettings
 		handlers["setNotificationKind"] = m.answerSetKind
 		handlers["setQuietHours"] = m.answerSetQuietHours
 		handlers["clearQuietHours"] = m.answerClearQuietHours
 	}
 
-	var seeded inbox
-	if found, err = general(ctx, written, "/api/v1/inbox", &seeded); err != nil {
+	var first inbox
+	if found, err = general(ctx, written, "/api/v1/inbox", &first); err != nil {
 		return err
 	}
 	if found {
-		m.github, m.items = seeded.GitHub, seeded.Items
+		m.github, m.seeded.items = first.GitHub, first.Items
 		var covered struct {
 			Repositories []repositoryRow `json:"repositories"`
 		}
@@ -222,15 +278,17 @@ func (m *Mock) seed(ctx context.Context, written *openapi.Cases) error {
 		if _, err := general(ctx, written, "/api/v1/summary", &summary); err != nil {
 			return err
 		}
-		m.stations = summary.Stations
+		m.seeded.stations = summary.Stations
 		handlers["getInbox"] = m.answerInbox
-		handlers["getSummary"] = changed(written, m.narrowStations)
+		handlers["getSummary"] = changed(written, m.reaching(m.narrowStations))
 		handlers["listExecutions"] = changed(written, filterExecutions)
-		handlers["listRepositories"] = changed(written, m.countRepositories)
+		handlers["listRepositories"] = changed(written, m.reaching(m.countRepositories))
 		for _, operation := range []string{"getBacklog", "listDeferredFindings", "listPullRequests"} {
 			handlers[operation] = changed(written, m.replaceElsewhere)
 		}
 	}
+
+	m.restore()
 
 	for operation, handler := range handlers {
 		if err := m.cases.Func(operation, handler); err != nil {
@@ -264,7 +322,11 @@ func (m *Mock) answerInbox(_ context.Context, req *openapi.Request[any]) (*opena
 	if req.Query["order"] == "oldest" {
 		slices.SortStableFunc(items, func(a, b Item) int { return a.Since.Compare(b.Since) })
 	}
-	return &openapi.Response[any]{Body: inbox{GitHub: m.github, Items: items, Elsewhere: left}}, nil
+	github, err := m.reading(m.github)
+	if err != nil {
+		return nil, err
+	}
+	return &openapi.Response[any]{Body: inbox{GitHub: github, Items: items, Elsewhere: left}}, nil
 }
 
 func (m *Mock) answerSettings(context.Context, *openapi.Request[any]) (*openapi.Response[any], error) {
@@ -334,6 +396,37 @@ func changed(
 	}
 }
 
+// reading returns github, the answer's account of reading GitHub, saying that it does not answer
+// during an outage.
+func (m *Mock) reading(github json.RawMessage) (json.RawMessage, error) {
+	m.mu.Lock()
+	unreachable := m.unreachable
+	m.mu.Unlock()
+	if !unreachable {
+		return github, nil
+	}
+	var read map[string]any
+	if err := json.Unmarshal(github, &read); err != nil {
+		return nil, err
+	}
+	read["reachable"] = false
+	return json.Marshal(read)
+}
+
+// reaching alters a body as change does, and its github as reading does.
+func (m *Mock) reaching(
+	change func(req *openapi.Request[any], body map[string]json.RawMessage) error,
+) func(req *openapi.Request[any], body map[string]json.RawMessage) error {
+	return func(req *openapi.Request[any], body map[string]json.RawMessage) error {
+		if err := change(req, body); err != nil {
+			return err
+		}
+		var err error
+		body["github"], err = m.reading(body["github"])
+		return err
+	}
+}
+
 // countRepositories sets needsYou in each covered repository of body to its number of inbox items.
 func (m *Mock) countRepositories(_ *openapi.Request[any], body map[string]json.RawMessage) error {
 	var rows []map[string]any
@@ -356,6 +449,8 @@ func (m *Mock) countRepositories(_ *openapi.Request[any], body map[string]json.R
 // crates, and build those that are running.
 func (m *Mock) narrowStations(req *openapi.Request[any], body map[string]json.RawMessage) error {
 	chosen := chosenIn(req)
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	stations := make([]Station, 0, len(m.stations))
 	for _, station := range m.stations {
 		kept := Station{Station: station.Station, Crates: []Crate{}}
