@@ -446,9 +446,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/README.md:309-313"
@@ -495,9 +496,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:stale-data-exposure",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "escalate",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": "no-repro",
       "evidence": [
         "source/app/shell/src/panel.rs:66",
@@ -546,9 +548,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:stale-content",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "escalate",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": "no-repro",
       "evidence": [
         "source/app/shell/src/panel.rs:66",
@@ -662,9 +665,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/shell/capabilities/main.json:13",
@@ -713,9 +717,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:data-exposure",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "escalate",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": "no-repro",
       "evidence": [
         "source/app/shell/src/panel.rs:66",
@@ -845,9 +850,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/server.ts:83-85",
@@ -912,9 +918,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:data-exposure",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "escalate",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": "no-repro",
       "evidence": [
         "source/app/shell/src/panel.rs:66",
@@ -963,9 +970,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:stale-content",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "escalate",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": "no-repro",
       "evidence": [
         "source/app/shell/src/panel.rs:66",
@@ -1014,9 +1022,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The verifier found nothing in the code as it ships that shows the failure; for the stale-frame ones, Mac check 9 remains the test.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/workers/api/src/server.ts:82-85",
@@ -1095,13 +1104,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "eb10a1d01e6e1a1172647cf53daf32e99404cb7e",
-    "pass": 4,
-    "review_base": null,
-    "started": "2027-01-01T08:21:16Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "82224825ff4c1b4d33fe36c11ccf6fc85cf54052",
   "phase": "pr",
   "steps": [
@@ -1173,6 +1176,25 @@
       "pass": 4,
       "recorded": "2027-01-01T08:21:14Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "34bf1396fc5c",
+        "51430101db74",
+        "981695b832f4",
+        "cbbd3f903736",
+        "da9552d3cef7",
+        "de83a7be5adb",
+        "f03b19698bf4"
+      ],
+      "head_after": "eb10a1d01e6e1a1172647cf53daf32e99404cb7e",
+      "head_before": "eb10a1d01e6e1a1172647cf53daf32e99404cb7e",
+      "pass": 4,
+      "recorded": "2027-01-01T08:22:44Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
