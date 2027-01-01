@@ -1,9 +1,11 @@
 package mock
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -140,9 +142,9 @@ func TestAnOutageShowsUntilTheRecovery(t *testing.T) {
 	m, server := start(t, nil)
 	changes, stop := m.Subscribe()
 	defer stop()
-	paths := []string{
-		"/api/v1/inbox", "/api/v1/summary", "/api/v1/repositories", "/api/v1/repositories?covered=false",
-	}
+	paths := []string{"/api/v1/inbox", "/api/v1/summary", "/api/v1/repositories"}
+	// The repositories that are not covered are read from GitHub at each request.
+	uncovered := "/api/v1/repositories?covered=false"
 	for path, want := range map[string]bool{outage: false, recovery: true} {
 		change(t, server, outage)
 		<-changes
@@ -154,6 +156,14 @@ func TestAnOutageShowsUntilTheRecovery(t *testing.T) {
 			if got := read[summaryAnswer](t, server, answered).GitHub.Reachable; got != want {
 				t.Errorf("%s after %s: reachable is %t", answered, path, got)
 			}
+		}
+		status, code := http.StatusOK, ""
+		if !want {
+			status, code = http.StatusServiceUnavailable, "github_unreachable"
+		}
+		response, body := call(t, server, http.MethodGet, uncovered, "")
+		if response.StatusCode != status || !strings.Contains(body, code) {
+			t.Errorf("%s after %s: %d %s", uncovered, path, response.StatusCode, body)
 		}
 	}
 }

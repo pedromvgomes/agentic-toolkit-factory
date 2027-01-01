@@ -285,7 +285,7 @@ func (m *Mock) seed(ctx context.Context, written *openapi.Cases) error {
 		handlers["getInbox"] = m.answerInbox
 		handlers["getSummary"] = changed(written, m.reaching(m.narrowStations))
 		handlers["listExecutions"] = changed(written, filterExecutions)
-		handlers["listRepositories"] = changed(written, m.reaching(m.countRepositories))
+		handlers["listRepositories"] = m.uncoveredWhileReachable(changed(written, m.reaching(m.countRepositories)))
 		for _, operation := range []string{"getBacklog", "listDeferredFindings", "listPullRequests"} {
 			handlers[operation] = changed(written, m.replaceElsewhere)
 		}
@@ -427,6 +427,23 @@ func (m *Mock) reaching(
 		var err error
 		body["github"], err = m.reading(body["github"])
 		return err
+	}
+}
+
+// uncoveredWhileReachable answers as list does, except that the repositories the Factory does not cover
+// are read from GitHub at each request, so during an outage there is no answer for them.
+func (m *Mock) uncoveredWhileReachable(list openapi.Handler[any, any]) openapi.Handler[any, any] {
+	return func(ctx context.Context, req *openapi.Request[any]) (*openapi.Response[any], error) {
+		m.mu.Lock()
+		unreachable := m.unreachable
+		m.mu.Unlock()
+		if unreachable && req.Query["covered"] == false {
+			return nil, &httpserver.Rejection{
+				Status: http.StatusServiceUnavailable, Code: "github_unreachable",
+				Message: "GitHub is not answering",
+			}
+		}
+		return list(ctx, req)
 	}
 }
 
