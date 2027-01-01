@@ -45,6 +45,15 @@ Command-Q, ends the app and the daemon.
 `NSPanel`.
 [ADR 0018](../../docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md) says why.
 
+## Actions in the panel
+
+From the panel you answer a session's choice question, send a stopped pull request for fixes, and pause or
+resume dispatch, each with one press. Merge, Queue, Queue again, allowing more passes and Stop ask first in a
+dialog. Queuing vouches for the item's body, which the panel does not show: the dialog says so and links to
+the item. [The web UI](ui/README.md#the-menu-bar-panel) has the details. The server in `source/server` serves
+none of these actions, so they work on mock data, where the mock daemon remembers their effects until it ends
+or starts over.
+
 ## Notifications
 
 While the app runs, also with its window closed, the menu bar shows beside the icon how many items wait in
@@ -301,7 +310,8 @@ CI does not prove how the panel behaves. These use CI's build, on mock data.
 2. **Place.** With two displays, the panel opens under the icon that was clicked, on its display, and stays
    inside it.
 3. **Closing.** Esc closes it, and so do a click elsewhere and a second click on the icon. "Open Factory",
-   "Settings" and an item's button close it and open the window, on Settings or on the item's page.
+   "Settings" and an item's button that opens its page, such as "Look" or "Read", close it and open the window,
+   on Settings or on the item's page.
 4. **Another app.** With another app in front, that app stays in front while the panel is open and takes
    clicks and keys.
 5. **Full screen.** Over another app in full screen, the panel opens under the menu bar and that app stays.
@@ -315,6 +325,20 @@ CI does not prove how the panel behaves. These use CI's build, on mock data.
    out in the window and open the panel again. It shows no title from before, not even for a frame: record
    the screen and step through the recording. Do the same after a start in which the panel was not opened
    before signing out.
+10. **A dialog.** Click "Merge" on an entry with the mouse, then click "Cancel". The panel stays open. Press
+    Space: the same dialog opens again, so the focus went back to the button. Do the same with "Queue" and with
+    "Stop" on Production.
+11. **Escape with a dialog.** With a dialog open, Esc closes the dialog and the panel stays open, and a second
+    Esc closes the panel. With a dialog open, click elsewhere: the panel closes, and opened again it shows no
+    dialog and the entry is still there.
+12. **Acting.** Answering a question, confirming a merge or a queuing, and "Send for fixes" each take the entry
+    away and lower the count. A confirmed "Stop" takes the Execution out of "Running" and frees its slot.
+    "Pause dispatch" shows "Paused", and "Resume dispatch" takes it away. "Start over", under the "Mock data"
+    label of the window, brings everything back.
+13. **The GitHub link of a dialog.** On mock data, the link in the dialog of "Queue" opens nothing, the panel
+    says "On mock data, GitHub is not opened." and the dialog stays. Opening the link needs a server that
+    serves the inbox and the Backlog, which `gmake dev-server` does not. Signed in to one, the link opens the
+    browser and the panel closes; opened again, "Queue" reads the item afresh.
 
 ## "The app could not start"
 

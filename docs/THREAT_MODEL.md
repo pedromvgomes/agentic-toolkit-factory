@@ -26,8 +26,8 @@ of `127.0.0.1` and without a credential (`source/app/ui/e2e/daemon.ts`). Where a
 reaches it is [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s to settle.
 
 The daemon listens on `127.0.0.1` in both of its modes, and nowhere else. In mock mode, `serve --mock`,
-it answers from cases built into the binary, whose inbox, stations, notification settings and whether GitHub is
-said to answer its requests change in memory, reads no setting, stores nothing and connects to nothing.
+it answers from cases built into the binary, whose inbox, stations, notification settings, list of Executions,
+dispatch and whether GitHub is said to answer its requests change in memory, reads no setting, stores nothing and connects to nothing.
 Without `--mock` it forwards each request of the contract to the server its settings name, as the Google
 account that signed in, and connects to Google and that server. While somebody signs in, it also listens
 for Google's redirect, on a second free port of `127.0.0.1`. See [The Mac app](#the-mac-app).
@@ -216,7 +216,18 @@ reads. The shell hands them to macOS as a notification, which macOS keeps and sh
 settings for the app say. A title of a private repository is so readable by whoever sees the screen.
 Signing out and changing the mock data switch remove the app's notifications. The panel shows the inbox's
 titles and repository names, and those of the running and queued Executions, as text, when the maintainer
-opens it from the menu bar.
+opens it from the menu bar. It shows as text too the option labels of a session's choice question and, in a
+dialog, the title of the item or pull request and what the merge gate says of it.
+
+**What the panel does** (`source/app/ui/src/panel/`). It acts on the Factory through the daemon. With one
+press it answers a session's choice question, sends a pull request for fixes, and pauses or resumes
+dispatch. After a dialog it merges a pull request, queues an item, queues it again or allows it more review
+passes, and stops an Execution. A dialog reads what it acts on once, and sends the head commit or the body
+hash of that read, so a server refuses a merge or a queuing of what has changed since
+(`contracts/rest-api`). Queuing vouches for the item's body, which the panel does not show: the dialog says
+so and links to the item on GitHub, and this is an [accepted risk](#accepted-risks). The dialog guards
+against a mistaken press and is no check of who asks. The server in `source/server` answers each of these
+requests with 501.
 
 **The mock's data** (`internal/mock`). `POST /daemon/v1/mock/arrival` and
 `POST /daemon/v1/mock/settlement` add and remove a made-up item and its work at the stations,
@@ -365,6 +376,7 @@ under [Accepted risks](#accepted-risks).
 | Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read. They can also withhold an update: the script then installs the version a Mac already has again and does not say that a newer one existed, and the app says that it found no newer version | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |
 | A session may work from issue text that changed after the maintainer read it, and may write issues before its plan is approved | people with write access are trusted with the text | a session reads issues and comments only through the Factory, which withholds what anybody without write access wrote or edited |
+| The menu bar panel queues an item without showing its body, so the maintainer can vouch for text they have not read, which a session then works from | the dialog before it says that queuing vouches for a body the panel does not show, and links to the item, where the body can be read first | the dialog says so, links to the item and sends the hash of the body it read, and a session reads only what people with write access wrote or edited |
 | The Mac app's notifications show an inbox item's title and `owner/repo#N`, a private repository's included, so whoever sees the screen, or the lock screen where macOS shows previews there, reads them | a notification that does not say what waits is of little use, and macOS's preview setting decides what the lock screen shows | the Mac is the maintainer's own |
 
 ## Out of scope

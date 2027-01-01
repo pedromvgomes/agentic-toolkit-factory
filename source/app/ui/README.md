@@ -21,13 +21,13 @@ gmake dev-app-ui
 together. Both ports, 4710 and 5173, have to be free: the daemon admits the page only from
 `http://localhost:5173`.
 
-Open <http://localhost:5173> and choose "Try it with mock data". An action on mock data, such as adding a
-repository, is answered and changes nothing; the controls under the "Mock data" label change the data. A
-browser cannot sign in, which only the
-[Mac app](../../../docs/google-sign-in.md) does, and without mock data every read fails there with "The
-Factory cannot be reached." To see the window of
-somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
-page again; `localStorage.clear()` goes back to the first start:
+Open <http://localhost:5173> and choose "Try it with mock data". The mock remembers, until it ends or starts
+over, the notification settings and what the [panel's actions](#the-menu-bar-panel) do. Another action, such
+as adding a repository, is answered and changes nothing. The controls under the "Mock data" label change the
+data. A browser cannot sign in, which only the [Mac app](../../../docs/google-sign-in.md) does, and without
+mock data every read fails there with "The Factory cannot be reached." To see the window of somebody signed in
+without mock data, turn mock data off, run this in the browser's console and load the page again;
+`localStorage.clear()` goes back to the first start:
 
 ```js
 localStorage.setItem('factory.signedIn', 'true')
@@ -39,6 +39,24 @@ localStorage.setItem('factory.signedIn', 'true')
 second entry of the Vite build, and shows what needs the maintainer, the slots and the queue across every
 repository. In a browser it is at <http://localhost:5173/panel.html>, 440 by 640 points in the app; the
 browser host opens no window and hides no panel.
+
+The panel also acts. What it offers on an entry of the inbox follows from the entry's `actions`, and a further
+action is done without opening the entry:
+
+| Action | Dialog |
+|---|---|
+| an option of a session's choice question. "Answer in the window…" opens the window | no |
+| "Send for fixes" on a stopped pull request | no |
+| "Pause dispatch" and "Resume dispatch", on Production | no |
+| a merge or a release's review, when the entry's action asks to be confirmed | yes |
+| "Queue", "Queue again" and "Allow N more passes" | yes |
+| "Stop" on a running Execution | yes |
+
+A dialog for a merge or a queuing reads what it acts on when it opens and sends exactly what it showed: a
+refresh does not change it, and its confirm button does nothing until the read succeeds. The dialog for a
+queuing links to the item and says that the panel does not show the body it vouches for. A refused action
+shows the server's words beside what was pressed. Escape closes an open dialog and leaves the panel open, and
+with no dialog closes the panel. A panel that closes drops its dialog and sends nothing.
 
 The shell dispatches the event `factory:panel-shown` on the page's `window` each time it shows the panel,
 and the page reads the app's state and its data again. It dispatches `factory:panel-hidden` each time it
@@ -66,7 +84,7 @@ jsdom lays nothing out and works out no colour or size, so no unit test checks o
 Every request goes to the daemon through the client in `src/api/`, and TanStack Query keeps the answers: a
 screen or the panel calls a hook of `src/api/queries.ts`, never `fetch`. An answer is read again every 30 seconds while the
 window is visible, when the window gets the focus, after an action, and when the button at the foot of the
-sidebar is pressed.
+sidebar is pressed. The read of a panel's dialog is the exception: it is read once.
 
 `src/api/contract.ts` holds the types of the [REST API contract](../../../contracts/rest-api/README.md),
 generated from its bundle and committed. After a change to the contract, write it again:
