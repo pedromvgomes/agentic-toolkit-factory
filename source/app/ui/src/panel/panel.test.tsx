@@ -35,9 +35,15 @@ const execution = (id: number, more: object = {}) => ({
 
 let answers: Record<string, unknown>
 let asked: string[]
+/** What was sent to change something: the method, the path and the body. */
+let sent: [string, string, unknown][]
+/** What answers the next changes, and a success where it is not set. */
+let reply: () => Response | Promise<Response>
 
 beforeEach(() => {
   asked = []
+  sent = []
+  reply = () => json({})
   answers = {
     inbox: {
       github: { readAt: new Date().toISOString(), reachable: true },
@@ -62,8 +68,14 @@ beforeEach(() => {
     'github/connection': { status: 'connected', unavailable: [] },
   }
   vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
-    const url = new URL(new Request(input, init).url)
+    const request = new Request(input, init)
+    const url = new URL(request.url)
     const path = url.pathname.replace('/api/v1/', '')
+    if (request.method !== 'GET') {
+      const body = await request.text()
+      sent.push([request.method, path, body ? JSON.parse(body) : undefined])
+      return reply()
+    }
     asked.push(path + url.search)
     const answer = answers[path === 'executions' ? (url.searchParams.get('status') as string) : path]
     // An answer given as a `Response` is sent as it stands, with its status.
@@ -327,4 +339,126 @@ test('Escape hides the panel', async () => {
   await userEvent.keyboard('{Escape}')
 
   expect(host.hidePanel).toHaveBeenCalledOnce()
+})
+
+const refusal = (status: number, code: string, detail: string) =>
+  new Response(JSON.stringify({ code, detail }), { status, headers: { 'content-type': 'application/problem+json' } })
+
+/** An inbox of one session's question, and the Execution that asks it. */
+function asks(kind = 'question', more: object = {}) {
+  answers.inbox = {
+    github: { readAt: new Date().toISOString(), reachable: true },
+    items: [item(3, 'decision_to_make', '2026-12-14T00:00:00Z', { executionId: 'exec-3', ...more })],
+  }
+  answers['executions/exec-3'] = {
+    id: 'exec-3',
+    question: { id: 'q-1', kind, text: 'Which?', options: [{ label: 'No' }, { label: 'Yes' }], recommended: 1 },
+  }
+}
+
+const button = (name: string) => screen.findByRole('button', { name })
+
+test('a choice question offers its options, the recommended one marked, and one press answers it', async () => {
+  asks()
+  const { host } = renderPanel()
+
+  const no = await button('No: Item 3')
+  expect(screen.queryByRole('button', { name: 'Answer: Item 3' })).toBeNull()
+  await userEvent.click(await button('Answer in the window…: Item 3'))
+  expect(host.openScreen).toHaveBeenCalledWith('/detailing')
+  expect(sent).toEqual([])
+
+  expect((await button('Yes (recommended): Item 3')).textContent).toBe('Yes (recommended)')
+  await userEvent.click(no)
+
+  expect(sent).toEqual([['PUT', 'executions/exec-3/questions/q-1/answer', { option: 0 }]])
+  await expect.poll(() => asked.filter((path) => path === 'inbox').length).toBe(2)
+})
+
+test.each([
+  ['a question of another kind', () => asks('message')],
+  ['a question that no Execution asks', () => asks('question', { executionId: undefined })],
+])('%s keeps the button that opens the window', async (_, arrange) => {
+  arrange()
+  renderPanel()
+
+  expect(await button('Answer: Item 3')).toBeDefined()
+  await act(async () => {})
+  expect(screen.queryByRole('button', { name: 'No: Item 3' })).toBeNull()
+})
+
+test('while an answer is sent, no option sends another', async () => {
+  asks()
+  const pending = Promise.withResolvers<Response>()
+  reply = () => pending.promise
+  renderPanel()
+  const no = await button('No: Item 3')
+  const yes = await button('Yes (recommended): Item 3')
+
+  // Both presses come before anything is drawn again.
+  await act(async () => {
+    no.click()
+    yes.click()
+  })
+
+  await expect.poll(() => yes.getAttribute('aria-disabled')).toBe('true')
+  await userEvent.click(yes)
+  expect(sent).toHaveLength(1)
+
+  await act(async () => pending.resolve(json({})))
+  await expect.poll(() => yes.getAttribute('aria-disabled')).toBe('false')
+})
+
+test('a stopped pull request is sent for fixes with the head the entry was read with', async () => {
+  answers.inbox = {
+    github: { readAt: new Date().toISOString(), reachable: true },
+    items: [
+      item(4, 'pr_to_settle', '2026-12-14T00:00:00Z', {
+        pullRequest: { repository: 'o/a', number: 40, url: 'https://github.com/o/a/pull/40' },
+        headCommit: 'abc',
+        actions: [
+          { kind: 'settle', label: 'Settle', confirm: false },
+          { kind: 'send_for_fixes', label: 'Have it fixed', confirm: false },
+        ],
+      }),
+    ],
+  }
+  reply = () => refusal(409, 'stale_head', 'The head has moved on.')
+  renderPanel()
+
+  await userEvent.click(await button('Have it fixed: Item 4'))
+
+  expect(sent).toEqual([['POST', 'pull-requests/o/a/40/fixes', { headCommit: 'abc' }]])
+  expect(await screen.findByText('The head has moved on.')).toBeDefined()
+})
+
+test.each([
+  ['github_not_connected', 'GitHub is not connected.'],
+  ['github_connection_expired', 'The connection has expired.'],
+])('a refusal of %s offers the window at Settings', async (code, detail) => {
+  asks()
+  reply = () => refusal(409, code, detail)
+  const { host } = renderPanel()
+
+  await userEvent.click(await button('No: Item 3'))
+
+  const alert = (await screen.findByText(detail)).closest('[role="alert"]') as HTMLElement
+  await userEvent.click(within(alert).getByRole('button', { name: 'Settings' }))
+  expect(host.openScreen).toHaveBeenCalledWith('/settings')
+})
+
+test.each([
+  { paused: false, name: 'Pause dispatch', method: 'PUT' },
+  { paused: true, name: 'Resume dispatch', method: 'DELETE' },
+])('$name sends it, and shows why it was refused', async ({ paused, name, method }) => {
+  if (!paused) answers.dispatch = { slots: { total: 3, free: 2 }, harnesses: [] }
+  reply = () => refusal(502, 'factory_unreachable', 'The server did not answer.')
+  renderPanel()
+  await heading('2 things need you')
+  await userEvent.click(screen.getByRole('tab', { name: 'Production' }))
+
+  await userEvent.click(await button(name))
+
+  expect(sent).toEqual([[method, 'dispatch/pause', undefined]])
+  expect(await screen.findByText('The server did not answer.')).toBeDefined()
 })

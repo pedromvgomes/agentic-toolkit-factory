@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import palette from '../../../brand/palette.json' with { type: 'json' }
+import { answer } from './daemon.ts'
 import { open, type Stored } from './open.ts'
 import { channels, distance, paintedAt } from './pixel.ts'
 
@@ -58,6 +59,19 @@ test('a link to GitHub says that it is not opened on mock data', async ({ page }
   await expect(page.getByRole('region', { name: /^Notifications/ }).getByText('On mock data, GitHub is not opened.')).toBeVisible()
 })
 
+// The request is answered here, so that the mock data the other tests share stays as it is.
+test('one press answers a choice question, and a refusal shows beside it', async ({ page }) => {
+  const path = 'executions/exec-358/questions/q-358-1/answer'
+  await answer(page, 'PUT', path, 409, { title: 'Conflict', detail: 'Another question is open now.' })
+  await open(page, onMockData, '/panel.html')
+  const sent = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith(path))
+
+  await page.getByRole('button', { name: /^No, refuse the whole Feature \(recommended\):/ }).click()
+
+  expect((await sent).postDataJSON()).toEqual({ option: 0 })
+  await expect(page.getByRole('alert').filter({ hasText: 'Another question is open now.' })).toBeVisible()
+})
+
 test('signed out, the panel offers to open Factory only', async ({ page }) => {
   await open(page, {}, '/panel.html')
 
@@ -85,6 +99,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await open(page, onMockData, '/panel.html')
         await expect(title(page)).toBeVisible()
         await expect(slots(page)).toHaveCount(3)
+        await expect(page.getByRole('button', { name: /^Answer in the window/ })).toBeVisible()
         await page.getByRole('tab', { name: tab }).click()
         await page.mouse.move(0, 0)
         await page.evaluate(() => document.fonts.ready)

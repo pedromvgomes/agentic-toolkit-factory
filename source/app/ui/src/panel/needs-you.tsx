@@ -2,10 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Link, Typography } from '@vipengele/react-ui'
 import { Check, Circle, X } from 'lucide-react'
 import type { components } from '../api/contract.ts'
+import { useAnswerQuestion, useExecution, useSendForFixes } from '../api/queries.ts'
 import type { Host } from '../host/index.ts'
 import { entryOf } from '../window/counts.ts'
 import { useHostCall } from '../window/use-host-call.ts'
 import { useOpenGitHub } from '../window/use-open-github.ts'
+import { Refusal, useSend } from './action.tsx'
 
 type InboxItem = components['schemas']['InboxItem']
 
@@ -15,6 +17,8 @@ const marks = {
   stopped: <X size={14} strokeWidth={3} aria-hidden="true" />,
   ready: <Check size={14} strokeWidth={3} aria-hidden="true" />,
 }
+
+const inWindow = 'Answer in the window…'
 
 export function NeedsYou({
   host,
@@ -39,45 +43,107 @@ export function NeedsYou({
         {failure}
       </Typography>
       <ul className="panel-list">
-        {newestFirst.map((item) => {
-          const route = entryOf(item)
-          const action = item.actions[0]
-          const ref = item.pullRequest ?? item.issue
-          const title = item.headline ?? item.title
-          return (
-            <li key={item.id} className="panel-row panel-item">
-              <div className="panel-item-text">
-                <p className={`panel-type panel-type-${item.state}`}>
-                  {marks[item.state]}
-                  {item.typeLabel}
-                </p>
-                <p className="panel-name">{title}</p>
-                <p className="panel-quiet">
-                  {ref ? (
-                    // No href: the webview's context menu can follow one, past the host's check of the address.
-                    <Link
-                      as="button"
-                      type="button"
-                      className="panel-link"
-                      onClick={() => void attempt(() => openGitHub(ref.url, () => void queryClient.invalidateQueries()))}
-                    >
-                      {ref.repository}#{ref.number}
-                    </Link>
-                  ) : (
-                    item.repository
-                  )}
-                  , {item.reason}
-                </p>
-              </div>
-              {route && action && (
-                <Button variant="secondary" aria-label={`${action.label}: ${title}`} onClick={() => onOpen(route)}>
-                  {action.label}
-                </Button>
-              )}
-            </li>
-          )
-        })}
+        {newestFirst.map((item) => (
+          <Row
+            key={item.id}
+            item={item}
+            onOpen={onOpen}
+            onReference={(url) => void attempt(() => openGitHub(url, () => void queryClient.invalidateQueries()))}
+          />
+        ))}
       </ul>
     </>
+  )
+}
+
+function Row({
+  item,
+  onOpen,
+  onReference,
+}: {
+  item: InboxItem
+  onOpen: (route: string) => void
+  onReference: (url: string) => void
+}) {
+  const route = entryOf(item)
+  const [action, ...further] = item.actions
+  const ref = item.pullRequest ?? item.issue
+  const title = item.headline ?? item.title
+
+  const executionId = item.type === 'decision_to_make' ? item.executionId : undefined
+  const asked = useExecution(executionId).data?.question
+  const question = asked?.kind === 'question' ? asked : undefined
+  const answer = useAnswerQuestion()
+  const sendAnswer = useSend(answer)
+
+  const { pullRequest, headCommit } = item
+  const fixable = pullRequest && headCommit ? further.find((each) => each.kind === 'send_for_fixes') : undefined
+  const fixes = useSendForFixes()
+  const sendFixes = useSend(fixes)
+
+  return (
+    <li className="panel-row panel-item">
+      <div className="panel-item-text">
+        <p className={`panel-type panel-type-${item.state}`}>
+          {marks[item.state]}
+          {item.typeLabel}
+        </p>
+        <p className="panel-name">{title}</p>
+        <p className="panel-quiet">
+          {ref ? (
+            // No href: the webview's context menu can follow one, past the host's check of the address.
+            <Link as="button" type="button" className="panel-link" onClick={() => onReference(ref.url)}>
+              {ref.repository}#{ref.number}
+            </Link>
+          ) : (
+            item.repository
+          )}
+          , {item.reason}
+        </p>
+      </div>
+      {!question && route && action && (
+        <div className="panel-item-actions">
+          <Button variant="secondary" aria-label={`${action.label}: ${title}`} onClick={() => onOpen(route)}>
+            {action.label}
+          </Button>
+          {fixable && pullRequest && headCommit && (
+            <Button
+              variant="secondary"
+              aria-label={`${fixable.label}: ${title}`}
+              aria-disabled={fixes.isPending}
+              onClick={() => sendFixes({ repository: pullRequest.repository, number: pullRequest.number, headCommit })}
+            >
+              {fixable.label}
+            </Button>
+          )}
+        </div>
+      )}
+      {question && executionId && (
+        <div className="panel-options">
+          {question.options.map((option, index) => {
+            const label = index === question.recommended ? `${option.label} (recommended)` : option.label
+            return (
+              <Button
+                key={`${question.id} ${option.label}`}
+                variant="secondary"
+                aria-label={`${label}: ${title}`}
+                aria-disabled={answer.isPending}
+                onClick={() => sendAnswer({ executionId, questionId: question.id, option: index })}
+              >
+                {label}
+              </Button>
+            )
+          })}
+          {route && (
+            <Button variant="secondary" aria-label={`${inWindow}: ${title}`} onClick={() => onOpen(route)}>
+              {inWindow}
+            </Button>
+          )}
+        </div>
+      )}
+      {(executionId || fixable) && (
+        <Refusal error={answer.error ?? fixes.error} onSettings={() => onOpen('/settings')} />
+      )}
+    </li>
   )
 }

@@ -74,6 +74,37 @@ export function useExecutions(
   })
 }
 
+/** One Execution with what it asks. Nothing is read without an id. */
+export function useExecution(id?: string) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['execution', id],
+    enabled: id !== undefined,
+    // A question answered since is not offered again.
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const request = api.get('/api/v1/executions/{id}').path({ id: id as string }).signal(signal)
+      return (await request.send(context('execution'))).body
+    },
+  })
+}
+
+/** Answers a choice question with one of its options, by its position. */
+export function useAnswerQuestion() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({ executionId, questionId, option }: { executionId: string; questionId: string; option: number }) => {
+      const api = await connect()
+      const request = api
+        .put('/api/v1/executions/{id}/questions/{questionId}/answer')
+        .path({ id: executionId, questionId })
+        .body({ option })
+      await request.send(context('answer-question'))
+    },
+  })
+}
+
 export function useDispatch() {
   const connect = useConnect()
   return useQuery({
@@ -153,6 +184,33 @@ export function useUncoverRepository() {
       const api = await connect()
       const request = api.delete('/api/v1/repositories/{owner}/{name}').path(pathOf(repository))
       await request.send(context('uncover-repository'))
+    },
+  })
+}
+
+/** Sends a pull request for fixes of everything open on it, as long as its head is still `headCommit`. */
+export function useSendForFixes() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({ repository, number, headCommit }: { repository: string; number: number; headCommit: string }) => {
+      const api = await connect()
+      const request = api
+        .post('/api/v1/pull-requests/{owner}/{name}/{number}/fixes')
+        .path({ ...pathOf(repository), number })
+        .body({ headCommit })
+      await request.send(context('send-for-fixes'))
+    },
+  })
+}
+
+/** Pauses dispatch as a whole, or resumes it. The pauses of the harnesses stay as they are. */
+export function useSetDispatchPause() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async (paused: boolean) => {
+      const api = await connect()
+      if (paused) await api.put('/api/v1/dispatch/pause').send(context('pause-dispatch'))
+      else await api.delete('/api/v1/dispatch/pause').send(context('resume-dispatch'))
     },
   })
 }
