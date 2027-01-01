@@ -802,6 +802,19 @@
   "open": null,
   "origin_base": "8055f080a519f985d1cede292ae2e60ec0e20bfb",
   "phase": "pr",
+  "questions": [
+    {
+      "closed": false,
+      "finding": "b052a7f90df7",
+      "id": "ahfaxt3txott",
+      "options": [
+        "defer",
+        "direct",
+        "stop"
+      ],
+      "pass": 3
+    }
+  ],
   "steps": [
     {
       "commits": [
