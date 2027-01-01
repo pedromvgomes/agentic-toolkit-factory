@@ -247,7 +247,7 @@ CI's build is version `0.0.0`, which never looks for updates, so these need othe
 ### Signing in
 
 These need a Google client, the settings of the server and `gmake dev-server` running, as
-[the runbook](../../docs/google-sign-in.md) says, with `server.url` set to the `api` Worker there,
+[the runbook](../../docs/google-sign-in.md) says, with `server.url` set to the `api` program there,
 `http://localhost:8787`. They prove the sign-in against that local server.
 
 0. **No settings.** With no `config.yaml`, and mock data off, the app opens on Sign-in, which names the

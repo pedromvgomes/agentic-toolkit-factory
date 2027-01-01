@@ -18,7 +18,7 @@ Most of the design below is not built. The repository holds:
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data or [signs in with Google](docs/google-sign-in.md) to the server: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
-| [`source/server`](source/server) | the server's skeleton: three Cloudflare Workers, `api`, `github-sync` and `sessions`, and the packages they share. `api` admits one Google account and serves only its version, the other two refuse every request, and the two D1 databases hold no table. A release deploys nothing; [the runbook](docs/DEPLOY.md) says how to deploy one |
+| [`source/server`](source/server) | the server's skeleton: one Go module with three programs, `api`, `github-sync` and `sessions`. `api` admits one Google account and serves only its version and health probes, and the other two serve only their health probes. Nothing stores data, and nothing releases or deploys the server |
 | [`source/brand`](source/brand/README.md) | the icon |
 
 The server does none of the Factory's work, and there is no MCP service and no session hook. The planned
@@ -108,8 +108,8 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0005](docs/adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md): people sign in with Google.
 - [ADR 0007](docs/adr/0007-values-in-agentic-prompts-are-delimited-as-data.md): values in prompts are delimited as data. What it says of steps does not hold (ADR 0013).
 - [ADR 0010](docs/adr/0010-the-rest-api-is-an-openapi-contract.md): the REST API is an OpenAPI contract.
-- [ADR 0011](docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md): the server is layered, and its reusable code comes from vipengele. `source/server` is TypeScript on Cloudflare Workers.
-- [ADR 0012](docs/adr/0012-the-worker-deploys-from-a-toleo-release.md): the server deploys only from a toleo release.
+- [ADR 0011](docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md): the server is layered, and its reusable code comes from vipengele. What it says of TypeScript and Workers does not hold (ADR 0026).
+- [ADR 0012](docs/adr/0012-the-worker-deploys-from-a-toleo-release.md): only the maintainer starts a deploy. What it says of Workers and of the server's release does not hold (ADR 0026).
 - [ADR 0013](docs/adr/0013-the-first-version-runs-skills-not-workflow-definitions.md): the first version runs skills, not Workflow Definitions. It supersedes ADR 0004. Its container does not hold.
 - [ADR 0015](docs/adr/0015-the-rest-api-is-shaped-by-resources.md): the REST API is shaped by resources, not by screens.
 - [ADR 0016](docs/adr/0016-the-mac-apps-daemon-owns-the-sign-in.md): the Mac app's daemon owns the sign-in.
@@ -118,6 +118,7 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0020](docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md): the Mac app updates itself with Tauri's updater.
 - [ADR 0021](docs/adr/0021-the-agtk-factory-command-is-retired.md): the `agtk-factory` command is retired, because no container runs it.
 - [ADR 0022](docs/adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md): the Mac app keeps the sign-in through `/usr/bin/security`.
+- [ADR 0026](docs/adr/0026-the-server-is-go.md): the server is Go.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
@@ -133,17 +134,16 @@ governance in [`.gt-repo.yaml`](.gt-repo.yaml)), [agentic-toolkit](https://githu
 `agtk sync`) and [lydite](https://github.com/lydite/lydite) (scanning, tests and coverage
 gates declared in [`.lydite/`](.lydite/)).
 
-The programs live under `source/`, one directory per project: a Go module, `source/app/daemon`; `source/server`,
-the server's pnpm workspace; the npm packages [`source/brand`](source/brand/README.md), which holds the Factory's icon, and
+The programs live under `source/`, one directory per project: two Go modules, `source/server`, the server,
+and `source/app/daemon`; the npm packages [`source/brand`](source/brand/README.md), which holds the Factory's icon, and
 [`source/app/ui`](source/app/ui/README.md), the Mac app's web UI; and the Cargo package
 `source/app/shell`, the Mac app's window and menu bar icon. The [`Makefile`](Makefile) holds every
 command, and CI calls the same targets: `gmake help` lists them, and `gmake ci` runs what a pull request
 is held to but for the browser suite, the release build, which builds and smoke tests the Mac app, and
 `toleo check`. [The Mac app's README](source/app/README.md) says what building the app needs.
-`gmake dev-server` runs the server's three Workers on `localhost`, on ports from 8787, and
-`gmake build-server` bundles each and holds it to Cloudflare's size limit, reaching no account.
-[`source/server/workers/api/scripts`](source/server/workers/api/scripts/README.md) says how to sign in to
-the `api` Worker there.
+`gmake dev-server` runs the server's three programs on loopback, on ports 8787 to 8789, and
+`gmake build-server` checks and builds the module. [The sign-in runbook](docs/google-sign-in.md) says how
+to sign the Mac app in to `api` there.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, which answers the
 [REST API contract](contracts/rest-api/README.md) on `127.0.0.1`: with mock data as `serve --mock`, and
 otherwise from the server, as the Google account that [signed in](docs/google-sign-in.md). The app starts it
@@ -162,13 +162,12 @@ lydite test --dir .
 
 ## Releases
 
-[toleo](https://github.com/pedromvgomes/toleo) releases two modules
+[toleo](https://github.com/pedromvgomes/toleo) releases one module
 ([`.toleo.yaml`](.toleo.yaml)):
 
 | Module | Tag | Its GitHub Release carries |
 |---|---|---|
 | `source/app` | `source/app/vX.Y.Z` | the Mac app's archive, its `checksums.txt`, the signatures `checksums.txt.minisig` and `factory-app_darwin_arm64.tar.gz.minisig`, and `latest.json`, which [the install script and the app](source/app/README.md) download and check |
-| `source/server` | `source/server/vX.Y.Z` | nothing: [`deploy_workers.yml`](.github/workflows/deploy_workers.yml) deploys the tag, as [the runbook](docs/DEPLOY.md) says |
 
 toleo opens a release pull request from the Conventional Commit history, and merging it runs the build
 stage ([`toleo-build.yml`](.github/workflows/toleo-build.yml)) at the release commit: the app's build and
