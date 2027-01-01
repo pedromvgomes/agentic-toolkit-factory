@@ -20,6 +20,16 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "trafficLightPosition": { "x": 20, "y": 32 }
+      },
+      {
+        "label": "panel",
+        "create": false,
+        "url": "panel.html",
+        "title": "Factory notifications",
+        "width": 440,
+        "height": 640,
+        "visible": false,
+        "focus": false
       }
     ],
     "security": {
