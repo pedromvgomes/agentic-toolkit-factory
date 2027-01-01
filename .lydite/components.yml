@@ -52,6 +52,10 @@ components:
         fi
       # macOS calls GNU make gmake.
       - $(command -v gmake || echo make) -C ../../.. install-app-ui build-app-daemon-binary build-app-ui
+  - name: server-go
+    dir: source/server
+    runner: go-test
+    args: ["-race", "./..."]
   # A package of source/server's pnpm workspace, whose lockfile is at source/server. Its tests run the
   # workspace's import check.
   - name: contracts

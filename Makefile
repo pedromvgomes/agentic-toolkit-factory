@@ -46,13 +46,13 @@ install: install-brand install-app-ui install-server install-rest-api install-se
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-github-sync build-sessions build-server ## The build stage of CI
+ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-github-sync build-sessions build-server build-server-go ## The build stage of CI
 
-ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api test-github-sync test-sessions ## The test stage of CI
+ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api test-github-sync test-sessions test-server-go ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
-.PHONY: build-app-daemon test-app-daemon
+.PHONY: build-app-daemon test-app-daemon build-server-go test-server-go
 
 # `go mod tidy -diff` fails on a go.mod or go.sum that is not tidy, and writes neither.
 define go_build
@@ -79,6 +79,14 @@ build-app-daemon: ## Check and build source/app/daemon
 
 test-app-daemon: ## Test source/app/daemon
 	$(call go_test,source/app/daemon)
+
+build-server-go: ## Check and build source/server's Go module
+	$(call go_build,source/server)
+
+# The test of the import rules runs golangci-lint, and is skipped where there is none.
+test-server-go: ## Test source/server's Go module
+	command -v golangci-lint >/dev/null || { echo "::error::golangci-lint is missing" >&2; exit 1; }
+	$(call go_test,source/server)
 
 # ---- source/brand -------------------------------------------------------------------------------
 
