@@ -22,6 +22,37 @@ export function useInbox(repositories?: string[], enabled = true) {
   })
 }
 
+/** Every Execution of one status. The answer comes in pages, and all of them are read. */
+export function useExecutions(status: components['schemas']['ExecutionStatus']) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['executions', status],
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const executions: components['schemas']['Execution'][] = []
+      let cursor: string | undefined
+      do {
+        const request = api.get('/api/v1/executions').query({ status: [status], cursor }).signal(signal)
+        const { body } = await request.send(context('executions'))
+        executions.push(...body.executions)
+        cursor = body.nextCursor
+      } while (cursor)
+      return executions
+    },
+  })
+}
+
+export function useDispatch() {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['dispatch'],
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      return (await api.get('/api/v1/dispatch').signal(signal).send(context('dispatch'))).body
+    },
+  })
+}
+
 export function useCoveredRepositories() {
   const connect = useConnect()
   return useQuery({
