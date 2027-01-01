@@ -476,7 +476,7 @@ function acts(kind: string, label: string, read: object, more: object = {}) {
     items: [
       item(5, pull ? 'pr_to_merge' : 'item_to_queue', '2026-12-14T00:00:00Z', {
         actions: pull ? [action] : [{ kind: 'read', label: 'Read', confirm: false }, action],
-        ...(pull && { pullRequest: { ...issue(5), url: 'https://github.com/o/a/pull/5' }, headCommit: 'listed' }),
+        ...(pull && { pullRequest: { ...issue(5), url: 'https://github.com/o/a/pull/5' }, headCommit: 'head-1' }),
         ...more,
       }),
     ],
@@ -527,7 +527,12 @@ test.each([
   {
     name: 'Merge',
     arrange: (now: boolean) =>
-      acts('merge', 'Merge', now ? pullRequest('Shown', 'head-1') : pullRequest('Later', 'head-2', release)),
+      acts(
+        'merge',
+        'Merge',
+        now ? pullRequest('Shown', 'head-1') : pullRequest('Later', 'head-2', release),
+        now ? {} : { headCommit: 'head-2' },
+      ),
     path: 'pull-requests/o/a/5',
     words: ['o/a#5', 'Merging cannot be undone.', 'Risk: low. Docs only'],
     confirm: 'Merge',
@@ -540,6 +545,7 @@ test.each([
         'review_release',
         'Review release',
         now ? pullRequest('Shown', 'head-1', { ...release, confirmation: 'It publishes m.' }) : pullRequest('Later', 'head-2'),
+        now ? {} : { headCommit: 'head-2' },
       ),
     path: 'pull-requests/o/a/5',
     words: ['It publishes m.', 'Risk: high. Publishes', 'Releases m v2.'],
@@ -623,6 +629,19 @@ test.each([
 
   expect(await within(await dialog()).findByText(says)).toBeDefined()
   await userEvent.click(await confirmIn(confirm))
+
+  expect(sent).toEqual([])
+})
+
+test('the dialog of Merge sends nothing when the head has moved since the list was read', async () => {
+  acts('merge', 'Merge', pullRequest('Shown', 'head-2'))
+  renderPanel()
+  await userEvent.click(await button('Merge: Item 5'))
+
+  expect(await within(await dialog()).findByText('The pull request has new commits since the list was read.')).toBeDefined()
+  const confirm = await confirmIn('Merge')
+  expect(confirm.getAttribute('aria-disabled')).toBe('true')
+  await userEvent.click(confirm)
 
   expect(sent).toEqual([])
 })

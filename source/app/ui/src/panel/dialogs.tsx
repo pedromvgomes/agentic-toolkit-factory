@@ -134,14 +134,17 @@ export function QueueDialog({
 
 const risks = { low: 'low', high: 'high', not_assessed: 'not assessed' }
 
-/** Asks before it merges a pull request at the head it read. */
+/** Asks before it merges a pull request at `headCommit`, the head its entry in the list gave. */
 export function MergeDialog({
   pullRequest: { repository, number },
+  headCommit,
   ...asking
-}: Asking & { pullRequest: components['schemas']['PullRequestRef'] }) {
+}: Asking & { pullRequest: components['schemas']['PullRequestRef']; headCommit: string }) {
   const { data: read, error } = usePullRequestOnce(repository, number)
   const { risk, release } = read ?? {}
   const allowed = read?.actions.some((each) => each.kind === 'merge')
+  // What the read says of another head is not about what the list offered to merge.
+  const moved = read !== undefined && read.headCommit !== headCommit
   const confirmed = risk?.level === 'high' || release ? true : undefined
   return (
     <ActionDialog
@@ -149,7 +152,7 @@ export function MergeDialog({
       question="Merge this pull request?"
       confirmLabel="Merge"
       action={useMergePullRequest()}
-      sends={read && allowed ? { repository, number, headCommit: read.headCommit, confirmed } : undefined}
+      sends={allowed && !moved ? { repository, number, headCommit, confirmed } : undefined}
       readError={error}
     >
       {!read && !error && <p>Reading…</p>}
@@ -159,14 +162,16 @@ export function MergeDialog({
           <p className="panel-quiet">
             {repository}#{number}
           </p>
-          {allowed ? (
+          {!allowed ? (
+            <p>This can no longer be merged.</p>
+          ) : moved ? (
+            <p>The pull request has new commits since the list was read.</p>
+          ) : (
             <>
               <p>{read.confirmation ?? 'Merging cannot be undone.'}</p>
               <p>{risk ? `Risk: ${risks[risk.level]}. ${risk.reason}` : 'Risk: not assessed.'}</p>
               {release && <p>Releases {[release.module, release.version].filter(Boolean).join(' ')}.</p>}
             </>
-          ) : (
-            <p>This can no longer be merged.</p>
           )}
         </>
       )}

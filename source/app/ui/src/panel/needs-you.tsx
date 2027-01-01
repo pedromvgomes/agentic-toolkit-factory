@@ -22,7 +22,7 @@ const marks = {
 
 /** What a dialog asks about, as its button was pressed. */
 type Asked =
-  | { kind: 'merge'; pullRequest: components['schemas']['PullRequestRef']; opener: HTMLElement }
+  | { kind: 'merge'; pullRequest: components['schemas']['PullRequestRef']; headCommit: string; opener: HTMLElement }
   | { kind: 'queue' | 'allow_passes'; issue: components['schemas']['IssueRef']; opener: HTMLElement }
 
 const inWindow = 'Answer in the window…'
@@ -124,7 +124,9 @@ function Row({
             variant="secondary"
             aria-label={`${action.label}: ${title}`}
             onClick={({ currentTarget: opener }) =>
-              mergeable && pullRequest ? onAsk({ kind: 'merge', pullRequest, opener }) : onOpen(route)
+              mergeable && pullRequest && headCommit
+                ? onAsk({ kind: 'merge', pullRequest, headCommit, opener })
+                : onOpen(route)
             }
           >
             {action.label}

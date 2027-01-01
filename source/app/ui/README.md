@@ -53,7 +53,9 @@ action is done without opening the entry:
 | "Stop" on a running Execution | yes |
 
 A dialog for a merge or a queuing reads what it acts on when it opens and sends exactly what it showed: a
-refresh does not change it, and its confirm button does nothing until the read succeeds. The dialog for a
+refresh does not change it, and its confirm button does nothing until the read succeeds. A merge sends the
+head commit of the inbox's entry, and when the read has another one the dialog says that the pull request has
+new commits and sends nothing. The dialog for a
 queuing links to the item and says that the panel does not show the body it vouches for. A refused action
 shows the server's words beside what was pressed. Escape closes an open dialog and leaves the panel open, and
 with no dialog closes the panel. A panel that closes drops its dialog and sends nothing.
