@@ -165,6 +165,30 @@ func TestASignalNotifiesAndASignOutClearsAndCloses(t *testing.T) {
 	}
 }
 
+// Nothing else takes the signals here, so the one of the connection is gone before the message is sent, and
+// the message has been handled once connect returns.
+func TestAMessageSignalsBeyondTheConnection(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	d := newDesk(w)
+	done := make(chan error, 1)
+	go func() {
+		_, err := w.inbox.connect(t.Context(), w.inbox.forward.signIn.Source())
+		done <- err
+	}()
+	conn := within(t, "the connection", d.conns)
+	within(t, "the signal of the connection", w.inbox.Signals())
+	if err := conn.Write(t.Context(), websocket.MessageText, []byte("anything")); err != nil {
+		t.Fatal(err)
+	}
+	_ = conn.Close(websocket.StatusNormalClosure, "")
+	if err := within(t, "the end of the connection", done); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(w.inbox.Signals()); got != 1 {
+		t.Errorf("%d signals after the message, want 1", got)
+	}
+}
+
 // unread starts to watch while the Keychain is locked and holds a sign-in for which "old" was handled. It
 // returns once the read that fails for it has been dealt with.
 func unread(t *testing.T, w *world) *desk {
