@@ -5,7 +5,7 @@ description: In source/server, take reusable code from go.vipengele.org and buil
 # Take the server's reusable code from `go.vipengele.org`, and build a missing piece there first
 
 A local helper or a third-party package in the server leaves the next program to solve the same problem
-again, in its own way (`docs/adr/0026-the-server-is-go.md`).
+again, in its own way (`docs/adr/0028-the-server-is-go.md`).
 
 ## Applies to
 

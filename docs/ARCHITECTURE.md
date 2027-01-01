@@ -54,9 +54,9 @@ tests, where a rule is about imports:
   calls only services, nothing below imports a controller, a repository and a gateway import neither a
   service nor each other, and another domain is reached only through its service
   ([ADR 0011](adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md),
-  [ADR 0026](adr/0026-the-server-is-go.md)).
+  [ADR 0028](adr/0028-the-server-is-go.md)).
 - **Invariant:** no service imports another's packages, so a binary links only its own service.
-- **Invariant:** only the maintainer starts a deploy (ADR 0026).
+- **Invariant:** only the maintainer starts a deploy (ADR 0028).
 
 The Mac app:
 

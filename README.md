@@ -108,8 +108,8 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0005](docs/adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md): people sign in with Google.
 - [ADR 0007](docs/adr/0007-values-in-agentic-prompts-are-delimited-as-data.md): values in prompts are delimited as data. What it says of steps does not hold (ADR 0013).
 - [ADR 0010](docs/adr/0010-the-rest-api-is-an-openapi-contract.md): the REST API is an OpenAPI contract.
-- [ADR 0011](docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md): the server is layered, and its reusable code comes from vipengele. What it says of TypeScript and Workers does not hold (ADR 0026).
-- [ADR 0012](docs/adr/0012-the-worker-deploys-from-a-toleo-release.md): only the maintainer starts a deploy. What it says of Workers and of the server's release does not hold (ADR 0026).
+- [ADR 0011](docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md): the server is layered, and its reusable code comes from vipengele. What it says of TypeScript and Workers does not hold (ADR 0028).
+- [ADR 0012](docs/adr/0012-the-worker-deploys-from-a-toleo-release.md): only the maintainer starts a deploy. What it says of Workers and of the server's release does not hold (ADR 0028).
 - [ADR 0013](docs/adr/0013-the-first-version-runs-skills-not-workflow-definitions.md): the first version runs skills, not Workflow Definitions. It supersedes ADR 0004. Its container does not hold.
 - [ADR 0015](docs/adr/0015-the-rest-api-is-shaped-by-resources.md): the REST API is shaped by resources, not by screens.
 - [ADR 0016](docs/adr/0016-the-mac-apps-daemon-owns-the-sign-in.md): the Mac app's daemon owns the sign-in.
@@ -118,7 +118,7 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0020](docs/adr/0020-the-mac-app-updates-itself-with-tauris-updater.md): the Mac app updates itself with Tauri's updater.
 - [ADR 0021](docs/adr/0021-the-agtk-factory-command-is-retired.md): the `agtk-factory` command is retired, because no container runs it.
 - [ADR 0022](docs/adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md): the Mac app keeps the sign-in through `/usr/bin/security`.
-- [ADR 0026](docs/adr/0026-the-server-is-go.md): the server is Go.
+- [ADR 0028](docs/adr/0028-the-server-is-go.md): the server is Go.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
