@@ -195,6 +195,9 @@ func assertUnauthorized(t *testing.T, got *httptest.ResponseRecorder) {
 	if got.Code != 401 || !reflect.DeepEqual(body, want) {
 		t.Errorf("answer = %d %v, want %v", got.Code, body, want)
 	}
+	if challenge := got.Header().Get("WWW-Authenticate"); challenge != "Bearer" {
+		t.Errorf("WWW-Authenticate = %q, want %q", challenge, "Bearer")
+	}
 }
 
 // assertLogged checks the reasons logged, and that the log names nobody and quotes neither a token nor
@@ -257,6 +260,12 @@ func TestSignInForbidsAnotherAccount(t *testing.T) {
 			assertRefused(t, s.handler, "GET", "/api/v1/inbox", 403, "forbidden", "Authorization", "Bearer "+other)
 			s.assertLogged(t, []string{other}, "email-not-allowed", "email-not-allowed")
 		})
+	}
+}
+
+func TestEqualFoldASCIIFoldsEveryLetterFromAToZ(t *testing.T) {
+	if !equalFoldASCII("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") {
+		t.Error("an upper-case letter does not equal its lower case")
 	}
 }
 

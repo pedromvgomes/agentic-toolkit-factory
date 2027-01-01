@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"syscall"
@@ -47,12 +48,22 @@ func (f *fakeListen) listen(_ context.Context, network, address string) (net.Lis
 func TestBindSkipsAnAddressWhoseFamilyTheMachineLacks(t *testing.T) {
 	for _, lack := range []error{syscall.EAFNOSUPPORT, syscall.EADDRNOTAVAIL} {
 		fake := &fakeListen{failures: map[string]error{"[::1]:8787": lack}}
-		got, err := bind(t.Context(), fake.listen, []string{"127.0.0.1", "[::1]"}, 8787, logging.Discard())
+		var log bytes.Buffer
+		logger, err := NewLogger(&log)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := bind(t.Context(), fake.listen, []string{"127.0.0.1", "[::1]"}, 8787, logger)
 		if err != nil || len(got) != 1 {
 			t.Errorf("%v: bind = %d listeners, %v, want 1", lack, len(got), err)
 		}
 		if want := []string{"tcp4 127.0.0.1:8787", "tcp6 [::1]:8787"}; !slices.Equal(fake.asked, want) {
 			t.Errorf("asked = %q, want %q", fake.asked, want)
+		}
+		for _, logged := range []string{"skipped an address whose family this machine lacks", "[::1]:8787"} {
+			if !strings.Contains(log.String(), logged) {
+				t.Errorf("%v: log = %q, want %q", lack, &log, logged)
+			}
 		}
 	}
 }
@@ -99,7 +110,8 @@ func TestServeListensOnTheAddressesOfItsSetting(t *testing.T) {
 		"0.0.0.0":     {"tcp4 0.0.0.0:8787"},
 		"0.0.0.0, ::": {"tcp4 0.0.0.0:8787", "tcp6 [::]:8787"},
 	} {
-		// Every address is held, so the command ends after it asked for the first one it cannot have.
+		// The machine lacks every address's family, so bind skips each one and the command ends after
+		// asking for all of them.
 		fake := &fakeListen{failures: map[string]error{}}
 		for _, asked := range want {
 			_, address, _ := strings.Cut(asked, " ")
@@ -132,8 +144,13 @@ func TestServeAllServesEachListenerUntilItsContextEnds(t *testing.T) {
 		return httpserver.New(http.NotFoundHandler()).Addr(addr).Logger(logger).Build(ctx)
 	}
 	ctx, end := context.WithCancel(t.Context())
+	var log bytes.Buffer
+	logger, err := NewLogger(&log)
+	if err != nil {
+		t.Fatal(err)
+	}
 	done := make(chan error)
-	go func() { done <- serveAll(ctx, build, listeners, logging.Discard()) }()
+	go func() { done <- serveAll(ctx, build, listeners, logger) }()
 	for _, l := range listeners {
 		request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+l.Addr().String(), nil)
 		if err != nil {
@@ -148,6 +165,12 @@ func TestServeAllServesEachListenerUntilItsContextEnds(t *testing.T) {
 	end()
 	if err := <-done; err != nil {
 		t.Errorf("serveAll = %v", err)
+	}
+	for _, l := range listeners {
+		listening := regexp.MustCompile(`listening.*` + regexp.QuoteMeta(l.Addr().String()))
+		if !listening.MatchString(log.String()) {
+			t.Errorf("log = %q, want that it says it is listening on %s", &log, l.Addr())
+		}
 	}
 }
 
