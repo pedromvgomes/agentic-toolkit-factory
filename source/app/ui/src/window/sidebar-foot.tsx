@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useGitHubConnection, type useInbox } from '../api/queries.ts'
+import { shownTime } from './shown-time.ts'
 
 interface SidebarFootProps {
   mockData: boolean
@@ -50,13 +51,4 @@ function accountLine(mockData: boolean, connection: ReturnType<typeof useGitHubC
   if (connection?.status === 'not_connected') return <>GitHub is not connected. {settings}</>
   if (mockData) return 'GitHub, Claude and the Factory are not used'
   return connection?.account && `Acting on GitHub as ${connection.account.login}`
-}
-
-const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-
-/** The time in the computer's time zone, with the date when it is not today's. */
-function shownTime(time: Date, now: Date) {
-  const clock = timeFormat.format(time)
-  return time.toDateString() === now.toDateString() ? clock : `${dateFormat.format(time)} ${clock}`
 }

@@ -1,7 +1,13 @@
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ageOf, headingOf, subtitleOf } from './words.ts'
 
 const readAt = new Date(2026, 11, 14, 9, 26).toISOString()
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 14, 9, 30))
+})
+afterEach(() => vi.useRealTimers())
 
 test.each([
   { count: 18, narrowed: false, reachable: true, heading: '18 things need you' },
@@ -15,6 +21,12 @@ test.each([
   { count: 0, narrowed: false, reachable: false, heading: 'Nothing needed you at 09:26' },
 ])('$count waiting, narrowed $narrowed, reachable $reachable: "$heading"', ({ count, narrowed, reachable, heading }) => {
   expect(headingOf(count, narrowed, { readAt, reachable })).toBe(heading)
+})
+
+test('a heading as of an earlier day shows its date', () => {
+  const earlier = new Date(2026, 11, 13, 9, 26).toISOString()
+
+  expect(headingOf(2, false, { readAt: earlier, reachable: false })).toBe('2 things needed you at 13 Dec 09:26')
 })
 
 const covered = ['o/a', 'o/b', 'o/c']

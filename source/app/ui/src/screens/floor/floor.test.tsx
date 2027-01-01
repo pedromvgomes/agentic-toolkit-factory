@@ -6,7 +6,7 @@ import { expect, test, vi } from 'vitest'
 import { ApiProvider } from '../../api/provider.tsx'
 import { browserHost, type HostState } from '../../host/index.ts'
 import { AppWindow } from '../../window/app-window.tsx'
-import { timeOf } from './words.ts'
+import { shownTime } from '../../window/shown-time.ts'
 
 const readAt = '2026-12-14T09:26:00Z'
 const json = (body: unknown, status = 200) =>
@@ -404,10 +404,11 @@ const offlineInbox = (body: object = {}) => () => json(inbox({ github: { readAt,
 
 test('while GitHub is away the floor stays readable, and nothing on a row can be pressed', async () => {
   const { asked, answers } = renderFloor({ answers: { inbox: offlineInbox({ items: items(9) }) } })
-  await heading(`9 things needed you at ${timeOf(readAt)}`)
+  const at = shownTime(new Date(readAt), new Date())
+  await heading(`9 things needed you at ${at}`)
 
   expect(main().getByRole('alert').textContent).toContain(
-    `GitHub is not answering. This is the floor as it was at ${timeOf(readAt)}.`,
+    `GitHub is not answering. This is the floor as it was at ${at}.`,
   )
   const top = main().getByRole<HTMLButtonElement>('button', { name: 'Merge, Thing 1' })
   expect(top.disabled).toBe(true)
