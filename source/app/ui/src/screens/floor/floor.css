@@ -1,4 +1,7 @@
 .floor {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
   position: relative;
 }
 
@@ -137,4 +140,205 @@
 /* An alert stays in the page without text, and then takes no room. */
 .floor-failure:empty {
   position: absolute;
+}
+
+.floor-stations {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-bottom: 1px solid var(--vpg-border);
+}
+
+.floor-stations-failure {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--vpg-border);
+}
+
+/* The three parts share their rows across the stations, so the band stays level when crates wrap. */
+.floor-station {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+.floor-station-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--vpg-space-2);
+  padding: 16px 20px 10px;
+}
+
+.floor-station-count {
+  font-size: 2.5rem;
+  font-weight: var(--vpg-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.floor-station-name {
+  font-weight: var(--vpg-font-weight-semibold);
+}
+
+.floor-crates {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 10px 20px;
+  box-sizing: border-box;
+  /* Darker than the page in the dark appearance, where the page has the band's own colour. */
+  background-color: light-dark(var(--vpg-factory-band), color-mix(in srgb, var(--vpg-factory-band) 60%, black));
+}
+
+.floor-crate {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  color: var(--vpg-factory-band);
+  font-size: 0.875rem;
+  font-weight: var(--vpg-font-weight-semibold);
+  line-height: 1;
+}
+
+.floor-crate-waiting {
+  background-color: var(--vpg-factory-crate-waiting);
+}
+
+.floor-crate-running {
+  background-color: var(--vpg-factory-crate-running);
+}
+
+.floor-crate-ready {
+  background-color: var(--vpg-factory-crate-ready);
+}
+
+.floor-crate-stopped {
+  background-color: var(--vpg-factory-crate-stopped);
+}
+
+.floor-crate-idle {
+  border: 2px solid var(--vpg-factory-crate-outline);
+}
+
+.floor-crate-free {
+  border: 1px dashed var(--vpg-factory-crate-outline);
+}
+
+.floor-station-caption {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 20px 14px;
+}
+
+/* The panel goes under the list in a window too narrow for both. */
+.floor-columns {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+}
+
+.floor-main {
+  flex: 1 1 480px;
+  min-width: 0;
+}
+
+.floor-running {
+  flex: 1 0 310px;
+  max-width: 100%;
+  border-inline-start: 1px solid var(--vpg-border);
+  background-color: var(--vpg-surface-sunken);
+}
+
+@media (min-width: 1016px) {
+  .floor-running {
+    flex-grow: 0;
+  }
+}
+
+.floor-running .floor-running-heading {
+  margin: 0;
+  padding: 14px 20px 8px;
+}
+
+.floor-running-heading .count {
+  margin-inline-start: 6px;
+  font-size: 0.9375rem;
+}
+
+.floor-running-text {
+  margin: 0;
+  padding: 8px 20px 16px;
+}
+
+.floor-runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The title's link covers the entry, and the GitHub link stands above it. */
+.floor-run {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vpg-space-2);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--vpg-border);
+  overflow-wrap: anywhere;
+}
+
+.floor-run-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.floor-run-title::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.floor-run .floor-why a {
+  position: relative;
+  z-index: 1;
+}
+
+.floor-tasks {
+  display: flex;
+  gap: 4px;
+}
+
+.floor-task {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  background-color: var(--vpg-border);
+}
+
+.floor-task-done {
+  background-color: var(--vpg-ink);
+}
+
+.floor-task-current {
+  background-color: var(--vpg-border-strong);
+}
+
+.floor-run-summary {
+  font-size: 0.875rem;
+  font-weight: var(--vpg-font-weight-semibold);
+}
+
+.floor-capacity {
+  padding: 16px 20px;
+}
+
+.floor-capacity > h3,
+.floor-capacity > p {
+  margin: 0 0 var(--vpg-space-2);
 }

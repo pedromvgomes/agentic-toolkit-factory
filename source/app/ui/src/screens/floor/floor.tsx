@@ -2,13 +2,22 @@ import './floor.css'
 import { Button, Typography } from '@vipengele/react-ui'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { type InboxOrder, useInbox } from '../../api/queries.ts'
+import {
+  type InboxOrder,
+  useDispatch,
+  useInbox,
+  useMergedToday,
+  useRunningExecutions,
+  useSummary,
+} from '../../api/queries.ts'
 import { ReadRefusal } from '../../api/refusal.tsx'
 import { useChosenRepositories } from '../../window/use-chosen-repositories.ts'
 import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
 import { Elsewhere } from './elsewhere.tsx'
 import { NeedsList } from './needs-list.tsx'
+import { Running } from './running.tsx'
+import { Stations } from './stations.tsx'
 import { headingOf, subtitleOf } from './words.ts'
 
 /** What needs the maintainer in the chosen repositories. */
@@ -16,6 +25,12 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
   const [order, setOrder] = useState<InboxOrder>('most_blocking')
   const { covered, names, chosen, known } = useChosenRepositories(state.repositories)
   const inbox = useInbox(chosen ?? undefined, known, order)
+  const summary = useSummary(chosen ?? undefined, known)
+  const running = useRunningExecutions(chosen ?? undefined, known)
+  // What runs outside the choice is said beside the capacity, which every repository shares.
+  const everywhere = useRunningExecutions(undefined, chosen !== null)
+  const dispatch = useDispatch()
+  const merged = useMergedToday(chosen ?? undefined, known)
   const navigate = useNavigate()
   const root = useRef<HTMLDivElement>(null)
 
@@ -55,42 +70,61 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
           New work
           <kbd aria-hidden="true">⌘N</kbd>
         </Button>
-        {data ? (
-          <>
-            <NeedsList
-              host={host}
-              items={data.items}
-              readAt={data.github.readAt}
-              covered={names ?? []}
-              order={order}
-              onOrderChange={setOrder}
-            />
-            {data.elsewhere && (
-              <Elsewhere
-                host={host}
-                elsewhere={data.elsewhere}
-                readAt={data.github.readAt}
-                covered={names ?? []}
-                onShowAll={showAll}
-              />
-            )}
-          </>
-        ) : (
-          <div className="page-body">
-            {failed.error ? (
+        <Stations
+          summary={summary}
+          items={data?.items}
+          dispatch={dispatch.data}
+          mergedToday={merged.data?.total}
+          narrowed={chosen !== null}
+        />
+        <div className="floor-columns">
+          <div className="floor-main">
+            {data ? (
               <>
-                <Typography variant="body-sm" role="alert">
-                  <ReadRefusal error={failed.error} />
-                </Typography>
-                <Button variant="secondary" onClick={() => failed.refetch()}>
-                  Try again
-                </Button>
+                <NeedsList
+                  host={host}
+                  items={data.items}
+                  readAt={data.github.readAt}
+                  covered={names ?? []}
+                  order={order}
+                  onOrderChange={setOrder}
+                />
+                {data.elsewhere && (
+                  <Elsewhere
+                    host={host}
+                    elsewhere={data.elsewhere}
+                    readAt={data.github.readAt}
+                    covered={names ?? []}
+                    onShowAll={showAll}
+                  />
+                )}
               </>
             ) : (
-              <Typography variant="body-sm">Reading…</Typography>
+              <div className="page-body">
+                {failed.error ? (
+                  <>
+                    <Typography variant="body-sm" role="alert">
+                      <ReadRefusal error={failed.error} />
+                    </Typography>
+                    <Button variant="secondary" onClick={() => failed.refetch()}>
+                      Try again
+                    </Button>
+                  </>
+                ) : (
+                  <Typography variant="body-sm">Reading…</Typography>
+                )}
+              </div>
             )}
           </div>
-        )}
+          <Running
+            host={host}
+            running={running}
+            everywhere={everywhere.data?.executions}
+            dispatch={dispatch}
+            chosen={chosen}
+            covered={names ?? []}
+          />
+        </div>
       </Page>
     </div>
   )

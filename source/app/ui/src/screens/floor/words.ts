@@ -1,6 +1,6 @@
 import { shownName } from '../../window/choice.ts'
 
-const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
+export const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 

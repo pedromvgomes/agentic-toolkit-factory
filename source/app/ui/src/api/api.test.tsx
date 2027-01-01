@@ -4,7 +4,16 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { browserHost, type Host } from '../host/index.ts'
 import { ApiProvider } from './provider.tsx'
-import { type InboxOrder, useCoveredRepositories, useGitHubConnection, useInbox } from './queries.ts'
+import {
+  type InboxOrder,
+  useCoveredRepositories,
+  useDispatch,
+  useGitHubConnection,
+  useInbox,
+  useMergedToday,
+  useRunningExecutions,
+  useSummary,
+} from './queries.ts'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -62,6 +71,13 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
     path: '/api/v1/inbox?repository=a&order=oldest',
   },
   { name: 'the covered repositories', hook: () => useCoveredRepositories(), path: '/api/v1/repositories' },
+  { name: 'the summary', hook: () => useSummary(['a']), path: '/api/v1/summary?repository=a' },
+  {
+    name: 'what runs',
+    hook: () => useRunningExecutions(['a']),
+    path: '/api/v1/executions?repository=a&status=running',
+  },
+  { name: 'dispatch', hook: () => useDispatch(), path: '/api/v1/dispatch' },
 ])('$name is read from its route', async ({ hook, path }) => {
   const fetch = fetchOf()
   const { result } = render(hook, daemon(), fetch)
@@ -200,4 +216,19 @@ test.each([
   await waitFor(() => expect(result.current.isError).toBe(true))
 
   expect(onRefused).toHaveBeenCalledTimes(reads)
+})
+
+test('what was merged today is read from the local midnight', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 14, 9, 26))
+  const fetch = fetchOf()
+  const { result } = render(() => useMergedToday(['a']), daemon(), fetch)
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+  const url = new URL(requests(fetch)[0].url)
+  expect(url.pathname).toBe('/api/v1/pull-requests')
+  expect(url.searchParams.get('repository')).toBe('a')
+  expect(url.searchParams.get('state')).toBe('merged')
+  expect(url.searchParams.get('since')).toBe(new Date(2026, 11, 14).toISOString())
 })

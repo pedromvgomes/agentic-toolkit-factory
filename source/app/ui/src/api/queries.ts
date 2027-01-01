@@ -32,6 +32,67 @@ export function useInbox(repositories?: string[], enabled = true, order: InboxOr
   })
 }
 
+/** The totals and the stations of these repositories, or of every covered one. */
+export function useSummary(repositories?: string[], enabled = true) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['summary', repositories ?? null],
+    enabled,
+    // As with the inbox, a choice made again does not show its counts of back then.
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const request = api.get('/api/v1/summary').query({ repository: repositories }).signal(signal)
+      return (await request.send(context('summary'))).body
+    },
+  })
+}
+
+/** The first page of the running Executions of these repositories, or of every covered one. */
+export function useRunningExecutions(repositories?: string[], enabled = true) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['executions', 'running', repositories ?? null],
+    enabled,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const query = { repository: repositories, status: ['running' as const] }
+      const request = api.get('/api/v1/executions').query(query).signal(signal)
+      return (await request.send(context('running-executions'))).body
+    },
+  })
+}
+
+export function useDispatch() {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['dispatch'],
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      return (await api.get('/api/v1/dispatch').signal(signal).send(context('dispatch'))).body
+    },
+  })
+}
+
+/** What was merged since this computer's midnight in these repositories, or in every covered one. */
+export function useMergedToday(repositories?: string[], enabled = true) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['pull-requests', 'merged-today', repositories ?? null],
+    enabled,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      // Taken at each read, so that the day turns over while the screen stays.
+      const since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString()
+      const query = { repository: repositories, state: ['merged' as const], since }
+      const request = api.get('/api/v1/pull-requests').query(query).signal(signal)
+      return (await request.send(context('merged-today'))).body
+    },
+  })
+}
+
 export function useCoveredRepositories() {
   const connect = useConnect()
   return useQuery({

@@ -29,11 +29,46 @@ const items = (count: number) => Array.from({ length: count }, (_, index) => ite
 const inbox = (body: object = {}) => ({ github: { readAt, reachable: true }, items: items(2), ...body })
 const repositories = { repositories: ['o/a', 'o/b'].map((repository) => ({ repository, covered: true, needsYou: 0 })) }
 
+const crate = (state: string, number: number, title = `Work ${number}`) => ({
+  state,
+  repository: 'o/a',
+  title,
+  issue: { repository: 'o/a', number, url: `https://github.com/o/a/issues/${number}` },
+})
+const station = (name: string, crates: object[] = [], count = crates.length) => ({ station: name, count, crates })
+const summary = () => ({
+  github: { readAt, reachable: true },
+  backlogItems: { queued: 0 },
+  stations: [
+    station('new_work'),
+    station('detailing', [crate('waiting', 1), crate('idle', 2)]),
+    station('backlog'),
+    station('build', [crate('running', 3), crate('stopped', 4)], 1),
+    station('review', [crate('running', 5)]),
+    station('merge', [crate('ready', 6)]),
+  ],
+})
+const dispatch = {
+  slots: { total: 3, free: 1 },
+  harnesses: [
+    { harness: 'claude', label: 'Claude', leases: { held: 2, total: 3 } },
+    { harness: 'codex', label: 'Codex', leases: { held: 0, total: 1 } },
+  ],
+}
+const execution = (id: string, repository: string, rest: object = {}) => ({
+  id,
+  repository,
+  title: `Execution ${id}`,
+  status: 'running',
+  ...rest,
+})
+const executions = (...list: object[]) => () => json({ executions: list })
+
 type Answer = () => Response | Promise<Response>
 
 interface Setup {
   kept?: string[] | null
-  /** By the end of the address: `inbox`, `inbox?…` or `repositories`. */
+  /** By the end of the address, with or without its query: `inbox`, `inbox?…` or `repositories`. */
   answers?: Record<string, Answer>
 }
 
@@ -56,6 +91,10 @@ function renderFloor({ kept = null, answers = {} }: Setup = {}) {
     inbox: () => json(inbox()),
     repositories: () => json(repositories),
     'github/connection': () => json({ status: 'connected' }),
+    summary: () => json(summary()),
+    executions: executions(),
+    dispatch: () => json(dispatch),
+    'pull-requests': () => json({ github: { readAt, reachable: true }, total: 5, pullRequests: [] }),
     ...answers,
   }
   const asked: string[] = []
@@ -63,7 +102,7 @@ function renderFloor({ kept = null, answers = {} }: Setup = {}) {
     const { url } = new Request(input, init)
     const name = decodeURIComponent(url.slice(url.lastIndexOf('/api/v1/') + 8))
     asked.push(name)
-    return (all[name] ?? all.inbox)()
+    return (all[name] ?? all[name.split('?')[0]] ?? all.inbox)()
   }
   function Harness() {
     const [kept, setKept] = useState(chosen)
@@ -85,7 +124,8 @@ function renderFloor({ kept = null, answers = {} }: Setup = {}) {
 const main = () => within(screen.getByRole('main'))
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
 const address = () => screen.getByRole('status', { name: 'Address' }).textContent
-const titles = () => main().queryAllByRole('listitem').map((row) => row.querySelector('.floor-title')?.textContent)
+const rows = () => within(main().getByRole('region', { name: /^Needs you/ })).getAllByRole('listitem')
+const titles = () => rows().map((row) => row.querySelector('.floor-title')?.textContent)
 const never = () => new Promise<Response>(() => {})
 const refused = () => json({ title: 'No.' }, 500)
 
@@ -109,7 +149,7 @@ test('a row says what it is, why it waits and what it holds up', async () => {
   renderFloor({ answers: { inbox: () => json(inbox({ items: [stopped, planning] })) } })
   await heading('2 things need you')
 
-  const [first, second] = main().getAllByRole('listitem')
+  const [first, second] = rows()
   expect(first.textContent).toContain('PR to settle')
   expect(first.textContent).toContain('a#3, build failed, waited 12 min, holds up 1 item')
   expect(second.textContent).toContain('a, all green, waited 12 min, holds up 3 items')
@@ -233,7 +273,7 @@ test('until the inbox answers the heading is "Floor" and the list says it is rea
 
   expect(await heading('Floor')).toBeDefined()
   expect(main().getByText('Reading…')).toBeDefined()
-  expect(main().queryByRole('list')).toBeNull()
+  expect(main().queryByRole('region', { name: /^Needs you/ })).toBeNull()
 })
 
 test.each([
@@ -248,4 +288,90 @@ test.each([
   await act(() => userEvent.click(main().getByRole('button', { name: 'Try again' })))
 
   await waitFor(() => expect(titles()).toEqual(['Thing 1', 'Thing 2']))
+})
+
+const group = (name: string) => main().findByRole('group', { name })
+const panel = () => within(main().getByRole('complementary'))
+const cratesOf = (element: HTMLElement) =>
+  within(element)
+    .queryAllByRole('img')
+    .map((box) => box.getAttribute('aria-label'))
+
+test('six stations show their counts, and their crates by state', async () => {
+  renderFloor()
+
+  const build = await group('Build')
+  await waitFor(() => expect(cratesOf(build)).toEqual(['Work 3, running', 'Free slot', 'Work 4, stopped']))
+  expect(build.querySelector('.floor-station-count')?.textContent).toBe('1')
+  expect(main().getAllByRole('group', { name: /^(New work|Detailing|Backlog|Build|Review|Merge)$/ })).toHaveLength(6)
+  expect(cratesOf(await group('Detailing'))).toEqual(['Work 1, waiting', 'Work 2, idle'])
+  expect((await group('Detailing')).querySelector('.floor-crate-waiting')?.textContent).toBe('!')
+})
+
+test('the captions are written from the inbox, the summary, dispatch and what was merged', async () => {
+  const { asked } = renderFloor({ answers: { inbox: () => json(inbox({ items: [] })) } })
+
+  await waitFor(async () => expect((await group('Merge')).textContent).toContain('5 merged today'))
+  await waitFor(async () => expect((await group('Build')).textContent).toContain('Running, 1 slot free'))
+  expect((await group('Build')).textContent).toContain('1 item stopped')
+  expect(asked.find((name) => name.startsWith('pull-requests'))).toMatch(/^pull-requests\?state=merged&since=\d{4}-/)
+})
+
+test('a running entry shows its tasks, links its item and opens Executions', async () => {
+  const running = execution('one', 'o/a', {
+    item: { repository: 'o/a', number: 7, url: 'https://github.com/o/a/issues/7' },
+    progress: { tasks: { done: 2, total: 5 }, summary: 'Task 3 of 5' },
+  })
+  const { host, asked } = renderFloor({ answers: { executions: executions(running, execution('two', 'o/b')) } })
+  await waitFor(() => expect(panel().getAllByRole('listitem')).toHaveLength(2))
+  const [first, second] = panel().getAllByRole('listitem')
+
+  expect(asked).toContain('executions?status=running')
+  expect(within(first).getByRole('img', { name: '2 of 5 tasks done' }).children).toHaveLength(5)
+  expect(first.querySelectorAll('.floor-task-done')).toHaveLength(2)
+  expect(first.textContent).toContain('Task 3 of 5')
+  expect(second.textContent).toBe('Execution twob')
+  expect(panel().getByText('1 slot free. Claude holds 2 of 3 leases, Codex 0 of 1.')).toBeDefined()
+
+  await userEvent.click(within(first).getByRole('link', { name: 'a#7' }))
+  expect(host.openGitHub).toHaveBeenCalledExactlyOnceWith('https://github.com/o/a/issues/7')
+  expect(address()).toBe('/floor')
+  await userEvent.click(within(first).getByRole('link', { name: 'Execution one' }))
+  expect(address()).toBe('/executions')
+})
+
+test('a narrowed floor says what runs elsewhere, with the capacity of all repositories', async () => {
+  renderFloor({
+    kept: ['o/b'],
+    answers: {
+      'executions?repository=o/b&status=running': executions(),
+      'executions?status=running': executions(execution('one', 'o/a'), execution('two', 'o/a')),
+    },
+  })
+
+  expect(await screen.findByText('Nothing runs in the repositories you are looking at.')).toBeDefined()
+  expect(await panel().findByRole('heading', { name: 'Capacity, all repositories' })).toBeDefined()
+  await waitFor(() =>
+    expect(panel().getByText(/slot free/).textContent).toBe(
+      '2 items run in a. 1 slot free. Claude holds 2 of 3 leases, Codex 0 of 1.',
+    ),
+  )
+})
+
+test('a section whose read fails says so, and the captions that need it are left out', async () => {
+  renderFloor({ answers: { dispatch: refused, executions: refused } })
+
+  await waitFor(() => expect(panel().getAllByRole('alert')).toHaveLength(2))
+  const build = await group('Build')
+  expect(build.textContent).toContain('1 item stopped')
+  expect(build.textContent).not.toContain('slot')
+  expect(await heading('2 things need you')).toBeDefined()
+})
+
+test('a failed read of the summary says so where the stations stand', async () => {
+  renderFloor({ answers: { summary: refused } })
+  await heading('2 things need you')
+
+  expect((await main().findByRole('alert')).textContent).toBe('The Factory answered with an error (500).')
+  expect(main().queryByRole('group', { name: 'Build' })).toBeNull()
 })
