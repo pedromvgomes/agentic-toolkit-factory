@@ -1,17 +1,139 @@
 {
   "branch": "claude/cool-einstein-5qv744",
   "created": "2027-01-01T08:01:17Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "0994d6ee68e71bc26758901ed60157aabc311a71",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/mock/stations.go:61"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 correctness**\n\naddCrate appends an arrival's crate to the end of its station. The contract (contracts/rest-api/domains/summary.yaml, Station.crates) promises crates in order of state: waiting, running, ready, idle, stopped, then by repository and number. After an arrival the mock's getSummary answer breaks that order. The web UI draws crates exactly in the order given, so mock mode shows a line the real server never would, and a client that relies on the documented order is developed against wrong data. Nothing real is lost, because this is mock data only.\n\n**Fails when:** In mock mode, press \"Something new needs you\" once (source/app/ui/src/window/mock-data-label.tsx:31, POST /daemon/v1/mock/arrival). arrivals[0] is a waiting decision_to_make on issue 402. addCrate appends it to `detailing`, whose seeded crates are waiting, waiting, idle, idle, idle, idle. GET /api/v1/summary then answers waiting, waiting, idle x4, waiting, and the floor draws the \"!\" crate after the hollow ones. The fourth press adds PR 72, which is waiting, to `review` after the stopped crate of PR 47, which breaks the order again. The tests in stations_test.go only check that the crate is present and the count is right, so they pass.\n\nAfter appending, sort the station's crates stably by the contract's state order, then repository, then number, with crates that have neither issue nor pull request last. Assert the order in TestAnArrivalStandsOnceAtItsStation.\n\n<sub>reported by unified</sub>\n\n<!-- agtk:finding v1 3e133525a159 -->\n",
+        "category": "correctness",
+        "failure_scenario": "In mock mode, press \"Something new needs you\" once (source/app/ui/src/window/mock-data-label.tsx:31, POST /daemon/v1/mock/arrival). arrivals[0] is a waiting decision_to_make on issue 402. addCrate appends it to `detailing`, whose seeded crates are waiting, waiting, idle, idle, idle, idle. GET /api/v1/summary then answers waiting, waiting, idle x4, waiting, and the floor draws the \"!\" crate after the hollow ones. The fourth press adds PR 72, which is waiting, to `review` after the stopped crate of PR 47, which breaks the order again. The tests in stations_test.go only check that the crate is present and the count is right, so they pass.\n\nAfter appending, sort the station's crates stably by the contract's state order, then repository, then number, with crates that have neither issue nor pull request last. Assert the order in TestAnArrivalStandsOnceAtItsStation.\n\n<sub>reported by unified</sub>",
+        "fingerprint": "3e133525a159",
+        "issue": "addCrate appends an arrival's crate to the end of its station. The contract (contracts/rest-api/domains/summary.yaml, Station.crates) promises crates in order of state: waiting, running, ready, idle, stopped, then by repository and number. After an arrival the mock's getSummary answer breaks that order. The web UI draws crates exactly in the order given, so mock mode shows a line the real server never would, and a client that relies on the documented order is developed against wrong data. Nothing real is lost, because this is mock data only.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/mock/stations.go",
+        "reviewed_head": "5f10c2627f95cfd29a0620c0dc68816d51e56c96",
+        "roots": [
+          5115464730
+        ],
+        "severity": "AMBER",
+        "start_line": 61
+      },
+      "fingerprint": "3e133525a159",
+      "fix_files": [
+        "source/app/daemon/internal/mock/stations.go",
+        "source/app/daemon/internal/mock/stations_test.go"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 61,
+      "loses": "mock mode shows the crates in an order the server never would",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/daemon/internal/mock/stations.go",
+      "reachable_by": "source/app/ui/src/window/mock-data-label.tsx:31",
+      "reason": "an added crate is placed in the contract's order",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "TestAnArrivalStandsOnceAtItsStation",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:trust-boundary-bypass",
+      "commit": "66402595ec0032de37c580f1d7dcbe410fbc4d94",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/window/github-link.tsx:19-27"
+      ],
+      "finding": {
+        "body": "**AMBER \u2014 security:trust-boundary-bypass**\n\nGitHubLink puts the server-supplied `to.url` into a real `href` with no check, and routes only the `click` event through `host.openGitHub`. Any activation that fires no `click`, such as WebKit's context menu item \"Open Link\" or possibly a middle click, skips the host. That bypasses both guarantees docs/THREAT_MODEL.md states for `open_github`: it refuses an address that does not start with `https://github.com/`, and on mock data it opens nothing. The Mac window has no fallback: `open_window` in source/app/shell/src/main.rs:372 registers no `on_navigation` handler, and the CSP in tauri.conf.json does not restrict top-level navigation. The remote page then replaces the app inside its own chromeless window, which has no address bar or back control. This is the first external `href` in the UI; every other GitHub address goes through a button and the host. The value is written by the Factory's server, which already decides what the app shows, and the capability has no `remote` entry, so the remote page should get no app commands. That is why this is AMBER. The question is whether the gap is worth closing at the link or the window, since it fails silently.\n\n**Fails when:** The Mac app shows the floor. `GET /api/v1/inbox` answers an item whose `pullRequest.url` is any URI; the contract only says `format: uri` (contracts/rest-api/common.yaml:24-27). `Reference` (source/app/ui/src/screens/floor/reference.tsx:15) and `Run` (source/app/ui/src/screens/floor/running.tsx) render it as `<a href={to.url}>`. The maintainer right-clicks `a#1` and chooses WebKit's \"Open Link\". No `click` event fires, so `preventDefault` and `openGitHub` never run, and the webview navigates its main frame to the address. With a non-GitHub address, the page `open_github` would have refused loads inside the Factory window, where it can imitate the app or a GitHub sign-in with no address shown. With mock data on, a GitHub page opens although the rule says nothing is opened. In both cases the app's UI is gone until the window reloads. The unconfirmed step is that the shipped WKWebView shows its default context menu; nothing in the tree suppresses `contextmenu`.\n\nKeep every route to the address behind the existing host check. Either render the reference as a link-styled button that calls `openGitHub`, as the other GitHub openers do, so there is no native `href` to follow, or add an `on_navigation` handler in `open_window` (source/app/shell/src/main.rs) that allows only the app's own origin, which covers every future link too.\n\n<sub>reported by security</sub>\n\n<!-- agtk:finding v1 bc5db97d5e12 -->\n",
+        "category": "security:trust-boundary-bypass",
+        "failure_scenario": "The Mac app shows the floor. `GET /api/v1/inbox` answers an item whose `pullRequest.url` is any URI; the contract only says `format: uri` (contracts/rest-api/common.yaml:24-27). `Reference` (source/app/ui/src/screens/floor/reference.tsx:15) and `Run` (source/app/ui/src/screens/floor/running.tsx) render it as `<a href={to.url}>`. The maintainer right-clicks `a#1` and chooses WebKit's \"Open Link\". No `click` event fires, so `preventDefault` and `openGitHub` never run, and the webview navigates its main frame to the address. With a non-GitHub address, the page `open_github` would have refused loads inside the Factory window, where it can imitate the app or a GitHub sign-in with no address shown. With mock data on, a GitHub page opens although the rule says nothing is opened. In both cases the app's UI is gone until the window reloads. The unconfirmed step is that the shipped WKWebView shows its default context menu; nothing in the tree suppresses `contextmenu`.\n\nKeep every route to the address behind the existing host check. Either render the reference as a link-styled button that calls `openGitHub`, as the other GitHub openers do, so there is no native `href` to follow, or add an `on_navigation` handler in `open_window` (source/app/shell/src/main.rs) that allows only the app's own origin, which covers every future link too.\n\n<sub>reported by security</sub>",
+        "fingerprint": "bc5db97d5e12",
+        "issue": "GitHubLink puts the server-supplied `to.url` into a real `href` with no check, and routes only the `click` event through `host.openGitHub`. Any activation that fires no `click`, such as WebKit's context menu item \"Open Link\" or possibly a middle click, skips the host. That bypasses both guarantees docs/THREAT_MODEL.md states for `open_github`: it refuses an address that does not start with `https://github.com/`, and on mock data it opens nothing. The Mac window has no fallback: `open_window` in source/app/shell/src/main.rs:372 registers no `on_navigation` handler, and the CSP in tauri.conf.json does not restrict top-level navigation. The remote page then replaces the app inside its own chromeless window, which has no address bar or back control. This is the first external `href` in the UI; every other GitHub address goes through a button and the host. The value is written by the Factory's server, which already decides what the app shows, and the capability has no `remote` entry, so the remote page should get no app commands. That is why this is AMBER. The question is whether the gap is worth closing at the link or the window, since it fails silently.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/window/github-link.tsx",
+        "reviewed_head": "5f10c2627f95cfd29a0620c0dc68816d51e56c96",
+        "roots": [
+          5115464734
+        ],
+        "severity": "AMBER",
+        "start_line": 25
+      },
+      "fingerprint": "bc5db97d5e12",
+      "fix_files": [
+        "source/app/ui/src/window/github-link.tsx",
+        "source/app/ui/src/window/github-link.css",
+        "source/app/ui/src/window/github-link.test.tsx",
+        "source/app/ui/src/screens/floor/floor.test.tsx",
+        "source/app/ui/src/screens/floor/needs-list.tsx",
+        "source/app/ui/src/screens/floor/floor.css"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 25,
+      "loses": "the host's address check and the mock-data rule",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/ui/src/window/github-link.tsx",
+      "reachable_by": "source/app/ui/src/screens/floor/reference.tsx:15",
+      "reason": "the link is a button with no href, so the host's check is the only way to the address",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "github-link.test.tsx: the link is named by repository and number, has no address of its own, and the host opens it",
+      "tracked": null
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "5f10c2627f95cfd29a0620c0dc68816d51e56c96",
-    "pass": 1,
-    "review_base": null,
-    "started": "2027-01-01T08:01:17Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "82224825ff4c1b4d33fe36c11ccf6fc85cf54052",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "0994d6ee68e71bc26758901ed60157aabc311a71",
+        "66402595ec0032de37c580f1d7dcbe410fbc4d94"
+      ],
+      "fingerprints": [
+        "3e133525a159",
+        "bc5db97d5e12"
+      ],
+      "head_after": "66402595ec0032de37c580f1d7dcbe410fbc4d94",
+      "head_before": "5f10c2627f95cfd29a0620c0dc68816d51e56c96",
+      "pass": 1,
+      "recorded": "2027-01-01T08:08:09Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
