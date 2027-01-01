@@ -24,11 +24,12 @@ developer's machine or in CI, Vite's preview server on `127.0.0.1:4173`, which s
 `127.0.0.1:4175`, which serves that build's update; and, while somebody signs in with
 `source/server/workers/api/scripts/google-id-token.ts`, that script, on a free port of `127.0.0.1`. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
 start the daemon, on
-`127.0.0.1:4710` and without a credential.
+`127.0.0.1:4710` and without a credential. The browser suite also starts mock daemons of its own, on free ports
+of `127.0.0.1` and without a credential (`source/app/ui/e2e/daemon.ts`).
 
 The daemon listens on `127.0.0.1` in both of its modes, and nowhere else. In mock mode, `serve --mock`,
-it answers from cases built into the binary, whose inbox and notification settings its requests change in
-memory, reads no setting, stores nothing and connects to nothing.
+it answers from cases built into the binary, whose inbox, stations, notification settings and whether GitHub is
+said to answer its requests change in memory, reads no setting, stores nothing and connects to nothing.
 Without `--mock` it forwards each request of the contract to the server its settings name, as the Google
 account that signed in, and connects to Google and that server. While somebody signs in, it also listens
 for Google's redirect, on a second free port of `127.0.0.1`. See [The Mac app](#the-mac-app).
@@ -103,7 +104,7 @@ wrote it.
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
 | A request to the API | `contracts/rest-api`, `source/server/workers/api/src/server.ts` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) or passes a bound of it; the contract bounds every string and array a caller sends in a parameter or a JSON body, but for an `enum` or a `const` (`contracts/rest-api/rules.js`) |
 | The redirect to the sign-in script's port, from any program on the machine or a web page open in its browser | `source/server/workers/api/scripts/google-id-token.ts` | a code is exchanged only when the redirect carries the state of this sign-in, and with its PKCE verifier |
-| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/admission`, for both modes | refused when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential. Mock mode (`internal/mock`) also refuses anything the contract does not define, but for its two routes under `/daemon/v1/mock/`, which take nothing from a request; without `--mock` (`internal/factory`) the daemon forwards a request under `/api/v1/` with its method, path, query, body and the `Content-Type`, `Accept` and `If-None-Match` headers, and the server checks it |
+| A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/admission`, for both modes | refused when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential. Mock mode (`internal/mock`) also refuses anything the contract does not define, but for its routes under `/daemon/v1/mock/`, which take nothing from a request; without `--mock` (`internal/factory`) the daemon forwards a request under `/api/v1/` with its method, path, query, body and the `Content-Type`, `Accept` and `If-None-Match` headers, and the server checks it |
 | The redirect to the daemon's port for a sign-in, from any program on the machine or a web page open in its browser | `go.vipengele.org/oauth`, called by `source/app/daemon/internal/factory/google.go` | it counts only when it carries the random state of this sign-in, and a code is exchanged only with the sign-in's PKCE verifier |
 | The server's inbox, whose titles and repository names come from GitHub | `source/app/daemon/internal/notify`, `source/app/shell/src/notifications.rs` | only ever shown as text. Each event is one line of JSON, so no text starts another event. The page a click opens follows from the item's type, never from its text, and the shell opens one only when it matches `^/[a-z-]+$` |
 | A message on the signal connection | `source/app/daemon/internal/factory/inbox.go` | its content is discarded: it only makes the daemon read the inbox again |
