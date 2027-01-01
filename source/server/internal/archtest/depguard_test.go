@@ -43,7 +43,7 @@ func lint(t *testing.T, importer, imported string) (string, error) {
 
 func requireLinter(t *testing.T) {
 	t.Helper()
-	// test-server-go fails without the linter, so CI never skips.
+	// test-server fails without the linter, so CI never skips.
 	if _, err := exec.LookPath("golangci-lint"); err != nil {
 		t.Skip("golangci-lint is not installed")
 	}
