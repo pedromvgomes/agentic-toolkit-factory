@@ -110,8 +110,8 @@ func (m *Mock) arrive() {
 	m.signal()
 }
 
-// settle removes the newest added item, or else the first, and takes its crate off the stations. An
-// empty inbox stays as it is.
+// settle removes the newest added item, or else the first, and takes its crate off the stations unless
+// another item in the inbox is the same work. An empty inbox stays as it is.
 func (m *Mock) settle() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -127,7 +127,10 @@ func (m *Mock) settle() {
 	default:
 		return
 	}
-	m.removeCrates(func(crate Crate) bool { return sameWork(settled, crate) })
+	m.removeCrates(func(crate Crate) bool {
+		waits := func(item Item) bool { return sameWork(item, crate) }
+		return sameWork(settled, crate) && !slices.ContainsFunc(m.items, waits)
+	})
 	m.signal()
 }
 

@@ -92,6 +92,24 @@ func TestAnArrivalStandsOnceAtItsStation(t *testing.T) {
 	}
 }
 
+func TestACrateStandsWhileAnItemOfItsWorkWaits(t *testing.T) {
+	m, server := start(t, nil)
+	for range len(arrivals) + 1 {
+		change(t, server, arrival)
+	}
+	want := "detailing: " + arrivals[0].Title
+	change(t, server, settlement)
+	if got := crates(t, server); !slices.Contains(got, want) {
+		t.Errorf("no crate %q in %v, though an item of its work waits", want, got)
+	}
+	for range m.Inbox() {
+		change(t, server, settlement)
+	}
+	if got := crates(t, server); slices.Contains(got, want) {
+		t.Errorf("crate %q stays in %v with no item of its work", want, got)
+	}
+}
+
 func TestAClearanceLeavesOnlyWhatRuns(t *testing.T) {
 	m, server := start(t, nil)
 	changes, stop := m.Subscribe()
