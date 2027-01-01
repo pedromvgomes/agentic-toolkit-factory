@@ -31,4 +31,11 @@ needs the check.
 
 - The server has no release and nothing deploys it. Where it is hosted, what a deploy starts from and
   what runs it are [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s.
+- Credentials and resources of the TypeScript server are the maintainer's to retire wherever they exist:
+  - the refresh token in `~/.config/agtk-factory/google-refresh-token` (or under `$XDG_CONFIG_HOME`):
+    delete the file and revoke its grant in the Google account;
+  - `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `API_HOST` in the GitHub environment `release`:
+    remove them and revoke the token at Cloudflare;
+  - a `wrangler login` credential: log out;
+  - deployed Workers and D1 databases: delete them.
 - What `go-oidc` takes and refetches is an accepted risk of the [threat model](../THREAT_MODEL.md#accepted-risks).
