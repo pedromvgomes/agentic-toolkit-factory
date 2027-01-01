@@ -33,7 +33,7 @@ func (admitAll) Authorize(context.Context, securityctx.Principal, *openapi.Decla
 
 func admitting(t *testing.T, release controller.Version) http.Handler {
 	t.Helper()
-	server, err := newServer(t.Context(), "127.0.0.1:0", logging.Discard(), release, admitAll{}, admitAll{})
+	server, err := newServer(t.Context(), "127.0.0.1:0", logging.Discard(), release, "api.example.com", admitAll{}, admitAll{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,9 @@ var (
 	overLong   = "/api/v1/executions?issue=" + strings.Repeat("a", 201)
 )
 
-func TestServerAdmitsNobody(t *testing.T) {
+func TestServerAdmitsNobodyWithoutSettings(t *testing.T) {
+	t.Setenv("APP_GOOGLE_CLIENT_IDS", "")
+	t.Setenv("APP_ALLOWED_EMAIL", "")
 	server, err := Server(t.Context(), "127.0.0.1:0", logging.Discard())
 	if err != nil {
 		t.Fatal(err)
@@ -99,6 +101,21 @@ func TestServerRefusesWhatTheContractDoesNotServe(t *testing.T) {
 	assertRefused(t, handler, "GET", overLong, 400, "bad_request")
 	assertRefused(t, handler, "GET", "/api/v1/inbox", 501, "not_implemented")
 	assertRefused(t, handler, "GET", version, 403, "forbidden_origin", "Origin", "http://localhost")
+}
+
+func TestServerServesTheAllowedHostAndNoOtherName(t *testing.T) {
+	handler := admitting(t, dev)
+	for host, want := range map[string]int{
+		"api.example.com": 200, "localhost:8787": 200, "127.0.0.1:8787": 200, "[::1]:8787": 200, "other.example.com": 421,
+	} {
+		request := httptest.NewRequest("GET", "https://"+host+version, nil)
+		request.Header.Set("Authorization", "Bearer token")
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		if recorder.Code != want {
+			t.Errorf("Host %s = %d, want %d", host, recorder.Code, want)
+		}
+	}
 }
 
 func TestVersionIsServedUnderAnETagOfBothValues(t *testing.T) {

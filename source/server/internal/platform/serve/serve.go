@@ -62,7 +62,7 @@ func command(port int, build Build, listen listenFunc) *spec.Command {
 			if err != nil {
 				return err
 			}
-			logger, err := newLogger(inv.Env.Stderr)
+			logger, err := NewLogger(inv.Env.Stderr)
 			if err != nil {
 				return err
 			}
@@ -75,8 +75,8 @@ func command(port int, build Build, listen listenFunc) *spec.Command {
 	}
 }
 
-// newLogger returns a logger that redacts the query of a request, which can carry a code.
-func newLogger(w io.Writer) (*logging.Logger, error) {
+// NewLogger returns a logger that redacts the query of a request, which can carry a code.
+func NewLogger(w io.Writer) (*logging.Logger, error) {
 	return logging.New(logging.Options{Writer: w, Redaction: redaction.NewRedaction().Keys("query")})
 }
 

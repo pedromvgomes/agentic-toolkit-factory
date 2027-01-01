@@ -152,7 +152,7 @@ func TestServeAllServesEachListenerUntilItsContextEnds(t *testing.T) {
 
 func TestTheLogDoesNotHoldTheQueryOfARequest(t *testing.T) {
 	var out bytes.Buffer
-	logger, err := newLogger(&out)
+	logger, err := NewLogger(&out)
 	if err != nil {
 		t.Fatal(err)
 	}
