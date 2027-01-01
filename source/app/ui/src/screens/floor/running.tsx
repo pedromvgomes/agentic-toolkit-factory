@@ -1,7 +1,7 @@
 import { Typography } from '@vipengele/react-ui'
 import { Link as RouterLink } from 'react-router'
 import type { components } from '../../api/contract.ts'
-import type { useDispatch, useRunningExecutions } from '../../api/queries.ts'
+import type { useDispatch, useExecutions } from '../../api/queries.ts'
 import { ReadRefusal } from '../../api/refusal.tsx'
 import type { Host } from '../../host/index.ts'
 import { shownName } from '../../window/choice.ts'
@@ -12,7 +12,7 @@ type Execution = components['schemas']['Execution']
 
 interface RunningProps {
   host: Host
-  running: ReturnType<typeof useRunningExecutions>
+  running: ReturnType<typeof useExecutions>
   /** The running Executions of every covered repository, read while a choice narrows the floor. */
   everywhere?: Execution[]
   dispatch: ReturnType<typeof useDispatch>
@@ -23,7 +23,7 @@ interface RunningProps {
 
 /** What is running in the chosen repositories, and the capacity that every repository shares. */
 export function Running({ host, running, everywhere, dispatch, chosen, covered, offline }: RunningProps) {
-  const executions = running.data?.executions
+  const executions = running.data
   const outside = chosen ? (everywhere?.filter((execution) => !chosen.includes(execution.repository)) ?? []) : []
 
   return (

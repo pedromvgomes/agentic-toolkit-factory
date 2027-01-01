@@ -6,9 +6,9 @@ import { useNavigate } from 'react-router'
 import {
   type InboxOrder,
   useDispatch,
+  useExecutions,
   useInbox,
   useMergedToday,
-  useRunningExecutions,
   useSummary,
 } from '../../api/queries.ts'
 import { ReadRefusal } from '../../api/refusal.tsx'
@@ -29,9 +29,9 @@ export function Floor({ host, state, choose }: ScreenProps) {
   const { covered, names, chosen, known } = useChosenRepositories(state.repositories)
   const inbox = useInbox(chosen ?? undefined, known, order)
   const summary = useSummary(chosen ?? undefined, known)
-  const running = useRunningExecutions(chosen ?? undefined, known)
+  const running = useExecutions('running', chosen ?? undefined, known)
   // What runs outside the choice is said beside the capacity, which every repository shares.
-  const everywhere = useRunningExecutions(undefined, chosen !== null)
+  const everywhere = useExecutions('running', undefined, chosen !== null)
   const dispatch = useDispatch()
   const merged = useMergedToday(chosen ?? undefined, known)
   const queryClient = useQueryClient()
@@ -166,7 +166,7 @@ export function Floor({ host, state, choose }: ScreenProps) {
           <Running
             host={host}
             running={running}
-            everywhere={everywhere.data?.executions}
+            everywhere={everywhere.data}
             dispatch={dispatch}
             chosen={chosen}
             covered={names ?? []}

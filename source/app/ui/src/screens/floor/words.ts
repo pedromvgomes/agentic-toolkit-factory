@@ -28,11 +28,3 @@ export function subtitleOf(count: number, reachable: boolean, chosen: string[] |
 export const repositoriesOf = (count: number) => `${count} ${count === 1 ? 'repository' : 'repositories'}`
 
 export const itemsOf = (count: number) => counted(count, 'item')
-
-/** How long something had waited when GitHub was read, which is not how long it has waited by the clock. */
-export function ageOf(since: string, readAt: string) {
-  const minutes = Math.max(0, Math.floor((Date.parse(readAt) - Date.parse(since)) / 60_000))
-  if (minutes < 60) return `${minutes} min`
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h`
-  return counted(Math.floor(minutes / (24 * 60)), 'day')
-}

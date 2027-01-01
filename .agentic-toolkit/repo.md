@@ -65,11 +65,12 @@ redefined in this repo.
   line, which `internal/notify` decides from the inbox: the count, notifications and their removal. Without
   `--mock` it learns of changes over a WebSocket to the server's `/api/v1/inbox/signals`
   (`docs/adr/0025-*`). `version` (`--json`) comes from the framework.
-- `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon,
-  notifications, updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
+- `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon and
+  the panel it opens (`src/panel.rs`), notifications, updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
   `dist/` in place, which the `Makefile` targets build.
 - `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
-  components, built with Vite. It takes its colours from `source/brand/palette.json`. It reads the REST
+  components, built with Vite. `index.html` is the window's page and `panel.html` the menu bar panel's
+  (`src/panel/`). It takes its colours from `source/brand/palette.json`. It reads the REST
   API through `src/api/`, whose `contract.ts` is generated from the contract's bundle: after the bundle
   changes, run `gmake generate-app-ui-types`, or `gmake build-app-ui` fails. `README.md` says how to run it.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,

@@ -8,10 +8,10 @@ import {
   type InboxOrder,
   useCoveredRepositories,
   useDispatch,
+  useExecutions,
   useGitHubConnection,
   useInbox,
   useMergedToday,
-  useRunningExecutions,
   useSummary,
 } from './queries.ts'
 
@@ -75,11 +75,6 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   },
   { name: 'the covered repositories', hook: () => useCoveredRepositories(), path: '/api/v1/repositories' },
   { name: 'the summary', hook: () => useSummary(['a']), path: '/api/v1/summary?repository=a' },
-  {
-    name: 'what runs',
-    hook: () => useRunningExecutions(['a']),
-    path: `/api/v1/executions?${new URLSearchParams({ repository: 'a', status: 'running' })}`,
-  },
   { name: 'dispatch', hook: () => useDispatch(), path: '/api/v1/dispatch' },
 ])('$name is read from its route', async ({ hook, path }) => {
   const fetch = fetchOf()
@@ -112,6 +107,19 @@ test('another order shows the answer held until its own arrives, and another cho
 
   rerender({ repositories: ['b'], order: 'oldest' })
   expect(result.current.data).toBeUndefined()
+})
+
+test('the Executions of a status in the chosen repositories are read to the last page', async () => {
+  const pages = [{ executions: [{ id: 'one' }], nextCursor: 'next' }, { executions: [{ id: 'two' }] }]
+  const fetch = fetchOf(() => json(pages.shift()))
+  const { result } = render(() => useExecutions('queued', ['a']), daemon(), fetch)
+
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 'one' }, { id: 'two' }]))
+
+  expect(requests(fetch).map((request) => request.url)).toEqual([
+    `${address}/api/v1/executions?repository=a&status=queued`,
+    `${address}/api/v1/executions?repository=a&status=queued&cursor=next`,
+  ])
 })
 
 test('a failed later read keeps the data', async () => {

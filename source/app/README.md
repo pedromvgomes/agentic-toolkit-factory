@@ -29,8 +29,8 @@ server with Google ([how to set that up](../../docs/google-sign-in.md)). It has 
 
 | Part | What it is |
 |---|---|
-| [`ui`](ui/README.md) | the page in the window, which also runs in a browser |
-| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon with the count of what waits, notifications, "Open at login", updates, and the daemon's process |
+| [`ui`](ui/README.md) | the pages in the window and in the menu bar's panel, which also run in a browser |
+| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon with the count of what waits and its panel, notifications, "Open at login", updates, and the daemon's process |
 | [`daemon`](daemon) | a Go program that answers the [REST API contract](../../contracts/rest-api/README.md), with mock data or from the server as the signed-in account |
 
 The shell starts the daemon in the mode of the mock data switch, gives it a new credential on its standard
@@ -38,7 +38,11 @@ input and gives the page the daemon's address and that credential. The page read
 actions through that daemon. Without mock data the daemon signs you in through your browser, keeps the
 sign-in in the Keychain and forwards to the server that its `config.yaml` names. In a browser it calls a mock daemon that asks for no credential, which
 `gmake dev-app-ui` starts beside it. Closing the window hides it, and the app
-stays in the menu bar. "Quit Factory" there, or Command-Q, ends the app and the daemon.
+stays in the menu bar. A left click on the icon opens the notification center, a panel with what needs you
+and what runs, without bringing Factory forward, and a right click opens the menu. "Quit Factory" there, or
+Command-Q, ends the app and the daemon.
+[ADR 0026](../../docs/adr/0026-the-menu-bars-center-is-a-non-activating-panel.md) says why the panel is an
+`NSPanel`.
 [ADR 0018](../../docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md) says why.
 
 ## Notifications
@@ -288,11 +292,35 @@ label.
 8. **Sleep.** This needs a server that serves the signals. Signed in to it, after the Mac has slept for an
    hour, a new item notifies without a click in the app.
 
+### The menu bar panel
+
+CI does not prove how the panel behaves. These use CI's build, on mock data.
+
+1. **Clicks.** A left click on the icon opens the panel and a second one closes it. A right click opens the
+   menu, and closes an open panel.
+2. **Place.** With two displays, the panel opens under the icon that was clicked, on its display, and stays
+   inside it.
+3. **Closing.** Esc closes it, and so do a click elsewhere and a second click on the icon. "Open Factory",
+   "Settings" and an item's button close it and open the window, on Settings or on the item's page.
+4. **Another app.** With another app in front, that app stays in front while the panel is open and takes
+   clicks and keys.
+5. **Full screen.** Over another app in full screen, the panel opens under the menu bar and that app stays.
+6. **Hidden.** After Cmd-H on Factory, the panel opens and the window stays hidden. Its buttons that open
+   the window show it.
+7. **Look.** It is as in the pictures, in light and dark. No traffic lights show, and the buttons near the
+   top edge, under the transparent title bar, can be clicked.
+8. **Control-click** on the icon. The app does not handle it: note whether both the menu and the panel open.
+9. **Signing out.** This needs a server that answers the inbox with at least one item, which
+   `gmake dev-server` does not. Signed in, open the panel, see an item's title in it and close it, then sign
+   out in the window and open the panel again. It shows no title from before, not even for a frame: record
+   the screen and step through the recording. Do the same after a start in which the panel was not opened
+   before signing out.
+
 ## "The app could not start"
 
 When the daemon ends by itself three times within a minute, the app stops starting it, and the window
 shows "The app could not start:" and the daemon's last error line. To try again, choose "Open Factory"
-in the menu bar, click the app in the Dock or open it again.
+in the menu bar icon's menu, click the app in the Dock or open it again.
 
 If it keeps failing on mock data, choose "Turn mock data off" on that screen. The app then starts the
 daemon without mock data and shows the sign-in screen. Without mock data the button is "Try again".

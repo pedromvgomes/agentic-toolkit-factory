@@ -8,8 +8,9 @@ import type { InboxOrder } from '../../api/queries.ts'
 import type { Host } from '../../host/index.ts'
 import { orangeButtonClass } from '../../theme/index.ts'
 import { entryOf } from '../../window/counts.ts'
+import { timeSince } from '../../window/time-since.ts'
 import { Reference } from './reference.tsx'
-import { ageOf, itemsOf } from './words.ts'
+import { itemsOf } from './words.ts'
 
 type InboxItem = components['schemas']['InboxItem']
 
@@ -24,6 +25,7 @@ const orders: { value: InboxOrder; label: string }[] = [
 interface NeedsListProps {
   host: Host
   items: InboxItem[]
+  /** When GitHub was read, which is when each wait is measured, and not by the clock. */
   readAt: string
   covered: string[]
   order: InboxOrder
@@ -110,7 +112,8 @@ function Row({ host, item, readAt, covered, top, offline }: RowProps) {
       <div className="floor-what">
         <span className="floor-title">{item.title}</span>
         <span className="floor-why">
-          <Reference host={host} item={item} covered={covered} />, {item.reason}, waited {ageOf(item.since, readAt)}
+          <Reference host={host} item={item} covered={covered} />, {item.reason}, waited{' '}
+          {timeSince(item.since, Date.parse(readAt))}
           {item.holdsUpItems > 0 && `, holds up ${itemsOf(item.holdsUpItems)}`}
         </span>
       </div>

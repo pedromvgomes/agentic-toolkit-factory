@@ -4,7 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useGitHubConnection, type useInbox } from '../api/queries.ts'
-import { shownTime } from './shown-time.ts'
+import { lastRead } from './last-read.ts'
 
 interface SidebarFootProps {
   mockData: boolean
@@ -17,17 +17,6 @@ export function SidebarFoot({ mockData, inbox, coveredFailed }: SidebarFootProps
   const queryClient = useQueryClient()
   const connection = useGitHubConnection()
 
-  function lastRead() {
-    if (!inbox.data) {
-      return inbox.isError || coveredFailed ? 'The Factory cannot be reached. Try again' : 'Reading…'
-    }
-    const { readAt, reachable } = inbox.data.github
-    // The last attempt stands for now: it is seconds old, and each one draws this line again.
-    const at = shownTime(new Date(readAt), new Date(Math.max(inbox.dataUpdatedAt, inbox.errorUpdatedAt)))
-    if (inbox.isError || coveredFailed || connection.isError) return `Not updated since ${at}`
-    return reachable ? `Up to date, ${at}` : `GitHub is not answering, as of ${at}`
-  }
-
   const account = accountLine(mockData, connection.data)
   return (
     <div className="sidebar-foot">
@@ -38,7 +27,7 @@ export function SidebarFoot({ mockData, inbox, coveredFailed }: SidebarFootProps
         onClick={() => queryClient.invalidateQueries()}
       >
         <RefreshCw size={14} aria-hidden="true" />
-        {lastRead()}
+        {lastRead(inbox, coveredFailed, connection.isError)}
       </Button>
       {account && <p>{account}</p>}
     </div>

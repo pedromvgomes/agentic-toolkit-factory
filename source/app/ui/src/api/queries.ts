@@ -48,18 +48,28 @@ export function useSummary(repositories?: string[], enabled = true) {
   })
 }
 
-/** The first page of the running Executions of these repositories, or of every covered one. */
-export function useRunningExecutions(repositories?: string[], enabled = true) {
+/** Every Execution of one status in these repositories, or in every covered one. Every page is read. */
+export function useExecutions(
+  status: components['schemas']['ExecutionStatus'],
+  repositories?: string[],
+  enabled = true,
+) {
   const connect = useConnect()
   return useQuery({
-    queryKey: ['executions', 'running', repositories ?? null],
+    queryKey: ['executions', status, repositories ?? null],
     enabled,
     gcTime: 0,
     queryFn: async ({ signal }) => {
       const api = await connect()
-      const query = { repository: repositories, status: ['running' as const] }
-      const request = api.get('/api/v1/executions').query(query).signal(signal)
-      return (await request.send(context('running-executions'))).body
+      const executions: components['schemas']['Execution'][] = []
+      let cursor: string | undefined
+      do {
+        const query = { repository: repositories, status: [status], cursor }
+        const { body } = await api.get('/api/v1/executions').query(query).signal(signal).send(context('executions'))
+        executions.push(...body.executions)
+        cursor = body.nextCursor
+      } while (cursor)
+      return executions
     },
   })
 }

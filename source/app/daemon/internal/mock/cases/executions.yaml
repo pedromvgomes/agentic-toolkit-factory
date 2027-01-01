@@ -1,9 +1,20 @@
-# The list is filtered by repository and status. Every other filter is accepted and ignored. Every id
-# of getExecution opens exec-358.
+# The list is filtered by repository and status. Every other filter, and every order, is accepted and
+# ignored. Every id of getExecution opens exec-358.
 - operation: listExecutions
   response:
     body:
       executions:
+        - id: exec-466
+          action: review
+          repository: pedromvgomes/agentic-toolkit
+          title: Bump reusable lydite clearance from 2 to 4
+          startedBy: label
+          status: queued
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T09:24:00Z'
+          queue:
+            position: 2
         - id: exec-408
           action: implement
           repository: pedromvgomes/agentic-toolkit
@@ -21,6 +32,11 @@
           harnesses:
             - codex
           queuedAt: '2026-12-14T09:20:00Z'
+          queue:
+            position: 1
+            heldBy:
+              kind: harness_paused
+              harness: codex
         - id: exec-358
           action: detail
           repository: pedromvgomes/agentic-toolkit
@@ -237,6 +253,8 @@
       harnesses:
         - claude
       queuedAt: '2026-12-14T09:05:00Z'
+      queue:
+        position: 3
       inputs:
         - name: repository
           value: pedromvgomes/agentic-toolkit

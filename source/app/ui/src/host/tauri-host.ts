@@ -80,5 +80,7 @@ export function tauriHost(): Host {
     updateState: () => command<UpdateState>('update_state'),
     checkForUpdate: () => command<UpdateState>('check_for_update'),
     installUpdate: () => command('install_update'),
+    openScreen: (route) => command('open_screen', { route }),
+    hidePanel: () => command('hide_panel'),
   }
 }
