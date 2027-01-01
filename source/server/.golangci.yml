@@ -12,6 +12,7 @@ linters:
       rules:
         # A controller calls services, named here, and nothing else of a service.
         controller:
+          list-mode: lax
           files: ["**/internal/{api,githubsync,sessions}/*/controller/**", "!$test"]
           deny: &services
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
@@ -22,16 +23,20 @@ linters:
               desc: no layer imports this of a service
         # A service may use its domain's repositories and gateways, and other services.
         service:
+          list-mode: lax
           files: ["**/internal/{api,githubsync,sessions}/*/service/**", "!$test"]
           deny: *services
         repository:
+          list-mode: lax
           files: ["**/internal/{api,githubsync,sessions}/*/repository/**", "!$test"]
           deny: *services
         gateway:
+          list-mode: lax
           files: ["**/internal/{api,githubsync,sessions}/*/gateway/**", "!$test"]
           deny: *services
         # A file of a domain that is in no layer would carry an import past the layer rules.
         domain-helpers:
+          list-mode: lax
           files: ["**/internal/{api,githubsync,sessions}/*/*.go", "!$test"]
           deny: *services
         api:

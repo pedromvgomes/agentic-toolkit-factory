@@ -11,20 +11,30 @@ import (
 
 const module = "github.com/pedromvgomes/agentic-toolkit-factory/source/server"
 
-// lint runs depguard, with the module's configuration, over a module of the same path that holds one
-// package importing imported, and an empty package at imported.
-func lint(t *testing.T, importer, imported string) (string, error) {
+func configuration(t *testing.T) string {
 	t.Helper()
-	configuration, err := os.ReadFile(filepath.Join("..", "..", ".golangci.yml"))
+	content, err := os.ReadFile(filepath.Join("..", "..", ".golangci.yml"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	return string(content)
+}
+
+// lint runs depguard, with configuration, over a module of the same path that holds one package
+// importing imported and each of the standard library's packages in standard, and an empty package at
+// imported.
+func lint(t *testing.T, configuration, importer, imported string, standard ...string) (string, error) {
+	t.Helper()
+	source := "package importer\n\nimport _ \"" + module + "/" + imported + "\"\n"
+	for _, path := range standard {
+		source += "import _ \"" + path + "\"\n"
 	}
 	root := t.TempDir()
 	for path, content := range map[string]string{
 		"go.mod":                  "module " + module + "\n\ngo 1.27.5\n",
-		".golangci.yml":           string(configuration),
+		".golangci.yml":           configuration,
 		imported + "/imported.go": "package imported\n",
-		importer + "/importer.go": "package importer\n\nimport _ \"" + module + "/" + imported + "\"\n",
+		importer + "/importer.go": source,
 	} {
 		path = filepath.Join(root, filepath.FromSlash(path))
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -64,7 +74,7 @@ func TestDepguardRefusesAnImportThatCrosses(t *testing.T) {
 		"api from github-sync":        {"internal/githubsync", "internal/api"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			output, err := lint(t, crossing.importer, crossing.imported)
+			output, err := lint(t, configuration(t), crossing.importer, crossing.imported)
 			if err == nil || !strings.Contains(output, "(depguard)") || !strings.Contains(output, crossing.imported) {
 				t.Errorf("%s imports %s: %v, output %q", crossing.importer, crossing.imported, err, output)
 			}
@@ -74,7 +84,21 @@ func TestDepguardRefusesAnImportThatCrosses(t *testing.T) {
 
 func TestDepguardAllowsAServiceItsOwnWiring(t *testing.T) {
 	requireLinter(t)
-	if output, err := lint(t, "internal/api", "internal/api/version/controller"); err != nil {
+	if output, err := lint(t, configuration(t), "internal/api", "internal/api/version/controller"); err != nil {
+		t.Errorf("%v, output %q", err, output)
+	}
+}
+
+// A layer's permitted import is an `allow` entry, which leaves the standard library importable.
+func TestDepguardAllowsWhatALayerNames(t *testing.T) {
+	requireLinter(t)
+	const rule, service = "        controller:\n", "internal/api/version/service"
+	allowing := strings.Replace(configuration(t), rule,
+		rule+"          allow:\n            - "+module+"/"+service+"\n", 1)
+	if !strings.Contains(allowing, service) {
+		t.Fatal("the configuration has no controller rule")
+	}
+	if output, err := lint(t, allowing, "internal/api/version/controller", service, "strings"); err != nil {
 		t.Errorf("%v, output %q", err, output)
 	}
 }
