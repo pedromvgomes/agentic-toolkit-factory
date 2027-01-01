@@ -1,6 +1,7 @@
 ---
 about: "Why the web UI's actions wait for the reads after them instead of writing their answers into the query store"
-saw: "source/app/ui/src/api/query-client.ts"
+saw:
+  - "source/app/ui/src/api/query-client.ts"
 ---
 
 Writing each action's answer into the TanStack Query store, with no action waiting for a read, was tried
