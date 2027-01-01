@@ -6,6 +6,10 @@ import { useConnect } from './provider.tsx'
 
 const context = (name: string) => ExecutionContext.root().newUnitOfWork(name)
 
+// What a person is asked to confirm stays as it was read: no interval, focus or finished action reads it
+// again, and the next time it is asked for it is read afresh.
+const readOnce = { staleTime: 'static', refetchInterval: false, gcTime: 0 } as const
+
 export type InboxOrder = 'most_blocking' | 'oldest'
 
 /** The inbox of these repositories, or of every covered one. Nothing is read while it is not `enabled`. */
@@ -105,6 +109,17 @@ export function useAnswerQuestion() {
   })
 }
 
+/** Ends an Execution that has not ended. */
+export function useCancelExecution() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const api = await connect()
+      await api.put('/api/v1/executions/{id}/cancellation').path({ id }).send(context('cancel-execution'))
+    },
+  })
+}
+
 export function useDispatch() {
   const connect = useConnect()
   return useQuery({
@@ -184,6 +199,74 @@ export function useUncoverRepository() {
       const api = await connect()
       const request = api.delete('/api/v1/repositories/{owner}/{name}').path(pathOf(repository))
       await request.send(context('uncover-repository'))
+    },
+  })
+}
+
+/** One Backlog issue as it is at the first read, which no later one changes. */
+export function useBacklogIssueOnce(repository: string, number: number) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['backlog-issue', 'once', repository, number],
+    ...readOnce,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const path = { ...pathOf(repository), number }
+      const request = api.get('/api/v1/backlog/{owner}/{name}/{number}').path(path).signal(signal)
+      return (await request.send(context('backlog-issue'))).body
+    },
+  })
+}
+
+/** Queues a Backlog item as long as its body is still `bodyHash`, or allows a stopped one more review passes. */
+export function useQueueItem() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({
+      repository,
+      number,
+      ...body
+    }: { repository: string; number: number; bodyHash: string; passes?: number }) => {
+      const api = await connect()
+      const request = api
+        .put('/api/v1/backlog/{owner}/{name}/{number}/queue')
+        .path({ ...pathOf(repository), number })
+        .body(body)
+      await request.send(context('queue-item'))
+    },
+  })
+}
+
+/** One pull request as it is at the first read, which no later one changes. */
+export function usePullRequestOnce(repository: string, number: number) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['pull-request', 'once', repository, number],
+    ...readOnce,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const path = { ...pathOf(repository), number }
+      const request = api.get('/api/v1/pull-requests/{owner}/{name}/{number}').path(path).signal(signal)
+      return (await request.send(context('pull-request'))).body
+    },
+  })
+}
+
+/** Merges a pull request as long as its head is still `headCommit`. High risk and a release need `confirmed`. */
+export function useMergePullRequest() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({
+      repository,
+      number,
+      ...body
+    }: { repository: string; number: number; headCommit: string; confirmed?: true }) => {
+      const api = await connect()
+      const request = api
+        .put('/api/v1/pull-requests/{owner}/{name}/{number}/merge')
+        .path({ ...pathOf(repository), number })
+        .body(body)
+      await request.send(context('merge-pull-request'))
     },
   })
 }

@@ -234,6 +234,50 @@
   background-color: var(--vpg-border);
 }
 
+.panel-running {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--vpg-space-3);
+}
+
+.panel-running .panel-name {
+  min-width: 0;
+}
+
+.panel-running button {
+  flex: none;
+}
+
+/* The library keeps a scrollbar's room beside a page under a dialog. The panel's page never scrolls, and would
+   only get narrower. */
+html:has([data-vpg-overlay-root][open]):has(.panel) {
+  scrollbar-gutter: auto;
+}
+
+.panel-dialog,
+.panel-dialog-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vpg-space-3);
+  overflow-wrap: anywhere;
+}
+
+/* In a dialog, a refusal lines up with the words above it. */
+.panel .panel-dialog > .panel-failure:not(:empty) {
+  padding: 0;
+}
+
+.panel-dialog > .panel-failure:empty {
+  position: absolute;
+}
+
+.panel-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--vpg-space-2);
+}
+
 .panel-foot {
   display: flex;
   flex: none;

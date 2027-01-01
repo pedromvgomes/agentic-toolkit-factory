@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Link, Typography } from '@vipengele/react-ui'
 import { Check, Circle, X } from 'lucide-react'
+import { useState } from 'react'
 import type { components } from '../api/contract.ts'
 import { useAnswerQuestion, useExecution, useSendForFixes } from '../api/queries.ts'
 import type { Host } from '../host/index.ts'
@@ -8,6 +9,7 @@ import { entryOf } from '../window/counts.ts'
 import { useHostCall } from '../window/use-host-call.ts'
 import { useOpenGitHub } from '../window/use-open-github.ts'
 import { Refusal, useSend } from './action.tsx'
+import { MergeDialog, QueueDialog } from './dialogs.tsx'
 
 type InboxItem = components['schemas']['InboxItem']
 
@@ -17,6 +19,11 @@ const marks = {
   stopped: <X size={14} strokeWidth={3} aria-hidden="true" />,
   ready: <Check size={14} strokeWidth={3} aria-hidden="true" />,
 }
+
+/** What a dialog asks about, as its button was pressed. */
+type Asked =
+  | { kind: 'merge'; pullRequest: components['schemas']['PullRequestRef']; opener: HTMLElement }
+  | { kind: 'queue' | 'allow_passes'; issue: components['schemas']['IssueRef']; opener: HTMLElement }
 
 const inWindow = 'Answer in the window…'
 
@@ -33,6 +40,9 @@ export function NeedsYou({
   const queryClient = useQueryClient()
   const openGitHub = useOpenGitHub(host)
   const [failure, attempt] = useHostCall()
+  // Held here and not in the row, which goes when a refresh takes its entry away.
+  const [asked, setAsked] = useState<Asked>()
+  const dialog = { onClose: () => setAsked(undefined), onSettings: () => onOpen('/settings') }
 
   if (!items) return <p className="panel-row panel-quiet">Reading…</p>
   const newestFirst = [...items].sort((a, b) => Date.parse(b.since) - Date.parse(a.since))
@@ -48,10 +58,13 @@ export function NeedsYou({
             key={item.id}
             item={item}
             onOpen={onOpen}
+            onAsk={setAsked}
             onReference={(url) => void attempt(() => openGitHub(url, () => void queryClient.invalidateQueries()))}
           />
         ))}
       </ul>
+      {asked?.kind === 'merge' && <MergeDialog {...asked} {...dialog} />}
+      {asked && asked.kind !== 'merge' && <QueueDialog host={host} {...asked} {...dialog} />}
     </>
   )
 }
@@ -59,10 +72,12 @@ export function NeedsYou({
 function Row({
   item,
   onOpen,
+  onAsk,
   onReference,
 }: {
   item: InboxItem
   onOpen: (route: string) => void
+  onAsk: (asked: Asked) => void
   onReference: (url: string) => void
 }) {
   const route = entryOf(item)
@@ -76,10 +91,12 @@ function Row({
   const answer = useAnswerQuestion()
   const sendAnswer = useSend(answer)
 
-  const { pullRequest, headCommit } = item
+  const { pullRequest, headCommit, issue } = item
+  const mergeable = (action?.kind === 'merge' || action?.kind === 'review_release') && action.confirm
   const fixable = pullRequest && headCommit ? further.find((each) => each.kind === 'send_for_fixes') : undefined
   const fixes = useSendForFixes()
   const sendFixes = useSend(fixes)
+  const queueable = further.filter((each) => each.confirm && (each.kind === 'queue' || each.kind === 'allow_passes'))
 
   return (
     <li className="panel-row panel-item">
@@ -103,9 +120,28 @@ function Row({
       </div>
       {!question && route && action && (
         <div className="panel-item-actions">
-          <Button variant="secondary" aria-label={`${action.label}: ${title}`} onClick={() => onOpen(route)}>
+          <Button
+            variant="secondary"
+            aria-label={`${action.label}: ${title}`}
+            onClick={({ currentTarget: opener }) =>
+              mergeable && pullRequest ? onAsk({ kind: 'merge', pullRequest, opener }) : onOpen(route)
+            }
+          >
             {action.label}
           </Button>
+          {issue &&
+            queueable.map(({ kind, label }) => (
+              <Button
+                key={kind}
+                variant="secondary"
+                aria-label={`${label}: ${title}`}
+                onClick={({ currentTarget: opener }) =>
+                  onAsk({ kind: kind === 'queue' ? kind : 'allow_passes', issue, opener })
+                }
+              >
+                {label}
+              </Button>
+            ))}
           {fixable && pullRequest && headCommit && (
             <Button
               variant="secondary"

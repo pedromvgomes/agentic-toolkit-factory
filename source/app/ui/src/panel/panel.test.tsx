@@ -83,6 +83,7 @@ beforeEach(() => {
   })
 })
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   localStorage.clear()
   delete window.factoryPanelShown
@@ -461,4 +462,230 @@ test.each([
 
   expect(sent).toEqual([[method, 'dispatch/pause', undefined]])
   expect(await screen.findByText('The server did not answer.')).toBeDefined()
+})
+
+const dialog = () => screen.findByRole('alertdialog')
+const confirmIn = async (name: string) => within(await dialog()).getByRole('button', { name })
+
+/** An inbox of one entry with this action, and what its dialog reads. */
+function acts(kind: string, label: string, read: object, more: object = {}) {
+  const pull = kind === 'merge' || kind === 'review_release'
+  const action = { kind, label, confirm: true }
+  answers.inbox = {
+    github: { readAt: new Date().toISOString(), reachable: true },
+    items: [
+      item(5, pull ? 'pr_to_merge' : 'item_to_queue', '2026-12-14T00:00:00Z', {
+        actions: pull ? [action] : [{ kind: 'read', label: 'Read', confirm: false }, action],
+        ...(pull && { pullRequest: { ...issue(5), url: 'https://github.com/o/a/pull/5' }, headCommit: 'listed' }),
+        ...more,
+      }),
+    ],
+  }
+  answers[pull ? 'pull-requests/o/a/5' : 'backlog/o/a/5'] = read
+}
+
+const backlogItem = (title: string, bodyHash: string, actions: object[]) => ({ issue: issue(5), title, bodyHash, actions })
+const pullRequest = (title: string, headCommit: string, more: object = {}) => ({
+  title,
+  headCommit,
+  risk: { level: 'low', reason: 'Docs only' },
+  actions: [{ kind: 'merge', label: 'Merge', confirm: false }],
+  ...more,
+})
+const release = { risk: { level: 'high', reason: 'Publishes' }, release: { module: 'm', version: 'v2' } }
+const queue = { kind: 'queue', label: 'Queue', confirm: true }
+const passes = (count?: number) => ({ kind: 'allow_passes', label: 'Allow', confirm: true, passes: count })
+
+/** Everything that makes the page read again while it stays open. */
+async function readAgain() {
+  const before = asked.filter((path) => path === 'inbox').length
+  await act(async () => void window.dispatchEvent(new Event('focus')))
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+  await act(() => vi.advanceTimersByTimeAsync(31_000))
+  expect(asked.filter((path) => path === 'inbox').length).toBeGreaterThan(before)
+}
+
+test.each([
+  {
+    name: 'Queue',
+    arrange: (now: boolean) =>
+      acts('queue', 'Queue', now ? backlogItem('Shown', 'hash-1', [queue]) : backlogItem('Later', 'hash-2', [])),
+    path: 'backlog/o/a/5',
+    words: ['which this panel does not show'],
+    confirm: 'Queue',
+    sends: ['PUT', 'backlog/o/a/5/queue', { bodyHash: 'hash-1' }],
+  },
+  {
+    name: 'Allow 2 more passes',
+    arrange: (now: boolean) =>
+      acts('allow_passes', 'Allow 2 more passes', backlogItem(now ? 'Shown' : 'Later', now ? 'hash-1' : 'hash-2', [passes(now ? 3 : 4)])),
+    path: 'backlog/o/a/5',
+    words: ['3 more review passes.', 'which this panel does not show'],
+    confirm: 'Allow passes',
+    sends: ['PUT', 'backlog/o/a/5/queue', { bodyHash: 'hash-1', passes: 3 }],
+  },
+  {
+    name: 'Merge',
+    arrange: (now: boolean) =>
+      acts('merge', 'Merge', now ? pullRequest('Shown', 'head-1') : pullRequest('Later', 'head-2', release)),
+    path: 'pull-requests/o/a/5',
+    words: ['o/a#5', 'Merging cannot be undone.', 'Risk: low. Docs only'],
+    confirm: 'Merge',
+    sends: ['PUT', 'pull-requests/o/a/5/merge', { headCommit: 'head-1' }],
+  },
+  {
+    name: 'Review release',
+    arrange: (now: boolean) =>
+      acts(
+        'review_release',
+        'Review release',
+        now ? pullRequest('Shown', 'head-1', { ...release, confirmation: 'It publishes m.' }) : pullRequest('Later', 'head-2'),
+      ),
+    path: 'pull-requests/o/a/5',
+    words: ['It publishes m.', 'Risk: high. Publishes', 'Releases m v2.'],
+    confirm: 'Merge',
+    sends: ['PUT', 'pull-requests/o/a/5/merge', { headCommit: 'head-1', confirmed: true }],
+  },
+])('the dialog of $name reads once, and sends what it showed', async ({ name, arrange, path, words, confirm, sends }) => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  arrange(true)
+  renderPanel()
+  const opener = await button(`${name}: Item 5`)
+  opener.click()
+  await within(await dialog()).findByText('Shown')
+  for (const said of words) expect((await dialog()).textContent).toContain(said)
+  expect(sent).toEqual([])
+
+  arrange(false)
+  await readAgain()
+  expect(within(await dialog()).getByText('Shown')).toBeDefined()
+  expect(asked.filter((each) => each === path)).toHaveLength(1)
+  ;(await confirmIn(confirm)).click()
+
+  await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull()
+  expect(sent).toEqual([sends])
+  expect(document.activeElement).toBe(opener)
+
+  opener.click()
+  expect(await within(await dialog()).findByText('Later')).toBeDefined()
+})
+
+test('the dialog of Stop names and stops the Execution it was opened on, when the list has moved on', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  answers.running = { executions: [execution(7, { startedBy: 'label' })] }
+  reply = () => refusal(409, 'execution_finished', 'The Execution has already ended.')
+  renderPanel()
+  await heading('2 things need you')
+  await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole('tab', { name: 'Production' }))
+  const opener = await button('Stop: Work 7')
+  opener.click()
+
+  answers.running = { executions: [execution(6)] }
+  await readAgain()
+  expect(opener.isConnected).toBe(false)
+  expect((await dialog()).textContent).toContain('Work 7Its work stops, and its item waits to be queued again.')
+  ;(await confirmIn('Stop')).click()
+
+  expect(await within(await dialog()).findByText('The Execution has already ended.')).toBeDefined()
+  expect(sent).toEqual([['PUT', 'executions/7/cancellation', undefined]])
+})
+
+test('a dialog sends nothing before its read, and says when that failed', async () => {
+  acts('queue', 'Queue', {})
+  const read = Promise.withResolvers<Response>()
+  const answered = globalThis.fetch
+  vi.stubGlobal('fetch', (input: Request) =>
+    new Request(input).url.includes('/backlog/') ? read.promise : answered(input),
+  )
+  const { host } = renderPanel()
+  await userEvent.click(await button('Queue: Item 5'))
+
+  const confirm = await confirmIn('Queue')
+  expect(confirm.getAttribute('aria-disabled')).toBe('true')
+  await userEvent.click(confirm)
+  await act(async () => read.resolve(refusal(409, 'github_not_connected', 'GitHub is not connected.')))
+  await userEvent.click(confirm)
+
+  expect(sent).toEqual([])
+  expect(await within(await dialog()).findByText('GitHub is not connected.')).toBeDefined()
+  await userEvent.click(await confirmIn('Settings'))
+  expect(host.openScreen).toHaveBeenCalledWith('/settings')
+})
+
+test.each([
+  { name: 'Queue', kind: 'queue', read: backlogItem('Shown', 'h', [passes(2)]), confirm: 'Queue', says: /no longer be done/ },
+  { name: 'Allow', kind: 'allow_passes', read: backlogItem('Shown', 'h', [passes()]), confirm: 'Allow passes', says: /no longer be done/ },
+  { name: 'Merge', kind: 'merge', read: pullRequest('Shown', 'h', { actions: [] }), confirm: 'Merge', says: /no longer be merged/ },
+])('the dialog of $name says when the read does not offer it', async ({ name, kind, read, confirm, says }) => {
+  acts(kind, name, read)
+  renderPanel()
+  await userEvent.click(await button(`${name}: Item 5`))
+
+  expect(await within(await dialog()).findByText(says)).toBeDefined()
+  await userEvent.click(await confirmIn(confirm))
+
+  expect(sent).toEqual([])
+})
+
+test('Escape closes an open dialog and leaves the panel, and the next Escape hides it', async () => {
+  acts('merge', 'Merge', pullRequest('Shown', 'head-1'))
+  const { host } = renderPanel()
+  const opener = await button('Merge: Item 5')
+  await userEvent.click(opener)
+  await within(await dialog()).findByText('Shown')
+
+  await userEvent.keyboard('{Escape}')
+
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(host.hidePanel).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(opener)
+  await userEvent.keyboard('{Escape}')
+  expect(host.hidePanel).toHaveBeenCalledOnce()
+  expect(sent).toEqual([])
+})
+
+test('a dialog sends once, stays open on a refusal and is dropped with the panel', async () => {
+  acts('merge', 'Merge', pullRequest('Shown', 'head-1'))
+  const pending = Promise.withResolvers<Response>()
+  reply = () => pending.promise
+  renderPanel()
+  await userEvent.click(await button('Merge: Item 5'))
+  await within(await dialog()).findByText('Shown')
+  const confirm = await confirmIn('Merge')
+  await act(async () => {
+    confirm.click()
+    confirm.click()
+  })
+  await expect.poll(() => confirm.getAttribute('aria-disabled')).toBe('true')
+  await userEvent.keyboard('{Escape}')
+  expect(await dialog()).toBeDefined()
+
+  await act(async () => pending.resolve(refusal(409, 'stale_head', 'The head has moved on.')))
+  expect(await within(await dialog()).findByText('The head has moved on.')).toBeDefined()
+  expect(sent).toHaveLength(1)
+
+  await tellPage(false)
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(sent).toHaveLength(1)
+})
+
+test('the link of a queue dialog opens the item on GitHub', async () => {
+  acts('queue', 'Queue', backlogItem('Shown', 'h', [queue]))
+  const { host } = renderPanel()
+  await userEvent.click(await button('Queue: Item 5'))
+
+  await userEvent.click(await within(await dialog()).findByRole('button', { name: 'o/a#5' }))
+
+  expect(host.openGitHub).toHaveBeenCalledWith('https://github.com/o/a/issues/5')
+  expect(await dialog()).toBeDefined()
+})
+
+test('a merge that asks for no confirmation opens the window', async () => {
+  acts('merge', 'Merge', {}, { actions: [{ kind: 'merge', label: 'Merge', confirm: false }] })
+  const { host } = renderPanel()
+
+  await userEvent.click(await button('Merge: Item 5'))
+
+  expect(host.openScreen).toHaveBeenCalledWith('/merge')
+  expect(screen.queryByRole('alertdialog')).toBeNull()
 })
