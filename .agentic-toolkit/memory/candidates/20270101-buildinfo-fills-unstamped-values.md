@@ -1,6 +1,6 @@
 ---
 about: "Reading the release stamp of a Go program built on go.vipengele.org/cli"
-saw: "source/server/internal/api/release.go"
+saw: ["source/server/internal/api/release.go"]
 ---
 
 `buildinfo.Read()` fills a value that `-ldflags` did not stamp from Go's own build info, so a

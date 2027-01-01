@@ -1,6 +1,6 @@
 ---
 about: "go-oidc Verify does not let a caller tell a failed key fetch from a bad signature"
-saw: "source/server/internal/api/auth.go"
+saw: ["source/server/internal/api/auth.go"]
 ---
 
 The verifier keeps the key set's error as text only. `googleKeySet` in
