@@ -153,3 +153,16 @@ test('a change to the mock inbox goes to the daemon’s route, on mock data only
   expect(fetch.mock.calls).toEqual([['http://127.0.0.1:4710/daemon/v1/mock/arrival', { method: 'POST', headers: {} }]])
   vi.unstubAllGlobals()
 })
+
+test('a browser has no window or panel of the app, and asking for one does nothing', async () => {
+  const open = vi.spyOn(window, 'open')
+  const host = browserHost()
+  const address = window.location.href
+
+  await host.openScreen('/merge')
+  await host.hidePanel()
+
+  expect(open).not.toHaveBeenCalled()
+  expect(window.location.href).toBe(address)
+  open.mockRestore()
+})

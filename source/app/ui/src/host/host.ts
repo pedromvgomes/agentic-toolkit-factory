@@ -79,4 +79,8 @@ export interface Host {
    * The app starts again when it is installed.
    */
   installUpdate(): Promise<void>
+  /** Opens the app's window, on the screen at `route` when one is given. */
+  openScreen(route?: string): Promise<void>
+  /** Hides the menu bar's panel. */
+  hidePanel(): Promise<void>
 }

@@ -18,6 +18,8 @@ const fakeHost = (part: Partial<Host> = {}): Host => ({
   updateState: vi.fn(),
   checkForUpdate: vi.fn(),
   installUpdate: vi.fn(),
+  openScreen: vi.fn(),
+  hidePanel: vi.fn(),
   ...part,
 })
 

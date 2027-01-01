@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Factory</title>
+    <!-- Colours the window until the script has drawn, in `page` of source/brand/palette.json. It knows only
+         the system's setting: an appearance fixed to the other one shows once the page has drawn. -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        background-color: light-dark(#ffffff, #1f282d);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/panel/main.tsx"></script>
+  </body>
+</html>

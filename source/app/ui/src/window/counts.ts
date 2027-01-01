@@ -3,7 +3,7 @@ import type { components } from '../api/contract.ts'
 type InboxItem = components['schemas']['InboxItem']
 
 /** The address of the entry that counts a thing in the inbox, or nothing for a type the app does not know. */
-function entryOf({ type, issue, executionId }: InboxItem): string | undefined {
+export function entryOf({ type, issue, executionId }: InboxItem): string | undefined {
   switch (type) {
     case 'decision_to_make':
       if (!issue) return '/new-work'
