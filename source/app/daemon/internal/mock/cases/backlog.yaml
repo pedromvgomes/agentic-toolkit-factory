@@ -869,6 +869,131 @@
           label: Close item
           confirm: true
 
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 393
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 393
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/393
+      title: Name the critical files in the review summary
+      parent:
+        repository: pedromvgomes/agentic-toolkit
+        number: 390
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/390
+      body: |
+        ## Summary
+
+        The review summary names each changed file that is on the critical surface.
+      bodyHash: sha256:393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b393b
+      status:
+        kind: read_and_queue
+        label: Read and queue
+      actions:
+        - kind: queue
+          label: Queue this item
+          confirm: true
+        - kind: queue_feature
+          label: Queue the whole Feature
+          confirm: false
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+
+# Items 394 and 395 wait in the inbox once they have arrived.
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 394
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 394
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/394
+      title: Refuse a manifest that names a node twice
+      body: |
+        ## Summary
+
+        A manifest that names one node twice is refused, and the message names the node.
+      bodyHash: sha256:394b394b394b394b394b394b394b394b394b394b394b394b394b394b394b394b
+      status:
+        kind: stopped
+        label: Stopped
+      stop:
+        reason:
+          kind: failed
+          label: The Execution failed
+        state: stopped
+        since: '2026-12-14T09:26:00Z'
+        explanation: The tests failed three times in a row, and the Execution reached its retry cap.
+        left:
+          tasks:
+            done: 0
+            total: 2
+          tests: failing
+          commits: []
+        findings: []
+        waitedOnBy: []
+      actions:
+        - kind: queue
+          label: Queue again
+          confirm: true
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+        - kind: close
+          label: Close item
+          confirm: true
+
+- operation: getBacklogIssue
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit
+      number: 395
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      kind: item
+      issue:
+        repository: pedromvgomes/agentic-toolkit
+        number: 395
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/395
+      title: List the critical files of a repository
+      body: |
+        ## Summary
+
+        A command lists the files of a repository that are on its critical surface.
+      bodyHash: sha256:395b395b395b395b395b395b395b395b395b395b395b395b395b395b395b395b
+      status:
+        kind: read_and_queue
+        label: Read and queue
+      actions:
+        - kind: queue
+          label: Queue this item
+          confirm: true
+        - kind: send_back
+          label: Send back to detailing
+          confirm: false
+
 - operation: queueBacklogIssue
   response:
     body:

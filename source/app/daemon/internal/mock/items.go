@@ -45,6 +45,11 @@ type Ref struct {
 	URL        string `json:"url"`
 }
 
+// names reports whether r and other are the same issue or pull request, whatever their URLs.
+func (r Ref) names(other Ref) bool {
+	return r.Repository == other.Repository && r.Number == other.Number
+}
+
 // Action is what can be done about an Item from the list.
 type Action struct {
 	Kind    string `json:"kind"`
