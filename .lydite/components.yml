@@ -52,30 +52,10 @@ components:
         fi
       # macOS calls GNU make gmake.
       - $(command -v gmake || echo make) -C ../../.. install-app-ui build-app-daemon-binary build-app-ui
-  # A package of source/server's pnpm workspace, whose lockfile is at source/server. Its tests run the
-  # workspace's import check.
-  - name: contracts
-    dir: source/server/packages/contracts
-    runner: vitest
-  # The database rules: its tests read the whole workspace's source and run its import check.
-  - name: store
-    dir: source/server/packages/store
-    runner: vitest
-  - name: github
-    dir: source/server/packages/github
-    runner: vitest
-  # A Worker of source/server's workspace. Its tests run in workerd, and its scripts' tests on Node.
-  - name: api
-    dir: source/server/workers/api
-    runner: vitest
-  # A Worker of source/server's workspace. Its tests run in workerd.
-  - name: github-sync
-    dir: source/server/workers/github-sync
-    runner: vitest
-  # A Worker of source/server's workspace. Its tests run in workerd.
-  - name: sessions
-    dir: source/server/workers/sessions
-    runner: vitest
+  - name: server-go
+    dir: source/server
+    runner: go-test
+    args: ["-race", "./..."]
   - name: brand
     dir: source/brand
     runner: vitest

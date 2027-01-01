@@ -1,6 +1,6 @@
 # The REST API contract
 
-The OpenAPI 3.1 document for everything the apps and other clients read from the Worker and ask it
+The OpenAPI 3.1 document for everything the apps and other clients read from the server and ask it
 to do (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`). It depends on no implementation
 language: each side checks itself against it, and its patterns are ones every side compiles. The
 folder is also a Go module that embeds the document, for a side written in Go.
@@ -43,7 +43,7 @@ folder is also a Go module that embeds the document, for a side written in Go.
    reports are lines of that file. Commit the bundle with the change.
 
 A change to the contract is a change of its own, and its description names every side it reaches:
-the Worker, the macOS app, the Android app and any other client. Adding a response field, an enum
+the server, the macOS app, the Android app and any other client. Adding a response field, an enum
 value or a union variant stays in `v1`; removing or changing a field needs the next version once
 something implements the contract.
 
@@ -61,9 +61,8 @@ something implements the contract.
   with a tighter natural limit takes that one.
 - Every answer has a schema and an example: one for each success answer and one for each error
   code. The examples form one dataset, so a detail route answers for what a list shows.
-- An error is `application/problem+json`, in the form of `go.vipengele.org/httpserver` and
-  `@vipengele/ts-core-httpserver`: `type`, `title`, `status`, `detail`, `instance`, `code`,
-  `request_id` and, on a 400, `errors`. `title` is the HTTP status phrase and `detail` the
+- An error is `application/problem+json`, in the form of `go.vipengele.org/httpserver`:
+  `type`, `title`, `status`, `detail`, `instance`, `code`, `request_id` and, on a 400, `errors`. `title` is the HTTP status phrase and `detail` the
   sentence. An example leaves out `type`, `instance` and `request_id`; `bad_request`'s shows the
   whole form. Its schema composes `Problem` with the codes the route can answer:
 
@@ -103,7 +102,7 @@ something implements the contract.
 
 - Every object schema sets `additionalProperties: false`, or `unevaluatedProperties: false` where
   it composes others with `allOf`. A schema composed into others stays open itself. This binds what
-  the Worker sends and accepts. A client ignores a response field it does not know and never
+  the server sends and accepts. A client ignores a response field it does not know and never
   validates an answer against these schemas, so a model generated from them has to allow unknown
   fields.
 - A session is an Execution that can wait for the maintainer and pause at the subscription's

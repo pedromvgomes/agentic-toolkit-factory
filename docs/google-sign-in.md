@@ -3,8 +3,8 @@
 From no Google project to a signed-in app. The app signs in through your own browser, and the Factory's
 server lets in one Google account ([ADR 0005](adr/0005-people-sign-in-with-google-and-callers-sign-webhooks.md)).
 
-The server here runs on your Mac with `gmake dev-server`; [the server's runbook](DEPLOY.md) says how to
-deploy one. Either answers only its version: a signed-in app reaches it, and every screen's read is refused as not implemented.
+The server runs on your Mac with `gmake dev-server`; nothing in the repository deploys one. It answers only
+its version: a signed-in app reaches it, and every screen's read is refused as not implemented.
 
 ## 1. The consent screen
 
@@ -28,7 +28,7 @@ gets a Desktop client of its own.
 
 ## 3. The server
 
-Write `source/server/workers/api/.dev.vars`, which git ignores:
+Write `source/server/.dev.vars`, which git ignores:
 
 ```sh
 APP_GOOGLE_CLIENT_IDS=<client ID>
@@ -40,20 +40,23 @@ of step 2 goes in it here, and never in that of a deployed server. `APP_ALLOWED_
 Google is authoritative for: an `@gmail.com` address, or one in a Google Workspace domain you control
 ([why](THREAT_MODEL.md#entry-points-of-the-api)).
 
-At the root of the repository:
+Each line is `KEY=VALUE`, read as text: quotes and spaces around a value are part of it. `dev-server`
+gives these to `api` only.
+
+At the root of the repository, with GNU Make 4.3 or newer and the Go version of `source/server/go.mod`:
 
 ```sh
-gmake install
 gmake dev-server
 ```
 
-The `api` Worker listens on `http://localhost:8787`. Leave it running. After a change to `.dev.vars`,
-start it again.
+`api` listens on port 8787 of `127.0.0.1` and `[::1]`, which `http://localhost:8787` reaches, and does not
+start when another program holds one of them. Leave it running. After a change to `.dev.vars`, start it
+again.
 
 With mock data off and a loopback `server.url`, run the app only while your own `dev-server` holds port
 8787. Otherwise the app sends the ID token to whatever program listens there, another account's included.
 
-- Before you open the app, start `dev-server` and check that the `api` Worker listens on port 8787.
+- Before you open the app, start `dev-server` and check that `api` listens on port 8787.
 - Before you stop `dev-server`, quit the app with **Quit Factory** in the menu bar, or turn mock data on.
 - While `server.url` is a loopback address, leave **Open at login** off, or mock data on.
 
@@ -98,7 +101,9 @@ When the app cannot sign in, the sign-in screen says why:
   key.
 - "This account is not allowed to use the Factory.": the account is not `APP_ALLOWED_EMAIL`.
 - "The Factory did not accept the sign-in.": the client ID is not in `APP_GOOGLE_CLIENT_IDS`, or a setting
-  of the server is empty. The `dev-server` output gives the reason.
+  of the server is missing or empty. The `dev-server` output names the check that refused the token
+  (`token`, `audience` or `email-unverified`), or `keys-unavailable`, which means Google's keys could not
+  be fetched. It names none when a setting is missing or empty.
 - "The Factory cannot be reached, so nobody was signed in.": nothing answers at `server.url`, or it
   answers with an error.
 
@@ -110,8 +115,7 @@ The daemon keeps the refresh token in the Keychain, as the item `agtk-factory-ap
 ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)).
 
 **Sign out** in Settings removes the item and revokes the grant at Google. The revocation can also end
-another sign-in made through the same client, such as that of the
-[sign-in script](../source/server/workers/api/scripts/README.md).
+another sign-in made through the same client.
 
 When Google does not confirm the revocation, the app is signed out all the same and the sign-in screen says
 so. The same holds when the server stops allowing the account, which also ends the sign-in and revokes the

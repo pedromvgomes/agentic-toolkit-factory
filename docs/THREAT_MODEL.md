@@ -6,26 +6,24 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 ## What this is and where it runs
 
-The repository holds the server's skeleton (`source/server`), three Cloudflare Workers that
-`deploy_workers.yml` deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+The repository holds the server's skeleton (`source/server`), three Go programs that nothing
+releases or deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
 (`source/app/shell`) and the script
 that installs it (`source/app/install.sh`) and the one that signs its releases
 (`source/app/sign_release.sh`); the REST API
 contract between the Factory's server and its clients (`contracts/rest-api`); the JSON Schemas of a
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
-Outside `spikes/`, which holds throwaway experiments, seven things listen on a network: the deployed `api`
-Worker, at its public `workers.dev` address (`github-sync` and `sessions` have no public address); the daemon; while a
-developer runs `gmake dev-server`, the server's Workers on `localhost`, on ports from 8787; while a
+Outside `spikes/`, which holds throwaway experiments, five things listen on a network: the daemon; while a
+developer runs `gmake dev-server`, the server's programs on `127.0.0.1` and `[::1]`, on ports 8787 to 8789; while a
 developer runs `gmake dev-app-ui`, Vite's development server on `localhost`, which serves the files of that
-project and of `source/brand`; and, while the browser suite (`gmake test-app-ui-browser`) runs there, on a
+project and of `source/brand`; while the browser suite (`gmake test-app-ui-browser`) runs there, on a
 developer's machine or in CI, Vite's preview server on `127.0.0.1:4173`, which serves the built page from
 `dist/`; and, while the maintainer follows the steps of `gmake build-app-update-try-out`, a file server on
-`127.0.0.1:4175`, which serves that build's update; and, while somebody signs in with
-`source/server/workers/api/scripts/google-id-token.ts`, that script, on a free port of `127.0.0.1`. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
-start the daemon, on
-`127.0.0.1:4710` and without a credential. The browser suite also starts mock daemons of its own, on free ports
-of `127.0.0.1` and without a credential (`source/app/ui/e2e/daemon.ts`).
+`127.0.0.1:4175`, which serves that build's update. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
+start the daemon, on `127.0.0.1:4710` and without a credential. The browser suite also starts mock daemons of its own, on free ports
+of `127.0.0.1` and without a credential (`source/app/ui/e2e/daemon.ts`). Where a deployed server listens and who
+reaches it is [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s to settle.
 
 The daemon listens on `127.0.0.1` in both of its modes, and nowhere else. In mock mode, `serve --mock`,
 it answers from cases built into the binary, whose inbox, stations, notification settings and whether GitHub is
@@ -34,9 +32,7 @@ Without `--mock` it forwards each request of the contract to the server its sett
 account that signed in, and connects to Google and that server. While somebody signs in, it also listens
 for Google's redirect, on a second free port of `127.0.0.1`. See [The Mac app](#the-mac-app).
 
-Stored credentials are used in GitHub Actions; by the deployed `api`, which reads its Worker secrets; by
-`wrangler`, while the maintainer is logged in to set up, set a secret or roll back; by the sign-in script,
-which keeps a Google refresh token on the machine it runs on; and by the daemon, which keeps one in the
+Stored credentials are used in GitHub Actions and by the daemon, which keeps a Google refresh token in the
 macOS Keychain and reads a client secret from its settings file.
 
 The Mac app is for the maintainer's own machines. It runs the web UI in two webviews, a window and the menu
@@ -62,17 +58,13 @@ dropped: nothing of it is built or planned, so this document does not cover it.
    every repository the App is installed on.
 2. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
-2. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
+3. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
    Mac app.
-3. The secret key that signs the Mac app's releases, held in the GitHub environment `release`: what it
+4. The secret key that signs the Mac app's releases, held in the GitHub environment `release`: what it
    signs, `install.sh` and the app install on the maintainer's Mac.
-4. The Google refresh token of the allowed account, which the sign-in script keeps in a file and the Mac
-   app's daemon in the Keychain: with the Desktop client's secret it mints the ID tokens the API admits.
-5. That client secret, which the daemon reads from its `config.yaml`.
-6. The Cloudflare API token of the environment `release`: it replaces every Worker, and so reads its
-   secrets, and changes both databases.
-7. The credential `wrangler login` keeps on the maintainer's machine until `wrangler logout`: it reaches the
-   whole Cloudflare account.
+5. The Google refresh token of the allowed account, which the Mac app's daemon keeps in the Keychain: with
+   the Desktop client's secret it mints the ID tokens the API admits.
+6. That client secret, which the daemon reads from its `config.yaml`.
 
 ## Who is trusted
 
@@ -103,8 +95,7 @@ wrote it.
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
-| A request to the API | `contracts/rest-api`, `source/server/workers/api/src/server.ts` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) or passes a bound of it; the contract bounds every string and array a caller sends in a parameter or a JSON body, but for an `enum` or a `const` (`contracts/rest-api/rules.js`) |
-| The redirect to the sign-in script's port, from any program on the machine or a web page open in its browser | `source/server/workers/api/scripts/google-id-token.ts` | a code is exchanged only when the redirect carries the state of this sign-in, and with its PKCE verifier |
+| A request to the API | `contracts/rest-api`, `source/server/internal/api/server.go` | refused when it holds anything the contract does not define ([ADR 0010](adr/0010-the-rest-api-is-an-openapi-contract.md)) or passes a bound of it; the contract bounds every string and array a caller sends in a parameter or a JSON body, but for an `enum` or a `const` (`contracts/rest-api/rules.js`) |
 | A request to the daemon's port, from any program on the machine or a web page open in its browser | `source/app/daemon/internal/admission`, for both modes | refused when it carries an `Origin` that `--allow-origin` does not list, when, by `go.vipengele.org/httpserver`, its `Host` is neither `localhost` nor an IP address, and, with `--credential-stdin`, when it lacks the credential. Mock mode (`internal/mock`) also refuses anything the contract does not define, but for its routes under `/daemon/v1/mock/`, which take nothing from a request; without `--mock` (`internal/factory`) the daemon forwards a request under `/api/v1/` with its method, path, query, body and the `Content-Type`, `Accept` and `If-None-Match` headers, and the server checks it |
 | The redirect to the daemon's port for a sign-in, from any program on the machine or a web page open in its browser | `go.vipengele.org/oauth`, called by `source/app/daemon/internal/factory/google.go` | it counts only when it carries the random state of this sign-in, and a code is exchanged only with the sign-in's PKCE verifier |
 | The server's inbox, whose titles and repository names come from GitHub | `source/app/daemon/internal/notify`, `source/app/shell/src/notifications.rs` | only ever shown as text. Each event is one line of JSON, so no text starts another event. The page a click opens follows from the item's type, never from its text, and the shell opens one only when it matches `^/[a-z-]+$` |
@@ -124,7 +115,7 @@ The contract defines them, and code that serves them keeps these rules:
   to nothing. A mode that serves real data or acts for the maintainer is not covered by it.
   Without `--mock` the daemon forwards a request only with the signed-in account's ID token, which the
   server checks.
-- `/livez` and `/readyz` of the `api` Worker are the third, and need no token. They answer only `ok`,
+- `/livez` and `/readyz` of the server's programs are the third, and need no token. They answer only `ok`,
   `down` or `unready` in plain text, with no name, version or error of a check.
 - `GET /api/v1/inbox/signals` is a WebSocket upgrade that needs the same token. A message on it says
   only that something changed, and the server closes the connection when the token it was opened with
@@ -138,23 +129,29 @@ The contract defines them, and code that serves them keeps these rules:
 
 The server in `source/server` serves no data but its version:
 
-- The `api` Worker admits one Google account (`workers/api/src/auth.ts`). A request needs a Google ID
-  token that Google signed, that has not expired, whose audience is in `APP_GOOGLE_CLIENT_IDS` and whose
-  verified email is `APP_ALLOWED_EMAIL`. While either setting is empty it admits nothing. A valid token of
+- `api` admits one Google account (`internal/api/auth.go`). A request needs a Google ID token that Google
+  signed with RS256, from Google's issuer, that has not expired, whose audience is one client ID of
+  `APP_GOOGLE_CLIENT_IDS` and no other, whose `email_verified` is the boolean `true` and whose email is
+  `APP_ALLOWED_EMAIL`, ignoring the case of ASCII letters only. While a setting is missing or empty, an
+  empty element of the list included, every token is a 401 and no key is fetched. A token whose keys cannot
+  be fetched is a 401 too. No setting and no request changes where the keys come from. A valid token of
   another account is a 403 on an operation of the contract, and a 404 or 405 on a path or method the
   contract does not declare. Any other token, or none, is a 401. The address is the whole of the account's
   identity, so it must be one Google is authoritative for (an `@gmail.com` address, or one in a Google
   Workspace domain the maintainer controls), and the setting changes before the address or its domain is
   given up.
-- `GET /api/v1/version` answers the release's version and commit, and every other operation that needs a
-  sign-in answers 501. The callback is open and answers 501. `/livez` and `/readyz`, which
-  `@vipengele/ts-core-httpserver` answers, are open as the exception above says.
-- The `github-sync` and `sessions` Workers answer every request with 404 (`workers/*/src/index.ts`).
-
-**The sign-in script** (`workers/api/scripts/google-id-token.ts`) signs in as the maintainer through a
-Google Desktop client and prints an ID token. It keeps the refresh token in
-`agtk-factory/google-refresh-token` under `$XDG_CONFIG_HOME`, or `~/.config`, with mode 0600, and refuses
-one that others can read or write.
+- `GET /api/v1/version` answers the version and commit the program was built as, `dev` for both when it is
+  not a release build, and every other operation that needs a sign-in answers 501. The callback is open and
+  answers 501. `/livez` and `/readyz` are open as the exception above says.
+- `github-sync` and `sessions` answer their probes and every other request with 404
+  (`internal/platform/closed`).
+- Every program refuses a request that carries an `Origin`, and one whose `Host` is neither `localhost` nor
+  an IP address, by `go.vipengele.org/httpserver`. `api` also serves the host name of `APP_ALLOWED_HOST`.
+- A program listens on `127.0.0.1` and `[::1]` unless `APP_LISTEN` names other addresses. It exits when
+  something else holds one of them, because whatever holds the port an app calls receives the ID token. An
+  address of a family the machine lacks is skipped (`internal/platform/serve`).
+- `gmake dev-server` reads `source/server/.dev.vars`, which git ignores, as text, never as a script, and
+  gives its values to `api` only.
 
 ## The Mac app
 
@@ -308,10 +305,13 @@ under [Accepted risks](#accepted-risks).
 - Never logged: credentials, session and reset tokens, and contact details, email addresses included.
 - No error of the daemon repeats the line it reads as its credential, and the shell's `Connection` has
   no `Debug`, so no log or panic shows it.
-- The HTTP server of the `api` Worker logs each request's method, path without the query, status and
-  duration (`@vipengele/ts-core-httpserver`).
-- The `api` Worker logs why it refuses a token, never the token or the email. The library's records of a
-  request hold the principal's ID, a constant that names no account.
+- The HTTP server of the server's programs logs each request's method, path, query, status and duration
+  (`go.vipengele.org/httpserver`). The query is redacted, since the GitHub callback's holds a code
+  (`serve.NewLogger`, `source/server/internal/platform/serve`).
+- `api` logs which check refused a token (`token`, `audience`, `email-unverified` or `email-not-allowed`),
+  or `keys-unavailable` when Google's keys could not be fetched to check it, never the token, the email or
+  the library's error, which can quote the token's claims. The IDs of its principals are constants that
+  name no account.
 - Every API method that takes an ID assumes it receives an opaque one, so that ID is safe to log.
   Passing an email address, a name or another contact detail as an ID is the caller's error.
 
@@ -320,15 +320,11 @@ under [Accepted risks](#accepted-risks).
 - A stored secret that GitHub Actions uses is allowed only in a GitHub environment, and only when
   that environment is protected to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a
   job is not a stored secret.
-- The server's secrets, the Factory App's private key and client secret among them, are Cloudflare Worker
-  secrets, set by the maintainer, never in the repository, a log or a build. Each Worker holds only what it needs: `api` has the sign-in's settings, the others nothing
-  ([the runbook](DEPLOY.md)). The GitHub-environment rule does not cover them.
-- `.github/workflows/deploy_workers.yml` deploys the server, when the maintainer dispatches it on `main`,
-  from the newest release of `source/server`: the newest commit of `main` that wrote a release plan listing
-  it, never the commit a tag points at. It reads `CLOUDFLARE_API_TOKEN` of the environment
-  `release`, which edits every Worker and D1 database of its account, so the account holds only the Factory.
-  The code of the release, its dependencies among it, runs with that token. Whoever holds it, or runs
-  code with it, can replace a Worker and so read every Worker secret. The job uses no cache.
+- The server's secrets, the Factory App's private key and client secret among them, are never in the
+  repository, a log or a build, and each program is given only what it needs: `api` has the sign-in's
+  settings, the others nothing. Where a deployed server keeps them is #225's to settle.
+- Nothing deploys the server. Only the maintainer starts a deploy
+  ([ADR 0028](adr/0028-the-server-is-go.md)).
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
 - The release build (`.github/workflows/toleo-build.yml`), which pull requests run too, gets no secret,
   and its token reads the repository's content only. It builds without caches.
@@ -344,10 +340,12 @@ under [Accepted risks](#accepted-risks).
 - **A caller's credential** on a loopback server is checked by `BearerTokenFunc` of
   `go.vipengele.org/httpserver`, with no route left open (`source/app/daemon/internal/factory/server.go`). The
   `Host` and `Origin` checks both modes share are in `source/app/daemon/internal/admission`.
-- **A request to a Worker** that serves the contract is matched, authenticated, authorised and checked by
-  `HttpServer` of `@vipengele/ts-core-httpserver` (`source/server/workers/api/src/server.ts`).
-- **A Google ID token** is checked by `googleSignIn` (`source/server/workers/api/src/auth.ts`), over the
-  verifier of `@vipengele/ts-core-auth`.
+- **A request to a program of the server** that serves the contract is matched, authenticated, authorised
+  and checked by `go.vipengele.org/httpserver` and its `openapi` module (`source/server/internal/api/server.go`).
+- **A Google ID token** is checked by `googleSignIn` (`source/server/internal/api/auth.go`), over the
+  verifier of `github.com/coreos/go-oidc/v3`.
+- **A log that can hold a request's query** is made by `serve.NewLogger`
+  (`source/server/internal/platform/serve`).
 - **An SVG** of the icon holds only the markup `source/brand/tools/svg-allowlist.ts` allows.
 
 ## Accepted risks
@@ -355,6 +353,7 @@ under [Accepted risks](#accepted-risks).
 | Risk | Why it is accepted | Holds as long as |
 |---|---|---|
 | Every program that runs as the maintainer can read the Mac app's refresh token through `/usr/bin/security`, without a prompt, and with it and the client secret of `config.yaml` call the Factory as them until the grant is revoked | the app is signed ad hoc and updates itself, so a Keychain item tied to the daemon's build would ask the maintainer to allow the read after every update ([ADR 0022](adr/0022-the-mac-app-keeps-the-sign-in-through-usr-bin-security.md)) | the app is signed with no Apple team, and the Mac is the maintainer's own |
+| `api` checks tokens with `go-oidc`, which keeps Google's keys until a token names one it does not hold, so a key Google withdraws still verifies until then or a restart. Any token no cached key verifies makes it ask Google again, concurrent ones sharing one request, so whoever reaches `api` can make it do so. It takes a token up to five minutes before its not-before time | it is how the library behaves, and the maintainer takes that over a check of the repository's own ([ADR 0028](adr/0028-the-server-is-go.md)) | the token check is `go-oidc`'s, with the checks of `source/server/internal/api/auth.go` on top, `api` listens on loopback addresses only and nothing deploys it; [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225) is to decide it again for a deployed server |
 | With an `http` loopback `server.url`, whatever process holds the port while `dev-server` is not running, another account's included, is taken for the server: it receives the maintainer's ID token, with their email address, and can replay it until it expires; it reads what the app sends; what it answers is what the app shows; and by answering that the account is not allowed it signs the app out and revokes the grant | it is for local development, on a machine the maintainer [trusts](#who-is-trusted); local development has no TLS, and over plain `http` the daemon cannot tell who holds the port | a loopback `server.url` is used only for local development, with a client ID no deployed server lists |
 | The owner's own tools (`gt`, `toleo`, `lydite`, agentic-toolkit) run at moving versions in CI | their owner is this repository's owner | the owner stays the same, and every third-party action or download is pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version, the image of the browser suite below and Tauri's Linux packages below |
 | Dependabot's patch and minor updates merge unread | Dependabot's updates are trusted: a release has been public for seven days before an update is opened for it, which is time for a bad one to be found and withdrawn | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
@@ -362,7 +361,6 @@ under [Accepted risks](#accepted-risks).
 | CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. A release it publishes lacks the release key's signature, so `install.sh` and the app refuse it: it reaches the maintainer's Mac only through a change to `main` | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
 | One GitHub App holds code permissions, so the key the server uses for issue work can also write code in every installed repository | one App is simpler to run than two, for one person's own repositories ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)) | the server alone holds the key and client secret, and takes only issue tokens as the App |
 | A dependency or tool that turns hostile in the release run, a Dependabot update that merged unread included, gets its build signed, and `install.sh` and the app install it. The app offers it at its next check and installs it on one click, without the `codesign` check `install.sh` runs | the signature says that the release run of `main` built the files, not that the build was honest, and a verified release from this repository is trusted | the key stays in the environment `release`, limited to `main`; the app's build job holds no secret and uses no cache; its actions and downloads stay pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version; the conditions on Dependabot's updates above hold |
-| A dependency or tool of a released server that turns hostile runs with `CLOUDFLARE_API_TOKEN` in the deploy. It can replace every Worker, read its secrets and change both databases | deploying needs the token, and vetted dependencies and Dependabot's updates are trusted | the token stays in the environment `release`, limited to `main`; only a release whose commit is on `main` is deployed; the deploy job uses no cache; the Cloudflare account holds only the Factory; and the conditions on Dependabot's updates above hold |
 | When the app's updater cannot move the new app into place, macOS asks for an administrator's password, and the app is moved with administrator privileges from a folder the account can write, where a program of the account could exchange it and so have its own app placed in a folder the account cannot write, which other accounts run. An app installed this way can also stay owned by the account, so a program of the account can change it later | it is how Tauri's updater behaves, and using it takes a hostile program already running as the account and a person typing an administrator's password | the app installs through `tauri-plugin-updater`, and the signature is verified before anything is unpacked |
 | Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read. They can also withhold an update: the script then installs the version a Mac already has again and does not say that a newer one existed, and the app says that it found no newer version | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
 | Once added, a dependency is trusted in every job, its install scripts included, even where a job publishes or signs | adding a dependency means vetting it | it was vetted when it was added |

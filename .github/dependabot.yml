@@ -46,6 +46,21 @@ updates:
       default-days: 7
     open-pull-requests-limit: 25
 
+  - package-ecosystem: "gomod"
+    directory: "/source/server"
+    schedule:
+      interval: "weekly"
+    # Dependabot's commit message is also its PR title, and PRs are
+    # squash-merged, so the prefix is what keeps dependency updates inside
+    # Conventional Commits. `include: scope` appends the dependency scope,
+    # producing e.g. `build(deps): bump …`.
+    commit-message:
+      prefix: "build"
+      include: scope
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 25
+
   - package-ecosystem: "npm"
     directory: "/contracts/rest-api"
     schedule:
@@ -93,21 +108,6 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/source/app/ui"
-    schedule:
-      interval: "weekly"
-    # Dependabot's commit message is also its PR title, and PRs are
-    # squash-merged, so the prefix is what keeps dependency updates inside
-    # Conventional Commits. `include: scope` appends the dependency scope,
-    # producing e.g. `build(deps): bump …`.
-    commit-message:
-      prefix: "build"
-      include: scope
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 25
-
-  - package-ecosystem: "npm"
-    directory: "/source/server"
     schedule:
       interval: "weekly"
     # Dependabot's commit message is also its PR title, and PRs are
