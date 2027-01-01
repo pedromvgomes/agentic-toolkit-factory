@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "8622e54aba99",
+      "head": "581a056058e63b03fe67a9e22a2d3f17cb8668a1",
+      "pass": 1,
+      "step": "pass",
+      "time": "2027-01-01T18:18:59Z"
+    }
+  ],
   "branch": "feat/backlog-219-panel-actions",
   "carried_in": [
     {
