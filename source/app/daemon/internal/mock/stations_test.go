@@ -73,6 +73,14 @@ func TestAnIssueAloneLeavesTheCrateOfAPullRequest(t *testing.T) {
 	}
 }
 
+func TestTheFirstStationTakesACrate(t *testing.T) {
+	m := &Mock{stations: []Station{{Station: "new_work"}}}
+	m.addCrate(Item{Type: "decision_to_make", ExecutionID: "a"})
+	if len(m.stations[0].Crates) != 1 {
+		t.Errorf("the first station holds %v", m.stations[0].Crates)
+	}
+}
+
 func TestAnArrivalStandsOnceAtItsStation(t *testing.T) {
 	_, server := start(t, nil)
 	seeded := crates(t, server)

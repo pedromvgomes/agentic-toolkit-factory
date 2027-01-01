@@ -63,7 +63,10 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   {
     name: 'the inbox of the chosen repositories',
     hook: () => useInbox(['a', 'b']),
-    path: '/api/v1/inbox?repository=a&repository=b',
+    path: `/api/v1/inbox?${new URLSearchParams([
+      ['repository', 'a'],
+      ['repository', 'b'],
+    ])}`,
   },
   {
     name: 'the inbox oldest first',
@@ -75,7 +78,7 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   {
     name: 'what runs',
     hook: () => useRunningExecutions(['a']),
-    path: '/api/v1/executions?repository=a&status=running',
+    path: `/api/v1/executions?${new URLSearchParams({ repository: 'a', status: 'running' })}`,
   },
   { name: 'dispatch', hook: () => useDispatch(), path: '/api/v1/dispatch' },
 ])('$name is read from its route', async ({ hook, path }) => {
