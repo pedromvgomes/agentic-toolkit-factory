@@ -40,7 +40,8 @@ repository. In a browser it is at <http://localhost:5173/panel.html>, 440 by 640
 browser host opens no window and hides no panel.
 
 The shell dispatches the event `factory:panel-shown` on the page's `window` each time it shows the panel,
-and the page reads the app's state and its data again.
+and the page reads the app's state and its data again. It dispatches `factory:panel-hidden` each time it
+closes the panel, and the page drops the state and the data it holds, so a closed panel has no content.
 
 ## Check it
 

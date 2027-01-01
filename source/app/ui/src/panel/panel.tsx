@@ -13,13 +13,15 @@ import { Production, Slots } from './production.tsx'
 
 /** The event the shell dispatches on the panel's `window` each time it shows the panel. */
 export const shownEvent = 'factory:panel-shown'
+/** The event the shell dispatches on the panel's `window` each time it closes the panel. */
+export const hiddenEvent = 'factory:panel-hidden'
 
-/** Calls `listener` each time the shell shows the panel. */
-function useShown(listener: () => void) {
+/** Calls `listener` each time the shell dispatches `event` on the panel's `window`. */
+function useShellEvent(event: string, listener: () => void) {
   useEffect(() => {
-    window.addEventListener(shownEvent, listener)
-    return () => window.removeEventListener(shownEvent, listener)
-  }, [listener])
+    window.addEventListener(event, listener)
+    return () => window.removeEventListener(event, listener)
+  }, [event, listener])
 }
 
 /** What the menu bar's panel shows. */
@@ -43,7 +45,16 @@ export function Panel({ host }: { host: Host }) {
     )
   }, [host])
   useEffect(readState, [readState])
-  useShown(readState)
+  useShellEvent(shownEvent, readState)
+  // A closed panel holds nothing: what it held may not be this person's to see when it opens again.
+  useShellEvent(
+    hiddenEvent,
+    useCallback(() => {
+      reads.current += 1
+      setState(undefined)
+      setFailure('')
+    }, []),
+  )
 
   useEffect(() => {
     const hide = (event: KeyboardEvent) => {
@@ -108,7 +119,7 @@ function Unavailable({ host, reason }: { host: Host; reason: string }) {
 
 function Content({ host, mockData }: { host: Host; mockData: boolean }) {
   const queryClient = useQueryClient()
-  useShown(useCallback(() => void queryClient.invalidateQueries(), [queryClient]))
+  useShellEvent(shownEvent, useCallback(() => void queryClient.invalidateQueries(), [queryClient]))
   const [open, alert] = useOpenWindow(host)
   // Every repository, whatever the window is narrowed to.
   const inbox = useInbox()

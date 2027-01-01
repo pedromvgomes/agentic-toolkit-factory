@@ -2,7 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { browserHost, type Host, type HostState } from '../host/index.ts'
-import { Panel, shownEvent } from './panel.tsx'
+import { hiddenEvent, Panel, shownEvent } from './panel.tsx'
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -172,6 +172,25 @@ test('each showing reads the state and the answers again', async () => {
   kept.signedIn = false
   await act(async () => void window.dispatchEvent(new Event(shownEvent)))
   expect(await screen.findByText('You are not signed in.')).toBeDefined()
+})
+
+test('a closed panel holds nothing, and the next showing draws nothing before the state is read', async () => {
+  let pending = false
+  renderPanel(
+    {},
+    {
+      readState: () =>
+        pending ? new Promise<HostState>(() => {}) : browserHost().readState().then((state) => ({ ...state, mockData: true })),
+    },
+  )
+  expect(await screen.findByText('Item 1')).toBeDefined()
+
+  await act(async () => void window.dispatchEvent(new Event(hiddenEvent)))
+  expect(document.body.textContent).toBe('')
+
+  pending = true
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+  expect(screen.queryByText('Item 1')).toBeNull()
 })
 
 test('signed out, it offers to open Factory and nothing else', async () => {

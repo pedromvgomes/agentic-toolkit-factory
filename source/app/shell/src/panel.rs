@@ -17,6 +17,9 @@ pub const PANEL: &str = "panel";
 /// The page reads everything again on this event, `shownEvent` in the page's `panel.tsx`.
 const SHOWN: &str = "window.dispatchEvent(new Event('factory:panel-shown'))";
 
+/// The page drops what it holds on this event, `hiddenEvent` in the page's `panel.tsx`.
+const HIDDEN: &str = "window.dispatchEvent(new Event('factory:panel-hidden'))";
+
 /// A press on the icon this soon after the panel lost the focus is the one that took the focus.
 const ONE_PRESS: Duration = Duration::from_millis(300);
 
@@ -62,7 +65,7 @@ pub fn hide(app: &AppHandle) {
 
 fn order_out(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(PANEL)
-        && let Err(error) = native::hide(&window)
+        && let Err(error) = window.eval(HIDDEN).and(native::hide(&window))
     {
         eprintln!("the panel could not be closed: {error}");
     }
