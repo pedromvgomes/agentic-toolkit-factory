@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
@@ -221,7 +221,10 @@ test('when the first "Oldest first" read fails, "Most blocking first" leads back
   await heading('2 things need you')
   await userEvent.click(main().getByRole('radio', { name: 'Oldest first' }))
 
-  await userEvent.click(await main().findByRole('button', { name: 'Most blocking first' }))
+  const back = await main().findByRole('button', { name: 'Most blocking first' })
+  expect(document.activeElement).toBe(main().getByRole('button', { name: 'New work' }))
+
+  await userEvent.click(back)
 
   expect(document.activeElement).toBe(main().getByRole('button', { name: 'New work' }))
   await waitFor(() => expect(titles()).toEqual(['Thing 1', 'Thing 2']))
@@ -459,12 +462,19 @@ test('while GitHub is away the floor stays readable, and nothing on a row can be
   await userEvent.click(main().getByRole('button', { name: 'Show the other 1' }))
   expect(document.activeElement).toBe(rows()[8])
 
+  const again = main().getByRole('button', { name: 'Try again' })
   const read = asked.length
+  answers.inbox = offlineInbox({ items: items(3) })
+  await userEvent.click(again)
+  await heading(`3 things needed you at ${at}`)
+  expect(asked.length).toBeGreaterThan(read)
+  expect(document.activeElement).toBe(again)
+
   answers.inbox = () => json(inbox())
-  await userEvent.click(main().getByRole('button', { name: 'Try again' }))
+  await userEvent.click(again)
 
   await heading('2 things need you')
-  expect(asked.length).toBeGreaterThan(read)
+  expect(document.activeElement).toBe(main().getByRole('button', { name: 'New work' }))
   expect(main().queryByRole('alert')).toBeNull()
   expect(main().getByRole<HTMLButtonElement>('button', { name: 'Merge, Thing 1' }).disabled).toBe(false)
 })
@@ -475,6 +485,33 @@ const quiet = (deferredFindings: object) => () =>
     deferredFindings,
     stations: [station('build', [crate('running', 1), crate('stopped', 2)]), station('review', [crate('running', 3)])],
   })
+
+test('when the banner goes after its focused button was blurred with the window, the focus is not lost', async () => {
+  const { answers } = renderFloor({ answers: { inbox: offlineInbox() } })
+  const again = await main().findByRole('button', { name: 'Try again' })
+  again.focus()
+  // A window that loses the focus blurs the button, which stays the active element.
+  fireEvent.focusOut(again)
+  answers.inbox = () => json(inbox())
+
+  act(() => void window.dispatchEvent(new Event('focus')))
+
+  await heading('2 things need you')
+  expect(document.activeElement).toBe(main().getByRole('button', { name: 'New work' }))
+})
+
+test('when the banner goes after the focus was clicked away, the focus is not pulled back', async () => {
+  const { answers } = renderFloor({ answers: { inbox: offlineInbox() } })
+  await userEvent.click(await main().findByRole('button', { name: 'Try again' }))
+  await userEvent.click(screen.getByRole('heading', { level: 1 }))
+  expect(document.activeElement).toBe(document.body)
+  answers.inbox = () => json(inbox())
+
+  act(() => void window.dispatchEvent(new Event('focus')))
+
+  await heading('2 things need you')
+  expect(document.activeElement).toBe(document.body)
+})
 
 test('with nothing waiting the list gives way to how the line goes, and what there is to do', async () => {
   renderFloor({

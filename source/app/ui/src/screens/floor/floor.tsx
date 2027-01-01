@@ -1,7 +1,7 @@
 import './floor.css'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Typography } from '@vipengele/react-ui'
-import { useEffect, useRef, useState } from 'react'
+import { type FocusEvent, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import {
   type InboxOrder,
@@ -37,6 +37,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const root = useRef<HTMLDivElement>(null)
+  const focused = useRef<Element>(null)
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -48,25 +49,28 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [navigate])
 
-  // A handler whose button goes once pressed moves the focus to the top of the screen, or it drops to the body.
+  // When an update removes the element that holds the focus, the focus moves to the top of the screen, or it drops
+  // to the body. Without dependencies, because any read can remove one.
+  useLayoutEffect(() => {
+    if (!focused.current || focused.current.isConnected) return
+    focused.current = null
+    if (document.activeElement === document.body) focusNewWork()
+  })
+
   function focusNewWork() {
     root.current?.querySelector<HTMLButtonElement>('.floor-new-work')?.focus()
+  }
+
+  // An element the maintainer leaves is forgotten, so its removal does not pull the focus back. One that is still
+  // the active element was blurred with the whole window. Chrome also blurs an element as it is removed, which does
+  // not arrive here, because React handles no events while it updates the page.
+  function onBlur({ target }: FocusEvent) {
+    if (document.activeElement !== target) focused.current = null
   }
 
   async function showAll() {
     await host.setRepositories(null, state.mockData)
     onStateChange()
-    focusNewWork()
-  }
-
-  function showMostBlocking() {
-    setOrder('most_blocking')
-    focusNewWork()
-  }
-
-  function tryAgain() {
-    void failed.refetch()
-    focusNewWork()
   }
 
   const data = inbox.data
@@ -75,7 +79,14 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
   const failed = known ? inbox : covered
 
   return (
-    <div className="floor" ref={root}>
+    <div
+      className="floor"
+      ref={root}
+      onFocus={({ target }) => {
+        focused.current = target
+      }}
+      onBlur={onBlur}
+    >
       <Page
         title={data ? headingOf(data.items.length, chosen !== null, data.github) : 'Floor'}
         subtitle={data && subtitleOf(data.items.length, data.github.reachable, chosen, names)}
@@ -140,13 +151,13 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
                     <Typography variant="body-sm" role="alert">
                       <ReadRefusal error={failed.error} />
                     </Typography>
-                    <Button variant="secondary" onClick={tryAgain}>
+                    <Button variant="secondary" onClick={() => void failed.refetch()}>
                       Try again
                     </Button>
                     {/* The list holds the order control, so a failed read of another order needs its own way back. */}
                     {order !== 'most_blocking' && ' '}
                     {order !== 'most_blocking' && (
-                      <Button variant="secondary" onClick={showMostBlocking}>
+                      <Button variant="secondary" onClick={() => setOrder('most_blocking')}>
                         Most blocking first
                       </Button>
                     )}
