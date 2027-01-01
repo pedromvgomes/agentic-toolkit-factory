@@ -791,16 +791,126 @@
       "path": "source/app/ui/src/panel/production.tsx",
       "reason": "",
       "severity": "GREEN"
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "eb10a1d01e6e1a1172647cf53daf32e99404cb7e",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The server starts to answer `queue: {position: 1, heldBy: {kind: 'repository_paused'}}`, which the contract allows without a new version. An already installed app reads GET /api/v1/executions?status=queued through `useExecutions('queued')` (panel.tsx:139) and the maintainer opens the Production tab. `waits` finds `heldBy` present, matches no case and returns undefined. React renders nothing for it, so the row shows \"Queued \u00b7 \" and the maintainer cannot tell that anything holds the Execution.",
+        "fingerprint": "14be603f4366",
+        "issue": "`waits` switches over the four known values of `heldBy.kind` and has no fallback, so for any other value it returns undefined and the row reads \"Queued \u00b7 \" with no reason. ADR 0010 (docs/adr/0010-the-rest-api-is-an-openapi-contract.md:15-16) says a new enum value stays in the same API version \"and a client shows one it does not know generically\". ADR 0027, added here, says a new thing that can hold an Execution is a new value of `heldBy.kind`. An installed app therefore silently drops the reason the field exists to give. This breaks a documented contract rule, but only for display.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/panel/production.tsx",
+        "reviewed_head": "214c673436230c8d6552f1fa01c6dfb6af28b7e4",
+        "roots": [
+          5115526630
+        ],
+        "severity": "AMBER",
+        "start_line": 58
+      },
+      "fingerprint": "14be603f4366",
+      "fix_files": [
+        "source/app/ui/src/panel/production.tsx",
+        "source/app/ui/src/panel/panel.test.tsx"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 58,
+      "loses": "The maintainer on an installed app is not told what holds a queued Execution when the server answers a newer kind.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 3,
+      "path": "source/app/ui/src/panel/production.tsx",
+      "reachable_by": "source/app/ui/src/panel/production.tsx:58",
+      "reason": "An unknown hold kind left the row without a reason, against ADR 0010.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "panel.test.tsx: an unknown hold kind is shown as it is",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/workers/api/src/server.ts:83-85",
+        "source/app/daemon/internal/mock/cases_test.go:797-800",
+        "contracts/rest-api/domains/dispatch.yaml:182-185",
+        "source/app/ui/src/panel/production.tsx:85"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "GET /api/v1/dispatch answers `slots: {total: 3, free: 0}` while GET /api/v1/executions?status=running lists two Executions. This happens when one starts or ends between the two independent requests, or when a slot is still in use after its Execution left `running`. The panel shows a \"Free\" card and \"1 slot free\", while a queued row under it says \"waits for a slot\" from the server's `heldBy: {kind: no_slot}`. I did not confirm that the server can hold a slot for an Execution that is not running, because dispatch is not implemented yet. The gap between the two requests is enough on its own.",
+        "fingerprint": "51430101db74",
+        "issue": "The panel works out the number of free slots as total minus the Executions whose status is running, here and in `Slots` (line 23), and never reads `dispatch.slots.free`, which the contract defines as \"Slots not in use\" (contracts/rest-api/domains/dispatch.yaml:185). The Dispatcher decides which slots are in use, so the client keeps its own copy of that rule and can contradict the server's answer. The maintainer is then told that a slot is free when none is.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/panel/production.tsx",
+        "reviewed_head": "214c673436230c8d6552f1fa01c6dfb6af28b7e4",
+        "roots": [
+          5115526638
+        ],
+        "severity": "AMBER",
+        "start_line": 85
+      },
+      "fingerprint": "51430101db74",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 85,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "Nothing that ships answers a free count that differs from total minus running: the server answers 501 for both reads and a test holds the mock's numbers equal.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 3,
+      "path": "source/app/ui/src/panel/production.tsx",
+      "reachable_by": null,
+      "reason": "Nothing reaches it.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "category": "conventions:repo-rule",
+      "commit": null,
+      "decision": null,
+      "dismissal_check": null,
+      "escalation": null,
+      "fingerprint": "72b7d81ca0b2",
+      "fix_files": [],
+      "line": 130,
+      "origin": "introduced",
+      "outcome": "left",
+      "pass": 3,
+      "path": "source/app/shell/src/main.rs",
+      "reason": "",
+      "severity": "GREEN"
     }
   ],
   "max": 5,
-  "open": {
-    "head": "214c673436230c8d6552f1fa01c6dfb6af28b7e4",
-    "pass": 3,
-    "review_base": "ed72da653dd4214c40e09136a020a7240dba05b9",
-    "started": "2027-01-01T08:14:31Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "82224825ff4c1b4d33fe36c11ccf6fc85cf54052",
   "phase": "pr",
   "steps": [
@@ -840,6 +950,22 @@
       ],
       "pass": 2,
       "recorded": "2027-01-01T08:08:14Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "eb10a1d01e6e1a1172647cf53daf32e99404cb7e"
+      ],
+      "fingerprints": [
+        "14be603f4366",
+        "51430101db74"
+      ],
+      "head_after": "eb10a1d01e6e1a1172647cf53daf32e99404cb7e",
+      "head_before": "214c673436230c8d6552f1fa01c6dfb6af28b7e4",
+      "pass": 3,
+      "recorded": "2027-01-01T08:16:19Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
