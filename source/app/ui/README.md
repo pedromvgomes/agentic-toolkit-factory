@@ -22,7 +22,8 @@ together. Both ports, 4710 and 5173, have to be free: the daemon admits the page
 `http://localhost:5173`.
 
 Open <http://localhost:5173> and choose "Try it with mock data". An action on mock data, such as adding a
-repository, is answered and changes nothing. A browser cannot sign in, which only the
+repository, is answered and changes nothing; the controls under the "Mock data" label change the data. A
+browser cannot sign in, which only the
 [Mac app](../../../docs/google-sign-in.md) does, and without mock data every read fails there with "The
 Factory cannot be reached." To see the window of
 somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
@@ -110,8 +111,9 @@ The suite in `e2e/` runs on Chromium and on WebKit, the engine of a Mac window. 
 build on `127.0.0.1:4173`, beside the mock daemon on `127.0.0.1:4710`, and both ports have to be free.
 `gmake test-app-ui-browser` builds the daemon first, with `gmake build-app-ui-daemon`, into `.daemon/`. The
 suite answers in the daemon's place where the mock data has no case: a refused action, and an expired or
-missing GitHub connection. Install the two browsers once, in
-this folder:
+missing GitHub connection. Its tests run beside one another against that one daemon, so a test that changes
+the mock data starts a daemon of its own, with `ownDaemon` of `e2e/daemon.ts`. Install the two browsers
+once, in this folder:
 
 ```bash
 pnpm exec playwright install --with-deps chromium webkit
@@ -143,12 +145,15 @@ differently between machines: open each beside its mockup from the `mockups` bra
 | `settings-light` | [`settings.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/settings.png?raw=true) | the section "This app", "Light or dark", and GitHub under "Accounts" |
 | `repositories-light` | [`repositories.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/repositories.png?raw=true) | the screen, and the counts in the sidebar |
 | `choose-repositories-light` | [`choose.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/choose.png?raw=true) | the sidebar and its menu |
-| `floor-mock-data-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar, its foot and the "Mock data" label |
-| `floor-mock-data-dark` | [`floor-dark.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-dark.png?raw=true) | the sidebar and the colours |
+| `floor-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar, its foot and the "Mock data" label |
+| `floor-light` | [`floor.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor.png?raw=true) | the screen |
+| `floor-dark` | [`floor-dark.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-dark.png?raw=true) | the screen and the colours |
+| `floor-narrowed-light` | [`floor-narrowed.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-narrowed.png?raw=true) | the screen, and the sidebar narrowed to one repository |
+| `floor-nothing-waiting-light` | [`floor-nothing-waiting.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-nothing-waiting.png?raw=true) | the screen; the mock data's figures are not the mockup's |
+| `floor-offline-light` | [`floor-offline.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-offline.png?raw=true) | the screen and the sidebar's foot |
 
-No mockup shows the narrowed sidebar with its menu closed (`narrowed-sidebar`), the dialogs of Repositories
-(`add-repository`, `change-repository`), an expired or missing connection (`settings-expired`,
+No mockup shows the dialogs of Repositories (`add-repository`, `change-repository`), an expired or missing connection (`settings-expired`,
 `settings-not-connected`) or the window on the real Factory, which cannot be reached (`floor-signed-in`).
 
-No mockup shows the sign-in screen, Settings or Repositories in dark: they follow the colours of
-`source/brand/palette.json`.
+No mockup shows the narrowed, nothing-waiting or offline floor, the sign-in screen, Settings or Repositories
+in dark: they follow the colours of `source/brand/palette.json`.

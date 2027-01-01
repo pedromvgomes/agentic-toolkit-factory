@@ -56,8 +56,10 @@ data switch. The daemon keeps which of the waiting items it has handled in `noti
 
 The daemon learns that the inbox changed over a WebSocket to the server
 ([ADR 0025](../../docs/adr/0025-the-server-signals-the-apps-over-a-websocket.md)), which the server in
-`source/server` does not serve. On mock data, the "Mock data" label at the top of the window adds an item
-and settles one.
+`source/server` does not serve. On mock data, the "Mock data" label at the top of the window holds the
+controls that change the data: "Something new needs you" adds an item, "Settle it elsewhere" settles one,
+"Settle everything" empties the inbox, "GitHub stops answering" and "GitHub answers again" take GitHub away and
+back, and "Start over" puts the data back as it was at the start.
 
 ## Build it
 
@@ -208,7 +210,9 @@ build before merging a change to the app. The screens to compare with are under
 
 1. **Look.** The app opens from Finder with no warning. Sign-in, Floor, Repositories and Settings look
    as in the pictures, in light and dark, and the window moves by its top. The window buttons sit well over both
-   the sidebar (in Settings) and the sign-in bar. The menu bar icon is the size of its neighbours.
+   the sidebar (in Settings) and the sign-in bar. The menu bar icon is the size of its neighbours. On mock data,
+   "Settle everything" and "GitHub stops answering", under the "Mock data" label, show the floor with nothing
+   waiting and offline, and "Start over" brings the first data back.
 2. **The daemon.** This needs a build made on the Mac with `gmake build-app APP_INSPECTOR=1`. Turn
    mock data on, open the web inspector from the page's context menu and paste this in its console:
 
@@ -275,7 +279,7 @@ label.
 3. **The count.** It stands beside the menu bar icon, reads well in light and dark, follows each change and
    is gone at zero.
 4. **Removal.** Settling the item that was added takes its notification away. Turning mock data off takes
-   all of them away, as does an inbox settled to zero.
+   all of them away, as does "Settle everything".
 5. **A click while the app runs** opens the window on the item's page, also from a closed window.
 6. **A click that starts the app.** After "Quit Factory", a click on a notification left in Notification
    Center opens the app on the item's page.

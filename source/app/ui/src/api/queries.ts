@@ -216,7 +216,7 @@ export function useSetQuietHours() {
   })
 }
 
-/** Has something arrive in, or leave, the mock data's inbox. The route is the daemon's own, so the host calls it. */
+/** Changes the mock daemon's data. The route is the daemon's own, so the host calls it. */
 export function useChangeMockInbox(host: Host) {
   return useMutation({ mutationFn: (change: MockChange) => host.changeMockInbox(change) })
 }
