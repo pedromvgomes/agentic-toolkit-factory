@@ -2,7 +2,7 @@ import './mock-data-label.css'
 import { Button, Popover, Typography } from '@vipengele/react-ui'
 import { ChevronDown } from 'lucide-react'
 import { type RefObject, useState } from 'react'
-import { useChangeMockInbox } from '../api/queries.ts'
+import { useChangeMockInbox, useInbox } from '../api/queries.ts'
 import type { Host } from '../host/index.ts'
 import { useHostCall } from './use-host-call.ts'
 
@@ -10,6 +10,8 @@ export function MockDataLabel({ host, anchor }: { host: Host; anchor: RefObject<
   const [open, setOpen] = useState(false)
   const [failure, attempt] = useHostCall()
   const change = useChangeMockInbox(host)
+  // GitHub answers or not for every repository alike, so the inbox of all of them tells it.
+  const reachable = useInbox(undefined, open).data?.github.reachable
 
   return (
     // Not modal, because the library gives a modal panel no name: the dialog inside is the named one.
@@ -31,6 +33,19 @@ export function MockDataLabel({ host, anchor }: { host: Host; anchor: RefObject<
             </Button>
             <Button variant="secondary" onClick={() => change.mutate('settlement')}>
               Settle it elsewhere
+            </Button>
+            <Button variant="secondary" onClick={() => change.mutate('clearance')}>
+              Settle everything
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={reachable === undefined}
+              onClick={() => change.mutate(reachable ? 'outage' : 'recovery')}
+            >
+              {reachable === false ? 'GitHub answers again' : 'GitHub stops answering'}
+            </Button>
+            <Button variant="secondary" onClick={() => change.mutate('reset')}>
+              Start over
             </Button>
           </div>
           <Button variant="secondary" onClick={() => attempt(() => host.setMockData(false))}>

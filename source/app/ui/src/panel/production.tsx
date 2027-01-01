@@ -1,7 +1,7 @@
 import { Progress } from '@vipengele/react-ui'
 import { Pause } from 'lucide-react'
 import type { components } from '../api/contract.ts'
-import { timeSince } from './time-since.ts'
+import { timeSince } from '../window/time-since.ts'
 
 type Execution = components['schemas']['Execution']
 type Dispatch = components['schemas']['Dispatch']

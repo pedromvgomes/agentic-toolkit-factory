@@ -1,17 +1,13 @@
 import './repository-choice.css'
 import { Button, Checkbox, Popover, Typography } from '@vipengele/react-ui'
 import { Book, ChevronDown } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
 import type { components } from '../api/contract.ts'
-import type { Host } from '../host/index.ts'
 import { type Choice, effectiveChoice, shownName, toggled } from './choice.ts'
 import { needYou } from './counts.ts'
 import { useHostCall } from './use-host-call.ts'
 
 interface RepositoryChoiceProps {
-  host: Host
-  /** The mode the page shows, which each save names. */
-  mockData: boolean
   /** As the host keeps it, which may name repositories that are not covered. */
   kept: Choice
   /** Absent until they are read. */
@@ -19,59 +15,25 @@ interface RepositoryChoiceProps {
   chosen: Choice
   /** How many things need the maintainer in the repositories left out. */
   elsewhere: number
-  onStateChange: () => void
+  /** What the boxes draw. */
+  shown: Choice
+  /** What the next press starts from. */
+  wanted: RefObject<Choice>
+  /** Saves a choice. Rejects as the host does. */
+  choose: (choice: Choice) => Promise<void>
 }
 
 /** The control that narrows the window to some repositories, and the line on what that leaves out. */
-export function RepositoryChoice({ host, mockData, kept, covered, chosen, elsewhere, onStateChange }: RepositoryChoiceProps) {
+export function RepositoryChoice({ kept, covered, chosen, elsewhere, shown, wanted, choose }: RepositoryChoiceProps) {
   const [open, setOpen] = useState(false)
   const [failure, attempt] = useHostCall()
   const root = useRef<HTMLDivElement>(null)
   const names = covered?.map((row) => row.repository) ?? []
-
-  // `kept` follows a press only after a save and a read, so the boxes draw the wanted choice and the next
-  // press starts from it. The ref has it before the next render, the state is what redraws the boxes.
-  const wanted = useRef(kept)
-  const [shown, setShown] = useState(kept)
-  const saved = useRef(kept)
-  const unread = useRef(false)
-  const pending = useRef(0)
-  const lastSave = useRef(Promise.resolve(true))
-
-  function want(choice: Choice) {
-    wanted.current = choice
-    setShown(choice)
-  }
-
-  useEffect(() => {
-    if (pending.current !== 0) return
-    saved.current = kept
-    want(kept)
-  }, [kept])
-
-  async function choose(choice: Choice) {
-    want(choice)
-    pending.current += 1
-    // One after another, so that the newest choice is the one that stays saved.
-    lastSave.current = lastSave.current.then(() => attempt(() => host.setRepositories(choice, mockData)))
-    const worked = await lastSave.current
-    pending.current -= 1
-    if (worked) {
-      saved.current = choice
-      unread.current = true
-    }
-    if (pending.current === 0) {
-      want(saved.current)
-      // Also when the newest save failed after an earlier one worked, which the window does not show yet.
-      if (unread.current) onStateChange()
-      unread.current = false
-    }
-    return worked
-  }
+  const save = (choice: Choice) => attempt(() => choose(choice))
 
   async function showAll() {
     // The line goes with its button, so the focus moves to the control above it.
-    if (await choose(null)) root.current?.querySelector('button')?.focus()
+    if (await save(null)) root.current?.querySelector('button')?.focus()
   }
 
   function controlName() {
@@ -120,7 +82,7 @@ export function RepositoryChoice({ host, mockData, kept, covered, chosen, elsewh
                   name="All repositories"
                   count={covered.reduce((sum, row) => sum + row.needsYou, 0)}
                   checked={!ticked}
-                  onChange={() => choose(null)}
+                  onChange={() => save(null)}
                 />
               </div>
               <div className="choice-rows">
@@ -130,7 +92,7 @@ export function RepositoryChoice({ host, mockData, kept, covered, chosen, elsewh
                     name={shownName(repository, names)}
                     count={needsYou}
                     checked={!ticked || ticked.includes(repository)}
-                    onChange={() => choose(toggled(effectiveChoice(wanted.current, names), names, repository))}
+                    onChange={() => save(toggled(effectiveChoice(wanted.current, names), names, repository))}
                   />
                 ))}
               </div>

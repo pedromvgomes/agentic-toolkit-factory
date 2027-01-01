@@ -21,6 +21,23 @@ type Item struct {
 	Actions      []Action  `json:"actions"`
 }
 
+// Station is a station of the summary and the work that stands at it.
+type Station struct {
+	Station string  `json:"station"`
+	Count   int     `json:"count"`
+	Crates  []Crate `json:"crates"`
+}
+
+// Crate is one piece of work at a Station.
+type Crate struct {
+	State       string `json:"state"`
+	Repository  string `json:"repository"`
+	Title       string `json:"title"`
+	Issue       *Ref   `json:"issue,omitempty"`
+	PullRequest *Ref   `json:"pullRequest,omitempty"`
+	ExecutionID string `json:"executionId,omitempty"`
+}
+
 // Ref is an issue or a pull request on GitHub.
 type Ref struct {
 	Repository string `json:"repository"`
