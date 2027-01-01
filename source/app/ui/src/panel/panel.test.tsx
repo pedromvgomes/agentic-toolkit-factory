@@ -100,7 +100,7 @@ test('the inbox of every repository is listed newest first, and a known type has
   expect(asked).toContain('inbox')
   const rows = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
   expect(rows.map((row) => row.querySelector('.panel-name')?.textContent)).toEqual(['The newest', 'Item 1'])
-  expect(within(rows[0]).queryByRole('button')).toBeNull()
+  expect(within(rows[0]).queryByRole('button', { name: /: / })).toBeNull()
 
   // The action asks for a confirmation, and the button only opens the window all the same.
   await userEvent.click(within(rows[1]).getByRole('button', { name: 'Answer: Item 1' }))
@@ -120,7 +120,9 @@ test('the head and the foot open the window', async () => {
 test('a link to GitHub that is not opened says so', async () => {
   const { host } = renderPanel()
 
-  await userEvent.click(await screen.findByRole('link', { name: 'o/a#1' }))
+  const reference = await screen.findByRole('button', { name: 'o/a#1' })
+  expect(reference.getAttribute('href')).toBeNull()
+  await userEvent.click(reference)
 
   expect(host.openGitHub).toHaveBeenCalledWith('https://github.com/o/a/issues/1')
   expect((await screen.findAllByText('On mock data, GitHub is not opened.')).length).toBeGreaterThan(0)

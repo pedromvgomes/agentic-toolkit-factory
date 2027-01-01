@@ -51,7 +51,9 @@ test('only the body scrolls, and nothing is wider than the panel', async ({ page
 test('a link to GitHub says that it is not opened on mock data', async ({ page }) => {
   await open(page, onMockData, '/panel.html')
 
-  await page.getByRole('link', { name: 'pedromvgomes/agentic-toolkit#358' }).click()
+  const reference = page.getByRole('button', { name: 'pedromvgomes/agentic-toolkit#358' })
+  await expect(reference).not.toHaveAttribute('href')
+  await reference.click()
 
   await expect(page.getByRole('region', { name: /^Notifications/ }).getByText('On mock data, GitHub is not opened.')).toBeVisible()
 })

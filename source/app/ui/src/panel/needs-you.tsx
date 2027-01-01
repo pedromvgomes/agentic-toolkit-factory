@@ -54,12 +54,12 @@ export function NeedsYou({
                 <p className="panel-name">{title}</p>
                 <p className="panel-quiet">
                   {ref ? (
+                    // No href: the webview's context menu can follow one, past the host's check of the address.
                     <Link
-                      href={ref.url}
-                      onClick={(event) => {
-                        event.preventDefault()
-                        void attempt(() => openGitHub(ref.url, () => void queryClient.invalidateQueries()))
-                      }}
+                      as="button"
+                      type="button"
+                      className="panel-link"
+                      onClick={() => void attempt(() => openGitHub(ref.url, () => void queryClient.invalidateQueries()))}
                     >
                       {ref.repository}#{ref.number}
                     </Link>

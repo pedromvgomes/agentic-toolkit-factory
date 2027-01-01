@@ -140,6 +140,15 @@
   flex: none;
 }
 
+/* A button that reads as the link it stands for, without the browser's button dress. */
+.panel-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+}
+
 .panel-name {
   font-weight: var(--vpg-font-weight-semibold);
 }
