@@ -48,6 +48,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [navigate])
 
+  // A handler whose button goes once pressed moves the focus to the top of the screen, or it drops to the body.
   function focusNewWork() {
     root.current?.querySelector<HTMLButtonElement>('.floor-new-work')?.focus()
   }
@@ -55,13 +56,16 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
   async function showAll() {
     await host.setRepositories(null, state.mockData)
     onStateChange()
-    // The box goes with its button, so the focus moves to the top of the screen.
     focusNewWork()
   }
 
   function showMostBlocking() {
     setOrder('most_blocking')
-    // The button goes once pressed, so the focus moves to the top of the screen.
+    focusNewWork()
+  }
+
+  function tryAgain() {
+    void failed.refetch()
     focusNewWork()
   }
 
@@ -136,7 +140,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
                     <Typography variant="body-sm" role="alert">
                       <ReadRefusal error={failed.error} />
                     </Typography>
-                    <Button variant="secondary" onClick={() => failed.refetch()}>
+                    <Button variant="secondary" onClick={tryAgain}>
                       Try again
                     </Button>
                     {/* The list holds the order control, so a failed read of another order needs its own way back. */}

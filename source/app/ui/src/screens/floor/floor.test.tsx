@@ -301,6 +301,7 @@ test.each([
 
   await act(() => userEvent.click(main().getByRole('button', { name: 'Try again' })))
 
+  expect(document.activeElement).toBe(main().getByRole('button', { name: 'New work' }))
   await waitFor(() => expect(titles()).toEqual(['Thing 1', 'Thing 2']))
 })
 
