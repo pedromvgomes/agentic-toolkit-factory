@@ -499,6 +499,46 @@ test.each([
   expect(await screen.findByText('The server did not answer.')).toBeDefined()
 })
 
+test.each([
+  { action: 'an answer', arrange: () => asks(), press: 'No: Which?' },
+  {
+    action: 'Have it fixed',
+    arrange: () => {
+      const more = {
+        pullRequest: { ...issue(4), url: 'https://github.com/o/a/pull/4' },
+        headCommit: 'abc',
+        actions: [
+          { kind: 'settle', label: 'Settle', confirm: false },
+          { kind: 'send_for_fixes', label: 'Have it fixed', confirm: false },
+        ],
+      }
+      answers.inbox = {
+        github: { readAt: new Date().toISOString(), reachable: true },
+        items: [item(4, 'pr_to_settle', '2026-12-14T00:00:00Z', more)],
+      }
+    },
+    press: 'Have it fixed: Item 4',
+  },
+  {
+    action: 'Pause dispatch',
+    arrange: () => {
+      answers.dispatch = { slots: { total: 3, free: 2 }, harnesses: [] }
+    },
+    press: 'Pause dispatch',
+  },
+])('a refusal of $action shows while the reads after it are pending', async ({ action, arrange, press }) => {
+  arrange()
+  const held = holdReadsAfterSending()
+  reply = () => refusal(409, 'stale', 'It has moved on.')
+  renderPanel()
+  if (action === 'Pause dispatch') await userEvent.click(await screen.findByRole('tab', { name: 'Production' }))
+
+  await userEvent.click(await button(press))
+
+  expect(await screen.findByText('It has moved on.')).toBeDefined()
+  await expect.poll(() => held.reads).toBeGreaterThan(0)
+})
+
 const dialog = () => screen.findByRole('alertdialog')
 const confirmIn = async (name: string) => within(await dialog()).getByRole('button', { name })
 

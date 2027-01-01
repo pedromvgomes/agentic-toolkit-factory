@@ -31,12 +31,12 @@ export function createQueryClient(onRefused?: () => void): QueryClient {
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
     // An action stays pending until what is shown is read again, so that nothing offers it on an answer from
-    // before it. One whose `meta` has `closesAtOnce` is done without waiting.
+    // before it. A refused action, and one whose `meta` has `closesAtOnce`, is done without waiting.
     mutationCache: new MutationCache({
       onError,
-      onSettled: (_data, _error, _variables, _onMutateResult, mutation) => {
+      onSettled: (_data, error, _variables, _onMutateResult, mutation) => {
         const reads = client.invalidateQueries()
-        return mutation.meta?.closesAtOnce ? undefined : reads
+        return error || mutation.meta?.closesAtOnce ? undefined : reads
       },
     }),
     defaultOptions: {
