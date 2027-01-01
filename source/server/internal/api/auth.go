@@ -50,12 +50,32 @@ func newGoogleSignIn(
 		return g
 	}
 	ctx = oidc.ClientContext(ctx, &http.Client{Timeout: keysTimeout, Transport: transport})
-	g.verifier = oidc.NewVerifier(googleIssuer, oidc.NewRemoteKeySet(ctx, googleKeys), &oidc.Config{
+	g.verifier = oidc.NewVerifier(googleIssuer, googleKeySet{oidc.NewRemoteKeySet(ctx, googleKeys)}, &oidc.Config{
 		SupportedSigningAlgs: []string{oidc.RS256},
 		// The library takes a token for several audiences, and knows one client ID. check is stricter.
 		SkipClientIDCheck: true,
 	})
 	return g
+}
+
+// keysUnfetched is the context key of the *bool that googleKeySet sets when Google's keys cannot be
+// fetched.
+type keysUnfetched struct{}
+
+// googleKeySet tells a failed fetch of Google's keys from a refused signature, which the verifier's
+// error does not: it keeps the key set's error as text only.
+type googleKeySet struct{ oidc.KeySet }
+
+func (k googleKeySet) VerifySignature(ctx context.Context, jwt string) ([]byte, error) {
+	payload, err := k.KeySet.VerifySignature(ctx, jwt)
+	// The remote key set wraps the error of a fetch, and no other. It also does so when the request ends
+	// while it waits, which says nothing of Google.
+	if errors.Unwrap(err) != nil && ctx.Err() == nil {
+		if unfetched, ok := ctx.Value(keysUnfetched{}).(*bool); ok {
+			*unfetched = true
+		}
+	}
+	return payload, err
 }
 
 // Authenticate implements httpserver.Authenticator. Its error says nothing of the token, and the log
@@ -94,7 +114,11 @@ const emailNotAllowed = "email-not-allowed"
 // check returns why token is refused, or "" for a token of the allowed account. The reason never
 // holds the library's error, which can quote the token's claims.
 func (g *googleSignIn) check(ctx context.Context, token string) string {
-	verified, err := g.verifier.Verify(ctx, token)
+	var unfetched bool
+	verified, err := g.verifier.Verify(context.WithValue(ctx, keysUnfetched{}, &unfetched), token)
+	if unfetched {
+		return "keys-unavailable"
+	}
 	if err != nil {
 		return "token"
 	}

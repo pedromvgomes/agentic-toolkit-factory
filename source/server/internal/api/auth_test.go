@@ -358,7 +358,7 @@ func TestSignInRefusesWhileGooglesKeysCannotBeFetched(t *testing.T) {
 				if calls := s.network.calls.Load(); calls != 1 {
 					t.Errorf("Google's keys were fetched %d times, want once", calls)
 				}
-				s.assertLogged(t, nil, "token")
+				s.assertLogged(t, nil, "keys-unavailable")
 				// The fetch ends after the answer it fails.
 				synctest.Wait()
 				s.network.answer = publishedKeys

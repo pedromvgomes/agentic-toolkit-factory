@@ -297,8 +297,9 @@ under [Accepted risks](#accepted-risks).
   (`go.vipengele.org/httpserver`). The query is redacted, since the GitHub callback's holds a code
   (`serve.NewLogger`, `source/server/internal/platform/serve`).
 - `api` logs which check refused a token (`token`, `audience`, `email-unverified` or `email-not-allowed`),
-  never the token, the email or the library's error, which can quote the token's claims. The IDs of its
-  principals are constants that name no account.
+  or `keys-unavailable` when Google's keys could not be fetched to check it, never the token, the email or
+  the library's error, which can quote the token's claims. The IDs of its principals are constants that
+  name no account.
 - Every API method that takes an ID assumes it receives an opaque one, so that ID is safe to log.
   Passing an email address, a name or another contact detail as an ID is the caller's error.
 

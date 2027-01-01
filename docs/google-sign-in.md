@@ -102,7 +102,8 @@ When the app cannot sign in, the sign-in screen says why:
 - "This account is not allowed to use the Factory.": the account is not `APP_ALLOWED_EMAIL`.
 - "The Factory did not accept the sign-in.": the client ID is not in `APP_GOOGLE_CLIENT_IDS`, or a setting
   of the server is missing or empty. The `dev-server` output names the check that refused the token
-  (`token`, `audience` or `email-unverified`), and names none when a setting is missing or empty.
+  (`token`, `audience` or `email-unverified`), or `keys-unavailable`, which means Google's keys could not
+  be fetched. It names none when a setting is missing or empty.
 - "The Factory cannot be reached, so nobody was signed in.": nothing answers at `server.url`, or it
   answers with an error.
 
