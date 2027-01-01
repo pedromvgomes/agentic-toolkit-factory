@@ -33,7 +33,7 @@ type Mock struct {
 	// items end with the added ones, newest last.
 	items []Item
 	added int // how many of items were added
-	// arrived counts every item ever added, and picks the next.
+	// arrived counts the items added since the last reset, and picks the next one and its id.
 	arrived     int
 	settings    Settings
 	subscribers map[chan struct{}]struct{}
