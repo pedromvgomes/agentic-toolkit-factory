@@ -440,10 +440,16 @@
       ]
     }
   ],
-  "created": "2027-01-01T07:52:51Z",
+  "created": "2027-01-01T07:55:03Z",
   "entries": [],
   "max": 5,
-  "open": null,
+  "open": {
+    "head": "1502346a1f3c92836b5f39919c9a78eecdaec855",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-01T07:55:03Z",
+    "step": "pass"
+  },
   "phase": "pr",
   "steps": [],
   "unreliable": null,
