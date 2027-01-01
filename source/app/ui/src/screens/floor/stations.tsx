@@ -38,40 +38,42 @@ interface StationsProps {
 /** The six stations of the line with their crates, as the summary places them. */
 export function Stations({ summary, items, dispatch, mergedToday, narrowed }: StationsProps) {
   const data = summary.data
-  if (!data) {
-    return summary.error ? (
-      <div className="floor-stations-failure">
-        <Typography variant="body-sm" role="alert">
-          <ReadRefusal error={summary.error} />
-        </Typography>
-      </div>
-    ) : null
-  }
+  const failure = summary.error && (
+    <div className="floor-stations-failure">
+      <Typography variant="body-sm" role="alert">
+        <ReadRefusal error={summary.error} />
+      </Typography>
+    </div>
+  )
+  if (!data) return failure
   const freeSlots = dispatch?.slots.free
   const read = { items, freeSlots, queuedItems: data.backlogItems.queued, mergedToday, narrowed }
 
   return (
-    <div className="floor-stations">
-      {data.stations.map((station) => {
-        const [first, second] = captionOf(station, read)
-        const name = names[station.station]
-        return (
-          <div className="floor-station" role="group" aria-label={name} key={station.station}>
-            <div className="floor-station-head">
-              <span className={station.count === 0 ? 'floor-station-count count' : 'floor-station-count'}>
-                {station.count}
-              </span>
-              <span className="floor-station-name">{name}</span>
+    <>
+      {failure}
+      <div className="floor-stations">
+        {data.stations.map((station) => {
+          const [first, second] = captionOf(station, read)
+          const name = names[station.station]
+          return (
+            <div className="floor-station" role="group" aria-label={name} key={station.station}>
+              <div className="floor-station-head">
+                <span className={station.count === 0 ? 'floor-station-count count' : 'floor-station-count'}>
+                  {station.count}
+                </span>
+                <span className="floor-station-name">{name}</span>
+              </div>
+              <Crates crates={station.crates} free={station.station === 'build' ? (freeSlots ?? 0) : 0} />
+              <div className="floor-station-caption">
+                {first && <span className="floor-title">{first}</span>}
+                {second && <span className="floor-why">{second}</span>}
+              </div>
             </div>
-            <Crates crates={station.crates} free={station.station === 'build' ? (freeSlots ?? 0) : 0} />
-            <div className="floor-station-caption">
-              {first && <span className="floor-title">{first}</span>}
-              {second && <span className="floor-why">{second}</span>}
-            </div>
-          </div>
-        )
-      })}
-    </div>
+          )
+        })}
+      </div>
+    </>
   )
 }
 

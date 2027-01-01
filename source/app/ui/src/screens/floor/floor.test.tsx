@@ -378,6 +378,28 @@ test('a failed read of the summary says so where the stations stand', async () =
   expect(main().queryByRole('group', { name: 'Build' })).toBeNull()
 })
 
+test('a read that fails after one that answered says so, and what was read stays', async () => {
+  const { answers } = renderFloor({ answers: { executions: executions(execution('one', 'o/a')) } })
+  await waitFor(() => expect(panel().getByText(/slot free/)).toBeDefined())
+  await waitFor(() => expect(panel().getAllByRole('listitem')).toHaveLength(1))
+  const build = await group('Build')
+  answers.summary = answers.executions = answers.dispatch = refused
+
+  act(() => void window.dispatchEvent(new Event('focus')))
+
+  await waitFor(() =>
+    expect(
+      main()
+        .getAllByRole('alert')
+        .map((alert) => alert.textContent)
+        .filter(Boolean),
+    ).toEqual(Array(3).fill('The Factory answered with an error (500).')),
+  )
+  expect(build.isConnected).toBe(true)
+  expect(panel().getAllByRole('listitem')).toHaveLength(1)
+  expect(panel().getByText(/slot free/)).toBeDefined()
+})
+
 const offlineInbox = (body: object = {}) => () => json(inbox({ github: { readAt, reachable: false }, ...body }))
 
 test('while GitHub is away the floor stays readable, and nothing on a row can be pressed', async () => {

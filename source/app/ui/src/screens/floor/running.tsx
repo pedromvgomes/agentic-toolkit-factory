@@ -31,7 +31,7 @@ export function Running({ host, running, everywhere, dispatch, chosen, covered, 
       <Typography variant="body-lg" as="h2" weight="bold" id="floor-running-heading" className="floor-running-heading">
         Running now {executions && <span className="count">{executions.length}</span>}
       </Typography>
-      {!executions && running.error && (
+      {running.error && (
         <Typography variant="body-sm" role="alert" className="floor-running-text">
           <ReadRefusal error={running.error} />
         </Typography>
@@ -49,19 +49,22 @@ export function Running({ host, running, everywhere, dispatch, chosen, covered, 
       <div className="floor-capacity">
         {offline ? (
           <p className="floor-why">Runs go on inside the Factory while GitHub is away. Their pushes wait.</p>
-        ) : dispatch.data ? (
-          <>
-            <Typography variant="body-md" as="h3" weight="bold">
-              {chosen ? 'Capacity, all repositories' : 'Capacity'}
-            </Typography>
-            <p className="floor-why">{capacityOf(dispatch.data, outside, covered)}</p>
-          </>
         ) : (
-          dispatch.error && (
-            <Typography variant="body-sm" role="alert">
-              <ReadRefusal error={dispatch.error} />
-            </Typography>
-          )
+          <>
+            {dispatch.error && (
+              <Typography variant="body-sm" role="alert">
+                <ReadRefusal error={dispatch.error} />
+              </Typography>
+            )}
+            {dispatch.data && (
+              <>
+                <Typography variant="body-md" as="h3" weight="bold">
+                  {chosen ? 'Capacity, all repositories' : 'Capacity'}
+                </Typography>
+                <p className="floor-why">{capacityOf(dispatch.data, outside, covered)}</p>
+              </>
+            )}
+          </>
         )}
       </div>
     </aside>
