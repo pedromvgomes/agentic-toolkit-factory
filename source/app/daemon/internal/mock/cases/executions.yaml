@@ -1,9 +1,21 @@
-# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Every other filter,
-# and every order, is accepted and ignored. Every id of getExecution opens exec-358.
+# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone, and one each for
+# status=running and status=queued over every repository. Every other filter, and every order, is
+# accepted and ignored, as a status is beside that repository. Every id of getExecution opens exec-358.
 - operation: listExecutions
   response:
     body:
       executions:
+        - id: exec-466
+          action: review
+          repository: pedromvgomes/agentic-toolkit
+          title: Bump reusable lydite clearance from 2 to 4
+          startedBy: label
+          status: queued
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T09:24:00Z'
+          queue:
+            position: 2
         - id: exec-408
           action: implement
           repository: pedromvgomes/agentic-toolkit
@@ -21,6 +33,11 @@
           harnesses:
             - codex
           queuedAt: '2026-12-14T09:20:00Z'
+          queue:
+            position: 1
+            heldBy:
+              kind: harness_paused
+              harness: codex
         - id: exec-358
           action: detail
           repository: pedromvgomes/agentic-toolkit
@@ -248,6 +265,103 @@
               settled: 5
               left: 0
 
+- operation: listExecutions
+  request:
+    query:
+      status:
+        - running
+  response:
+    body:
+      executions:
+        - id: exec-407
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Compute fan-in for Go declarations
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 407
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/407
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 402
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/402
+          startedBy: label
+          status: running
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T08:31:00Z'
+          startedAt: '2026-12-14T08:32:00Z'
+          progress:
+            tasks:
+              done: 2
+              total: 5
+            summary: Task 3 of 5
+        - id: exec-448
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Merge settings env per variable
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 448
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/448
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 445
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/445
+          startedBy: label
+          status: running
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T08:10:00Z'
+          startedAt: '2026-12-14T08:11:00Z'
+          progress:
+            tasks:
+              done: 4
+              total: 4
+            summary: All 4 tasks done, waiting on checks
+
+- operation: listExecutions
+  request:
+    query:
+      status:
+        - queued
+  response:
+    body:
+      executions:
+        - id: exec-466
+          action: review
+          repository: pedromvgomes/agentic-toolkit
+          title: Bump reusable lydite clearance from 2 to 4
+          startedBy: label
+          status: queued
+          harnesses:
+            - claude
+          queuedAt: '2026-12-14T09:24:00Z'
+          queue:
+            position: 2
+        - id: exec-408
+          action: implement
+          repository: pedromvgomes/agentic-toolkit
+          title: Keep the graph in a cache
+          item:
+            repository: pedromvgomes/agentic-toolkit
+            number: 408
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/408
+          feature:
+            repository: pedromvgomes/agentic-toolkit
+            number: 402
+            url: https://github.com/pedromvgomes/agentic-toolkit/issues/402
+          startedBy: label
+          status: queued
+          harnesses:
+            - codex
+          queuedAt: '2026-12-14T09:20:00Z'
+          queue:
+            position: 1
+            heldBy:
+              kind: harness_paused
+              harness: codex
+
 - operation: startExecution
   response:
     status: 201
@@ -265,6 +379,8 @@
       harnesses:
         - claude
       queuedAt: '2026-12-14T09:05:00Z'
+      queue:
+        position: 3
       inputs:
         - name: repository
           value: pedromvgomes/agentic-toolkit

@@ -16,7 +16,7 @@
         in_review: 1
         stopped: 2
       executions:
-        queued: 1
+        queued: 2
         running: 2
         waiting: 3
         paused: 0
