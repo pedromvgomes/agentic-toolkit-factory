@@ -1,0 +1,17 @@
+{
+  "branch": "feat/backlog-222-server-in-go",
+  "created": "2027-01-01T12:13:15Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "6ec4d0550eb1b559edda5a34ffca40d67b6da589",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-01T12:13:15Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
