@@ -1,8 +1,9 @@
 import { SideNav } from '@vipengele/react-ui'
-import { useRef } from 'react'
+import { type RefObject, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useInbox } from '../api/queries.ts'
 import type { ScreenProps } from '../screens/screen.ts'
+import type { Choice } from './choice.ts'
 import { countsByEntry, needYou } from './counts.ts'
 import { groups } from './entries.ts'
 import { MockDataLabel } from './mock-data-label.tsx'
@@ -10,7 +11,12 @@ import { RepositoryChoice } from './repository-choice.tsx'
 import { SidebarFoot } from './sidebar-foot.tsx'
 import { useChosenRepositories } from './use-chosen-repositories.ts'
 
-export function Sidebar({ host, state, onStateChange }: ScreenProps) {
+interface SidebarProps extends Omit<ScreenProps, 'onStateChange'> {
+  shown: Choice
+  wanted: RefObject<Choice>
+}
+
+export function Sidebar({ host, state, choose, shown, wanted }: SidebarProps) {
   const { pathname } = useLocation()
   const top = useRef<HTMLDivElement>(null)
 
@@ -28,13 +34,13 @@ export function Sidebar({ host, state, onStateChange }: ScreenProps) {
         </div>
       </div>
       <RepositoryChoice
-        host={host}
-        mockData={state.mockData}
         kept={state.repositories}
         covered={rows}
         chosen={chosen}
         elsewhere={inbox.data?.elsewhere?.needsYou ?? 0}
-        onStateChange={onStateChange}
+        shown={shown}
+        wanted={wanted}
+        choose={choose}
       />
       {/* A window is never a phone, so the nav never turns into a drawer. */}
       <SideNav mobileBelow="0px">

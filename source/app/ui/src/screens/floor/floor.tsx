@@ -24,7 +24,7 @@ import { Stations } from './stations.tsx'
 import { headingOf, subtitleOf } from './words.ts'
 
 /** What needs the maintainer in the chosen repositories. */
-export function Floor({ host, state, onStateChange }: ScreenProps) {
+export function Floor({ host, state, choose }: ScreenProps) {
   const [order, setOrder] = useState<InboxOrder>('most_blocking')
   const { covered, names, chosen, known } = useChosenRepositories(state.repositories)
   const inbox = useInbox(chosen ?? undefined, known, order)
@@ -66,11 +66,6 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
   // not arrive here, because React handles no events while it updates the page.
   function onBlur({ target }: FocusEvent) {
     if (document.activeElement !== target) focused.current = null
-  }
-
-  async function showAll() {
-    await host.setRepositories(null, state.mockData)
-    onStateChange()
   }
 
   const data = inbox.data
@@ -140,7 +135,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
                     elsewhere={data.elsewhere}
                     readAt={data.github.readAt}
                     covered={names ?? []}
-                    onShowAll={showAll}
+                    onShowAll={() => choose(null)}
                   />
                 )}
               </>

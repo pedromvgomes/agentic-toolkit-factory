@@ -275,6 +275,41 @@ test('a narrowed floor says what waits elsewhere, and "Show all" clears the choi
   expect(document.activeElement).toBe(main().getByRole('button', { name: 'New work' }))
 })
 
+test('"Show all" is saved after the boxes pressed before it, so all repositories stay chosen', async () => {
+  const three = ['o/a', 'o/b', 'o/c'].map((repository) => ({ repository, covered: true, needsYou: 0 }))
+  const { host } = renderFloor({
+    kept: ['o/b'],
+    answers: {
+      repositories: () => json({ repositories: three }),
+      'inbox?repository=o/b': narrowedInbox([{ repository: 'o/a', needsYou: 13 }]),
+    },
+  })
+  const saves: PromiseWithResolvers<void>[] = []
+  const keep = host.setRepositories.getMockImplementation()!
+  host.setRepositories.mockImplementation(async (names, mockData) => {
+    const save = Promise.withResolvers<void>()
+    saves.push(save)
+    await save.promise
+    await keep(names, mockData)
+  })
+  await heading('1 thing needs you here')
+  await userEvent.click(screen.getByRole('button', { name: 'b' }))
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'a, 0 need you' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: 'b, 0 need you' }))
+
+  await userEvent.click(main().getByRole('button', { name: 'Show all' }))
+
+  for (const sent of [1, 2, 3]) {
+    await waitFor(() => expect(host.setRepositories).toHaveBeenCalledTimes(sent))
+    await act(async () => saves[sent - 1].resolve())
+  }
+  expect(host.setRepositories).toHaveBeenLastCalledWith(null, false)
+  expect(await heading('2 things need you')).toBeDefined()
+  await userEvent.click(screen.getByRole('button', { name: 'All repositories' }))
+  const boxes = await screen.findAllByRole<HTMLInputElement>('checkbox')
+  expect(boxes.map(({ checked }) => checked)).toEqual([true, true, true, true])
+})
+
 test('what waits in several repositories elsewhere is counted by repositories', async () => {
   const waiting = [
     { repository: 'o/a', needsYou: 12 },

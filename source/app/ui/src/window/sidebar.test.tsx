@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { ApiProvider } from '../api/provider.tsx'
 import { browserHost, type HostState } from '../host/index.ts'
 import { Sidebar } from './sidebar.tsx'
+import { useRepositoryChoice } from './use-repository-choice.ts'
 
 afterEach(() => localStorage.clear())
 
@@ -54,7 +55,8 @@ function renderSidebar({ kept = null, mockData = false, answers = {}, setReposit
   function Harness() {
     const [chosen, setChosen] = useState(repositories)
     const state = { mockData, repositories: chosen } as HostState
-    return <Sidebar host={host} state={state} onStateChange={() => setChosen(repositories)} />
+    const saving = useRepositoryChoice(host, mockData, chosen, () => setChosen(repositories))
+    return <Sidebar host={host} state={state} {...saving} />
   }
   render(
     <MemoryRouter>

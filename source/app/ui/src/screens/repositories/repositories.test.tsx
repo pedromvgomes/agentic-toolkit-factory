@@ -70,7 +70,7 @@ function renderScreen({ answers = {}, repositories = null, openGitHub = async ()
   render(
     <MemoryRouter>
       <ApiProvider host={host} fetch={fetch}>
-        <Repositories host={host} state={{ repositories } as HostState} onStateChange={() => {}} />
+        <Repositories host={host} state={{ repositories } as HostState} onStateChange={() => {}} choose={async () => {}} />
       </ApiProvider>
     </MemoryRouter>,
   )
