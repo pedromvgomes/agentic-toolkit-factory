@@ -814,9 +814,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:architecture-invariant",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/server.go:3-16",
@@ -865,9 +866,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/server.go:54-64",
@@ -924,9 +926,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/server.go:54-64",
@@ -1086,9 +1089,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:architecture-invariant",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/server.go:4-16",
@@ -1136,9 +1140,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/server.go:54-64",
@@ -1196,9 +1201,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/server.go:54-64",
@@ -1256,9 +1262,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/.golangci.yml:13-23",
@@ -1306,9 +1313,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "The code as it ships reaches the scenario nowhere, or gives nobody anything by it.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/platform/serve/serve.go:144-158",
@@ -1353,13 +1361,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "ea14e917fe09f2b9c7bba4c19b5ed14e3a15e221",
-    "pass": 5,
-    "review_base": null,
-    "started": "2027-01-01T14:13:23Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "8055f080a519f985d1cede292ae2e60ec0e20bfb",
   "phase": "pr",
   "questions": [
@@ -1491,6 +1493,25 @@
       "pass": 5,
       "recorded": "2027-01-01T14:13:20Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "141d935318d3",
+        "2f052789a4de",
+        "61c62ec9357d",
+        "63adde34f270",
+        "6a2da47d21c2",
+        "b1f3de5a014d",
+        "babf628d0d30"
+      ],
+      "head_after": "ea14e917fe09f2b9c7bba4c19b5ed14e3a15e221",
+      "head_before": "ea14e917fe09f2b9c7bba4c19b5ed14e3a15e221",
+      "pass": 5,
+      "recorded": "2027-01-01T14:14:30Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
