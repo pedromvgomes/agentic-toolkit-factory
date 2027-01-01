@@ -222,7 +222,7 @@ and, in a dialog, the title of the item or pull request and what the merge gate 
 **What the panel does** (`source/app/ui/src/panel/`). It acts on the Factory through the daemon. With one
 press it answers a session's choice question, sends a pull request for fixes, and pauses or resumes
 dispatch. After a dialog it merges a pull request, queues an item, queues it again or allows it more review
-passes, and stops an Execution. A dialog reads what it acts on once. A merge sends the head commit of the
+passes, and stops an Execution. A merge and a queuing dialog read what they act on once. A merge sends the head commit of the
 inbox's entry, and nothing when the read has another, and a queuing sends the body hash of that read, so a
 server refuses a merge or a queuing of what has changed since (`contracts/rest-api`). Queuing vouches for the item's body, which the panel does not show: the dialog says
 so and links to the item on GitHub, and this is an [accepted risk](#accepted-risks). The dialog guards
