@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExecutionContext } from '@vipengele/ts-core-common/execution-context'
 import type { Host, MockChange } from '../host/index.ts'
 import type { components } from './contract.ts'
@@ -9,6 +9,12 @@ const context = (name: string) => ExecutionContext.root().newUnitOfWork(name)
 // What a person is asked to confirm stays as it was read: no interval, focus or finished action reads it
 // again, and the next time it is asked for it is read afresh.
 const readOnce = { staleTime: 'static', refetchInterval: false, gcTime: 0 } as const
+
+// For an action whose caller shows what was read once it is done: it stays pending until that is read again.
+function useReadBeforeDone(key: string) {
+  const client = useQueryClient()
+  return () => client.invalidateQueries({ queryKey: [key], exact: true })
+}
 
 export type InboxOrder = 'most_blocking' | 'oldest'
 
@@ -184,6 +190,7 @@ const pathOf = (repository: string) => {
 export function useCoverRepository() {
   const connect = useConnect()
   return useMutation({
+    onSettled: useReadBeforeDone('repositories'),
     mutationFn: async ({ repository, runsQueuedWork }: { repository: string; runsQueuedWork: boolean }) => {
       const api = await connect()
       const request = api.put('/api/v1/repositories/{owner}/{name}').path(pathOf(repository)).body({ runsQueuedWork })
@@ -195,6 +202,7 @@ export function useCoverRepository() {
 export function useUncoverRepository() {
   const connect = useConnect()
   return useMutation({
+    onSettled: useReadBeforeDone('repositories'),
     mutationFn: async (repository: string) => {
       const api = await connect()
       const request = api.delete('/api/v1/repositories/{owner}/{name}').path(pathOf(repository))
@@ -359,6 +367,7 @@ export function useSetQuietHours() {
   const connect = useConnect()
   return useMutation({
     scope: { id: 'quiet-hours' },
+    onSettled: useReadBeforeDone('notification-settings'),
     mutationFn: async (hours: components['schemas']['QuietHours'] | null) => {
       const api = await connect()
       if (hours) await api.put('/api/v1/notifications/quiet-hours').body(hours).send(context('set-quiet-hours'))

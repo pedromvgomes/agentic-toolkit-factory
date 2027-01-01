@@ -669,6 +669,30 @@ test('a dialog sends once, stays open on a refusal and is dropped with the panel
   expect(sent).toHaveLength(1)
 })
 
+test.each([
+  { name: 'closes on success', answer: () => json({}), says: undefined },
+  { name: 'shows a refusal', answer: () => refusal(409, 'stale_head', 'The head has moved on.'), says: 'The head has moved on.' },
+])('a dialog $name while the reads after it are pending', async ({ answer, says }) => {
+  acts('merge', 'Merge', pullRequest('Shown', 'head-1'))
+  const answered = globalThis.fetch
+  let reads = 0
+  vi.stubGlobal('fetch', (input: Request, init?: RequestInit) => {
+    if (sent.length === 0 || (init?.method ?? input.method ?? 'GET') !== 'GET') return answered(input, init)
+    reads += 1
+    return new Promise<Response>(() => {})
+  })
+  reply = answer
+  renderPanel()
+  await userEvent.click(await button('Merge: Item 5'))
+  await within(await dialog()).findByText('Shown')
+
+  await userEvent.click(await confirmIn('Merge'))
+
+  if (says) expect(await within(await dialog()).findByText(says)).toBeDefined()
+  else await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull()
+  await expect.poll(() => reads).toBeGreaterThan(0)
+})
+
 test('the link of a queue dialog opens the item on GitHub', async () => {
   acts('queue', 'Queue', backlogItem('Shown', 'h', [queue]))
   const { host } = renderPanel()

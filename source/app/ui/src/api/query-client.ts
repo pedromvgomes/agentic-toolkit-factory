@@ -30,7 +30,8 @@ export function createQueryClient(onRefused?: () => void): QueryClient {
   }
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),
-    mutationCache: new MutationCache({ onError, onSettled: () => client.invalidateQueries() }),
+    // The reads after an action are not returned, or the action would stay pending until the slowest one.
+    mutationCache: new MutationCache({ onError, onSettled: () => void client.invalidateQueries() }),
     defaultOptions: {
       // The daemon is on this computer, so it is called without a network too, and a failure shows at once.
       queries: { networkMode: 'always', retry: false, refetchInterval: 30_000 },
