@@ -134,6 +134,7 @@ function Content({ host, mockData }: { host: Host; mockData: boolean }) {
   const items = inbox.data?.items
   const repositories = covered.data?.repositories.filter((row) => row.covered).length
   const count = items?.length
+  const productionFailed = dispatch.isError || running.isError || queued.isError
 
   return (
     <>
@@ -174,12 +175,12 @@ function Content({ host, mockData }: { host: Host; mockData: boolean }) {
             dispatch={dispatch.data}
             running={running.data}
             queued={queued.data}
-            failed={dispatch.isError || running.isError || queued.isError}
+            failed={productionFailed}
           />
         </Tabs.Panel>
       </Tabs>
       <footer className="panel-foot">
-        <span>{lastRead(inbox, covered.isError, connection.isError)}</span>
+        <span>{lastRead(inbox, covered.isError, connection.isError || productionFailed)}</span>
         <Button variant="secondary" onClick={() => open('/settings')}>
           Settings
         </Button>

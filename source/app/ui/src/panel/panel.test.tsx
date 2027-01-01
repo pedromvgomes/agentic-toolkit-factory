@@ -65,7 +65,9 @@ beforeEach(() => {
     const url = new URL(new Request(input, init).url)
     const path = url.pathname.replace('/api/v1/', '')
     asked.push(path + url.search)
-    return json(answers[path === 'executions' ? (url.searchParams.get('status') as string) : path])
+    const answer = answers[path === 'executions' ? (url.searchParams.get('status') as string) : path]
+    // An answer given as a `Response` is sent as it stands, with its status.
+    return answer instanceof Response ? answer.clone() : json(answer)
   })
 })
 afterEach(() => {
@@ -174,6 +176,16 @@ test('each showing reads the state and the answers again', async () => {
   kept.signedIn = false
   await act(async () => void window.dispatchEvent(new Event(shownEvent)))
   expect(await screen.findByText('You are not signed in.')).toBeDefined()
+})
+
+test.each(['running', 'queued', 'dispatch'])('a failed later read of %s stops the foot saying up to date', async (read) => {
+  renderPanel()
+  expect(await screen.findByText(/^Up to date, /)).toBeDefined()
+  answers[read] = json({}, 500)
+
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+
+  expect(await screen.findByText(/^Not updated since /)).toBeDefined()
 })
 
 test('a closed panel holds nothing, and the next showing draws nothing before the state is read', async () => {
