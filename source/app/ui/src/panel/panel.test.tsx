@@ -1,0 +1,202 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { browserHost, type Host, type HostState } from '../host/index.ts'
+import { Panel, shownEvent } from './panel.tsx'
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+
+const issue = (number: number) => ({ repository: 'o/a', number, url: `https://github.com/o/a/issues/${number}` })
+const item = (id: number, type: string, since: string, more: object = {}) => ({
+  id: String(id),
+  type,
+  typeLabel: type,
+  state: 'waiting',
+  repository: 'o/a',
+  issue: issue(id),
+  title: `Item ${id}`,
+  reason: 'session is waiting',
+  since,
+  holdsUpItems: 0,
+  actions: [{ kind: 'answer', label: 'Answer', confirm: true }],
+  ...more,
+})
+const execution = (id: number, more: object = {}) => ({
+  id: String(id),
+  action: 'implement',
+  repository: 'o/a',
+  title: `Work ${id}`,
+  item: issue(id),
+  status: 'running',
+  startedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
+  ...more,
+})
+
+let answers: Record<string, unknown>
+let asked: string[]
+
+beforeEach(() => {
+  asked = []
+  answers = {
+    inbox: {
+      github: { readAt: new Date().toISOString(), reachable: true },
+      items: [
+        item(1, 'item_to_queue', '2026-12-13T00:00:00Z'),
+        item(2, 'unheard_of', '2026-12-14T00:00:00Z', { headline: 'The newest' }),
+      ],
+    },
+    running: { executions: [execution(7, { progress: { summary: 'Reading', tasks: { done: 2, total: 5 } } })] },
+    queued: {
+      executions: [
+        execution(9, { queue: { position: 2 } }),
+        execution(8, { queue: { position: 1, heldBy: { kind: 'no_lease', harness: 'codex' } } }),
+      ],
+    },
+    dispatch: {
+      slots: { total: 3, free: 2 },
+      pause: { by: 'person', reason: 'Paused by you', since: '2026-12-14T00:00:00Z' },
+      harnesses: [{ harness: 'codex', label: 'Codex', leases: { held: 1, total: 1 } }],
+    },
+    repositories: { repositories: [{ repository: 'o/a', covered: true, needsYou: 2 }] },
+    'github/connection': { status: 'connected', unavailable: [] },
+  }
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    const url = new URL(new Request(input, init).url)
+    const path = url.pathname.replace('/api/v1/', '')
+    asked.push(path + url.search)
+    return json(answers[path === 'executions' ? (url.searchParams.get('status') as string) : path])
+  })
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+/** The panel over a host on mock data, but for what `state` says. */
+function renderPanel(state: Partial<HostState> = {}, more: Partial<Host> = {}) {
+  const kept: Partial<HostState> = { mockData: true, repositories: ['o/other'], ...state }
+  const host: Host = {
+    ...browserHost(),
+    readState: async () => ({ ...(await browserHost().readState()), ...kept }),
+    connection: async () => ({ address: 'http://127.0.0.1:5000' }),
+    openScreen: vi.fn(async () => {}),
+    hidePanel: vi.fn(async () => {}),
+    openGitHub: vi.fn(async () => false),
+    ...more,
+  }
+  render(<Panel host={host} />)
+  return { host, kept }
+}
+
+const heading = (name: string) => screen.findByRole('heading', { level: 1, name })
+
+test('the inbox of every repository is listed newest first, and a known type has a button to its screen', async () => {
+  const { host } = renderPanel()
+
+  await heading('2 things need you')
+  expect(await screen.findByText('In 1 repository')).toBeDefined()
+  expect(screen.getByText('Mock data')).toBeDefined()
+  expect(asked).toContain('inbox')
+  const rows = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
+  expect(rows.map((row) => row.querySelector('.panel-name')?.textContent)).toEqual(['The newest', 'Item 1'])
+  expect(within(rows[0]).queryByRole('button')).toBeNull()
+
+  // The action asks for a confirmation, and the button only opens the window all the same.
+  await userEvent.click(within(rows[1]).getByRole('button', { name: 'Answer: Item 1' }))
+  expect(host.openScreen).toHaveBeenCalledWith('/backlog')
+})
+
+test('the head and the foot open the window', async () => {
+  const { host } = renderPanel()
+  await heading('2 things need you')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Open Factory' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+
+  expect(vi.mocked(host.openScreen).mock.calls).toEqual([[undefined], ['/settings']])
+})
+
+test('a link to GitHub that is not opened says so', async () => {
+  const { host } = renderPanel()
+
+  await userEvent.click(await screen.findByRole('link', { name: 'o/a#1' }))
+
+  expect(host.openGitHub).toHaveBeenCalledWith('https://github.com/o/a/issues/1')
+  expect((await screen.findAllByText('On mock data, GitHub is not opened.')).length).toBeGreaterThan(0)
+})
+
+test('Production lists what runs, the free slots, the pause and what is next with why it waits', async () => {
+  renderPanel()
+  await heading('2 things need you')
+  const slots = await screen.findByRole('list', { name: 'Slots' })
+  expect(within(slots).getAllByRole('listitem').map((card) => card.textContent)).toEqual([
+    '#7 Work 72/5 tasks · 5 min',
+    'Free2 queued',
+    'Free2 queued',
+  ])
+
+  await userEvent.click(screen.getByRole('tab', { name: 'Production' }))
+
+  const body = screen.getByRole('tabpanel')
+  expect(within(body).getByRole('heading', { name: 'Running · 1 of 3' })).toBeDefined()
+  expect(within(body).getByRole('progressbar', { name: 'Progress of Work 7' }).getAttribute('aria-valuenow')).toBe('2')
+  expect(within(body).getByText('2 slots free')).toBeDefined()
+  expect(within(body).getByText('Paused by you')).toBeDefined()
+  expect([...body.querySelectorAll('ol li')].map((row) => row.textContent)).toEqual([
+    'Work 8Queued · waits for a Codex lease',
+    'Work 9Queued · nothing holds it',
+  ])
+})
+
+test('more running than slots shows them all and no free card', async () => {
+  answers.dispatch = { slots: { total: 1, free: 0 }, harnesses: [] }
+  answers.running = { executions: [execution(1), execution(2)] }
+  renderPanel()
+
+  const slots = await screen.findByRole('list', { name: 'Slots' })
+
+  expect(within(slots).getAllByRole('listitem')).toHaveLength(2)
+  expect(within(slots).queryByText('Free')).toBeNull()
+})
+
+test('each showing reads the state and the answers again', async () => {
+  const { kept } = renderPanel()
+  await heading('2 things need you')
+  answers.inbox = { github: { readAt: new Date().toISOString(), reachable: true }, items: [] }
+
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+  await heading('Nothing needs you')
+
+  kept.mockData = false
+  kept.signedIn = false
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+  expect(await screen.findByText('You are not signed in.')).toBeDefined()
+})
+
+test('signed out, it offers to open Factory and nothing else', async () => {
+  renderPanel({ mockData: false, signedIn: false })
+
+  expect(await screen.findByText('You are not signed in.')).toBeDefined()
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Open Factory'])
+  expect(asked).toEqual([])
+})
+
+test.each([
+  ['a state that cannot be read', { readState: () => Promise.reject(new Error('The Factory cannot be reached.')) }],
+  ['no daemon', { connection: async () => null }],
+])('with %s it says so and offers to open Factory only', async (_, host) => {
+  renderPanel({}, host)
+
+  expect(await screen.findByText('The Factory cannot be reached.')).toBeDefined()
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Open Factory'])
+})
+
+test('Escape hides the panel', async () => {
+  const { host } = renderPanel()
+  await heading('2 things need you')
+
+  await userEvent.keyboard('{Escape}')
+
+  expect(host.hidePanel).toHaveBeenCalledOnce()
+})
