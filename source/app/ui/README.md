@@ -1,10 +1,10 @@
 # app-ui
 
-The Mac app's web UI: React on [vipengele](https://github.com/vipengele/react)'s components, built
-with Vite. The colours come from [`source/brand/palette.json`](../../brand/README.md), imported and
-not copied, but for the page's colour in `index.html`, which shows before the script runs and which the
-browser suite compares with the palette. The package is private. It needs Node 26 or later and pnpm, at the version
-`packageManager` in `package.json` names.
+The Mac app's web UI: React on [vipengele](https://github.com/vipengele/react)'s components, built with Vite.
+The colours come from [`source/brand/palette.json`](../../brand/README.md), imported and not copied, but for
+the page's colour, copied in `index.html` and `panel.html`, which shows before the script runs. The browser
+suite compares both with the palette. The package is private. It needs Node 26 or later and pnpm, at the
+version `packageManager` in `package.json` names.
 
 ## Try it on a Mac
 
