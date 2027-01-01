@@ -52,12 +52,16 @@ func requireLinter(t *testing.T) {
 func TestDepguardRefusesAnImportThatCrosses(t *testing.T) {
 	requireLinter(t)
 	for name, crossing := range map[string]struct{ importer, imported string }{
-		"a layer":                  {"internal/api/version/controller", "internal/api/version/repository"},
-		"a layer upwards":          {"internal/api/version/repository", "internal/api/version/service"},
-		"a layer through helpers":  {"internal/api/version", "internal/api/version/gateway"},
-		"a service":                {"internal/api/version/service", "internal/sessions"},
-		"a service from a command": {"cmd/sessions", "internal/githubsync"},
-		"a service from platform":  {"internal/platform/serve", "internal/api"},
+		"a layer":                     {"internal/api/version/controller", "internal/api/version/repository"},
+		"a layer upwards":             {"internal/api/version/repository", "internal/api/version/service"},
+		"a layer through helpers":     {"internal/api/version", "internal/api/version/gateway"},
+		"a service":                   {"internal/api/version/service", "internal/sessions"},
+		"a service from a command":    {"cmd/sessions", "internal/githubsync"},
+		"a service from platform":     {"internal/platform/serve", "internal/api"},
+		"a controller from a service": {"internal/api/version/service", "internal/api/version/controller"},
+		"a repository from a gateway": {"internal/api/version/gateway", "internal/api/version/repository"},
+		"sessions from api":           {"internal/api", "internal/sessions"},
+		"api from github-sync":        {"internal/githubsync", "internal/api"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			output, err := lint(t, crossing.importer, crossing.imported)
