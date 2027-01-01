@@ -13,14 +13,16 @@ import (
 	"go.vipengele.org/httpserver/openapi"
 )
 
-// Mock holds the inbox and the notification settings the mock server answers, seeded from the cases
-// and changed only in memory. It is safe for concurrent use.
+// Mock holds the inbox, the stations and the notification settings the mock server answers, seeded
+// from the cases and changed only in memory. It is safe for concurrent use.
 type Mock struct {
 	// cases answer every operation, those of the state from the state.
 	cases *openapi.Cases
 	// github is when the inbox says GitHub was read, and covered the repositories of listRepositories.
 	github  json.RawMessage
 	covered []string
+	// stations are those of the work of every repository.
+	stations []Station
 
 	mu sync.Mutex
 	// items end with the added ones, newest last.
@@ -214,7 +216,16 @@ func (m *Mock) seed(ctx context.Context, written *openapi.Cases) error {
 		for _, row := range covered.Repositories {
 			m.covered = append(m.covered, row.Repository)
 		}
+		var summary struct {
+			Stations []Station `json:"stations"`
+		}
+		if _, err := general(ctx, written, "/api/v1/summary", &summary); err != nil {
+			return err
+		}
+		m.stations = summary.Stations
 		handlers["getInbox"] = m.answerInbox
+		handlers["getSummary"] = changed(written, m.narrowStations)
+		handlers["listExecutions"] = changed(written, filterExecutions)
 		handlers["listRepositories"] = changed(written, m.countRepositories)
 		for _, operation := range []string{"getBacklog", "listDeferredFindings", "listPullRequests"} {
 			handlers[operation] = changed(written, m.replaceElsewhere)
@@ -250,6 +261,9 @@ func general(ctx context.Context, cases *openapi.Cases, path string, body any) (
 
 func (m *Mock) answerInbox(_ context.Context, req *openapi.Request[any]) (*openapi.Response[any], error) {
 	items, left := m.narrow(chosenIn(req))
+	if req.Query["order"] == "oldest" {
+		slices.SortStableFunc(items, func(a, b Item) int { return a.Since.Compare(b.Since) })
+	}
 	return &openapi.Response[any]{Body: inbox{GitHub: m.github, Items: items, Elsewhere: left}}, nil
 }
 
@@ -335,6 +349,57 @@ func (m *Mock) countRepositories(_ *openapi.Request[any], body map[string]json.R
 	}
 	var err error
 	body["repositories"], err = json.Marshal(rows)
+	return err
+}
+
+// narrowStations sets the stations of body to those of the chosen repositories. Each counts its
+// crates, and build those that are running.
+func (m *Mock) narrowStations(req *openapi.Request[any], body map[string]json.RawMessage) error {
+	chosen := chosenIn(req)
+	stations := make([]Station, 0, len(m.stations))
+	for _, station := range m.stations {
+		kept := Station{Station: station.Station, Crates: []Crate{}}
+		for _, crate := range station.Crates {
+			if len(chosen) > 0 && !slices.Contains(chosen, any(crate.Repository)) {
+				continue
+			}
+			kept.Crates = append(kept.Crates, crate)
+			if station.Station != "build" || crate.State == "running" {
+				kept.Count++
+			}
+		}
+		stations = append(stations, kept)
+	}
+	var err error
+	body["stations"], err = json.Marshal(stations)
+	return err
+}
+
+// filterExecutions keeps the executions of body that have one of the statuses and one of the
+// repositories asked for. A filter that is absent keeps every one.
+func filterExecutions(req *openapi.Request[any], body map[string]json.RawMessage) error {
+	var executions []json.RawMessage
+	if err := json.Unmarshal(body["executions"], &executions); err != nil {
+		return err
+	}
+	statuses, _ := req.Query["status"].([]any)
+	chosen := chosenIn(req)
+	kept := []json.RawMessage{}
+	for _, execution := range executions {
+		var row struct {
+			Repository string `json:"repository"`
+			Status     string `json:"status"`
+		}
+		if err := json.Unmarshal(execution, &row); err != nil {
+			return err
+		}
+		if (len(statuses) == 0 || slices.Contains(statuses, any(row.Status))) &&
+			(len(chosen) == 0 || slices.Contains(chosen, any(row.Repository))) {
+			kept = append(kept, execution)
+		}
+	}
+	var err error
+	body["executions"], err = json.Marshal(kept)
 	return err
 }
 

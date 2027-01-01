@@ -1,5 +1,5 @@
-# A list has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Every other filter,
-# and every order, is accepted and ignored. Every id of getExecution opens exec-358.
+# The list is filtered by repository and status. Every other filter is accepted and ignored. Every id
+# of getExecution opens exec-358.
 - operation: listExecutions
   response:
     body:
@@ -219,34 +219,6 @@
           queuedAt: '2026-12-12T09:00:00Z'
           startedAt: '2026-12-12T09:01:00Z'
           endedAt: '2026-12-12T09:20:00Z'
-
-- operation: listExecutions
-  request:
-    query:
-      repository:
-        - pedromvgomes/agentic-toolkit-factory
-  response:
-    body:
-      executions:
-        - id: exec-plan-start
-          action: plan
-          repository: pedromvgomes/agentic-toolkit-factory
-          title: Start an Execution from the apps
-          workId: work-plan-start
-          startedBy: person
-          status: waiting
-          harnesses:
-            - claude
-          queuedAt: '2026-12-14T08:48:00Z'
-          startedAt: '2026-12-14T08:49:00Z'
-          waitingFor:
-            kind: mock
-            since: '2026-12-14T09:18:00Z'
-          progress:
-            summary: Checking the screen that starts an Execution
-            decisions:
-              settled: 5
-              left: 0
 
 - operation: startExecution
   response:

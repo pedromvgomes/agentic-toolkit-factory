@@ -1,5 +1,6 @@
-# The summary has a case for the repository pedromvgomes/agentic-toolkit-factory alone. Any other
-# choice of repositories is accepted and ignored.
+# The stations of every answer are the general case's, narrowed to the chosen repositories. The
+# other totals are those of the case for the repository pedromvgomes/agentic-toolkit-factory when it
+# alone is chosen, and those of the general case otherwise.
 - operation: getSummary
   response:
     body:

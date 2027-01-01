@@ -1,5 +1,5 @@
 # The inbox the mock starts with, most blocking first. Every choice of repositories and what waits
-# elsewhere are worked out from it, and every order is accepted and ignored.
+# elsewhere are worked out from it, and so is the order by age.
 - operation: getInbox
   response:
     body:
