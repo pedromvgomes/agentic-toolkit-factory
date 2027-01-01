@@ -83,11 +83,11 @@ function Row({
   const route = entryOf(item)
   const [action, ...further] = item.actions
   const ref = item.pullRequest ?? item.issue
-  const title = item.headline ?? item.title
-
   const executionId = item.type === 'decision_to_make' ? item.executionId : undefined
   const asked = useExecution(executionId).data?.question
   const question = asked?.kind === 'question' ? asked : undefined
+  // The words come from the read that gives the options and their id, or a press answers a question the row does not show.
+  const title = question?.text ?? item.headline ?? item.title
   const answer = useAnswerQuestion()
   const sendAnswer = useSend(answer)
 

@@ -363,17 +363,28 @@ test('a choice question offers its options, the recommended one marked, and one 
   asks()
   const { host } = renderPanel()
 
-  const no = await button('No: Item 3')
+  const no = await button('No: Which?')
   expect(screen.queryByRole('button', { name: 'Answer: Item 3' })).toBeNull()
-  await userEvent.click(await button('Answer in the window…: Item 3'))
+  await userEvent.click(await button('Answer in the window…: Which?'))
   expect(host.openScreen).toHaveBeenCalledWith('/detailing')
   expect(sent).toEqual([])
 
-  expect((await button('Yes (recommended): Item 3')).textContent).toBe('Yes (recommended)')
+  expect((await button('Yes (recommended): Which?')).textContent).toBe('Yes (recommended)')
   await userEvent.click(no)
 
   expect(sent).toEqual([['PUT', 'executions/exec-3/questions/q-1/answer', { option: 0 }]])
   await expect.poll(() => asked.filter((path) => path === 'inbox').length).toBe(2)
+})
+
+test('a row that offers options shows the words of the question they answer, not those of the entry', async () => {
+  asks('question', { headline: 'An older question' })
+  renderPanel()
+
+  await button('No: Which?')
+
+  const row = within(screen.getByRole('tabpanel')).getByRole('listitem')
+  expect(row.querySelector('.panel-name')?.textContent).toBe('Which?')
+  expect(screen.queryByText('An older question')).toBeNull()
 })
 
 test.each([
@@ -393,8 +404,8 @@ test('while an answer is sent, no option sends another', async () => {
   const pending = Promise.withResolvers<Response>()
   reply = () => pending.promise
   renderPanel()
-  const no = await button('No: Item 3')
-  const yes = await button('Yes (recommended): Item 3')
+  const no = await button('No: Which?')
+  const yes = await button('Yes (recommended): Which?')
 
   // Both presses come before anything is drawn again.
   await act(async () => {
@@ -441,7 +452,7 @@ test.each([
   reply = () => refusal(409, code, detail)
   const { host } = renderPanel()
 
-  await userEvent.click(await button('No: Item 3'))
+  await userEvent.click(await button('No: Which?'))
 
   const alert = (await screen.findByText(detail)).closest('[role="alert"]') as HTMLElement
   await userEvent.click(within(alert).getByRole('button', { name: 'Settings' }))
