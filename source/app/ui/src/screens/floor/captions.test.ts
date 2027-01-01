@@ -129,6 +129,12 @@ const cases: Case[] = [
     read: { items: [risky, item('pr_to_merge')] },
     says: ['Ready to merge', '1 is high risk'],
   },
+  {
+    name: 'an ordinary merge is ready',
+    station: 'merge',
+    read: { items: [item('pr_to_merge')] },
+    says: ['Ready to merge', undefined],
+  },
   { name: 'nothing is ready', station: 'merge', read: { mergedToday: 5 }, says: ['Nothing to merge', '5 merged today'] },
   { name: 'nothing is ready, and the merged are unread', station: 'merge', says: ['Nothing to merge', undefined] },
 ]

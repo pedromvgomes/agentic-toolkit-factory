@@ -46,7 +46,11 @@ test.each([
 
 test.each([
   { since: new Date(2026, 11, 14, 9, 14), age: '12 min' },
+  { since: new Date(2026, 11, 14, 8, 27), age: '59 min' },
+  { since: new Date(2026, 11, 14, 8, 26), age: '1 h' },
   { since: new Date(2026, 11, 14, 7, 0), age: '2 h' },
+  { since: new Date(2026, 11, 13, 9, 27), age: '23 h' },
+  { since: new Date(2026, 11, 13, 9, 26), age: '1 day' },
   { since: new Date(2026, 11, 13, 9, 0), age: '1 day' },
   { since: new Date(2026, 11, 11, 9, 0), age: '3 days' },
   { since: new Date(2026, 11, 14, 9, 30), age: '0 min' },

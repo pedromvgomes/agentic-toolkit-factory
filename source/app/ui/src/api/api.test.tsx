@@ -71,7 +71,7 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   {
     name: 'the inbox oldest first',
     hook: () => useInbox(['a'], true, 'oldest'),
-    path: '/api/v1/inbox?repository=a&order=oldest',
+    path: `/api/v1/inbox?${new URLSearchParams({ repository: 'a', order: 'oldest' })}`,
   },
   { name: 'the covered repositories', hook: () => useCoveredRepositories(), path: '/api/v1/repositories' },
   { name: 'the summary', hook: () => useSummary(['a']), path: '/api/v1/summary?repository=a' },

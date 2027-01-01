@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { ApiProvider } from '../../api/provider.tsx'
+import { useInbox } from '../../api/queries.ts'
 import { browserHost, type HostState } from '../../host/index.ts'
 import { AppWindow } from '../../window/app-window.tsx'
 import { shownTime } from '../../window/shown-time.ts'
@@ -72,6 +73,8 @@ interface Setup {
   kept?: string[] | null
   /** By the end of the address, with or without its query: `inbox`, `inbox?…` or `repositories`. */
   answers?: Record<string, Answer>
+  /** Shown before the window. */
+  beside?: ReactNode
 }
 
 function Address() {
@@ -79,7 +82,7 @@ function Address() {
 }
 
 /** The window on the floor, over a daemon that gives these answers. */
-function renderFloor({ kept = null, answers = {} }: Setup = {}) {
+function renderFloor({ kept = null, answers = {}, beside }: Setup = {}) {
   let chosen = kept
   const host = {
     ...browserHost(),
@@ -115,6 +118,7 @@ function renderFloor({ kept = null, answers = {} }: Setup = {}) {
   render(
     <MemoryRouter initialEntries={['/floor']}>
       <ApiProvider host={host} fetch={fetch}>
+        {beside}
         <Harness />
         <Address />
       </ApiProvider>
@@ -253,6 +257,18 @@ test('⌘N opens New work while the floor is shown, and not from another screen'
   expect(address()).toBe('/usage')
 })
 
+test('only N with ⌘ alone is taken from the window', async () => {
+  renderFloor()
+  await heading('2 things need you')
+
+  // fireEvent answers false when the event's default action was prevented.
+  expect(fireEvent.keyDown(window, { key: 'Meta', metaKey: true })).toBe(true)
+  expect(fireEvent.keyDown(window, { key: 'm', metaKey: true })).toBe(true)
+  expect(address()).toBe('/floor')
+  expect(fireEvent.keyDown(window, { key: 'n', metaKey: true })).toBe(false)
+  expect(address()).toBe('/new-work')
+})
+
 const elsewhere = { needsYou: 13, mostBlocking: item(9, { typeLabel: 'Decision to make' }) }
 const narrowedInbox = (waiting: object[]) => () =>
   json(inbox({ items: items(1), elsewhere: { ...elsewhere, repositories: waiting } }))
@@ -320,6 +336,16 @@ test('what waits in several repositories elsewhere is counted by repositories', 
   expect(await screen.findByText('13 more need you in 2 repositories')).toBeDefined()
 })
 
+test('a repository where nothing waits is not counted among those elsewhere', async () => {
+  const rows = [
+    { repository: 'o/a', needsYou: 13 },
+    { repository: 'o/c', needsYou: 0 },
+  ]
+  renderFloor({ kept: ['o/b'], answers: { 'inbox?repository=o/b': narrowedInbox(rows) } })
+
+  expect(await screen.findByText('13 more need you in a')).toBeDefined()
+})
+
 test('until the inbox answers the heading is "Floor" and the list says it is reading', async () => {
   renderFloor({ answers: { inbox: never } })
 
@@ -359,6 +385,14 @@ test('six stations show their counts, and their crates by state', async () => {
   expect(main().getAllByRole('group', { name: /^(New work|Detailing|Backlog|Build|Review|Merge)$/ })).toHaveLength(6)
   expect(cratesOf(await group('Detailing'))).toEqual(['Work 1, waiting', 'Work 2, idle'])
   expect((await group('Detailing')).querySelector('.floor-crate-waiting')?.textContent).toBe('!')
+})
+
+test('free slots stand before what has stopped when nothing runs', async () => {
+  const stations = [station('build', [crate('stopped', 4)], 0)]
+  renderFloor({ answers: { summary: () => json({ ...summary(), stations }) } })
+
+  const build = await group('Build')
+  await waitFor(() => expect(cratesOf(build)).toEqual(['Free slot', 'Work 4, stopped']))
 })
 
 test('the captions are written from the inbox, the summary, dispatch and what was merged', async () => {
@@ -409,6 +443,28 @@ test('a narrowed floor says what runs elsewhere, with the capacity of all reposi
       '2 items run in a. 1 slot free. Claude holds 2 of 3 leases, Codex 0 of 1.',
     ),
   )
+})
+
+test('without a harness the capacity is the slots alone', async () => {
+  renderFloor({ answers: { dispatch: () => json({ ...dispatch, harnesses: [] }) } })
+
+  expect((await panel().findByText(/slot free/)).textContent).toBe('1 slot free.')
+})
+
+test('a narrowed floor reads again what runs elsewhere', async () => {
+  const { answers } = renderFloor({
+    kept: ['o/b'],
+    answers: {
+      'executions?repository=o/b&status=running': executions(),
+      'executions?status=running': executions(execution('one', 'o/a')),
+    },
+  })
+  expect(await panel().findByText(/^1 item runs in a\./)).toBeDefined()
+  answers['executions?status=running'] = executions(execution('one', 'o/a'), execution('two', 'o/a'))
+
+  act(() => void window.dispatchEvent(new Event('focus')))
+
+  expect(await panel().findByText(/^2 items run in a\./)).toBeDefined()
 })
 
 test('a section whose read fails says so, and the captions that need it are left out', async () => {
@@ -518,7 +574,10 @@ const quiet = (deferredFindings: object) => () =>
   json({
     ...summary(),
     deferredFindings,
-    stations: [station('build', [crate('running', 1), crate('stopped', 2)]), station('review', [crate('running', 3)])],
+    stations: [
+      station('build', [crate('running', 1), crate('stopped', 2), crate('stopped', 4)]),
+      station('review', [crate('running', 3)]),
+    ],
   })
 
 test('when the banner goes after its focused button was blurred with the window, the focus is not lost', async () => {
@@ -545,6 +604,34 @@ test('when the banner goes after the focus was clicked away, the focus is not pu
   act(() => void window.dispatchEvent(new Event('focus')))
 
   await heading('2 things need you')
+  expect(document.activeElement).toBe(document.body)
+})
+
+/** A part of the window that takes the focus in the same update in which GitHub answers again. */
+function TakesFocus() {
+  const reachable = useInbox().data?.github.reachable
+  const input = useRef<HTMLInputElement>(null)
+  useLayoutEffect(() => {
+    if (reachable) input.current?.focus()
+  }, [reachable])
+  return <input aria-label="Takes focus" ref={input} />
+}
+
+test('when the focus moves out of the floor as the banner goes, a later update does not pull it back', async () => {
+  const { answers } = renderFloor({ answers: { inbox: offlineInbox() }, beside: <TakesFocus /> })
+  const again = await main().findByRole('button', { name: 'Try again' })
+  again.focus()
+  answers.inbox = () => json(inbox())
+  act(() => void window.dispatchEvent(new Event('focus')))
+  await heading('2 things need you')
+  const input = screen.getByRole('textbox', { name: 'Takes focus' })
+  expect(document.activeElement).toBe(input)
+
+  input.blur()
+  answers.inbox = () => json(inbox({ items: items(3) }))
+  act(() => void window.dispatchEvent(new Event('focus')))
+
+  await heading('3 things need you')
   expect(document.activeElement).toBe(document.body)
 })
 
