@@ -331,7 +331,7 @@ CI does not prove how the panel behaves. These use CI's build, on mock data.
 11. **Escape with a dialog.** With a dialog open, Esc closes the dialog and the panel stays open, and a second
     Esc closes the panel. With a dialog open, click elsewhere: the panel closes, and opened again it shows no
     dialog and the entry is still there.
-12. **Acting.** Answering a question, confirming a merge or a queuing, and "Send for fixes" each take the entry
+12. **Acting.** Answering a question, confirming a merge or a queuing, and "Have it fixed" each take the entry
     away and lower the count. A confirmed "Stop" takes the Execution out of "Running" and frees its slot.
     "Pause dispatch" shows "Paused", and "Resume dispatch" takes it away. "Start over", under the "Mock data"
     label of the window, brings everything back.

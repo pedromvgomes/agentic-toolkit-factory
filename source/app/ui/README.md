@@ -46,7 +46,7 @@ action is done without opening the entry:
 | Action | Dialog |
 |---|---|
 | an option of a session's choice question. "Answer in the window…" opens the window | no |
-| "Send for fixes" on a stopped pull request | no |
+| "Have it fixed" on a stopped pull request | no |
 | "Pause dispatch" and "Resume dispatch", on Production | no |
 | a merge or a release's review, when the entry's action asks to be confirmed | yes |
 | "Queue", "Queue again" and "Allow N more passes" | yes |
