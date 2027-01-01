@@ -88,6 +88,15 @@ func TestAnArrivalStandsOnceAtItsStation(t *testing.T) {
 			t.Errorf("no crate %q in %v", want, added)
 		}
 	}
+	// An arrival stands among the crates in the contract's order, not after them.
+	for _, pair := range [][2]string{
+		{"detailing: Fan-in of Go declarations across modules", "detailing: " + arrivals[0].Title},
+		{"review: " + arrivals[3].Title, "review: Add the collector's loopback receiver"},
+	} {
+		if i := slices.Index(added, pair[0]); i < 0 || i+1 == len(added) || added[i+1] != pair[1] {
+			t.Errorf("%q does not stand right before %q in %v", pair[0], pair[1], added)
+		}
+	}
 	change(t, server, arrival)
 	if got := crates(t, server); len(got) != len(seeded)+len(arrivals) || !slices.Equal(got, added) {
 		t.Errorf("work that has a crate gets another: %v", got)

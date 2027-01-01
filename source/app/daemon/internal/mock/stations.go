@@ -1,6 +1,11 @@
 package mock
 
-import "slices"
+import (
+	"cmp"
+	"math"
+	"slices"
+	"strings"
+)
 
 // stationOf is the station each type of item stands at, as entryOf of the web UI's window/counts.ts
 // has it. A type that is absent stands at none.
@@ -60,6 +65,32 @@ func (m *Mock) addCrate(item Item) {
 		State: item.State, Repository: item.Repository, Title: item.Title,
 		Issue: item.Issue, PullRequest: item.PullRequest, ExecutionID: item.ExecutionID,
 	})
+	slices.SortStableFunc(m.stations[i].Crates, compareCrates)
+}
+
+// crateStates is the order of the states of the crates at a station.
+var crateStates = []string{"waiting", "running", "ready", "idle", "stopped"}
+
+// compareCrates is the order of the contract: state, repository, number, then the Execution among the
+// crates with no number.
+func compareCrates(a, b Crate) int {
+	return cmp.Or(
+		cmp.Compare(slices.Index(crateStates, a.State), slices.Index(crateStates, b.State)),
+		strings.Compare(a.Repository, b.Repository),
+		cmp.Compare(crateNumber(a), crateNumber(b)),
+		strings.Compare(a.ExecutionID, b.ExecutionID),
+	)
+}
+
+// crateNumber is the number a crate is ordered by, which puts a crate with none last.
+func crateNumber(crate Crate) int {
+	switch {
+	case crate.PullRequest != nil:
+		return crate.PullRequest.Number
+	case crate.Issue != nil:
+		return crate.Issue.Number
+	}
+	return math.MaxInt
 }
 
 // removeCrates takes the crates gone reports off the stations. The caller holds mu.
