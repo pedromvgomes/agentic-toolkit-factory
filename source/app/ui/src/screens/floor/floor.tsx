@@ -48,11 +48,21 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [navigate])
 
+  function focusNewWork() {
+    root.current?.querySelector<HTMLButtonElement>('.floor-new-work')?.focus()
+  }
+
   async function showAll() {
     await host.setRepositories(null, state.mockData)
     onStateChange()
     // The box goes with its button, so the focus moves to the top of the screen.
-    root.current?.querySelector<HTMLButtonElement>('.floor-new-work')?.focus()
+    focusNewWork()
+  }
+
+  function showMostBlocking() {
+    setOrder('most_blocking')
+    // The button goes once pressed, so the focus moves to the top of the screen.
+    focusNewWork()
   }
 
   const data = inbox.data
@@ -132,7 +142,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
                     {/* The list holds the order control, so a failed read of another order needs its own way back. */}
                     {order !== 'most_blocking' && ' '}
                     {order !== 'most_blocking' && (
-                      <Button variant="secondary" onClick={() => setOrder('most_blocking')}>
+                      <Button variant="secondary" onClick={showMostBlocking}>
                         Most blocking first
                       </Button>
                     )}

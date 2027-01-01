@@ -223,6 +223,7 @@ test('when the first "Oldest first" read fails, "Most blocking first" leads back
 
   await userEvent.click(await main().findByRole('button', { name: 'Most blocking first' }))
 
+  expect(document.activeElement).toBe(main().getByRole('button', { name: 'New work' }))
   await waitFor(() => expect(titles()).toEqual(['Thing 1', 'Thing 2']))
   expect(main().queryByRole('alert')).toBeNull()
 })
