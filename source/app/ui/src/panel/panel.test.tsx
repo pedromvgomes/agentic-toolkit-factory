@@ -248,6 +248,33 @@ test('a state still being read when the panel closes is dropped', async () => {
   expect(asked).toEqual([])
 })
 
+test('an older read that answers after a newer one is dropped', async () => {
+  const state = { ...(await browserHost().readState()), mockData: false }
+  const older = Promise.withResolvers<HostState>()
+  const readState = vi
+    .fn<Host['readState']>()
+    .mockReturnValueOnce(older.promise)
+    .mockResolvedValue({ ...state, signedIn: false })
+  renderPanel({}, { readState })
+  await tellPage(true)
+
+  await act(async () => older.reject(new Error('The Factory cannot be reached.')))
+
+  expect(screen.getByRole('status').textContent).toBe('You are not signed in.')
+})
+
+test('a read that succeeds after a failed one takes the failure away', async () => {
+  const readState = vi
+    .fn(async () => ({ ...(await browserHost().readState()), mockData: true }))
+    .mockRejectedValueOnce(new Error('The Factory cannot be reached.'))
+  renderPanel({}, { readState })
+  expect(await screen.findByText('The Factory cannot be reached.')).toBeDefined()
+
+  await tellPage(true)
+
+  await heading('2 things need you')
+})
+
 test('signed out, it offers to open Factory and nothing else', async () => {
   renderPanel({ mockData: false, signedIn: false })
 

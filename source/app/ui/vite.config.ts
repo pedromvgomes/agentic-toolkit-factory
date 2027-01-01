@@ -1,4 +1,3 @@
-import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { configDefaults, defineConfig } from 'vitest/config'
 
@@ -9,7 +8,7 @@ export default defineConfig({
   // The window's page and the menu bar panel's.
   build: {
     rolldownOptions: {
-      input: [resolve(import.meta.dirname, 'index.html'), resolve(import.meta.dirname, 'panel.html')],
+      input: ['index.html', 'panel.html'],
     },
   },
   server: {
