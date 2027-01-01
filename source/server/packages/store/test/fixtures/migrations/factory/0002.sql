@@ -1,4 +1,0 @@
-DROP TABLE dropped;
-ALTER TABLE steps_new RENAME TO steps;
-ALTER TABLE attempts RENAME TO strays;
-CREATE TABLE orphans (id INTEGER PRIMARY KEY);
