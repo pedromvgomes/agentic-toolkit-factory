@@ -255,16 +255,219 @@
       "severity": "AMBER",
       "test": "TestDepguardRefusesAnImportThatCrosses",
       "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:architecture-invariant",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "README.md:21",
+        "source/server/internal/api/server.go:54-59",
+        "docs/adr/0011-the-worker-is-layered-and-reusable-code-comes-from-vipengele.md:16-17",
+        "docs/adr/0028-the-server-is-go.md:14-19",
+        "docs/ARCHITECTURE.md:53-58",
+        "source/server/.golangci.yml:27-43"
+      ],
+      "finding": {
+        "category": "correctness:architecture-invariant",
+        "failure_scenario": "A later change adds a store for api, github-sync and sessions, as the README's design describes. It lets api write the copy of GitHub's data, or has internal/api/server.go call a repository directly. At the base, packages/store/test/tables.test.ts and the dependency-cruiser rules failed such a change. Now no document states the rule and no depguard rule or test refuses it, so two services can write the same table unnoticed.\n\nHave the owner confirm the removal. Either keep the language-independent rules (one writer per table, only github-sync writes the GitHub copy, only repositories call a database) as invariants, or list them in ADR 0028 as withdrawn until #225 settles storage.",
+        "fingerprint": "6a2da47d21c2",
+        "issue": "The change rewrites the server's invariants rather than only translating them to Go, which review-notes/architecture.md says the owner must confirm. The base document says every migrated table has one writer, github-sync alone writes GITHUB_DB, a service imports only its own writes, only the store calls a database, and only the entry point wires repositories and gateways. All of these are deleted, along with the tests that enforced them. ADR 0028 says only that the layer rule and the maintainer-only deploy rule hold, and it does not name the data-ownership rules as dropped.",
+        "origin": "introduced",
+        "path": "docs/ARCHITECTURE.md",
+        "reviewed_head": "14d7c20ae219cc1ccc05d6e756b868f99cafe273",
+        "roots": [
+          5116488647
+        ],
+        "severity": "AMBER",
+        "start_line": 59
+      },
+      "fingerprint": "6a2da47d21c2",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "data",
+      "issue": null,
+      "line": 59,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "No storage code exists, so nothing can write a table twice.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "docs/ARCHITECTURE.md",
+      "reachable_by": null,
+      "reason": "The server has no store, table, repository or gateway for the dropped data-ownership rules to govern; ADR 0011 still states the per-domain table rule.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:threat-model",
+      "commit": "0f747bebbffa7429119f97745029457a741065bb",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:threat-model",
+        "failure_scenario": "Google withdraws a compromised signing key while a long-running api holds it in cache. Whoever has that key signs a token for the allowed email and client ID. RemoteKeySet verifies it from the cache without refetching, so the forger is admitted until another token names an unknown key id or the process restarts. Separately, anyone who reaches the port can send RS256 tokens with random key ids in sequence, and each one triggers an outbound fetch to Google.\n\nHave the owner confirm the risk, and narrow its condition to hold only while api is not deployed beyond loopback, so that #225 has to revisit it (for example with a maximum key age and a minimum refetch interval).",
+        "fingerprint": "7226c6617b06",
+        "issue": "The change adds a new accepted risk to the threat model, which review-notes/threat-model.md says the owner must confirm. It accepts three things: a Google signing key keeps verifying after Google withdraws it, until an unknown key id arrives or the process restarts; any unauthenticated caller who reaches api can make it call Google; and a token is taken up to five minutes before its not-before time. The base document accepted none of these. The stated condition is only that go-oidc is used, so the acceptance also covers a future publicly reachable server, not just the loopback development server that exists today.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "14d7c20ae219cc1ccc05d6e756b868f99cafe273",
+        "roots": [
+          5116488653
+        ],
+        "severity": "AMBER",
+        "start_line": 353
+      },
+      "fingerprint": "7226c6617b06",
+      "fix_files": [
+        "docs/THREAT_MODEL.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 353,
+      "loses": "The maintainer: the accepted-risk row settles in advance a risk to an api that others can reach.",
+      "needs": [
+        {
+          "condition": "For the forged sign-in, somebody holds a Google signing key that Google has withdrawn while api still caches it",
+          "line": "source/server/internal/api/auth.go:53"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "source/server/internal/platform/serve/serve.go:57",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "docs only: the accepted-risk row in docs/THREAT_MODEL.md",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "security:accepted-risk",
+      "commit": "0f747bebbffa7429119f97745029457a741065bb",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "security:accepted-risk",
+        "failure_scenario": "(a) `api` runs with Google's key K cached, and Google withdraws K because it leaked. `newGoogleSignIn` (source/server/internal/api/auth.go:42-59) builds one `oidc.NewRemoteKeySet` for the life of the program and sets no expiry. Somebody holding K sends `Authorization: Bearer <token signed with K, aud = a configured client ID, email = APP_ALLOWED_EMAIL>`. The cached K verifies it, so no refetch happens and the caller is admitted as the allowed account. This lasts until another token arrives with an unknown key. (b) Anybody who reaches the port sends a series of RS256 JWTs with Google's issuer and random `kid` values. Each reaches `g.verifier.Verify` from the Authorization header in `Authenticate`, misses the cache and causes another request to Google. Concurrent ones share a request, but sequential ones have no cooldown.\n\nHave the owner confirm the row explicitly. If it stays, add a condition to \"Holds as long as\", such as `api` serving only its version or being reachable only on loopback, so it is reconsidered before a deployment (#225) or before the first operation that acts on GitHub. Otherwise, replace the remote key set periodically so that a withdrawn key ages out.",
+        "fingerprint": "63adde34f270",
+        "issue": "The change adds a newly accepted risk to the threat model, which the owner has to confirm under review-notes/threat-model.md. It loosens the token check in three ways. (1) A Google signing key that Google withdraws stays valid in `api` until some token names an unknown key or the process restarts, with no maximum age. (2) Any caller without a sign-in can make `api` send a request to Google for its keys. (3) Tokens are accepted up to five minutes before their not-before time. None of these is accepted in the base threat model. An unauthenticated caller gains only the outbound fetches. Accepting a withdrawn key helps only somebody who already holds that Google private key, and `api` currently serves only its version. The row is not limited to that state, so it will also cover the operations that act on GitHub once they are served.",
+        "origin": "introduced",
+        "path": "docs/THREAT_MODEL.md",
+        "reviewed_head": "14d7c20ae219cc1ccc05d6e756b868f99cafe273",
+        "roots": [
+          5116488655
+        ],
+        "severity": "AMBER",
+        "start_line": 353
+      },
+      "fingerprint": "63adde34f270",
+      "fix_files": [
+        "docs/THREAT_MODEL.md"
+      ],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 353,
+      "loses": "The maintainer: the accepted-risk row settles in advance a risk to an api that others can reach.",
+      "needs": [
+        {
+          "condition": "For the forged sign-in, somebody holds a Google signing key that Google has withdrawn while api still caches it",
+          "line": "source/server/internal/api/auth.go:53"
+        }
+      ],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 2,
+      "path": "docs/THREAT_MODEL.md",
+      "reachable_by": "source/server/internal/platform/serve/serve.go:57",
+      "reason": "",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "docs only: the accepted-risk row in docs/THREAT_MODEL.md",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/server/internal/platform/serve/serve.go:138-141",
+        "source/server/internal/platform/serve/serve.go:144-158",
+        "source/server/internal/platform/serve/serve_test.go:122-152"
+      ],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Someone removes or moves the goroutine's `defer end()`. Every test still passes. In use, when the [::1] listener's Serve returns an error, serveAll blocks on the second receive while 127.0.0.1 keeps serving. The process stays up, dev-server's kill -0 loop sees nothing wrong, and [::1]:8787 is free for another program to take and receive the app's ID token.\n\nAdd a test that closes one of the two listeners while serving and asserts that serveAll returns an error and the other address stops answering. Add one where build fails and both listeners must be closed.",
+        "fingerprint": "babf628d0d30",
+        "issue": "serveAll promises that when one listener fails the others end too, so a program never keeps running with one of its addresses dead. No test covers this. TestServeAllServesEachListenerUntilItsContextEnds only cancels the outer context, so it passes whether or not the failure path works. The path where build fails and the listeners must be closed is also untested.",
+        "origin": "introduced",
+        "path": "source/server/internal/platform/serve/serve.go",
+        "reviewed_head": "14d7c20ae219cc1ccc05d6e756b868f99cafe273",
+        "roots": [
+          5116488658
+        ],
+        "severity": "AMBER",
+        "start_line": 152
+      },
+      "fingerprint": "babf628d0d30",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "security",
+      "issue": null,
+      "line": 152,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "The scenario needs somebody to remove a line; nothing triggers it as it ships.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 2,
+      "path": "source/server/internal/platform/serve/serve.go",
+      "reachable_by": null,
+      "reason": "serveAll does what it promises: each goroutine defers end(), and a failed build closes every listener. The finding is about uncovered cases.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
     }
   ],
   "max": 5,
-  "open": {
-    "head": "14d7c20ae219cc1ccc05d6e756b868f99cafe273",
-    "pass": 2,
-    "review_base": "6ec4d0550eb1b559edda5a34ffca40d67b6da589",
-    "started": "2027-01-01T12:19:04Z",
-    "step": "pass"
-  },
+  "open": null,
   "origin_base": "8055f080a519f985d1cede292ae2e60ec0e20bfb",
   "phase": "pr",
   "steps": [
@@ -283,6 +486,24 @@
       "head_before": "6ec4d0550eb1b559edda5a34ffca40d67b6da589",
       "pass": 1,
       "recorded": "2027-01-01T12:16:01Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [
+        "0f747bebbffa7429119f97745029457a741065bb"
+      ],
+      "fingerprints": [
+        "63adde34f270",
+        "6a2da47d21c2",
+        "7226c6617b06",
+        "babf628d0d30"
+      ],
+      "head_after": "0f747bebbffa7429119f97745029457a741065bb",
+      "head_before": "14d7c20ae219cc1ccc05d6e756b868f99cafe273",
+      "pass": 2,
+      "recorded": "2027-01-01T12:20:54Z",
       "step": "pass",
       "unfixed": [],
       "warnings": []
