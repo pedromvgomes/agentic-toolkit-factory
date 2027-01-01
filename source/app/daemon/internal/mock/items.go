@@ -95,13 +95,13 @@ var arrivals = []Item{
 		PullRequest: &Ref{Repository: factory, Number: 71, URL: "https://github.com/" + factory + "/pull/71"},
 		HeadCommit:  "71b2e471b2e471b2e471b2e471b2e471b2e471b2",
 		Title:       "Bump checkout from 5.0.0 to 5.1.0", Reason: "all green", Since: arrivedAt,
-		Actions: []Action{{Kind: "merge", Label: "Merge"}},
+		Actions: []Action{{Kind: "merge", Label: "Merge", Confirm: true}},
 	},
 	{
 		Type: "stopped_item", TypeLabel: "Stopped item", State: "stopped", Repository: toolkit,
 		Issue: &Ref{Repository: toolkit, Number: 394, URL: "https://github.com/" + toolkit + "/issues/394"},
 		Title: "The tests failed three times in a row", Reason: "retry cap reached", Since: arrivedAt,
-		Actions: []Action{{Kind: "look", Label: "Look"}},
+		Actions: []Action{{Kind: "look", Label: "Look"}, {Kind: "queue", Label: "Queue again", Confirm: true}},
 	},
 	{
 		Type: "pr_to_settle", TypeLabel: "PR to settle", State: "waiting", Repository: factory,
@@ -114,6 +114,6 @@ var arrivals = []Item{
 		Type: "item_to_queue", TypeLabel: "Item to queue", State: "waiting", Repository: toolkit,
 		Issue: &Ref{Repository: toolkit, Number: 395, URL: "https://github.com/" + toolkit + "/issues/395"},
 		Title: "List the critical files of a repository", Reason: "detailed and not queued", Since: arrivedAt,
-		Actions: []Action{{Kind: "read", Label: "Read"}},
+		Actions: []Action{{Kind: "read", Label: "Read"}, {Kind: "queue", Label: "Queue", Confirm: true}},
 	},
 }

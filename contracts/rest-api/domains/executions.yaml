@@ -872,6 +872,7 @@ paths:
       description: >-
         Ends an Execution that is queued, running, waiting or paused, a session among them.
         Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again.
+        A client confirms it with the person before it sends it.
       x-features: [57]
       responses:
         '200':

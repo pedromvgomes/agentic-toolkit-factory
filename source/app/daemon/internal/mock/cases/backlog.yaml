@@ -538,7 +538,7 @@
       actions:
         - kind: queue
           label: Queue this item
-          confirm: false
+          confirm: true
         - kind: queue_feature
           label: Queue the whole Feature
           confirm: false
@@ -600,7 +600,7 @@
       actions:
         - kind: queue
           label: Queue this item
-          confirm: false
+          confirm: true
         - kind: queue_feature
           label: Queue the whole Feature
           confirm: false
@@ -800,7 +800,7 @@
       actions:
         - kind: allow_passes
           label: Allow 2 more passes and queue
-          confirm: false
+          confirm: true
           passes: 2
         - kind: open_pull_request
           label: Open the pull request as it is

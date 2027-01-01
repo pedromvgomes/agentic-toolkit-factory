@@ -146,6 +146,11 @@
                               "kind": "look",
                               "label": "Look",
                               "confirm": false
+                            },
+                            {
+                              "kind": "allow_passes",
+                              "label": "Allow 2 more passes",
+                              "confirm": true
                             }
                           ]
                         },
@@ -216,6 +221,11 @@
                               "kind": "read",
                               "label": "Read",
                               "confirm": false
+                            },
+                            {
+                              "kind": "queue",
+                              "label": "Queue",
+                              "confirm": true
                             }
                           ]
                         },
@@ -312,7 +322,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -336,7 +346,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -477,6 +487,11 @@
                               "kind": "read",
                               "label": "Read",
                               "confirm": false
+                            },
+                            {
+                              "kind": "queue",
+                              "label": "Queue",
+                              "confirm": true
                             }
                           ]
                         },
@@ -500,6 +515,11 @@
                               "kind": "read",
                               "label": "Read",
                               "confirm": false
+                            },
+                            {
+                              "kind": "queue",
+                              "label": "Queue",
+                              "confirm": true
                             }
                           ]
                         }
@@ -583,7 +603,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -607,7 +627,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -2925,7 +2945,7 @@
       "put": {
         "operationId": "cancelExecution",
         "summary": "Cancel an Execution that has not ended",
-        "description": "Ends an Execution that is queued, running, waiting or paused, a session among them. Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again.",
+        "description": "Ends an Execution that is queued, running, waiting or paused, a session among them. Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again. A client confirms it with the person before it sends it.",
         "x-features": [
           57
         ],
@@ -9884,7 +9904,7 @@
                         {
                           "kind": "queue",
                           "label": "Queue this item",
-                          "confirm": false
+                          "confirm": true
                         },
                         {
                           "kind": "queue_feature",
@@ -10112,7 +10132,7 @@
                         {
                           "kind": "allow_passes",
                           "label": "Allow 2 more passes and queue",
-                          "confirm": false,
+                          "confirm": true,
                           "passes": 2
                         },
                         {
@@ -12984,7 +13004,7 @@
           },
           "actions": {
             "type": "array",
-            "description": "What can be done from the list. The first opens or moves on the thing; any further one is done without opening it.",
+            "description": "What can be done from the list. The first opens or moves on the thing; any further one is done without opening it. An item_to_queue has queue when it is a Backlog item and no further action when it is a Feature. A stopped_item has allow_passes when it reached its review cap, queue when its Execution failed or was cancelled, and no further action when it asks a question. A stopped pr_to_settle has send_for_fixes.",
             "minItems": 1,
             "items": {
               "type": "object",
@@ -12997,7 +13017,7 @@
               "properties": {
                 "kind": {
                   "type": "string",
-                  "description": "start_session starts a detailing session on the Feature, with POST /api/v1/executions.",
+                  "description": "start_session starts a detailing session on the Feature, with POST /api/v1/executions. send_for_fixes sends the pull request for fixes, with POST /api/v1/pull-requests/{owner}/{name}/{number}/fixes. queue, labelled Queue or Queue again, and allow_passes, labelled \"Allow N more passes\", queue the item with PUT /api/v1/backlog/{owner}/{name}/{number}/queue, allow_passes with passes.",
                   "enum": [
                     "answer",
                     "settle",
@@ -13008,7 +13028,9 @@
                     "merge",
                     "review_release",
                     "check",
-                    "start_session"
+                    "start_session",
+                    "queue",
+                    "allow_passes"
                   ]
                 },
                 "label": {
@@ -13016,7 +13038,7 @@
                 },
                 "confirm": {
                   "type": "boolean",
-                  "description": "The action asks for confirmation before it takes effect."
+                  "description": "The action asks for confirmation before it takes effect: true on every merge, review_release, queue and allow_passes, and false on send_for_fixes."
                 }
               }
             }
@@ -16242,7 +16264,8 @@
                   "type": "string"
                 },
                 "confirm": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "The action asks for confirmation before it takes effect: true on every queue and allow_passes."
                 },
                 "passes": {
                   "type": "integer",
