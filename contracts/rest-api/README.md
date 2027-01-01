@@ -121,7 +121,11 @@ something implements the contract.
   exception: it has no cursor, since an app searches the whole list. `crates`, in the summary's
   `stations`, is a list that takes no `Cursor` either: a station answers all its work.
 - A `GET` takes `../common.yaml#/parameters/IfNoneMatch`, sends the `ETag` header and answers
-  `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback is the exception.
+  `../common.yaml#/responses/NotModified`. The GitHub connection's browser callback and the inbox's
+  signals are the exceptions.
+- `GET /api/v1/inbox/signals` is a WebSocket upgrade, so its success is a 101 and it has no body.
+  `.redocly.lint-ignore.yaml` excepts it, and no other operation, from the lint rule that asks for a
+  2xx response.
 - Each answer is read on its own, so counts in two answers can disagree until both are read again.
   A client counts what needs the maintainer, by type, from the inbox's items, so that a count
   agrees with the list beside it. The

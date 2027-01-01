@@ -30,7 +30,7 @@ server with Google ([how to set that up](../../docs/google-sign-in.md)). It has 
 | Part | What it is |
 |---|---|
 | [`ui`](ui/README.md) | the page in the window, which also runs in a browser |
-| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon, "Open at login", updates, and the daemon's process |
+| [`shell`](shell) | a Rust program on Tauri: the window, the menu bar icon with the count of what waits, notifications, "Open at login", updates, and the daemon's process |
 | [`daemon`](daemon) | a Go program that answers the [REST API contract](../../contracts/rest-api/README.md), with mock data or from the server as the signed-in account |
 
 The shell starts the daemon in the mode of the mock data switch, gives it a new credential on its standard
@@ -40,6 +40,24 @@ sign-in in the Keychain and forwards to the server that its `config.yaml` names.
 `gmake dev-app-ui` starts beside it. Closing the window hides it, and the app
 stays in the menu bar. "Quit Factory" there, or Command-Q, ends the app and the daemon.
 [ADR 0018](../../docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md) says why.
+
+## Notifications
+
+While the app runs, also with its window closed, the menu bar shows beside the icon how many items wait in
+the inbox, and a new item gives a macOS notification. A click on it opens the page that shows the item.
+macOS asks once whether the app may notify; System Settings, Notifications changes the answer, and without
+the permission there is only the count. Settings in the app says which kinds notify and sets quiet hours.
+
+The first inbox after a sign-in, or after the daemon starts on mock data, notifies nothing. More than three
+new items at once give one summary, as do the items that arrive in quiet hours, when those end. A
+notification goes away when its item waits no more, and all of them at sign-out and at a change of the mock
+data switch. The daemon keeps which of the waiting items it has handled in `notifications.json` beside
+`config.yaml`, so an item notifies once for as long as it waits; signing out deletes the file.
+
+The daemon learns that the inbox changed over a WebSocket to the server
+([ADR 0025](../../docs/adr/0025-the-server-signals-the-apps-over-a-websocket.md)), which the server in
+`source/server` does not serve. On mock data, the "Mock data" label at the top of the window adds an item
+and settles one.
 
 ## Build it
 
@@ -242,6 +260,29 @@ These need a Google client, the settings of the server and `gmake dev-server` ru
    status 501, not 401.
 3. **A newer build.** Signed in, install a newer build over the app. It is still signed in, and macOS asks
    nothing.
+
+### Notifications
+
+CI does not prove anything about notifications. These use CI's build, installed with the script, which is
+signed ad hoc, on mock data. The mock starts with quiet hours and with "Ready to merge" off, so turn quiet
+hours off in Settings first. "Something new needs you" and "Settle it elsewhere" are under the "Mock data"
+label.
+
+1. **Permission.** A first start asks whether Factory may notify. Refused, the count shows and no
+   notification does. Allowed in System Settings, the next new item notifies.
+2. **Banners.** A new item gives a banner with the type, the repository and number, and the title, with the
+   window in front, behind another app, and with every window of the app closed.
+3. **The count.** It stands beside the menu bar icon, reads well in light and dark, follows each change and
+   is gone at zero.
+4. **Removal.** Settling the item that was added takes its notification away. Turning mock data off takes
+   all of them away, as does an inbox settled to zero.
+5. **A click while the app runs** opens the window on the item's page, also from a closed window.
+6. **A click that starts the app.** After "Quit Factory", a click on a notification left in Notification
+   Center opens the app on the item's page.
+7. **A `%` in a title** shows as written. This needs a build made on the Mac with a title in `arrivals` of
+   `daemon/internal/mock/items.go` changed to hold `100% %@ %s`.
+8. **Sleep.** This needs a server that serves the signals. Signed in to it, after the Mac has slept for an
+   hour, a new item notifies without a click in the app.
 
 ## "The app could not start"
 

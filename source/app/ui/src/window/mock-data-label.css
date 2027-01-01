@@ -6,3 +6,16 @@
 .mock-panel .mock-panel-failure:not(:empty) {
   margin-top: var(--vpg-space-3);
 }
+
+.mock-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vpg-space-2);
+  margin-bottom: var(--vpg-space-3);
+  padding-bottom: var(--vpg-space-3);
+  border-bottom: 1px solid var(--vpg-border);
+}
+
+.mock-panel [role='dialog'] > button {
+  width: 100%;
+}

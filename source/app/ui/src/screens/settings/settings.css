@@ -111,3 +111,18 @@
 .settings-section .vpg-segmented-control-segment {
   color: var(--vpg-ink);
 }
+
+.settings-quiet {
+  display: flex;
+  align-items: center;
+  gap: var(--vpg-space-2);
+}
+
+.settings-quiet .vpg-field-shell {
+  width: 62px;
+}
+
+.settings-quiet .vpg-text-field {
+  width: 100%;
+  text-align: center;
+}

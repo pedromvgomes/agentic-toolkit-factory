@@ -71,11 +71,15 @@ type Google struct {
 	storing sync.Mutex
 
 	mu      sync.Mutex
-	account *account // nil while nobody is signed in
-	attempt *attempt // nil while no sign-in is running
+	account *account      // nil while nobody is signed in; only setAccount sets it
+	changed chan struct{} // closed, and replaced, when account changes or an unread sign-in ends
+	attempt *attempt      // nil while no sign-in is running
 	problem *Problem
 	// unread says that the Keychain may hold a sign-in that is still to be taken up.
 	unread bool
+	// endingUnread counts the calls of End that are deleting an unread sign-in from the Keychain. One that
+	// fails makes the sign-in unread again.
+	endingUnread int
 	// stopping says that Stop has been called.
 	stopping bool
 }
@@ -138,7 +142,7 @@ func newGoogle(
 	}
 	g := &Google{
 		origin: origin, client: client, oauth: signer, secrets: secrets, open: open, timeout: signInTimeout,
-		logger: logger, unread: true,
+		logger: logger, unread: true, changed: make(chan struct{}),
 	}
 	g.load = sync.OnceFunc(func() { g.restore() })
 	return g, nil
@@ -189,7 +193,8 @@ func (g *Google) restore() bool {
 		g.problem = problemUnread
 		return false
 	}
-	g.account, g.problem, g.unread = restored, nil, false
+	g.setAccount(restored)
+	g.problem, g.unread = nil, false
 	return restored != nil
 }
 
@@ -300,7 +305,8 @@ func (g *Google) drop(ctx context.Context, a *account, problem *Problem) bool {
 	g.mu.Lock()
 	current := g.account == a
 	if current {
-		g.account, g.problem = nil, problem
+		g.setAccount(nil)
+		g.problem = problem
 	}
 	g.mu.Unlock()
 	if current {
@@ -359,6 +365,40 @@ func (g *Google) Source() httpclient.TokenSource {
 		return nil
 	}
 	return g.account
+}
+
+// Unread reports whether the Keychain may hold a sign-in that is still to be taken up, also while End is
+// deleting it.
+func (g *Google) Unread() bool {
+	g.load()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.unread || g.endingUnread > 0
+}
+
+// Changed returns the channel that is closed at the next change of the account signed in, or at the end of
+// an unread sign-in, which leaves the account nil. The Keychain is read first, so a sign-in that this read
+// takes up is no change.
+func (g *Google) Changed() <-chan struct{} {
+	g.load()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.changed
+}
+
+// setAccount makes a the account signed in. The caller holds mu.
+func (g *Google) setAccount(a *account) {
+	if g.account == a {
+		return
+	}
+	g.account = a
+	g.announce()
+}
+
+// announce closes changed and replaces it. The caller holds mu.
+func (g *Google) announce() {
+	close(g.changed)
+	g.changed = make(chan struct{})
 }
 
 // Forget ends and revokes the sign-in of source, whose account the server does not allow. While stopping it
@@ -434,7 +474,8 @@ func (g *Google) signIn(ctx context.Context, a *attempt) {
 	case kept:
 		// The attempt stays until the Keychain has answered, so that the session says signed_in only
 		// together with what became of the write. A problem here is that of the account before.
-		g.account, g.problem, g.unread = signedIn, nil, false
+		g.setAccount(signedIn)
+		g.problem, g.unread = nil, false
 	case g.attempt == a:
 		g.attempt, g.problem = nil, problem
 	}
@@ -539,6 +580,9 @@ func (g *Google) End(ctx context.Context) error {
 	if a != nil {
 		a.ending++
 	}
+	if unread {
+		g.endingUnread++
+	}
 	g.attempt, g.problem, g.unread = nil, nil, false
 	g.mu.Unlock()
 
@@ -553,10 +597,16 @@ func (g *Google) End(ctx context.Context) error {
 	if a != nil {
 		a.ending--
 	}
+	if unread {
+		g.endingUnread--
+	}
 	// A sign-in begun meanwhile stays, and so does the grant it replaced, as after any other sign-in.
 	ended := err == nil && a != nil && g.account == a
 	if ended {
-		g.account = nil
+		g.setAccount(nil)
+	}
+	if err == nil && unread && g.account == nil {
+		g.announce()
 	}
 	if err != nil && unread && g.account == nil {
 		g.unread = true

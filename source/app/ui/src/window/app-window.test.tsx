@@ -107,3 +107,21 @@ test('leaving mock data that fails announces its reason in the panel, until it w
   await userEvent.click(leave)
   await expect.poll(() => within(panel).getByRole('alert').textContent).toBe('')
 })
+
+test.each([
+  ['Something new needs you', 'arrival'],
+  ['Settle it elsewhere', 'settlement'],
+] as const)('"%s" in the mock data panel changes the mock inbox', async (name, change) => {
+  const changeMockInbox = vi.fn(async () => {}).mockRejectedValueOnce(new Error('The Factory cannot be reached.'))
+  renderAt('/usage', { ...browserHost(), changeMockInbox }, true)
+  await userEvent.click(screen.getByRole('button', { name: 'Mock data' }))
+  const panel = await screen.findByRole('dialog', { name: 'Mock data' })
+  const button = within(panel).getByRole('button', { name })
+
+  await userEvent.click(button)
+  await expect.poll(() => within(panel).getByRole('alert').textContent).toBe('The Factory cannot be reached.')
+
+  await userEvent.click(button)
+  await expect.poll(() => within(panel).getByRole('alert').textContent).toBe('')
+  expect(changeMockInbox.mock.calls).toEqual([[change], [change]])
+})

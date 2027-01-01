@@ -96,7 +96,10 @@ const pictures: Picture[] = [
     name: 'settings',
     stored: onMockData,
     address: '/#/settings',
-    arrange: (page) => githubSays(page, /^Acting as pedromvgomes\./),
+    arrange: async (page) => {
+      await githubSays(page, /^Acting as pedromvgomes\./)
+      await expect(page.getByRole('switch', { name: 'Quiet hours' })).toBeChecked()
+    },
   },
   {
     name: 'settings-expired',

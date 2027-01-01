@@ -1,12 +1,13 @@
 // Package serve provides the "serve" command, which serves the REST API contract on a loopback
 // port, from the Factory's server or from mock cases, until it is interrupted or, when it reads its
-// credential there, its standard input ends.
+// credential there, its standard input ends. After the address it prints the events of package notify.
 package serve
 
 import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -49,7 +50,7 @@ func newCommand(cases fs.FS, settings func(*logging.Logger) (factory.Settings, e
 		Name:    "serve",
 		Summary: "Serve the REST API on this machine",
 		Description: "Serve the REST API on 127.0.0.1 until interrupted, and print the address it " +
-			"listens on.",
+			"listens on. After it, one JSON object on each line says what the inbox gives to notify.",
 		Flags: []spec.Flag{mockFlag, portFlag, originFlag, credentialFlag},
 		Run: func(ctx context.Context, inv *spec.Invocation) error {
 			if !mockFlag.Get(inv) && !credentialFlag.Get(inv) {
@@ -77,8 +78,14 @@ func newCommand(cases fs.FS, settings func(*logging.Logger) (factory.Settings, e
 			}
 			addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(portFlag.Get(inv)))
 			var server *http.Server
+			var notifications feed
 			if mockFlag.Get(inv) {
-				server, err = mock.New(ctx, cases, addr, origins, credential, logger)
+				var data *mock.Mock
+				if data, err = mock.Load(ctx, cases); err != nil {
+					return err
+				}
+				notifications = mockFeed(data)
+				server, err = data.Server(ctx, addr, origins, credential, logger)
 			} else {
 				var configured factory.Settings
 				if configured, err = settings(logger); err != nil {
@@ -89,7 +96,11 @@ func newCommand(cases fs.FS, settings func(*logging.Logger) (factory.Settings, e
 					defer cancel()
 					configured.SignIn.Stop(stopping)
 				}()
-				server, err = factory.New(ctx, configured, addr, origins, credential, logger)
+				var inbox *factory.Inbox
+				if server, inbox, err = factory.New(ctx, configured, addr, origins, credential, logger); err != nil {
+					return err
+				}
+				notifications = factoryFeed(inbox, configured.Handled)
 			}
 			if err != nil {
 				return err
@@ -103,8 +114,32 @@ func newCommand(cases fs.FS, settings func(*logging.Logger) (factory.Settings, e
 			}
 			// Only serving ends with standard input: an input that ends during the start would otherwise
 			// fail the start instead of ending the daemon as an interrupt does.
-			return httpserver.ServeListener(serving, server, listener, drainGrace)
+			return serveAndNotify(serving, server, listener, notifications, inv.Env.Stdout, logger)
 		},
+	}
+}
+
+// serveAndNotify serves server on listener and writes the events of notifications to out, until ctx ends
+// or one of the two fails, which ends the other.
+func serveAndNotify(
+	ctx context.Context, server *http.Server, listener net.Listener, notifications feed, out io.Writer,
+	logger *logging.Logger,
+) error {
+	ctx, end := context.WithCancel(ctx)
+	defer end()
+	notified := make(chan error, 1)
+	go func() {
+		// Without its events the daemon is of no use to the app, so it ends when one cannot be written.
+		defer end()
+		notified <- notifications.run(ctx, out, logger)
+	}()
+	err := httpserver.ServeListener(ctx, server, listener, drainGrace)
+	end()
+	select {
+	case failed := <-notified:
+		return errors.Join(err, failed)
+	case <-time.After(drainGrace):
+		return err // an output that nobody reads holds the write of an event
 	}
 }
 

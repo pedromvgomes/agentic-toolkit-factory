@@ -130,6 +130,7 @@ type world struct {
 	t                *testing.T
 	google, factory  *httptest.Server
 	handler          http.Handler
+	inbox            *Inbox
 	signIn           *Google
 	vault            *vault
 	log              *output
@@ -229,12 +230,12 @@ func (w *world) start() {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	server, err := New(w.t.Context(), Settings{Server: w.factory.URL, SignIn: w.signIn}, "127.0.0.1:4710",
+	server, inbox, err := New(w.t.Context(), Settings{Server: w.factory.URL, SignIn: w.signIn}, "127.0.0.1:4710",
 		[]string{page}, func() string { return credential }, logger)
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	w.handler = server.Handler
+	w.handler, w.inbox = server.Handler, inbox
 }
 
 func (w *world) openBrowser(_ context.Context, address string) error {
@@ -558,6 +559,42 @@ func TestAFailedSignOutStillSaysThatTheKeychainHoldsAnUnreadSignIn(t *testing.T)
 	w.expect(w.session(http.MethodGet), stateSignedOut, "", codeSignInFailed)
 	w.vault.lock(nil)
 	w.expect(w.session(http.MethodPost), stateSignedIn, "", "")
+}
+
+func TestOnlyASignOutThatSucceedsAnnouncesTheEndOfAnUnreadSignIn(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	w.vault.lock(errors.New("locked"))
+	changed := w.signIn.Changed()
+	announced := func() bool {
+		select {
+		case <-changed:
+			return true
+		default:
+			return false
+		}
+	}
+	w.vault.fail(errors.New("locked"))
+	if err := w.signIn.End(t.Context()); err == nil || announced() {
+		t.Errorf("a sign-out that fails: %v, announced: %v", err, announced())
+	}
+	w.vault.fail(nil)
+	if err := w.signIn.End(t.Context()); err != nil || !announced() {
+		t.Errorf("a sign-out: %v, announced: %v", err, announced())
+	}
+}
+
+// Watch takes the channel before the source, so a change here would end the connection it has just begun.
+func TestTakingUpTheStoredSignInIsNoChange(t *testing.T) {
+	w := newWorld(t, "token-refresh")
+	changed := w.signIn.Changed()
+	if w.signIn.Source() == nil {
+		t.Fatal("the stored sign-in is not taken up")
+	}
+	select {
+	case <-changed:
+		t.Error("taking up the stored sign-in is announced as a change")
+	default:
+	}
 }
 
 func TestASignInTheKeychainCouldNotGiveIsTakenUpBySigningIn(t *testing.T) {

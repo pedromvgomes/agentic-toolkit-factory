@@ -700,6 +700,39 @@
         }
       }
     },
+    "/api/v1/inbox/signals": {
+      "get": {
+        "operationId": "openInboxSignals",
+        "summary": "Learn that the inbox changed",
+        "description": "A WebSocket upgrade. A message says only that something changed: a client takes nothing from its content and reads the inbox again. The server closes the connection when the token it was opened with expires.",
+        "x-features": [
+          62,
+          61,
+          66,
+          95
+        ],
+        "responses": {
+          "101": {
+            "description": "The connection is a WebSocket."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
     "/api/v1/summary": {
       "get": {
         "operationId": "getSummary",

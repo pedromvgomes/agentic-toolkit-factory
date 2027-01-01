@@ -7,6 +7,7 @@ import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
 import { FactoryAccount } from './factory-account.tsx'
 import { GitHubAccount } from './github-account.tsx'
+import { Notifications } from './notifications.tsx'
 import { Updates } from './updates.tsx'
 
 const appearances: { value: Appearance; label: string }[] = [
@@ -43,6 +44,9 @@ export function Settings({ host, state, onStateChange }: ScreenProps) {
           />
         )}
         <GitHubAccount host={host} />
+      </Section>
+      <Section title="Notifications" hint="The same on your phone">
+        <Notifications />
       </Section>
       <Section title="Appearance">
         <div className="settings-row">

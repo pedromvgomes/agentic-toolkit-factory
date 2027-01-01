@@ -1,5 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ExecutionContext } from '@vipengele/ts-core-common/execution-context'
+import type { Host, MockChange } from '../host/index.ts'
+import type { components } from './contract.ts'
 import { useConnect } from './provider.tsx'
 
 const context = (name: string) => ExecutionContext.root().newUnitOfWork(name)
@@ -105,4 +107,45 @@ export function useEndGitHubConnection() {
       await api.delete('/api/v1/github/connection').send(context('end-github-connection'))
     },
   })
+}
+
+export function useNotificationSettings() {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['notification-settings'],
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const request = api.get('/api/v1/notifications/settings').signal(signal)
+      return (await request.send(context('notification-settings'))).body
+    },
+  })
+}
+
+export function useSetNotificationKind() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({ kind, enabled }: { kind: string; enabled: boolean }) => {
+      const api = await connect()
+      const request = api.put('/api/v1/notifications/kinds/{kind}').path({ kind }).body({ enabled })
+      await request.send(context('set-notification-kind'))
+    },
+  })
+}
+
+/** Sets the quiet hours, or with `null` has none. One change at a time, so they arrive in the order made. */
+export function useSetQuietHours() {
+  const connect = useConnect()
+  return useMutation({
+    scope: { id: 'quiet-hours' },
+    mutationFn: async (hours: components['schemas']['QuietHours'] | null) => {
+      const api = await connect()
+      if (hours) await api.put('/api/v1/notifications/quiet-hours').body(hours).send(context('set-quiet-hours'))
+      else await api.delete('/api/v1/notifications/quiet-hours').send(context('clear-quiet-hours'))
+    },
+  })
+}
+
+/** Has something arrive in, or leave, the mock data's inbox. The route is the daemon's own, so the host calls it. */
+export function useChangeMockInbox(host: Host) {
+  return useMutation({ mutationFn: (change: MockChange) => host.changeMockInbox(change) })
 }

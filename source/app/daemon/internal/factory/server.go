@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,6 +33,8 @@ type Settings struct {
 	// Server is the origin of the Factory's server: https, or http on a loopback host.
 	Server string
 	SignIn SignIn
+	// Handled is the file that keeps what became of each inbox item's notification, or empty to keep none.
+	Handled string
 }
 
 // SignIn holds whom the daemon is signed in as. It is safe for concurrent use.
@@ -40,6 +43,14 @@ type SignIn interface {
 	// Each sign-in has a source of its own, a pointer: a token is kept for as long as Source returns
 	// the source it came from.
 	Source() httpclient.TokenSource
+
+	// Unread reports whether a stored sign-in could not be read and may still be taken up. Source returns
+	// nil meanwhile, although nobody has signed out.
+	Unread() bool
+
+	// Changed returns a channel that is closed once Source returns another source than now, or once a
+	// sign-in that was Unread is signed out. It is nil when neither ever happens.
+	Changed() <-chan struct{}
 
 	// Forget ends the sign-in that source belongs to, because the server does not allow its account.
 	// It leaves a later sign-in alone.
@@ -62,29 +73,38 @@ type SignIn interface {
 // New returns the server that forwards /api/v1/ to settings.Server and serves the session of
 // settings.SignIn. Every request, but for a CORS preflight from one of origins, needs the bearer token
 // credential returns, and that token is never sent on. A request that carries an Origin header is served
-// only when origins lists it. addr is the loopback address the server is to be served on.
+// only when origins lists it. addr is the loopback address the server is to be served on. The Inbox reads
+// from the same server and is signalled when a request changes the notification settings.
 func New(
 	ctx context.Context, settings Settings, addr string, origins []string, credential func() string,
 	logger *logging.Logger,
-) (*http.Server, error) {
+) (*http.Server, *Inbox, error) {
 	origin, err := ParseOrigin(settings.Server)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	client, err := newClient(logger)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	forward := &forwarder{origin: origin, signIn: settings.SignIn, anonymous: client}
+	forward := &forwarder{
+		origin: origin, signIn: settings.SignIn, anonymous: client, direct: httpclient.NewEngineWithRedirects(stay),
+	}
+	inbox := newInbox(forward, logger)
+	forward.settingsWritten = inbox.signal
 	mux := http.NewServeMux()
 	mux.Handle("/api/v1/", httpserver.Handler(forward.serve))
 	handleSession(mux, settings.SignIn)
 	builder, err := admission.New(mux, addr, origins, logger)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return builder.ErrorHandler(httpserver.ProblemDetails()).
+	server, err := builder.ErrorHandler(httpserver.ProblemDetails()).
 		BearerTokenFunc(credential, securityctx.User("app")).Build(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	return server, inbox, nil
 }
 
 // newClient returns a client that sends no token.
@@ -128,6 +148,10 @@ type forwarder struct {
 	signIn SignIn
 	// anonymous sends no token. The client of each sign-in is derived from it.
 	anonymous *httpclient.Client
+	// direct follows no redirect.
+	direct *httpclient.Engine
+	// settingsWritten is called after a request that may have changed the notification settings.
+	settingsWritten func()
 
 	mu     sync.Mutex
 	source httpclient.TokenSource
@@ -148,6 +172,16 @@ func (f *forwarder) clientOf(source httpclient.TokenSource) (*httpclient.Client,
 	}
 	f.source, f.client = source, client
 	return client, nil
+}
+
+// directClientOf returns the client that sends the tokens of source and follows no redirect. It shares its
+// token with the one clientOf returns.
+func (f *forwarder) directClientOf(source httpclient.TokenSource) (*httpclient.Client, error) {
+	client, err := f.clientOf(source)
+	if err != nil {
+		return nil, err
+	}
+	return client.With(httpclient.WithEngine(f.direct))
 }
 
 func (f *forwarder) serve(w http.ResponseWriter, r *http.Request) error {
@@ -173,6 +207,10 @@ func (f *forwarder) serve(w http.ResponseWriter, r *http.Request) error {
 	request.URL.Path, request.URL.RawPath, request.URL.RawQuery = r.URL.Path, r.URL.RawPath, r.URL.RawQuery
 	copyHeaders(request.Header, r.Header, "Content-Type", "Accept", "If-None-Match")
 
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && strings.HasPrefix(r.URL.Path, notificationsPath) {
+		// Whatever becomes of the answer, since the server may have done it all the same.
+		defer f.settingsWritten()
+	}
 	response, err := client.RoundTrip(request)
 	if refused := (*httpclient.TokenRefusedError)(nil); errors.As(err, &refused) {
 		if endsGrant(refused) {

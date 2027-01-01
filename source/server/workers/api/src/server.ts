@@ -7,6 +7,7 @@ import { getVersion } from "./domains/version/controller.ts";
 // and this does not, or the reverse.
 const operationStates = {
   getInbox: "unimplemented",
+  openInboxSignals: "unimplemented",
   getSummary: "unimplemented",
   listExecutions: "unimplemented",
   startExecution: "unimplemented",

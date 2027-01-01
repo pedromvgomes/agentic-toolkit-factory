@@ -2,6 +2,7 @@
 
 mod daemon;
 mod github;
+mod notifications;
 mod only_copy;
 mod settings;
 mod update;
@@ -19,6 +20,7 @@ use tauri::{App, AppHandle, Manager, RunEvent, State, Theme, WebviewWindowBuilde
 use tauri_plugin_autostart::ManagerExt;
 
 use daemon::{Connection, Limits, Supervisor};
+use notifications::{Center, Page};
 use settings::{Appearance, Settings};
 use update::Updates;
 
@@ -38,6 +40,7 @@ struct Shell {
     daemon_version: OnceLock<String>,
     supervisor: Supervisor,
     updates: Updates,
+    page: Mutex<Page>,
 }
 
 impl Shell {
@@ -251,15 +254,25 @@ fn set_up(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let mock_data = settings.mock_data;
     let daemon = std::env::current_exe()?.with_file_name("agtk-factory-app-daemon");
     let handle = app.handle().clone();
+    // A build that is run without its bundle has none, as macOS aborts it for asking.
+    let center = update::bundle(&daemon)
+        .is_some_and(|bundle| bundle.extension().is_some_and(|kind| kind == "app"))
+        .then(|| Center::start(move |route| notifications::open(&handle, route)));
+    let settled = app.handle().clone();
+    let heard = app.handle().clone();
     app.manage(Shell {
         settings: Mutex::new(settings),
         settings_file,
-        supervisor: Supervisor::new(daemon.clone(), Limits::default(), move || {
-            load_window(&handle);
-        }),
+        supervisor: Supervisor::new(
+            daemon.clone(),
+            Limits::default(),
+            move || load_window(&settled),
+            move |event| notifications::show(&heard, center, event),
+        ),
         daemon,
         daemon_version: OnceLock::new(),
         updates: Updates::default(),
+        page: Mutex::default(),
     });
     add_menu_bar_icon(app)?;
     // The first window opens when this is settled.
@@ -343,6 +356,7 @@ fn menu_bar_image() -> Image<'static> {
 fn load_window(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
+        handle.state::<Shell>().page.lock().unwrap().reload();
         match handle.get_webview_window(WINDOW) {
             Some(window) => window.reload(),
             None => open_window(&handle),
@@ -361,6 +375,7 @@ fn open_window(app: &AppHandle) -> tauri::Result<()> {
         .devtools(cfg!(feature = "inspector"))
         .on_page_load(move |window, load| {
             if load.event() == PageLoadEvent::Finished {
+                notifications::page_loaded(window.app_handle());
                 first_load.call_once(|| {
                     let _ = window.show();
                     let _ = window.set_focus();

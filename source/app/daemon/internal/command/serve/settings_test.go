@@ -61,6 +61,31 @@ func TestSettingsAreReadFromTheFile(t *testing.T) {
 	}
 }
 
+func TestWhatWasHandledIsKeptBesideTheSettings(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
+	config, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(config, "agtk-factory-app-daemon")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	content := "server.url: https://f.example\ngoogle:\n  client_id: id\n  client_secret: secret\n"
+	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := googleSettings(logging.Discard())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(dir, "notifications.json"); settings.Handled != want {
+		t.Errorf("the file is %q, want %q", settings.Handled, want)
+	}
+}
+
 func TestADaemonWithoutASettingsFileSaysSo(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

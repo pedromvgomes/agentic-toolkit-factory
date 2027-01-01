@@ -3,6 +3,7 @@ module github.com/pedromvgomes/agentic-toolkit-factory/source/app/daemon
 go 1.27.5
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api v0.0.0
 	go.vipengele.org/cli/core v0.10.0
 	go.vipengele.org/cli/spec v0.4.5
