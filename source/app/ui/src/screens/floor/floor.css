@@ -148,7 +148,8 @@
   border-bottom: 1px solid var(--vpg-border);
 }
 
-.floor-stations-failure {
+.floor-stations-failure,
+.floor-inbox-failure {
   padding: 16px 20px;
   border-bottom: 1px solid var(--vpg-border);
 }

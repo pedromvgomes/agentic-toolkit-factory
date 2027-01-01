@@ -89,6 +89,13 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
           <div className="floor-main">
             {data ? (
               <>
+                {inbox.error && (
+                  <div className="floor-inbox-failure">
+                    <Typography variant="body-sm" role="alert">
+                      <ReadRefusal error={inbox.error} />
+                    </Typography>
+                  </div>
+                )}
                 {data.items.length === 0 ? (
                   <NothingWaiting summary={summary.data} />
                 ) : (

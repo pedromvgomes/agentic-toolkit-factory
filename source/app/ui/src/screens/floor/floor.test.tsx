@@ -383,7 +383,7 @@ test('a read that fails after one that answered says so, and what was read stays
   await waitFor(() => expect(panel().getByText(/slot free/)).toBeDefined())
   await waitFor(() => expect(panel().getAllByRole('listitem')).toHaveLength(1))
   const build = await group('Build')
-  answers.summary = answers.executions = answers.dispatch = refused
+  answers.inbox = answers.summary = answers.executions = answers.dispatch = refused
 
   act(() => void window.dispatchEvent(new Event('focus')))
 
@@ -393,11 +393,36 @@ test('a read that fails after one that answered says so, and what was read stays
         .getAllByRole('alert')
         .map((alert) => alert.textContent)
         .filter(Boolean),
-    ).toEqual(Array(3).fill('The Factory answered with an error (500).')),
+    ).toEqual(Array(4).fill('The Factory answered with an error (500).')),
   )
   expect(build.isConnected).toBe(true)
   expect(panel().getAllByRole('listitem')).toHaveLength(1)
   expect(panel().getByText(/slot free/)).toBeDefined()
+  expect(titles()).toEqual(['Thing 1', 'Thing 2'])
+  expect(await heading('2 things need you')).toBeDefined()
+  expect(main().getByRole('radio', { name: 'Oldest first' })).toBeDefined()
+})
+
+test('when only the "Oldest first" read fails after it answered, the list says so and stays', async () => {
+  const { answers } = renderFloor({
+    answers: { 'inbox?order=oldest': () => json(inbox({ items: [item(2), item(1)] })) },
+  })
+  await heading('2 things need you')
+  await userEvent.click(main().getByRole('radio', { name: 'Oldest first' }))
+  await waitFor(() => expect(titles()).toEqual(['Thing 2', 'Thing 1']))
+  answers['inbox?order=oldest'] = refused
+
+  act(() => void window.dispatchEvent(new Event('focus')))
+
+  await waitFor(() =>
+    expect(
+      main()
+        .getAllByRole('alert')
+        .map((alert) => alert.textContent)
+        .filter(Boolean),
+    ).toEqual(['The Factory answered with an error (500).']),
+  )
+  expect(titles()).toEqual(['Thing 2', 'Thing 1'])
 })
 
 const offlineInbox = (body: object = {}) => () => json(inbox({ github: { readAt, reachable: false }, ...body }))
