@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { ExecutionContext } from '@vipengele/ts-core-common/execution-context'
 import type { Host, MockChange } from '../host/index.ts'
 import type { components } from './contract.ts'
@@ -10,27 +10,8 @@ const context = (name: string) => ExecutionContext.root().newUnitOfWork(name)
 // again, and the next time it is asked for it is read afresh.
 const readOnce = { staleTime: 'static', refetchInterval: false, gcTime: 0 } as const
 
-// An action is done once it is answered, before anything is read again. So one that changes what its own screen
-// goes on showing puts the change into the store from its answer: a failed or slow read then hides nothing of it.
-
-/** Takes what an action has settled out of every inbox in the store. */
-function leaveInbox(client: QueryClient, settled: (item: components['schemas']['InboxItem']) => boolean) {
-  client.setQueriesData<components['schemas']['Inbox']>(
-    { queryKey: ['inbox'] },
-    (inbox) => inbox && { ...inbox, items: inbox.items.filter((item) => !settled(item)) },
-  )
-}
-
-/** Changes the covered repositories in the store, if they were read. */
-function changeCovered(
-  client: QueryClient,
-  change: (rows: components['schemas']['RepositoryRow'][]) => components['schemas']['RepositoryRow'][],
-) {
-  client.setQueryData<{ repositories: components['schemas']['RepositoryRow'][] }>(
-    ['repositories'],
-    (covered) => covered && { ...covered, repositories: change(covered.repositories) },
-  )
-}
+// For an action of a dialog, which closes once it is done and shows nothing that is read again.
+const closesAtOnce = { closesAtOnce: true }
 
 export type InboxOrder = 'most_blocking' | 'oldest'
 
@@ -120,19 +101,13 @@ export function useExecution(id?: string) {
 export function useAnswerQuestion() {
   const connect = useConnect()
   return useMutation({
-    mutationFn: async (
-      { executionId, questionId, option }: { executionId: string; questionId: string; option: number },
-      { client },
-    ) => {
+    mutationFn: async ({ executionId, questionId, option }: { executionId: string; questionId: string; option: number }) => {
       const api = await connect()
       const request = api
         .put('/api/v1/executions/{id}/questions/{questionId}/answer')
         .path({ id: executionId, questionId })
         .body({ option })
-      const { body } = await request.send(context('answer-question'))
-      client.setQueryData(['execution', executionId], body)
-      // An answer sent again can find a later question open, which still waits.
-      if (!body.question) leaveInbox(client, (item) => item.executionId === executionId)
+      await request.send(context('answer-question'))
     },
   })
 }
@@ -141,6 +116,7 @@ export function useAnswerQuestion() {
 export function useCancelExecution() {
   const connect = useConnect()
   return useMutation({
+    meta: closesAtOnce,
     mutationFn: async (id: string) => {
       const api = await connect()
       await api.put('/api/v1/executions/{id}/cancellation').path({ id }).send(context('cancel-execution'))
@@ -212,15 +188,10 @@ const pathOf = (repository: string) => {
 export function useCoverRepository() {
   const connect = useConnect()
   return useMutation({
-    mutationFn: async ({ repository, runsQueuedWork }: { repository: string; runsQueuedWork: boolean }, { client }) => {
+    mutationFn: async ({ repository, runsQueuedWork }: { repository: string; runsQueuedWork: boolean }) => {
       const api = await connect()
       const request = api.put('/api/v1/repositories/{owner}/{name}').path(pathOf(repository)).body({ runsQueuedWork })
-      const { body } = await request.send(context('cover-repository'))
-      changeCovered(client, (rows) =>
-        rows.some((row) => row.repository === body.repository)
-          ? rows.map((row) => (row.repository === body.repository ? body : row))
-          : [...rows, body],
-      )
+      await request.send(context('cover-repository'))
     },
   })
 }
@@ -228,11 +199,10 @@ export function useCoverRepository() {
 export function useUncoverRepository() {
   const connect = useConnect()
   return useMutation({
-    mutationFn: async (repository: string, { client }) => {
+    mutationFn: async (repository: string) => {
       const api = await connect()
       const request = api.delete('/api/v1/repositories/{owner}/{name}').path(pathOf(repository))
       await request.send(context('uncover-repository'))
-      changeCovered(client, (rows) => rows.filter((row) => row.repository !== repository))
     },
   })
 }
@@ -256,6 +226,7 @@ export function useBacklogIssueOnce(repository: string, number: number) {
 export function useQueueItem() {
   const connect = useConnect()
   return useMutation({
+    meta: closesAtOnce,
     mutationFn: async ({
       repository,
       number,
@@ -290,6 +261,7 @@ export function usePullRequestOnce(repository: string, number: number) {
 export function useMergePullRequest() {
   const connect = useConnect()
   return useMutation({
+    meta: closesAtOnce,
     mutationFn: async ({
       repository,
       number,
@@ -309,21 +281,13 @@ export function useMergePullRequest() {
 export function useSendForFixes() {
   const connect = useConnect()
   return useMutation({
-    mutationFn: async (
-      { repository, number, headCommit }: { repository: string; number: number; headCommit: string },
-      { client },
-    ) => {
+    mutationFn: async ({ repository, number, headCommit }: { repository: string; number: number; headCommit: string }) => {
       const api = await connect()
       const request = api
         .post('/api/v1/pull-requests/{owner}/{name}/{number}/fixes')
         .path({ ...pathOf(repository), number })
         .body({ headCommit })
       await request.send(context('send-for-fixes'))
-      leaveInbox(
-        client,
-        ({ type, pullRequest }) =>
-          type === 'pr_to_settle' && pullRequest?.repository === repository && pullRequest.number === number,
-      )
     },
   })
 }
@@ -332,12 +296,10 @@ export function useSendForFixes() {
 export function useSetDispatchPause() {
   const connect = useConnect()
   return useMutation({
-    mutationFn: async (paused: boolean, { client }) => {
+    mutationFn: async (paused: boolean) => {
       const api = await connect()
-      const { body } = paused
-        ? await api.put('/api/v1/dispatch/pause').send(context('pause-dispatch'))
-        : await api.delete('/api/v1/dispatch/pause').send(context('resume-dispatch'))
-      client.setQueryData(['dispatch'], body)
+      if (paused) await api.put('/api/v1/dispatch/pause').send(context('pause-dispatch'))
+      else await api.delete('/api/v1/dispatch/pause').send(context('resume-dispatch'))
     },
   })
 }
@@ -368,10 +330,9 @@ export function useStartGitHubConnection() {
 export function useEndGitHubConnection() {
   const connect = useConnect()
   return useMutation({
-    mutationFn: async (_: void, { client }) => {
+    mutationFn: async () => {
       const api = await connect()
-      const { body } = await api.delete('/api/v1/github/connection').send(context('end-github-connection'))
-      client.setQueryData(['github-connection'], body)
+      await api.delete('/api/v1/github/connection').send(context('end-github-connection'))
     },
   })
 }
@@ -391,11 +352,10 @@ export function useNotificationSettings() {
 export function useSetNotificationKind() {
   const connect = useConnect()
   return useMutation({
-    mutationFn: async ({ kind, enabled }: { kind: string; enabled: boolean }, { client }) => {
+    mutationFn: async ({ kind, enabled }: { kind: string; enabled: boolean }) => {
       const api = await connect()
       const request = api.put('/api/v1/notifications/kinds/{kind}').path({ kind }).body({ enabled })
-      const { body } = await request.send(context('set-notification-kind'))
-      client.setQueryData(['notification-settings'], body)
+      await request.send(context('set-notification-kind'))
     },
   })
 }
@@ -405,18 +365,10 @@ export function useSetQuietHours() {
   const connect = useConnect()
   return useMutation({
     scope: { id: 'quiet-hours' },
-    mutationFn: async (hours: components['schemas']['QuietHours'] | null, { client }) => {
+    mutationFn: async (hours: components['schemas']['QuietHours'] | null) => {
       const api = await connect()
-      if (hours) {
-        const request = api.put('/api/v1/notifications/quiet-hours').body(hours)
-        client.setQueryData(['notification-settings'], (await request.send(context('set-quiet-hours'))).body)
-      } else {
-        await api.delete('/api/v1/notifications/quiet-hours').send(context('clear-quiet-hours'))
-        client.setQueryData<components['schemas']['Settings']>(
-          ['notification-settings'],
-          (settings) => settings && { ...settings, quietHours: undefined },
-        )
-      }
+      if (hours) await api.put('/api/v1/notifications/quiet-hours').body(hours).send(context('set-quiet-hours'))
+      else await api.delete('/api/v1/notifications/quiet-hours').send(context('clear-quiet-hours'))
     },
   })
 }

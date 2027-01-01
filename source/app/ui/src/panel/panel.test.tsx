@@ -357,23 +357,6 @@ function asks(kind = 'question', more: object = {}) {
   }
 }
 
-/** An inbox of one stopped pull request. */
-function settles() {
-  answers.inbox = {
-    github: { readAt: new Date().toISOString(), reachable: true },
-    items: [
-      item(4, 'pr_to_settle', '2026-12-14T00:00:00Z', {
-        pullRequest: { repository: 'o/a', number: 40, url: 'https://github.com/o/a/pull/40' },
-        headCommit: 'abc',
-        actions: [
-          { kind: 'settle', label: 'Settle', confirm: false },
-          { kind: 'send_for_fixes', label: 'Have it fixed', confirm: false },
-        ],
-      }),
-    ],
-  }
-}
-
 const button = (name: string) => screen.findByRole('button', { name })
 
 test('a choice question offers its options, the recommended one marked, and one press answers it', async () => {
@@ -434,23 +417,21 @@ test('while an answer is sent, no option sends another', async () => {
   await userEvent.click(yes)
   expect(sent).toHaveLength(1)
 
-  // It is refused, so the same question is still open.
-  await act(async () => pending.resolve(refusal(502, 'factory_unreachable', 'The server did not answer.')))
+  await act(async () => pending.resolve(json({})))
   await expect.poll(() => yes.getAttribute('aria-disabled')).toBe('false')
-  await userEvent.click(yes)
-  expect(sent).toHaveLength(2)
 })
 
-test('an answered question is gone before anything is read again, and a later one is shown once it is read', async () => {
+test('an answered question offers no option until it is read again, and then the row shows what was read', async () => {
   asks()
   const held = holdReadsAfterSending()
-  reply = () => json({ id: 'exec-3' })
   renderPanel()
   await userEvent.click(await button('No: Which?'))
+  await expect.poll(() => held.reads).toBeGreaterThan(0)
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
-  await heading('Nothing needs you')
-  expect(held.reads).toBeGreaterThan(0)
-  expect(screen.queryByRole('button', { name: /: (Which\?|Item 3)$/ })).toBeNull()
+  const yes = await button('Yes (recommended): Which?')
+  expect(yes.getAttribute('aria-disabled')).toBe('true')
+  await userEvent.click(yes)
   expect(sent).toHaveLength(1)
 
   answers['executions/exec-3'] = {
@@ -459,68 +440,25 @@ test('an answered question is gone before anything is read again, and a later on
   }
   await act(async () => held.release())
 
-  await userEvent.click(await button('Go: And then?'))
-  expect(sent[1]).toEqual(['PUT', 'executions/exec-3/questions/q-2/answer', { option: 1 }])
+  const go = await button('Go: And then?')
+  await expect.poll(() => go.getAttribute('aria-disabled')).toBe('false')
   expect(screen.queryByRole('button', { name: 'No: Which?' })).toBeNull()
 })
 
-test('no option sends another between the answer and the row being drawn without it', async () => {
-  asks()
-  holdReadsAfterSending()
-  reply = () => json({ id: 'exec-3' })
-  renderPanel()
-  const no = await button('No: Which?')
-  const yes = await button('Yes (recommended): Which?')
-  const answered = globalThis.fetch
-  let presses = 0
-  // The first read after the answer starts presses that leave no task in which anything could be drawn.
-  vi.stubGlobal('fetch', (input: Request, init?: RequestInit) => {
-    if (sent.length > 0 && presses === 0) {
-      void (async () => {
-        for (; presses < 100; presses += 1) {
-          yes.click()
-          await Promise.resolve()
-        }
-      })()
-    }
-    return answered(input, init)
-  })
-
-  await userEvent.click(no)
-
-  await heading('Nothing needs you')
-  expect(presses).toBeGreaterThan(0)
-  expect(sent).toHaveLength(1)
-})
-
-test('a pull request sent for fixes is gone before anything is read again', async () => {
-  settles()
-  const held = holdReadsAfterSending()
-  renderPanel()
-
-  await userEvent.click(await button('Have it fixed: Item 4'))
-
-  await heading('Nothing needs you')
-  expect(held.reads).toBeGreaterThan(0)
-  expect(sent).toHaveLength(1)
-})
-
-test('dispatch that was paused is resumed by the next press, before anything is read again', async () => {
-  answers.dispatch = { slots: { total: 3, free: 2 }, harnesses: [] }
-  holdReadsAfterSending()
-  reply = () => json({ ...(answers.dispatch as object), pause: { by: 'person', reason: 'Paused by you' } })
-  renderPanel()
-  await heading('2 things need you')
-  await userEvent.click(screen.getByRole('tab', { name: 'Production' }))
-
-  await userEvent.click(await button('Pause dispatch'))
-  await userEvent.click(await button('Resume dispatch'))
-
-  expect(sent.map(([method]) => method)).toEqual(['PUT', 'DELETE'])
-})
-
 test('a stopped pull request is sent for fixes with the head the entry was read with', async () => {
-  settles()
+  answers.inbox = {
+    github: { readAt: new Date().toISOString(), reachable: true },
+    items: [
+      item(4, 'pr_to_settle', '2026-12-14T00:00:00Z', {
+        pullRequest: { repository: 'o/a', number: 40, url: 'https://github.com/o/a/pull/40' },
+        headCommit: 'abc',
+        actions: [
+          { kind: 'settle', label: 'Settle', confirm: false },
+          { kind: 'send_for_fixes', label: 'Have it fixed', confirm: false },
+        ],
+      }),
+    ],
+  }
   reply = () => refusal(409, 'stale_head', 'The head has moved on.')
   renderPanel()
 

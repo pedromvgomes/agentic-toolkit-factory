@@ -13,11 +13,8 @@ export function useSend<T>({ mutate }: UseMutationResult<void, Error, T>, onDone
     sending.current = true
     mutate(variables, {
       onSuccess: onDone,
-      // A task later, once what the answer changed is drawn: until then a press is on what was there before.
       onSettled: () => {
-        setTimeout(() => {
-          sending.current = false
-        })
+        sending.current = false
       },
     })
   }
