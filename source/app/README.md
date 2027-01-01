@@ -306,7 +306,8 @@ CI does not prove how the panel behaves. These use CI's build, on mock data.
 7. **Look.** It is as in the pictures, in light and dark. No traffic lights show, and the buttons near the
    top edge, under the transparent title bar, can be clicked.
 8. **Control-click** on the icon. The app does not handle it: note whether both the menu and the panel open.
-9. **Signing out.** This needs a server to sign in to. Signed in, open the panel and close it, then sign
+9. **Signing out.** This needs a server that answers the inbox with at least one item, which
+   `gmake dev-server` does not. Signed in, open the panel, see an item's title in it and close it, then sign
    out in the window and open the panel again. It shows no title from before, not even for a frame: record
    the screen and step through the recording. Do the same after a start in which the panel was not opened
    before signing out.
