@@ -78,6 +78,7 @@ func TestBindFails(t *testing.T) {
 			want:     syscall.EADDRNOTAVAIL,
 		},
 		"on an empty address": {hosts: []string{"127.0.0.1", ""}},
+		"on a host name":      {hosts: []string{"127.0.0.1", "localhost"}},
 	} {
 		fake := &fakeListen{failures: test.failures}
 		got, err := bind(t.Context(), fake.listen, test.hosts, 8787, logging.Discard())

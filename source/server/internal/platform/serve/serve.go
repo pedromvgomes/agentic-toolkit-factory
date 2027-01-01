@@ -33,7 +33,7 @@ type Build func(ctx context.Context, addr string, logger *logging.Logger) (*http
 type listenFunc func(ctx context.Context, network, address string) (net.Listener, error)
 
 type settings struct {
-	// Listen holds the hosts to listen on, each on the service's port.
+	// Listen holds the IP addresses to listen on, each on the service's port.
 	Listen []string
 }
 
@@ -94,18 +94,15 @@ func bind(
 	}
 	for _, host := range hosts {
 		host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
-		// An empty host binds every interface.
-		if host == "" {
-			return fail(errors.New("APP_LISTEN holds an empty address"))
-		}
-		network := "tcp"
+		// A name binds only one of the addresses it resolves to, and an empty host binds every interface.
 		ip, err := netip.ParseAddr(host)
-		if err == nil {
-			// "tcp" would bind 0.0.0.0 to IPv6 too, and then "::" could not be listed beside it.
-			network = "tcp6"
-			if ip.Is4() {
-				network = "tcp4"
-			}
+		if err != nil {
+			return fail(fmt.Errorf("APP_LISTEN holds %q, which is not an IP address", host))
+		}
+		// "tcp" would bind 0.0.0.0 to IPv6 too, and then "::" could not be listed beside it.
+		network := "tcp6"
+		if ip.Is4() {
+			network = "tcp4"
 		}
 		address := net.JoinHostPort(host, strconv.Itoa(port))
 		listener, err := listen(ctx, network, address)
