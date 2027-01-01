@@ -1,6 +1,10 @@
+// biome-ignore lint/correctness/noNodejsModules: runs in Node under Playwright, never in the page.
 import { spawn } from 'node:child_process'
+// biome-ignore lint/correctness/noNodejsModules: runs in Node under Playwright, never in the page.
 import { once } from 'node:events'
+// biome-ignore lint/correctness/noNodejsModules: runs in Node under Playwright, never in the page.
 import { createInterface } from 'node:readline'
+// biome-ignore lint/correctness/noNodejsModules: runs in Node under Playwright, never in the page.
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import type { MockChange } from '../src/host/host.ts'
