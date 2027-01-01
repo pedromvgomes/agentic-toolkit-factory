@@ -14,6 +14,7 @@ import {
   SquarePen,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
+import { Floor } from '../screens/floor/floor.tsx'
 import { Repositories } from '../screens/repositories/repositories.tsx'
 import type { ScreenProps } from '../screens/screen.ts'
 import { Settings } from '../screens/settings/settings.tsx'
@@ -37,7 +38,7 @@ export interface Entry {
 
 /** The sidebar, in its order. Each group after the first has a heading. */
 export const groups: { label?: string; entries: Entry[] }[] = [
-  { entries: [{ name: 'Floor', address: '/floor', icon: Conveyor }] },
+  { entries: [{ name: 'Floor', address: '/floor', icon: Conveyor, screen: Floor }] },
   {
     label: 'Plan',
     entries: [

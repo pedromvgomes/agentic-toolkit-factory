@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { browserHost, type Host } from '../host/index.ts'
 import { ApiProvider } from './provider.tsx'
-import { useCoveredRepositories, useGitHubConnection, useInbox } from './queries.ts'
+import { type InboxOrder, useCoveredRepositories, useGitHubConnection, useInbox } from './queries.ts'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -56,6 +56,11 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
     hook: () => useInbox(['a', 'b']),
     path: '/api/v1/inbox?repository=a&repository=b',
   },
+  {
+    name: 'the inbox oldest first',
+    hook: () => useInbox(['a'], true, 'oldest'),
+    path: '/api/v1/inbox?repository=a&order=oldest',
+  },
   { name: 'the covered repositories', hook: () => useCoveredRepositories(), path: '/api/v1/repositories' },
 ])('$name is read from its route', async ({ hook, path }) => {
   const fetch = fetchOf()
@@ -64,6 +69,30 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
   expect(requests(fetch).map((request) => request.url)).toEqual([`${address}${path}`])
+})
+
+test('another order shows the answer held until its own arrives, and another choice of repositories none', async () => {
+  let held = false
+  const fetch = vi.fn(async (_request: string | URL | Request, _init?: RequestInit) =>
+    held ? new Promise<Response>(() => {}) : json({ items: [] }),
+  )
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ApiProvider host={daemon()} fetch={fetch}>
+      {children}
+    </ApiProvider>
+  )
+  const { result, rerender } = renderHook(
+    ({ repositories, order }: { repositories: string[]; order: InboxOrder }) => useInbox(repositories, true, order),
+    { wrapper, initialProps: { repositories: ['a'], order: 'most_blocking' } },
+  )
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+  held = true
+
+  rerender({ repositories: ['a'], order: 'oldest' })
+  expect(result.current.data).toEqual({ items: [] })
+
+  rerender({ repositories: ['b'], order: 'oldest' })
+  expect(result.current.data).toBeUndefined()
 })
 
 test('a failed later read keeps the data', async () => {
