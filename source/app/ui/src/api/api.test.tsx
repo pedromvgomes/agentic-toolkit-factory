@@ -9,6 +9,7 @@ import {
   useCoverRepository,
   useCoveredRepositories,
   useDispatch,
+  useEndGitHubConnection,
   useExecutions,
   useGitHubConnection,
   useInbox,
@@ -198,6 +199,11 @@ test.each([
     name: 'an uncovered repository',
     hook: () => ({ read: useCoveredRepositories(), action: useUncoverRepository() }),
     variables: 'o/a',
+  },
+  {
+    name: 'the GitHub connection, ended,',
+    hook: () => ({ read: useGitHubConnection(), action: useEndGitHubConnection() }),
+    variables: undefined,
   },
 ])('a change of $name is done only once it is read again', async ({ hook, variables }) => {
   const again = Promise.withResolvers<Response>()

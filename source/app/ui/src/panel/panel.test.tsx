@@ -421,6 +421,30 @@ test('while an answer is sent, no option sends another', async () => {
   await expect.poll(() => yes.getAttribute('aria-disabled')).toBe('false')
 })
 
+test('an answered question offers no option until it is read again, and then the row shows what was read', async () => {
+  asks()
+  const held = holdReadsAfterSending()
+  renderPanel()
+  await userEvent.click(await button('No: Which?'))
+  await expect.poll(() => held.reads).toBeGreaterThan(0)
+  await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+
+  const yes = await button('Yes (recommended): Which?')
+  expect(yes.getAttribute('aria-disabled')).toBe('true')
+  await userEvent.click(yes)
+  expect(sent).toHaveLength(1)
+
+  answers['executions/exec-3'] = {
+    id: 'exec-3',
+    question: { id: 'q-2', kind: 'question', text: 'And then?', options: [{ label: 'Stop' }, { label: 'Go' }] },
+  }
+  await act(async () => held.release())
+
+  const go = await button('Go: And then?')
+  await expect.poll(() => go.getAttribute('aria-disabled')).toBe('false')
+  expect(screen.queryByRole('button', { name: 'No: Which?' })).toBeNull()
+})
+
 test('a stopped pull request is sent for fixes with the head the entry was read with', async () => {
   answers.inbox = {
     github: { readAt: new Date().toISOString(), reachable: true },
@@ -699,29 +723,51 @@ test('a dialog sends once, stays open on a refusal and is dropped with the panel
   expect(sent).toHaveLength(1)
 })
 
-test.each([
-  { name: 'closes on success', answer: () => json({}), says: undefined },
-  { name: 'shows a refusal', answer: () => refusal(409, 'stale_head', 'The head has moved on.'), says: 'The head has moved on.' },
-])('a dialog $name while the reads after it are pending', async ({ answer, says }) => {
-  acts('merge', 'Merge', pullRequest('Shown', 'head-1'))
+/** Holds every read that comes after the first change, until `release` is called. */
+function holdReadsAfterSending() {
   const answered = globalThis.fetch
-  let reads = 0
-  vi.stubGlobal('fetch', (input: Request, init?: RequestInit) => {
-    if (sent.length === 0 || (init?.method ?? input.method ?? 'GET') !== 'GET') return answered(input, init)
-    reads += 1
-    return new Promise<Response>(() => {})
+  const gate = Promise.withResolvers<void>()
+  const held = { reads: 0, release: gate.resolve }
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    if (sent.length > 0 && request.method === 'GET') {
+      held.reads += 1
+      await gate.promise
+    }
+    return answered(request)
   })
-  reply = answer
-  renderPanel()
-  await userEvent.click(await button('Merge: Item 5'))
-  await within(await dialog()).findByText('Shown')
+  return held
+}
 
-  await userEvent.click(await confirmIn('Merge'))
+const dialogs = [
+  { name: 'Merge', opener: 'Merge: Item 5', arrange: () => acts('merge', 'Merge', pullRequest('Shown', 'head-1')) },
+  { name: 'Queue', opener: 'Queue: Item 5', arrange: () => acts('queue', 'Queue', backlogItem('Shown', 'hash-1', [queue])) },
+  { name: 'Stop', opener: 'Stop: Work 7', arrange: () => {} },
+]
+const outcomes = [
+  { outcome: 'closes on success', answer: () => json({}), says: undefined },
+  { outcome: 'shows a refusal', answer: () => refusal(409, 'stale', 'It has moved on.'), says: 'It has moved on.' },
+]
 
-  if (says) expect(await within(await dialog()).findByText(says)).toBeDefined()
-  else await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull()
-  await expect.poll(() => reads).toBeGreaterThan(0)
-})
+test.each(dialogs.flatMap((each) => outcomes.map((outcome) => ({ ...each, ...outcome }))))(
+  'the dialog of $name $outcome while the reads after it are pending',
+  async ({ name, opener, arrange, answer, says }) => {
+    arrange()
+    const held = holdReadsAfterSending()
+    reply = answer
+    renderPanel()
+    if (name === 'Stop') await userEvent.click(await screen.findByRole('tab', { name: 'Production' }))
+    await userEvent.click(await button(opener))
+    const confirm = await confirmIn(name)
+    await expect.poll(() => confirm.getAttribute('aria-disabled')).toBe('false')
+
+    await userEvent.click(confirm)
+
+    if (says) expect(await within(await dialog()).findByText(says)).toBeDefined()
+    else await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull()
+    await expect.poll(() => held.reads).toBeGreaterThan(0)
+  },
+)
 
 test('the link of a queue dialog opens the item on GitHub', async () => {
   acts('queue', 'Queue', backlogItem('Shown', 'h', [queue]))
