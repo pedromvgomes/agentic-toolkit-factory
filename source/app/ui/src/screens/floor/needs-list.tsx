@@ -42,7 +42,7 @@ export function NeedsList({ host, items, readAt, covered, order, onOrderChange, 
     flushSync(() => setAll(true))
     // The focus would go with the button, so it moves to the first row that appeared, or to its button.
     const row = list.current?.children[first] as HTMLElement | undefined
-    ;(row?.querySelector<HTMLElement>('button:enabled') ?? row)?.focus()
+    ;(row?.querySelector<HTMLElement>('.floor-action:enabled') ?? row)?.focus()
   }
 
   return (

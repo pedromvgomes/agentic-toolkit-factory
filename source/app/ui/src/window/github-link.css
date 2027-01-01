@@ -1,0 +1,18 @@
+/* A button that looks like the text link it stands for. */
+.github-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+/* Among a floor's muted words the link takes their colour until the pointer is on it. */
+.floor-why .github-link:not(:hover) {
+  color: inherit;
+}
+
+/* A run's title link is stretched over its whole card, so this one stands above it to take its own clicks. */
+.floor-run .github-link {
+  position: relative;
+  z-index: 1;
+}

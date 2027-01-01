@@ -155,7 +155,7 @@ test('a row says what it is, why it waits and what it holds up', async () => {
   expect(first.textContent).toContain('PR to settle')
   expect(first.textContent).toContain('a#3, build failed, waited 12 min, holds up 1 item')
   expect(second.textContent).toContain('a, all green, waited 12 min, holds up 3 items')
-  expect(within(second).queryByRole('link')).toBeNull()
+  expect(within(second).queryByRole('button', { name: /#/ })).toBeNull()
 })
 
 test('only the top button is orange, and an action to confirm has an ellipsis', async () => {
@@ -182,7 +182,7 @@ test('a pull request opens on GitHub', async () => {
   const { host } = renderFloor()
   await heading('2 things need you')
 
-  await userEvent.click(main().getByRole('link', { name: 'a#1' }))
+  await userEvent.click(main().getByRole('button', { name: 'a#1' }))
 
   expect(host.openGitHub).toHaveBeenCalledExactlyOnceWith('https://github.com/o/a/pull/1')
 })
@@ -351,7 +351,7 @@ test('a running entry shows its tasks, links its item and opens Executions', asy
   expect(second.textContent).toBe('Execution twob')
   expect(panel().getByText('1 slot free. Claude holds 2 of 3 leases, Codex 0 of 1.')).toBeDefined()
 
-  await userEvent.click(within(first).getByRole('link', { name: 'a#7' }))
+  await userEvent.click(within(first).getByRole('button', { name: 'a#7' }))
   expect(host.openGitHub).toHaveBeenCalledExactlyOnceWith('https://github.com/o/a/issues/7')
   expect(address()).toBe('/floor')
   await userEvent.click(within(first).getByRole('link', { name: 'Execution one' }))

@@ -110,10 +110,6 @@
   font-size: 0.875rem;
 }
 
-.floor-why a {
-  color: inherit;
-}
-
 .floor .floor-action {
   flex: none;
   min-width: 7rem;
@@ -303,11 +299,6 @@
   position: absolute;
   inset: 0;
   content: "";
-}
-
-.floor-run .floor-why a {
-  position: relative;
-  z-index: 1;
 }
 
 .floor-tasks {

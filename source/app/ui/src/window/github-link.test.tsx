@@ -18,10 +18,12 @@ function renderLink(openGitHub: Host['openGitHub']) {
   return host
 }
 
-test('the link is named by repository and number, and the host opens it', async () => {
+test('the link is named by repository and number, has no address of its own, and the host opens it', async () => {
   const host = renderLink(async () => true)
-  const link = screen.getByRole('link', { name: 'a#7' })
-  expect(link.getAttribute('href')).toBe(to.url)
+  const link = screen.getByRole('button', { name: 'a#7' })
+  expect(link.getAttribute('type')).toBe('button')
+  expect(link.getAttribute('href')).toBeNull()
+  expect(screen.queryByRole('link')).toBeNull()
 
   await userEvent.click(link)
 
@@ -33,7 +35,7 @@ test('an address the host refuses says why', async () => {
     throw new Error('Refused.')
   })
 
-  await userEvent.click(screen.getByRole('link', { name: 'a#7' }))
+  await userEvent.click(screen.getByRole('button', { name: 'a#7' }))
 
   expect((await screen.findAllByText('Refused.')).length).toBeGreaterThan(0)
 })
