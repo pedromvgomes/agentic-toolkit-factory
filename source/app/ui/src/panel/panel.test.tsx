@@ -288,6 +288,20 @@ test('a read that succeeds after a failed one takes the failure away', async () 
   await heading('2 things need you')
 })
 
+test('a closed panel holds no failure, and the next showing draws none before the state is read', async () => {
+  const readState = vi
+    .fn<Host['readState']>()
+    .mockRejectedValueOnce(new Error('The Factory cannot be reached.'))
+    .mockReturnValue(new Promise<HostState>(() => {}))
+  renderPanel({}, { readState })
+  expect(await screen.findByText('The Factory cannot be reached.')).toBeDefined()
+
+  await tellPage(false)
+  await tellPage(true)
+
+  expect(document.body.textContent).toBe('')
+})
+
 test('signed out, it offers to open Factory and nothing else', async () => {
   renderPanel({ mockData: false, signedIn: false })
 
