@@ -1,4 +1,5 @@
 import './floor.css'
+import { useQueryClient } from '@tanstack/react-query'
 import { Button, Typography } from '@vipengele/react-ui'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -16,6 +17,8 @@ import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
 import { Elsewhere } from './elsewhere.tsx'
 import { NeedsList } from './needs-list.tsx'
+import { NothingWaiting } from './nothing-waiting.tsx'
+import { OfflineBanner } from './offline-banner.tsx'
 import { Running } from './running.tsx'
 import { Stations } from './stations.tsx'
 import { headingOf, subtitleOf } from './words.ts'
@@ -31,6 +34,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
   const everywhere = useRunningExecutions(undefined, chosen !== null)
   const dispatch = useDispatch()
   const merged = useMergedToday(chosen ?? undefined, known)
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const root = useRef<HTMLDivElement>(null)
 
@@ -52,6 +56,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
   }
 
   const data = inbox.data
+  const offline = data?.github.reachable === false
   // Without the covered repositories a kept choice reads no inbox, so their failure is the list's.
   const failed = known ? inbox : covered
 
@@ -70,6 +75,9 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
           New work
           <kbd aria-hidden="true">⌘N</kbd>
         </Button>
+        {offline && (
+          <OfflineBanner readAt={data.github.readAt} onTryAgain={() => queryClient.invalidateQueries()} />
+        )}
         <Stations
           summary={summary}
           items={data?.items}
@@ -81,14 +89,19 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
           <div className="floor-main">
             {data ? (
               <>
-                <NeedsList
-                  host={host}
-                  items={data.items}
-                  readAt={data.github.readAt}
-                  covered={names ?? []}
-                  order={order}
-                  onOrderChange={setOrder}
-                />
+                {data.items.length === 0 ? (
+                  <NothingWaiting summary={summary.data} />
+                ) : (
+                  <NeedsList
+                    host={host}
+                    items={data.items}
+                    readAt={data.github.readAt}
+                    covered={names ?? []}
+                    order={order}
+                    onOrderChange={setOrder}
+                    offline={offline}
+                  />
+                )}
                 {data.elsewhere && (
                   <Elsewhere
                     host={host}
@@ -123,6 +136,7 @@ export function Floor({ host, state, onStateChange }: ScreenProps) {
             dispatch={dispatch}
             chosen={chosen}
             covered={names ?? []}
+            offline={offline}
           />
         </div>
       </Page>

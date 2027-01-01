@@ -4,11 +4,13 @@ export const counted = (count: number, one: string) => `${count} ${one}${count =
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 
+export const timeOf = (moment: string) => timeFormat.format(new Date(moment))
+
 /** The floor's heading: how many things wait, and when GitHub does not answer, as of when. */
 export function headingOf(count: number, narrowed: boolean, github: { readAt: string; reachable: boolean }) {
   const things = count === 0 ? 'Nothing' : counted(count, 'thing')
   if (!github.reachable) {
-    return `${things} needed you at ${timeFormat.format(new Date(github.readAt))}`
+    return `${things} needed you at ${timeOf(github.readAt)}`
   }
   const need = count <= 1 ? 'needs' : 'need'
   return `${things} ${need} you${narrowed && count > 0 ? ' here' : ''}`

@@ -342,3 +342,53 @@
 .floor-capacity > p {
   margin: 0 0 var(--vpg-space-2);
 }
+
+.floor-offline {
+  display: flex;
+  align-items: center;
+  gap: var(--vpg-space-3);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--vpg-border);
+  background-color: var(--vpg-surface-sunken);
+}
+
+.floor-offline > svg,
+.floor-offline > button {
+  flex: none;
+}
+
+.floor-offline .floor-offline-text {
+  flex: 1;
+  margin: 0;
+}
+
+.floor-nothing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--vpg-space-3);
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 64px 20px;
+}
+
+.floor-nothing > svg {
+  color: var(--vpg-success);
+}
+
+.floor-nothing > h2,
+.floor-nothing > p {
+  margin: 0;
+}
+
+.floor-nothing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--vpg-space-3);
+}
+
+.floor-nothing-actions kbd {
+  margin-inline-start: var(--vpg-space-2);
+  font-family: inherit;
+  font-size: 0.8125rem;
+}

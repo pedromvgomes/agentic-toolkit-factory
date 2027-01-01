@@ -28,18 +28,21 @@ interface NeedsListProps {
   covered: string[]
   order: InboxOrder
   onOrderChange: (order: InboxOrder) => void
+  /** Whether GitHub is not answering, which leaves the rows readable and their actions waiting. */
+  offline: boolean
 }
 
 /** What needs the maintainer, in the order the server gives it. */
-export function NeedsList({ host, items, readAt, covered, order, onOrderChange }: NeedsListProps) {
+export function NeedsList({ host, items, readAt, covered, order, onOrderChange, offline }: NeedsListProps) {
   const [all, setAll] = useState(false)
   const list = useRef<HTMLUListElement>(null)
   const shown = all ? items : items.slice(0, first)
 
   function showAll() {
     flushSync(() => setAll(true))
-    // The focus would go with the button, so it moves to the first row that appeared.
-    list.current?.children[first]?.querySelector('button')?.focus()
+    // The focus would go with the button, so it moves to the first row that appeared, or to its button.
+    const row = list.current?.children[first] as HTMLElement | undefined
+    ;(row?.querySelector<HTMLElement>('button:enabled') ?? row)?.focus()
   }
 
   return (
@@ -57,7 +60,15 @@ export function NeedsList({ host, items, readAt, covered, order, onOrderChange }
       </div>
       <ul className="floor-rows" ref={list}>
         {shown.map((item, index) => (
-          <Row key={item.id} host={host} item={item} readAt={readAt} covered={covered} top={index === 0} />
+          <Row
+            key={item.id}
+            host={host}
+            item={item}
+            readAt={readAt}
+            covered={covered}
+            top={index === 0}
+            offline={offline}
+          />
         ))}
       </ul>
       {items.length > shown.length && (
@@ -78,17 +89,20 @@ interface RowProps {
   readAt: string
   covered: string[]
   top: boolean
+  offline: boolean
 }
 
-function Row({ host, item, readAt, covered, top }: RowProps) {
+function Row({ host, item, readAt, covered, top, offline }: RowProps) {
   const navigate = useNavigate()
   const Icon = icons[item.state]
   const entry = entryOf(item)
   const [action] = item.actions
   const label = action.confirm ? `${action.label}…` : action.label
+  // Orange asks for the maintainer, and a button that cannot be pressed asks for nothing.
+  const orange = top && !offline
 
   return (
-    <li className={top ? 'floor-row floor-row-top' : 'floor-row'}>
+    <li className={top ? 'floor-row floor-row-top' : 'floor-row'} tabIndex={-1}>
       <span className={`floor-type floor-type-${item.state}`}>
         <Icon size={18} aria-hidden="true" />
         {item.typeLabel}
@@ -102,8 +116,9 @@ function Row({ host, item, readAt, covered, top }: RowProps) {
       </div>
       {entry && (
         <Button
-          variant={top ? 'primary' : 'secondary'}
-          className={top ? `floor-action ${orangeButtonClass}` : 'floor-action'}
+          variant={orange ? 'primary' : 'secondary'}
+          className={orange ? `floor-action ${orangeButtonClass}` : 'floor-action'}
+          disabled={offline}
           // Several rows have the same label, so the name says which.
           aria-label={`${label}, ${item.title}`}
           onClick={() => navigate(entry)}

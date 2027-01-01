@@ -6,6 +6,7 @@ import { expect, test, vi } from 'vitest'
 import { ApiProvider } from '../../api/provider.tsx'
 import { browserHost, type HostState } from '../../host/index.ts'
 import { AppWindow } from '../../window/app-window.tsx'
+import { timeOf } from './words.ts'
 
 const readAt = '2026-12-14T09:26:00Z'
 const json = (body: unknown, status = 200) =>
@@ -39,6 +40,7 @@ const station = (name: string, crates: object[] = [], count = crates.length) => 
 const summary = () => ({
   github: { readAt, reachable: true },
   backlogItems: { queued: 0 },
+  deferredFindings: { red: 0, amber: 0, green: 0 },
   stations: [
     station('new_work'),
     station('detailing', [crate('waiting', 1), crate('idle', 2)]),
@@ -374,4 +376,72 @@ test('a failed read of the summary says so where the stations stand', async () =
 
   expect((await main().findByRole('alert')).textContent).toBe('The Factory answered with an error (500).')
   expect(main().queryByRole('group', { name: 'Build' })).toBeNull()
+})
+
+const offlineInbox = (body: object = {}) => () => json(inbox({ github: { readAt, reachable: false }, ...body }))
+
+test('while GitHub is away the floor stays readable, and nothing on a row can be pressed', async () => {
+  const { asked, answers } = renderFloor({ answers: { inbox: offlineInbox({ items: items(9) }) } })
+  await heading(`9 things needed you at ${timeOf(readAt)}`)
+
+  expect(main().getByRole('alert').textContent).toContain(
+    `GitHub is not answering. This is the floor as it was at ${timeOf(readAt)}.`,
+  )
+  const top = main().getByRole<HTMLButtonElement>('button', { name: 'Merge, Thing 1' })
+  expect(top.disabled).toBe(true)
+  expect(top.classList.contains('factory-button-orange')).toBe(false)
+  expect(main().getByRole<HTMLInputElement>('radio', { name: 'Oldest first' }).disabled).toBe(false)
+  expect(panel().getByText('Runs go on inside the Factory while GitHub is away. Their pushes wait.')).toBeDefined()
+  expect(panel().queryByRole('heading', { name: /^Capacity/ })).toBeNull()
+
+  // A disabled button takes no focus, so the row does.
+  await userEvent.click(main().getByRole('button', { name: 'Show the other 1' }))
+  expect(document.activeElement).toBe(rows()[8])
+
+  const read = asked.length
+  answers.inbox = () => json(inbox())
+  await userEvent.click(main().getByRole('button', { name: 'Try again' }))
+
+  await heading('2 things need you')
+  expect(asked.length).toBeGreaterThan(read)
+  expect(main().queryByRole('alert')).toBeNull()
+  expect(main().getByRole<HTMLButtonElement>('button', { name: 'Merge, Thing 1' }).disabled).toBe(false)
+})
+
+const quiet = (deferredFindings: object) => () =>
+  json({
+    ...summary(),
+    deferredFindings,
+    stations: [station('build', [crate('running', 1), crate('stopped', 2)]), station('review', [crate('running', 3)])],
+  })
+
+test('with nothing waiting the list gives way to how the line goes, and what there is to do', async () => {
+  renderFloor({
+    answers: {
+      inbox: () => json(inbox({ items: [] })),
+      summary: quiet({ red: 3, amber: 7, green: 1 }),
+    },
+  })
+  await heading('Nothing needs you')
+
+  const nothing = await main().findByRole('region', { name: 'The line is running without you' })
+  await waitFor(() =>
+    expect(nothing.querySelector('p')?.textContent).toBe(
+      '1 item is being built and 1 pull request is in review. Start something new, or take on one of the 11 findings that reviews put aside.',
+    ),
+  )
+  expect(main().queryByRole('region', { name: /^Needs you/ })).toBeNull()
+
+  await userEvent.click(within(nothing).getByRole('button', { name: 'Look at deferred findings' }))
+  expect(address()).toBe('/deferred-findings')
+})
+
+test('with nothing waiting and no summary, no figure is given, and "New work" still opens', async () => {
+  renderFloor({ answers: { inbox: () => json(inbox({ items: [] })), summary: refused } })
+
+  const nothing = await main().findByRole('region', { name: 'The line is running without you' })
+  expect(nothing.querySelector('p')?.textContent).toBe('Start something new.')
+
+  await userEvent.click(within(nothing).getByRole('button', { name: 'New work' }))
+  expect(address()).toBe('/new-work')
 })

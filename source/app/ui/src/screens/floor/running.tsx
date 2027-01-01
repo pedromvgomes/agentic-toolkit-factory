@@ -18,10 +18,11 @@ interface RunningProps {
   dispatch: ReturnType<typeof useDispatch>
   chosen: string[] | null
   covered: string[]
+  offline: boolean
 }
 
 /** What is running in the chosen repositories, and the capacity that every repository shares. */
-export function Running({ host, running, everywhere, dispatch, chosen, covered }: RunningProps) {
+export function Running({ host, running, everywhere, dispatch, chosen, covered, offline }: RunningProps) {
   const executions = running.data?.executions
   const outside = chosen ? (everywhere?.filter((execution) => !chosen.includes(execution.repository)) ?? []) : []
 
@@ -46,7 +47,9 @@ export function Running({ host, running, everywhere, dispatch, chosen, covered }
         </ul>
       )}
       <div className="floor-capacity">
-        {dispatch.data ? (
+        {offline ? (
+          <p className="floor-why">Runs go on inside the Factory while GitHub is away. Their pushes wait.</p>
+        ) : dispatch.data ? (
           <>
             <Typography variant="body-md" as="h3" weight="bold">
               {chosen ? 'Capacity, all repositories' : 'Capacity'}
