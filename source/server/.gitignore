@@ -1,4 +1,2 @@
-node_modules/
-.wrangler/
-# Local settings of `wrangler dev`, the allowed address among them.
+# Local settings that `gmake dev-server` gives api, the allowed address among them.
 .dev.vars*
