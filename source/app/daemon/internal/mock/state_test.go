@@ -22,6 +22,10 @@ import (
 const (
 	arrival    = "/daemon/v1/mock/arrival"
 	settlement = "/daemon/v1/mock/settlement"
+	clearance  = "/daemon/v1/mock/clearance"
+	outage     = "/daemon/v1/mock/outage"
+	recovery   = "/daemon/v1/mock/recovery"
+	reset      = "/daemon/v1/mock/reset"
 	signals    = "/api/v1/inbox/signals"
 	settings   = "/api/v1/notifications/settings"
 	quietHours = "/api/v1/notifications/quiet-hours"
@@ -358,7 +362,7 @@ func TestTheRoutesBesideTheContractAskForTheCredential(t *testing.T) {
 	m, server := start(t, func() string { return "secret" })
 	before := ids(m.Inbox())
 	for _, authorization := range []string{"", "Bearer wrong"} {
-		for _, path := range []string{arrival, settlement} {
+		for _, path := range []string{arrival, settlement, clearance, outage, recovery, reset} {
 			response, _ := call(t, server, http.MethodPost, path, "", "Authorization", authorization)
 			if response.StatusCode != http.StatusUnauthorized {
 				t.Errorf("%s with %q: %d, want 401", path, authorization, response.StatusCode)

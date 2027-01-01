@@ -42,17 +42,17 @@ help: ## List the targets
 # ---- aggregates ---------------------------------------------------------------------------------
 
 .PHONY: install ci ci-build ci-test
-install: install-brand install-app-ui install-server install-rest-api install-session-tools ## Install every package's dependencies
+install: install-brand install-app-ui install-rest-api install-session-tools ## Install every package's dependencies
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
-ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-contracts build-store build-github build-api build-github-sync build-sessions build-server ## The build stage of CI
+ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-server ## The build stage of CI
 
-ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-contracts test-store test-github test-api test-github-sync test-sessions ## The test stage of CI
+ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-server ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
-.PHONY: build-app-daemon test-app-daemon
+.PHONY: build-app-daemon test-app-daemon build-server test-server
 
 # `go mod tidy -diff` fails on a go.mod or go.sum that is not tidy, and writes neither.
 define go_build
@@ -79,6 +79,14 @@ build-app-daemon: ## Check and build source/app/daemon
 
 test-app-daemon: ## Test source/app/daemon
 	$(call go_test,source/app/daemon)
+
+build-server: ## Check and build source/server
+	$(call go_build,source/server)
+
+# The test of the import rules runs golangci-lint, and is skipped where there is none.
+test-server: ## Test source/server
+	command -v golangci-lint >/dev/null || { echo "::error::golangci-lint is missing" >&2; exit 1; }
+	$(call go_test,source/server)
 
 # ---- source/brand -------------------------------------------------------------------------------
 
@@ -389,149 +397,34 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 
 # ---- source/server ------------------------------------------------------------------------------
 
-.PHONY: install-server check-server-imports generate-contracts build-contracts test-contracts
-.PHONY: build-store test-store build-github test-github build-api test-api build-server dev-server
-.PHONY: build-github-sync test-github-sync build-sessions test-sessions deploy-server
+.PHONY: dev-server
 
-# The Workers that build-server bundles and dev-server runs.
-SERVER_WORKERS := api github-sync sessions
-
-# Cloudflare's limit on a Worker's size, the Free plan's as the Paid one's: 64 MiB uncompressed, with no
-# limit on the compressed size. https://developers.cloudflare.com/workers/platform/limits/#worker-size
-WORKER_MAX_KIB := 65536
-
-# The server's types of the REST API and of the session tools. With --check it writes nothing and
-# fails when a file differs.
-define server_contracts
-cd source/server
-pnpm --filter @agtk-factory/contracts-api-types exec openapi-typescript \
-  "$(CURDIR)/contracts/rest-api/openapi.bundle.json" \
-  --output "$(CURDIR)/source/server/packages/contracts/src/rest-api.ts" $(1)
-cd packages/contracts
-node scripts/generate-session-tools.ts $(1)
-endef
-
-install-server: ## Install the dependencies of source/server's workspace
+# The programs are built first, so that each process this shell holds is the program itself. They end
+# together: when one ends, or make is stopped, the trap ends the others. source/server/.dev.vars holds
+# api's settings, KEY=VALUE lines that are read as text, never run, and given to no other program.
+dev-server: ## Run the three programs of source/server on localhost
 	cd source/server
-	pnpm install --frozen-lockfile
-
-check-server-imports: ## Check that no import in source/server crosses a layer, a domain or a Worker
-	cd source/server
-	node_modules/.bin/depcruise --config .dependency-cruiser.json .
-
-generate-contracts: ## Write the server's types of the REST API and the session tools
-	$(call server_contracts)
-
-build-contracts: check-server-imports ## Type check source/server/packages/contracts, and its generated types
-	$(call server_contracts,--check)
-	pnpm exec tsc --noEmit
-
-test-contracts: ## Test source/server/packages/contracts
-	cd source/server/packages/contracts
-	pnpm test
-
-build-store: check-server-imports ## Type check source/server/packages/store
-	cd source/server/packages/store
-	pnpm exec tsc --noEmit
-
-test-store: ## Test source/server/packages/store, its database rules among them
-	cd source/server/packages/store
-	pnpm test
-
-build-github: check-server-imports ## Type check source/server/packages/github
-	cd source/server/packages/github
-	pnpm exec tsc --noEmit
-
-test-github: ## Test source/server/packages/github
-	cd source/server/packages/github
-	pnpm test
-
-build-api: check-server-imports ## Type check source/server/workers/api
-	cd source/server/workers/api
-	pnpm exec tsc --noEmit
-
-test-api: ## Test source/server/workers/api, in workerd, and its scripts, on Node
-	cd source/server/workers/api
-	pnpm test
-
-build-github-sync: check-server-imports ## Type check source/server/workers/github-sync
-	cd source/server/workers/github-sync
-	pnpm exec tsc --noEmit
-
-test-github-sync: ## Test source/server/workers/github-sync, in workerd
-	cd source/server/workers/github-sync
-	pnpm test
-
-build-sessions: check-server-imports ## Type check source/server/workers/sessions
-	cd source/server/workers/sessions
-	pnpm exec tsc --noEmit
-
-test-sessions: ## Test source/server/workers/sessions, in workerd
-	cd source/server/workers/sessions
-	pnpm test
-
-# One `wrangler dev` per Worker, on ports from 8787 in the order of SERVER_WORKERS, over one local state.
-# Wrangler's dev registry connects the service bindings. They end together: when one ends, or make is
-# stopped, the trap ends the others. Each takes a free inspector port: started together, they race for
-# the default one, and a loser does not start.
-dev-server: export WRANGLER_SEND_METRICS := false
-dev-server: ## Run the Workers of source/server on localhost
-	cd source/server
+	bin="$$(mktemp -d)"
 	pids=
-	trap 'kill $$pids 2>/dev/null || true' EXIT
-	port=8787
-	for worker in $(SERVER_WORKERS); do
-	  (cd "workers/$$worker" && exec node_modules/.bin/wrangler dev --port "$$port" --inspector-port 0 \
-	    --persist-to ../../.wrangler/state --show-interactive-dev-session=false) &
+	trap 'kill $$pids 2>/dev/null || true; rm -rf "$$bin"' EXIT
+	go build -o "$$bin/" ./cmd/...
+	(
+	  if [ -f .dev.vars ]; then
+	    while IFS= read -r line || [ -n "$$line" ]; do
+	      case "$$line" in '' | '#'*) ;; *) export "$$line" ;; esac
+	    done <.dev.vars
+	  fi
+	  exec "$$bin/api" serve
+	) &
+	pids=$$!
+	for service in github-sync sessions; do
+	  "$$bin/$$service" serve &
 	  pids="$$pids $$!"
-	  port=$$((port + 1))
 	done
 	# `wait -n` is not in the bash of macOS.
 	while true; do
 	  for pid in $$pids; do kill -0 "$$pid" 2>/dev/null || exit 1; done
 	  sleep 1
-	done
-
-# A dry run bundles what a deployment uploads, prints its size and reaches no account.
-build-server: export WRANGLER_SEND_METRICS := false
-build-server: ## Bundle each Worker of source/server, and hold it to Cloudflare's size limit
-	cd source/server
-	for worker in $(SERVER_WORKERS); do
-	  output="$$(pnpm --filter "@agtk-factory/$$worker" exec wrangler deploy --dry-run)"
-	  echo "$$output"
-	  size="$$(sed -n 's|^Total Upload: \([0-9.]*\) KiB.*|\1|p' <<<"$$output")"
-	  # No size read is a failure, so a change in what wrangler prints cannot pass a Worker unmeasured.
-	  if [ -z "$$size" ] || ! awk -v size="$$size" 'BEGIN { exit !(size <= $(WORKER_MAX_KIB)) }'; then
-	    echo "::error::the $$worker Worker is over $(WORKER_MAX_KIB) KiB, or its size was not printed" >&2
-	    exit 1
-	  fi
-	done
-
-# Deploys to the Cloudflare account of CLOUDFLARE_ACCOUNT_ID with the token of CLOUDFLARE_API_TOKEN, both
-# databases' migrations first. A Worker is deployed after the one its service binding names, which must
-# exist. Each committed configuration holds local database ids: wrangler gets a copy with the ids of the
-# account's databases of those names.
-deploy-server: export WRANGLER_SEND_METRICS := false
-deploy-server: ## Migrate the databases and deploy the Workers; deploy_workers.yml runs it
-	: "$${RELEASE_VERSION:?}" "$${RELEASE_COMMIT:?}" "$${API_HOST:?}"
-	cd source/server
-	databases="$$(cd workers/api && node_modules/.bin/wrangler d1 list --json)"
-	github_id="$$(jq -er '.[] | select(.name == "agtk-factory-github") | .uuid' <<<"$$databases")"
-	factory_id="$$(jq -er '.[] | select(.name == "agtk-factory") | .uuid' <<<"$$databases")"
-	for worker in $(SERVER_WORKERS); do
-	  sed -e "s/00000000-0000-0000-0000-000000000001/$$github_id/" \
-	    -e "s/00000000-0000-0000-0000-000000000002/$$factory_id/" \
-	    "workers/$$worker/wrangler.jsonc" >"workers/$$worker/wrangler.deploy.jsonc"
-	done
-	for database in agtk-factory-github agtk-factory; do
-	  (cd workers/api && node_modules/.bin/wrangler d1 migrations apply "$$database" --remote --config wrangler.deploy.jsonc)
-	done
-	for worker in github-sync api sessions; do
-	  vars=()
-	  if [ "$$worker" = api ]; then
-	    vars=(--var "APP_VERSION:$$RELEASE_VERSION" --var "APP_COMMIT:$$RELEASE_COMMIT" --var "APP_ALLOWED_HOST:$$API_HOST")
-	  fi
-	  (cd "workers/$$worker" && node_modules/.bin/wrangler deploy --config wrangler.deploy.jsonc --tag "$$RELEASE_VERSION" $${vars[@]+"$${vars[@]}"})
 	done
 
 # ---- contracts ----------------------------------------------------------------------------------

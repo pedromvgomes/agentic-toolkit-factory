@@ -63,5 +63,8 @@ export function browserHost(reload = () => window.location.reload()): Host {
       throw new Error('Updates work only in the Mac app.')
     },
     async installUpdate() {},
+    // A browser has neither the app's window nor its panel.
+    async openScreen() {},
+    async hidePanel() {},
   }
 }

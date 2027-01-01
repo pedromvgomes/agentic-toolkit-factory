@@ -1,0 +1,30 @@
+import { shownName } from '../../window/choice.ts'
+import { shownTime } from '../../window/shown-time.ts'
+
+export const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
+
+/** The floor's heading: how many things wait, and when GitHub does not answer, as of when. */
+export function headingOf(count: number, narrowed: boolean, github: { readAt: string; reachable: boolean }) {
+  const things = count === 0 ? 'Nothing' : counted(count, 'thing')
+  if (!github.reachable) {
+    return `${things} needed you at ${shownTime(new Date(github.readAt), new Date())}`
+  }
+  const need = count <= 1 ? 'needs' : 'need'
+  return `${things} ${need} you${narrowed && count > 0 ? ' here' : ''}`
+}
+
+/** What is under the heading. `covered` is absent until read, and then there is nothing to say of it. */
+export function subtitleOf(count: number, reachable: boolean, chosen: string[] | null, covered?: string[]) {
+  if (!reachable) return 'Trying again every 30 seconds'
+  if (!covered) return undefined
+  const place = !chosen
+    ? `Across ${repositoriesOf(covered.length)}`
+    : `In ${chosen.length === 1 ? shownName(chosen[0], covered) : repositoriesOf(chosen.length)}`
+  return count === 0
+    ? `${place}. You will be told when that changes.`
+    : `${place}, on the line from request to merge`
+}
+
+export const repositoriesOf = (count: number) => `${count} ${count === 1 ? 'repository' : 'repositories'}`
+
+export const itemsOf = (count: number) => counted(count, 'item')

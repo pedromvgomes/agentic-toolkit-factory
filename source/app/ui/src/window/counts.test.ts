@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { components } from '../api/contract.ts'
-import { countsByEntry } from './counts.ts'
+import { countsByEntry, entryOf } from './counts.ts'
 
 type Item = components['schemas']['InboxItem']
 
@@ -28,4 +28,9 @@ test('a type the app does not know is not counted, and the rest add up', () => {
   const items = ['pr_to_merge', 'something_new', 'pr_to_merge'].map((type) => ({ type }) as unknown as Item)
 
   expect([...countsByEntry(items)]).toEqual([['/merge', 2]])
+})
+
+test('an item opens the route that counts it, and one of an unknown type opens none', () => {
+  expect(entryOf({ type: 'pr_to_merge' } as Item)).toBe('/merge')
+  expect(entryOf({ type: 'something_new' } as unknown as Item)).toBeUndefined()
 })

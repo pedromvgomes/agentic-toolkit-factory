@@ -37,8 +37,11 @@ export type UpdateState =
   | { state: 'installing'; version: string; percent: number | null }
   | { state: 'failed'; version: string; reason: string }
 
-/** What the mock daemon can be told to do to its inbox: add something, or take something away. */
-export type MockChange = 'arrival' | 'settlement'
+/**
+ * What the mock daemon can be told to do to its data: add something that waits, settle one thing or all of
+ * them, have GitHub stop answering or answer again, or go back to the start. Each names the daemon's route.
+ */
+export type MockChange = 'arrival' | 'settlement' | 'clearance' | 'outage' | 'recovery' | 'reset'
 
 /** All that the page reaches outside itself. A shell may answer later, so every call is asynchronous. */
 export interface Host {
@@ -69,7 +72,7 @@ export interface Host {
   openGitHub(address: string): Promise<boolean>
   /** `null` where there is no daemon to call. */
   connection(): Promise<Connection | null>
-  /** Changes the mock daemon's inbox. Rejects with an `Error` whose message says why it did not. */
+  /** Changes the mock daemon's data. Rejects with an `Error` whose message says why it did not. */
   changeMockInbox(change: MockChange): Promise<void>
   updateState(): Promise<UpdateState>
   /** Looks for a newer version now. Rejects with an `Error` whose message says why it could not look. */
@@ -79,4 +82,8 @@ export interface Host {
    * The app starts again when it is installed.
    */
   installUpdate(): Promise<void>
+  /** Opens the app's window, on the screen at `route` when one is given. */
+  openScreen(route?: string): Promise<void>
+  /** Hides the menu bar's panel. */
+  hidePanel(): Promise<void>
 }

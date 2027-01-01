@@ -13,11 +13,10 @@ modules:
     language: generic
     # Shipped as the Mac app's archive and its checksums, released as source/app/vX.Y.Z tags.
     distribution: assets
-  # The three Workers, released as one source/server/vX.Y.Z tag that deploy_workers.yml deploys.
-  - path: source/server
-    language: generic
 # Go modules that are not released on their own. The daemon ships inside the app, but a commit that
 # touches only an excluded folder counts for no module: `toleo release --force source/app` releases it.
+# The server has no release.
 exclude:
   - contracts/rest-api
   - source/app/daemon
+  - source/server

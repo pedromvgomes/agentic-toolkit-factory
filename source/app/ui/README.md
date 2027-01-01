@@ -1,10 +1,10 @@
 # app-ui
 
-The Mac app's web UI: React on [vipengele](https://github.com/vipengele/react)'s components, built
-with Vite. The colours come from [`source/brand/palette.json`](../../brand/README.md), imported and
-not copied, but for the page's colour in `index.html`, which shows before the script runs and which the
-browser suite compares with the palette. The package is private. It needs Node 26 or later and pnpm, at the version
-`packageManager` in `package.json` names.
+The Mac app's web UI: React on [vipengele](https://github.com/vipengele/react)'s components, built with Vite.
+The colours come from [`source/brand/palette.json`](../../brand/README.md), imported and not copied, but for
+the page's colour, copied in `index.html` and `panel.html`, which shows before the script runs. The browser
+suite compares both with the palette. The package is private. It needs Node 26 or later and pnpm, at the
+version `packageManager` in `package.json` names.
 
 ## Try it on a Mac
 
@@ -22,7 +22,8 @@ together. Both ports, 4710 and 5173, have to be free: the daemon admits the page
 `http://localhost:5173`.
 
 Open <http://localhost:5173> and choose "Try it with mock data". An action on mock data, such as adding a
-repository, is answered and changes nothing. A browser cannot sign in, which only the
+repository, is answered and changes nothing; the controls under the "Mock data" label change the data. A
+browser cannot sign in, which only the
 [Mac app](../../../docs/google-sign-in.md) does, and without mock data every read fails there with "The
 Factory cannot be reached." To see the window of
 somebody signed in without mock data, turn mock data off, run this in the browser's console and load the
@@ -31,6 +32,23 @@ page again; `localStorage.clear()` goes back to the first start:
 ```js
 localStorage.setItem('factory.signedIn', 'true')
 ```
+
+## The menu bar panel
+
+`panel.html` is the page of the Mac app's menu bar panel, the notification center, in `src/panel/`. It is a
+second entry of the Vite build, and shows what needs the maintainer, the slots and the queue across every
+repository. In a browser it is at <http://localhost:5173/panel.html>, 440 by 640 points in the app; the
+browser host opens no window and hides no panel.
+
+The shell dispatches the event `factory:panel-shown` on the page's `window` each time it shows the panel,
+and the page reads the app's state and its data again. It dispatches `factory:panel-hidden` each time it
+closes the panel, and the page drops the state and the data it holds, so a closed panel has no content.
+
+The shell also loads the page while the panel is closed, so in the app the page reads nothing when it mounts
+unless `window.factoryPanelShown` is set. The shell sets it before `factory:panel-shown` and clears it before
+`factory:panel-hidden`. When the page has loaded while the panel is open, the shell sends
+`factory:panel-shown` again, and the flag covers a page that does not listen yet. In a browser the page reads
+when it mounts.
 
 ## Check it
 
@@ -46,7 +64,7 @@ jsdom lays nothing out and works out no colour or size, so no unit test checks o
 ## Data
 
 Every request goes to the daemon through the client in `src/api/`, and TanStack Query keeps the answers: a
-screen calls a hook of `src/api/queries.ts`, never `fetch`. An answer is read again every 30 seconds while the
+screen or the panel calls a hook of `src/api/queries.ts`, never `fetch`. An answer is read again every 30 seconds while the
 window is visible, when the window gets the focus, after an action, and when the button at the foot of the
 sidebar is pressed.
 
@@ -62,7 +80,7 @@ gmake generate-app-ui-types
 
 ## Hosts
 
-All that the page reaches outside itself is a `Host`, in `src/host/`. `src/main.tsx` takes the Tauri host
+All that the page reaches outside itself is a `Host`, in `src/host/`. `src/main.tsx` and `src/panel/main.tsx` take the Tauri host
 inside the Mac app's Tauri shell and the browser host everywhere else.
 
 The Tauri host calls the shell's commands, and no others:
@@ -70,7 +88,7 @@ The Tauri host calls the shell's commands, and no others:
 | Command | Arguments | Answer |
 |---|---|---|
 | `read_state` | | `{ mockData, appearance, openAtLogin, versions: { app, daemon }, repositories }`, the last being the choice of the current mode, or `null` for all |
-| `set_mock_data` | `{ on }` | the shell loads the window again |
+| `set_mock_data` | `{ on }` | the shell loads both pages again |
 | `set_appearance` | `{ appearance }` | |
 | `set_open_at_login` | `{ on }` | |
 | `set_repositories` | `{ names, mockData }`, `names` being `null` for all | kept for the mode `mockData` names only |
@@ -79,6 +97,11 @@ The Tauri host calls the shell's commands, and no others:
 | `update_state` | | `{ state }`: `none`, or `available`, `installing` or `failed` with a `version`; `installing` adds `percent` (or `null`), `failed` adds `reason` |
 | `check_for_update` | | as `update_state`, after looking for a newer version |
 | `install_update` | | at once; `update_state` tells how the install goes |
+| `open_screen` | `{ route }`, which may be absent | closes the panel and shows the window, at `route` when it matches `^/[a-z-]+$` |
+| `hide_panel` | | closes the panel |
+
+The window's page may call all of these but the last two. The panel's page may call `connection`,
+`read_state`, `open_github`, `open_screen` and `hide_panel` only.
 
 Settings asks `update_state` every second while it is open, so the page needs no event permission.
 
@@ -110,8 +133,9 @@ The suite in `e2e/` runs on Chromium and on WebKit, the engine of a Mac window. 
 build on `127.0.0.1:4173`, beside the mock daemon on `127.0.0.1:4710`, and both ports have to be free.
 `gmake test-app-ui-browser` builds the daemon first, with `gmake build-app-ui-daemon`, into `.daemon/`. The
 suite answers in the daemon's place where the mock data has no case: a refused action, and an expired or
-missing GitHub connection. Install the two browsers once, in
-this folder:
+missing GitHub connection. Its tests run beside one another against that one daemon, so a test that changes
+the mock data starts a daemon of its own, with `ownDaemon` of `e2e/daemon.ts`. Install the two browsers
+once, in this folder:
 
 ```bash
 pnpm exec playwright install --with-deps chromium webkit
@@ -133,7 +157,8 @@ The image is named by a tag, which can be repointed, so CI trusts it with the su
 nothing else: it has no network or credentials, and writes nothing of the checkout but `pictures/`.
 
 Each run writes pictures to `pictures/`, one per screen, appearance and engine, such as
-`settings-dark-chromium.png`, at the mockups' size of 1360 by 900 points and twice the pixels. CI
+`settings-dark-chromium.png`, with twice the pixels of its points: 1360 by 900 for the window and 440 by 640
+for the panel, whose pictures are `panel-needs-you` and `panel-production`. CI
 keeps them as the artifact `app-ui-pictures`. Nothing compares them by itself, because fonts draw
 differently between machines: open each beside its mockup from the `mockups` branch.
 
@@ -143,12 +168,17 @@ differently between machines: open each beside its mockup from the `mockups` bra
 | `settings-light` | [`settings.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/settings.png?raw=true) | the section "This app", "Light or dark", and GitHub under "Accounts" |
 | `repositories-light` | [`repositories.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/repositories.png?raw=true) | the screen, and the counts in the sidebar |
 | `choose-repositories-light` | [`choose.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/choose.png?raw=true) | the sidebar and its menu |
-| `floor-mock-data-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar, its foot and the "Mock data" label |
-| `floor-mock-data-dark` | [`floor-dark.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-dark.png?raw=true) | the sidebar and the colours |
+| `floor-light`, `mock-data-panel-light` | [`mock-data.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/3e66df86c086d5f2b37912e3ee067994e36daac6/61-repositories/mock-data.png?raw=true) | the sidebar, its foot and the "Mock data" label |
+| `floor-light` | [`floor.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor.png?raw=true) | the screen |
+| `floor-dark` | [`floor-dark.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-dark.png?raw=true) | the screen and the colours |
+| `floor-narrowed-light` | [`floor-narrowed.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-narrowed.png?raw=true) | the screen, and the sidebar narrowed to one repository |
+| `floor-nothing-waiting-light` | [`floor-nothing-waiting.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-nothing-waiting.png?raw=true) | the screen; the mock data's figures are not the mockup's |
+| `floor-offline-light` | [`floor-offline.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-offline.png?raw=true) | the screen and the sidebar's foot |
+| `panel-needs-you-light` | [`center-needs-you.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/217d3959a771edfa86cb32f196db5ef2ff98093f/66-notifications/center-needs-you.png?raw=true) | the panel on "Needs you" |
+| `panel-production-light` | [`center-production.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/217d3959a771edfa86cb32f196db5ef2ff98093f/66-notifications/center-production.png?raw=true) | the panel on "Production" |
 
-No mockup shows the narrowed sidebar with its menu closed (`narrowed-sidebar`), the dialogs of Repositories
-(`add-repository`, `change-repository`), an expired or missing connection (`settings-expired`,
+No mockup shows the dialogs of Repositories (`add-repository`, `change-repository`), an expired or missing connection (`settings-expired`,
 `settings-not-connected`) or the window on the real Factory, which cannot be reached (`floor-signed-in`).
 
-No mockup shows the sign-in screen, Settings or Repositories in dark: they follow the colours of
-`source/brand/palette.json`.
+No mockup shows the narrowed, nothing-waiting or offline floor, the sign-in screen, Settings, Repositories or
+the panel in dark: they follow the colours of `source/brand/palette.json`.

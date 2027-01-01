@@ -6,18 +6,99 @@ import { useConnect } from './provider.tsx'
 
 const context = (name: string) => ExecutionContext.root().newUnitOfWork(name)
 
+export type InboxOrder = 'most_blocking' | 'oldest'
+
 /** The inbox of these repositories, or of every covered one. Nothing is read while it is not `enabled`. */
-export function useInbox(repositories?: string[], enabled = true) {
+export function useInbox(repositories?: string[], enabled = true, order: InboxOrder = 'most_blocking') {
   const connect = useConnect()
   return useQuery({
-    queryKey: ['inbox', repositories ?? null],
+    queryKey: ['inbox', repositories ?? null, order],
     enabled,
+    // While another order is read, the same repositories' answer in the order before it stays. An answer of
+    // another choice never does, nor one of this same read from earlier.
+    placeholderData: (previous: components['schemas']['Inbox'] | undefined, query) =>
+      query && query.queryKey[2] !== order && JSON.stringify(query.queryKey[1]) === JSON.stringify(repositories ?? null)
+        ? previous
+        : undefined,
     // Dropped once no screen shows it, so that a choice made again does not show its counts of back then.
     gcTime: 0,
     queryFn: async ({ signal }) => {
       const api = await connect()
-      const request = api.get('/api/v1/inbox').query({ repository: repositories }).signal(signal)
+      // The default order is left for the server to apply.
+      const query = { repository: repositories, order: order === 'oldest' ? order : undefined }
+      const request = api.get('/api/v1/inbox').query(query).signal(signal)
       return (await request.send(context('inbox'))).body
+    },
+  })
+}
+
+/** The totals and the stations of these repositories, or of every covered one. */
+export function useSummary(repositories?: string[], enabled = true) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['summary', repositories ?? null],
+    enabled,
+    // As with the inbox, a choice made again does not show its counts of back then.
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const request = api.get('/api/v1/summary').query({ repository: repositories }).signal(signal)
+      return (await request.send(context('summary'))).body
+    },
+  })
+}
+
+/** Every Execution of one status in these repositories, or in every covered one. Every page is read. */
+export function useExecutions(
+  status: components['schemas']['ExecutionStatus'],
+  repositories?: string[],
+  enabled = true,
+) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['executions', status, repositories ?? null],
+    enabled,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const executions: components['schemas']['Execution'][] = []
+      let cursor: string | undefined
+      do {
+        const query = { repository: repositories, status: [status], cursor }
+        const { body } = await api.get('/api/v1/executions').query(query).signal(signal).send(context('executions'))
+        executions.push(...body.executions)
+        cursor = body.nextCursor
+      } while (cursor)
+      return executions
+    },
+  })
+}
+
+export function useDispatch() {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['dispatch'],
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      return (await api.get('/api/v1/dispatch').signal(signal).send(context('dispatch'))).body
+    },
+  })
+}
+
+/** What was merged since this computer's midnight in these repositories, or in every covered one. */
+export function useMergedToday(repositories?: string[], enabled = true) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['pull-requests', 'merged-today', repositories ?? null],
+    enabled,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      // Taken at each read, so that the day turns over while the screen stays.
+      const since = new Date(new Date().setHours(0, 0, 0, 0)).toISOString()
+      const query = { repository: repositories, state: ['merged' as const], since }
+      const request = api.get('/api/v1/pull-requests').query(query).signal(signal)
+      return (await request.send(context('merged-today'))).body
     },
   })
 }
@@ -145,7 +226,7 @@ export function useSetQuietHours() {
   })
 }
 
-/** Has something arrive in, or leave, the mock data's inbox. The route is the daemon's own, so the host calls it. */
+/** Changes the mock daemon's data. The route is the daemon's own, so the host calls it. */
 export function useChangeMockInbox(host: Host) {
   return useMutation({ mutationFn: (change: MockChange) => host.changeMockInbox(change) })
 }

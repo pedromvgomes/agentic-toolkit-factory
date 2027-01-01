@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
-import { answer, connections } from './daemon.ts'
+import type { MockChange } from '../src/host/host.ts'
+import { answer, connections, ownDaemon } from './daemon.ts'
 import { open, type Stored } from './open.ts'
 
 // The pictures are for a person to compare with the mockups. Nothing compares them by itself, because
@@ -10,9 +11,19 @@ const narrowed: Stored = {
   ...onMockData,
   'factory.repositories.mock': '["pedromvgomes/agentic-toolkit-factory","pedromvgomes/agentic-driver"]',
 }
+const narrowedToOne: Stored = {
+  ...onMockData,
+  'factory.repositories.mock': '["pedromvgomes/agentic-toolkit-factory"]',
+}
 const signedIn: Stored = { 'factory.signedIn': 'true' }
 
-const floorTitle = (page: Page) => page.getByRole('heading', { level: 1, name: 'Floor' })
+const floorTitle = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name })
+
+/** Waits for the floor's heading and for words of its other reads. */
+async function floorShows(page: Page, title: string | RegExp, ...words: (string | RegExp)[]) {
+  await expect(floorTitle(page, title)).toBeVisible()
+  for (const said of words) await expect(page.getByRole('main').getByText(said)).toBeVisible()
+}
 
 const githubSays = (page: Page, words: string | RegExp) => expect(page.getByRole('main').getByText(words)).toBeVisible()
 
@@ -22,6 +33,8 @@ interface Picture {
   address: string
   /** The answer that takes the place of the mock daemon's connection. */
   connection?: object
+  /** The changes to the mock data, made to a daemon of the picture's own. */
+  changes?: MockChange[]
   arrange: (page: Page) => Promise<void>
 }
 
@@ -33,10 +46,32 @@ const pictures: Picture[] = [
     arrange: (page) => expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible(),
   },
   {
-    name: 'floor-mock-data',
+    name: 'floor',
     stored: onMockData,
     address: '/#/floor',
-    arrange: (page) => expect(floorTitle(page)).toBeVisible(),
+    arrange: (page) => floorShows(page, '18 things need you', '1 publishes a release', 'Task 3 of 5', /slot free\./),
+  },
+  {
+    name: 'floor-narrowed',
+    stored: narrowedToOne,
+    address: '/#/floor',
+    arrange: (page) =>
+      floorShows(page, '5 things need you here', '1 is high risk', /^Nothing runs in/, /^2 items run in/),
+  },
+  {
+    name: 'floor-nothing-waiting',
+    stored: onMockData,
+    address: '/#/floor',
+    changes: ['clearance'],
+    arrange: (page) => floorShows(page, 'Nothing needs you', /merged today$/, 'Task 3 of 5', /findings that reviews/),
+  },
+  {
+    name: 'floor-offline',
+    stored: onMockData,
+    address: '/#/floor',
+    changes: ['outage'],
+    arrange: (page) =>
+      floorShows(page, /^18 things needed you at/, '1 publishes a release', 'Task 3 of 5', /^Runs go on/),
   },
   {
     name: 'floor-signed-in',
@@ -61,12 +96,6 @@ const pictures: Picture[] = [
       await page.getByRole('button', { name: '2 of 3 repositories' }).click()
       await expect(page.getByRole('dialog', { name: 'Choose repositories' })).toBeVisible()
     },
-  },
-  {
-    name: 'narrowed-sidebar',
-    stored: narrowed,
-    address: '/#/floor',
-    arrange: (page) => expect(page.getByText('13 more need you elsewhere')).toBeVisible(),
   },
   {
     name: 'repositories',
@@ -121,12 +150,15 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(colorScheme, () => {
     test.use({ colorScheme })
 
-    for (const { name, stored, address, connection, arrange } of pictures) {
-      test(`picture of ${name}`, async ({ page }, testInfo) => {
+    for (const { name, stored, address, connection, changes, arrange } of pictures) {
+      test(`picture of ${name}`, async ({ page, baseURL }, testInfo) => {
+        if (changes) await ownDaemon(page, baseURL as string, changes)
         if (connection) await answer(page, 'GET', 'github/connection', 200, connection)
         await open(page, stored, address)
         // The sidebar has its counts and its foot by then.
-        if (stored['factory.mockData']) await expect(page.getByRole('button', { name: /^Up to date/ })).toBeVisible()
+        if (stored['factory.mockData']) {
+          await expect(page.getByRole('button', { name: /^(Up to date|GitHub is not answering)/ })).toBeVisible()
+        }
         await arrange(page)
         await page.evaluate(() => document.fonts.ready)
 

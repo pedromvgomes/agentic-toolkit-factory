@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "panel",
+  "description": "What the page in the menu bar's panel may do: call these of the app's own commands",
+  "windows": ["panel"],
+  "permissions": [
+    "allow-connection",
+    "allow-read-state",
+    "allow-open-github",
+    "allow-open-screen",
+    "allow-hide-panel"
+  ]
+}

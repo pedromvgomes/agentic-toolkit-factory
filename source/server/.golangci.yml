@@ -1,0 +1,65 @@
+# The layers of ADR 0011 and the separation of the services (internal/archtest holds the rules to
+# them). A domain keeps each of its layers in internal/<service>/<domain>/{controller,service,
+# repository,gateway}. Each layer rule denies every package of a service: an import that a layer may
+# make is named under `allow`, which wins over a shorter `deny`.
+version: "2"
+
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        # A controller calls services, named here, and nothing else of a service.
+        controller:
+          list-mode: lax
+          files: ["**/internal/{api,githubsync,sessions}/*/controller/**", "!$test"]
+          deny: &services
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
+              desc: no layer imports this of a service
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/githubsync
+              desc: no layer imports this of a service
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/sessions
+              desc: no layer imports this of a service
+        # A service may use its domain's repositories and gateways, and other services.
+        service:
+          list-mode: lax
+          files: ["**/internal/{api,githubsync,sessions}/*/service/**", "!$test"]
+          deny: *services
+        repository:
+          list-mode: lax
+          files: ["**/internal/{api,githubsync,sessions}/*/repository/**", "!$test"]
+          deny: *services
+        gateway:
+          list-mode: lax
+          files: ["**/internal/{api,githubsync,sessions}/*/gateway/**", "!$test"]
+          deny: *services
+        # A file of a domain that is in no layer would carry an import past the layer rules.
+        domain-helpers:
+          list-mode: lax
+          files: ["**/internal/{api,githubsync,sessions}/*/*.go", "!$test"]
+          deny: *services
+        api:
+          files: ["**/internal/api/**", "**/cmd/api/**"]
+          deny:
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/githubsync
+              desc: no service imports another
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/sessions
+              desc: no service imports another
+        github-sync:
+          files: ["**/internal/githubsync/**", "**/cmd/github-sync/**"]
+          deny:
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
+              desc: no service imports another
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/sessions
+              desc: no service imports another
+        sessions:
+          files: ["**/internal/sessions/**", "**/cmd/sessions/**"]
+          deny:
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
+              desc: no service imports another
+            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/githubsync
+              desc: no service imports another
+        platform:
+          files: ["**/internal/platform/**"]
+          deny: *services

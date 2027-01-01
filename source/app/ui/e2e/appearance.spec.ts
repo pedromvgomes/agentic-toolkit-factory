@@ -60,13 +60,15 @@ test('"Same as the Mac" follows the system while the page is open', async ({ pag
   await expectColour(pageColour(page), palette.page.light)
 })
 
-for (const system of ['light', 'dark'] as const) {
-  test(`the window has the ${system} page colour before the script has run`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: system })
-    await page.route(/\.(js|tsx)(\?|$)/, (route) => route.abort())
-    await page.goto('/')
-    await expect(page.locator('#root')).toBeEmpty()
+for (const address of ['/', '/panel.html']) {
+  for (const system of ['light', 'dark'] as const) {
+    test(`${address} has the ${system} page colour before the script has run`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: system })
+      await page.route(/\.(js|tsx)(\?|$)/, (route) => route.abort())
+      await page.goto(address)
+      await expect(page.locator('#root')).toBeEmpty()
 
-    await expectColour(pageColour(page), palette.page[system])
-  })
+      await expectColour(pageColour(page), palette.page[system])
+    })
+  }
 }

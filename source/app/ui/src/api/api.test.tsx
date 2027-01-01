@@ -4,7 +4,16 @@ import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { browserHost, type Host } from '../host/index.ts'
 import { ApiProvider } from './provider.tsx'
-import { useCoveredRepositories, useGitHubConnection, useInbox } from './queries.ts'
+import {
+  type InboxOrder,
+  useCoveredRepositories,
+  useDispatch,
+  useExecutions,
+  useGitHubConnection,
+  useInbox,
+  useMergedToday,
+  useSummary,
+} from './queries.ts'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -54,9 +63,19 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   {
     name: 'the inbox of the chosen repositories',
     hook: () => useInbox(['a', 'b']),
-    path: '/api/v1/inbox?repository=a&repository=b',
+    path: `/api/v1/inbox?${new URLSearchParams([
+      ['repository', 'a'],
+      ['repository', 'b'],
+    ])}`,
+  },
+  {
+    name: 'the inbox oldest first',
+    hook: () => useInbox(['a'], true, 'oldest'),
+    path: `/api/v1/inbox?${new URLSearchParams({ repository: 'a', order: 'oldest' })}`,
   },
   { name: 'the covered repositories', hook: () => useCoveredRepositories(), path: '/api/v1/repositories' },
+  { name: 'the summary', hook: () => useSummary(['a']), path: '/api/v1/summary?repository=a' },
+  { name: 'dispatch', hook: () => useDispatch(), path: '/api/v1/dispatch' },
 ])('$name is read from its route', async ({ hook, path }) => {
   const fetch = fetchOf()
   const { result } = render(hook, daemon(), fetch)
@@ -64,6 +83,43 @@ test.each<{ name: string; hook: () => { isSuccess: boolean }; path: string }>([
   await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
   expect(requests(fetch).map((request) => request.url)).toEqual([`${address}${path}`])
+})
+
+test('another order shows the answer held until its own arrives, and another choice of repositories none', async () => {
+  let held = false
+  const fetch = vi.fn(async (_request: string | URL | Request, _init?: RequestInit) =>
+    held ? new Promise<Response>(() => {}) : json({ items: [] }),
+  )
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <ApiProvider host={daemon()} fetch={fetch}>
+      {children}
+    </ApiProvider>
+  )
+  const { result, rerender } = renderHook(
+    ({ repositories, order }: { repositories: string[]; order: InboxOrder }) => useInbox(repositories, true, order),
+    { wrapper, initialProps: { repositories: ['a'], order: 'most_blocking' } },
+  )
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+  held = true
+
+  rerender({ repositories: ['a'], order: 'oldest' })
+  expect(result.current.data).toEqual({ items: [] })
+
+  rerender({ repositories: ['b'], order: 'oldest' })
+  expect(result.current.data).toBeUndefined()
+})
+
+test('the Executions of a status in the chosen repositories are read to the last page', async () => {
+  const pages = [{ executions: [{ id: 'one' }], nextCursor: 'next' }, { executions: [{ id: 'two' }] }]
+  const fetch = fetchOf(() => json(pages.shift()))
+  const { result } = render(() => useExecutions('queued', ['a']), daemon(), fetch)
+
+  await waitFor(() => expect(result.current.data).toEqual([{ id: 'one' }, { id: 'two' }]))
+
+  expect(requests(fetch).map((request) => request.url)).toEqual([
+    `${address}/api/v1/executions?repository=a&status=queued`,
+    `${address}/api/v1/executions?repository=a&status=queued&cursor=next`,
+  ])
 })
 
 test('a failed later read keeps the data', async () => {
@@ -171,4 +227,19 @@ test.each([
   await waitFor(() => expect(result.current.isError).toBe(true))
 
   expect(onRefused).toHaveBeenCalledTimes(reads)
+})
+
+test('what was merged today is read from the local midnight', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 14, 9, 26))
+  const fetch = fetchOf()
+  const { result } = render(() => useMergedToday(['a']), daemon(), fetch)
+
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+  const url = new URL(requests(fetch)[0].url)
+  expect(url.pathname).toBe('/api/v1/pull-requests')
+  expect(url.searchParams.get('repository')).toBe('a')
+  expect(url.searchParams.get('state')).toBe('merged')
+  expect(url.searchParams.get('since')).toBe(new Date(2026, 11, 14).toISOString())
 })

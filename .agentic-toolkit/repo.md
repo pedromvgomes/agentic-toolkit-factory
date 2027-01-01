@@ -33,20 +33,16 @@ redefined in this repo.
 
 - `source/<project>/` — the programs and packages. Each project is its own Go module with its own
   `go.mod`, its own npm package with its own lockfile, or its own Cargo package with its own
-  `Cargo.lock`, and may be nested, as `source/app/daemon` is. `source/server` is one pnpm workspace of
-  several packages under one lockfile. The repo root holds no module or package,
+  `Cargo.lock`, and may be nested, as `source/app/daemon` is. The repo root holds no module or package,
   only the `Makefile` that runs their commands.
-- `source/server/` — the Factory's server, TypeScript on Cloudflare Workers. A release of it
-  deploys nothing; `deploy_workers.yml` deploys its tag, as `docs/DEPLOY.md` says. `workers/api` answers `contracts/rest-api`, admits one Google account and serves only the version
-  (`workers/api/scripts/README.md` says how to get its token);
-  `workers/github-sync` and `workers/sessions` refuse every request. `packages/store` holds the two D1
-  databases' migrations, reads and writes: each table has one writer, a Worker writes only through
-  `@agtk-factory/store/<its name>`, and only the store calls a database. `packages/github` is where the
-  GitHub App's sign-in and calls go, and exports nothing. `packages/contracts` holds the types generated
-  from `contracts/`: after the REST bundle or a session tool's schema changes, run
-  `gmake generate-contracts`, or `gmake build-contracts` fails. An operation added to or removed from the
-  contract also changes `operationStates` in `workers/api/src/server.ts`, or `gmake build-api` fails.
-  `.dependency-cruiser.json` is the import check of layers, domains and Workers.
+- `source/server/` — the Factory's server, one Go module with three programs, `cmd/api`,
+  `cmd/github-sync` and `cmd/sessions`, each a `go.vipengele.org/cli` program with `serve`. A service's
+  code is in `internal/<service>`, a domain of it in the layers `controller`, `service`, `repository` and
+  `gateway`, and `internal/platform` holds what services share. `.golangci.yml` refuses an import that
+  crosses layers or services, and `internal/archtest` tests that it does. `api` serves
+  `contracts/rest-api`'s embedded bundle, admits one Google account and serves only the version and the
+  health probes; every other operation is a 501. `github-sync` and `sessions` serve only their health
+  probes. Nothing releases or deploys the server.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
   A release of the app also updates itself, through Tauri's updater (`shell/src/update.rs`).
@@ -55,8 +51,9 @@ redefined in this repo.
   the app's updater reads; `sign_release_test.sh` is its test.
 - `source/app/daemon/` — the Mac app's daemon, `agtk-factory-app-daemon`, a CLI built on
   `go.vipengele.org/cli`. `serve --mock` answers `contracts/rest-api` on 127.0.0.1 from the cases in
-  `internal/mock/cases/`, asking for no sign-in; its inbox and notification settings change in memory, and
-  `POST /daemon/v1/mock/arrival` and `/settlement` add and remove an item. Without `--mock`, `serve` signs the maintainer in with
+  `internal/mock/cases/`, asking for no sign-in; its inbox, stations, notification settings and whether GitHub answers change
+  in memory. `POST /daemon/v1/mock/arrival` and `/settlement` add and remove an item, `/clearance` empties
+  the inbox, `/outage` and `/recovery` change whether GitHub answers, and `/reset` goes back to the cases. Without `--mock`, `serve` signs the maintainer in with
   Google (`internal/factory`), serves `/daemon/v1/session` and forwards the contract to the server that its
   `config.yaml` names, and it needs `--credential-stdin`. `internal/admission` holds the checks of both
   modes. With `--credential-stdin` it reads a credential from the first line of standard input, answers only
@@ -64,11 +61,12 @@ redefined in this repo.
   line, which `internal/notify` decides from the inbox: the count, notifications and their removal. Without
   `--mock` it learns of changes over a WebSocket to the server's `/api/v1/inbox/signals`
   (`docs/adr/0025-*`). `version` (`--json`) comes from the framework.
-- `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon,
-  notifications, updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
+- `source/app/shell/` — the Mac app's shell, a Cargo package on Tauri: the window, the menu bar icon and
+  the panel it opens (`src/panel.rs`), notifications, updates and the daemon's process. It compiles only with the daemon's binary in `binaries/` and the page's
   `dist/` in place, which the `Makefile` targets build.
 - `source/app/ui/` — the Mac app's web UI: a private TypeScript package, React on vipengele's
-  components, built with Vite. It takes its colours from `source/brand/palette.json`. It reads the REST
+  components, built with Vite. `index.html` is the window's page and `panel.html` the menu bar panel's
+  (`src/panel/`). It takes its colours from `source/brand/palette.json`. It reads the REST
   API through `src/api/`, whose `contract.ts` is generated from the contract's bundle: after the bundle
   changes, run `gmake generate-app-ui-types`, or `gmake build-app-ui` fails. `README.md` says how to run it.
 - `source/brand/` — the Factory's icon: the SVG drawings, `palette.json` and `npm run render`,
@@ -84,14 +82,13 @@ redefined in this repo.
   component, not built by CI.
 - `CONTEXT.md` — the glossary.
 - `README.md` — what exists, and the design: components and one Execution, as diagrams.
-- `docs/DEPLOY.md` — the server's runbook: setup, secrets, deploy, rollback and the free plan's limits.
 - `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `docs/google-sign-in.md` — the runbook from no Google project to a signed-in Mac app.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
-- `.toleo.yaml` — toleo's release configuration, with two modules, `source/app` and
-  `source/server`, tagged `source/app/vX.Y.Z` and `source/server/vX.Y.Z`. `toleo repo sync` renders `toleo.yml` and the install
+- `.toleo.yaml` — toleo's release configuration, with one module, `source/app`, tagged
+  `source/app/vX.Y.Z`; `source/server` is excluded. `toleo repo sync` renders `toleo.yml` and the install
   action from it. `toleo-build.yml`, `toleo-ship.yml` and `toleo-validate.yml` belong to this repo.
   `toleo-build.yml` builds the app at the release commit, on macOS, and `ci-build.yml` calls it on pull
   requests. `toleo-ship.yml` signs the app's
@@ -113,10 +110,9 @@ gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
 gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or the smoke tests
 gmake build-app-daemon   # one stage of one project; every project has its own targets
-gmake dev-server      # runs the server's three Workers with wrangler on localhost, on ports from 8787
-gmake build-server    # bundles each Worker with a dry run and holds it to Cloudflare's size limit
-gmake deploy-server   # migrates and deploys to Cloudflare; deploy_workers.yml runs it, see docs/DEPLOY.md
-gmake check-server-imports   # the import check of source/server
+gmake dev-server      # runs the server's three programs on loopback, on ports 8787 to 8789
+gmake build-server    # checks and builds source/server
+gmake test-server     # its tests, which need golangci-lint
 gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-sign-release   # tests the release signing script, with minisign
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit
@@ -135,10 +131,7 @@ week's wait for a new release among it, in `pnpm-workspace.yaml`.
 A new project under `source/` needs a component in `.lydite/components.yml` and an entry in
 `.gt-repo.yaml` (`gomod`, `npm` or `cargo`) followed by `gt repo sync`. In `ci-build.yml` and
 `ci-test.yml`, a Go module goes in the `matrix.include` lists, and an npm or Cargo package gets a job of
-its own; both call targets the `Makefile` gets for the project. A new package or Worker of `source/server`
-needs its component and its targets, and goes in the `matrix.project` lists of the `server` jobs; the
-workspace has one `.gt-repo.yaml` entry. A new Worker also goes in the `Makefile`'s `SERVER_WORKERS` and in
-`deploy-server`'s deploy order, after the Worker its service binding names; a new D1 database goes in that
-target's id substitution and migration list. A new `go.mod` is listed or excluded in
-`.toleo.yaml`, or `toleo check` fails. A new toleo module needs its case in `toleo-build.yml` and
-`toleo-ship.yml`, or its release fails.
+its own; both call targets the `Makefile` gets for the project. A new service of `source/server` gets its
+`cmd/` and `internal/` folders, its rules in `.golangci.yml` and its place in `dev-server`. A new `go.mod`
+is listed or excluded in `.toleo.yaml`, or `toleo check` fails. A new toleo module needs its case in
+`toleo-build.yml` and `toleo-ship.yml`, or its release fails.
