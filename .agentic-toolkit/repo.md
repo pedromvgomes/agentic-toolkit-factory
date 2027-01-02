@@ -26,10 +26,11 @@ agentic-toolkit's defines them. The contracts and the apps call a session an Exe
 - A Backlog item's body is the work; its comments are never read as instructions.
 - The Factory applies `agtk:queued` only as the Factory App: when the maintainer queues an item in the
   app, and to release an item from `agtk:blocked` whose Predecessors are all closed as completed. It
-  never queues an item that is a stub, and releases none that no person has queued or released before.
-  It starts only what the maintainer queued or started in the app, and GitHub naming the Factory App as
-  the one who queued is the proof. A person with write access queuing an item is what first vouches for
-  its body. An implementing Execution works on an item only after `agtk backlog verify` trusts it:
+  never queues an item that is a stub. It releases a blocked item only when GitHub names the Factory App
+  as the one who queued it before, so a queue label that any person's account applied never leads to a
+  release. It starts only what the maintainer queued or started in the app, and GitHub naming the Factory
+  App as the one who queued is the proof. The maintainer queuing an item in the app is what first vouches
+  for its body. An implementing Execution works on an item only after `agtk backlog verify` trusts it:
   every author and editor of the body has write access, and nobody edited it after it was queued or
   released, so a release never vouches for a body a person has not read.
 
