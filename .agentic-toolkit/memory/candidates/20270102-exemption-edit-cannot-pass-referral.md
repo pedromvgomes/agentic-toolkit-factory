@@ -1,6 +1,6 @@
 ---
 about: "A change to lydite's exemptions made through gt fails lydite/referral"
-saw: ".gt-repo.yaml, .lydite/exemptions.yml"
+saw: [".gt-repo.yaml", ".lydite/exemptions.yml"]
 ---
 
 `.lydite/exemptions.yml` is rendered by `gt repo sync` from `lydite.exemptions` in `.gt-repo.yaml`

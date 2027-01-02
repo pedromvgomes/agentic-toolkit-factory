@@ -1,6 +1,6 @@
 ---
 about: "Dependency bumps of source/app/ui are referred by lydite"
-saw: ".lydite/exemptions.yml, source/app/ui/pnpm-lock.yaml"
+saw: [".lydite/exemptions.yml", "source/app/ui/pnpm-lock.yaml"]
 ---
 
 The `dependency-version-bump` entry of `.lydite/exemptions.yml` lists `source/app/ui/package-lock.json`,
