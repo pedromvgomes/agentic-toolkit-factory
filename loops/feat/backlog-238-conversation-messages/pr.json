@@ -6,9 +6,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "performance:missing-deadline",
+      "check_reason": "Nothing shipped reaches the scenario, or the case is one no test promises.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/sessions/server.go:8",
@@ -57,9 +58,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness:test-coverage",
+      "check_reason": "Nothing shipped reaches the scenario, or the case is one no test promises.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "contracts/conversation/schemas.test.js:67-88",
@@ -108,9 +110,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing shipped reaches the scenario, or the case is one no test promises.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/sessions/server.go:8",
@@ -221,13 +224,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "4b7b412ee3910d1a424662134a8ae27a490408b7",
-    "pass": 1,
-    "review_base": null,
-    "started": "2027-01-02T10:29:38Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "b9073b15fa90958583e91d7136c7641069754984",
   "phase": "pr",
   "steps": [
@@ -243,6 +240,21 @@
       "pass": 1,
       "recorded": "2027-01-02T10:29:35Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "75cd44ec5f09",
+        "9304b68bc138",
+        "b21447bcaaee"
+      ],
+      "head_after": "4b7b412ee3910d1a424662134a8ae27a490408b7",
+      "head_before": "4b7b412ee3910d1a424662134a8ae27a490408b7",
+      "pass": 1,
+      "recorded": "2027-01-02T10:30:14Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
