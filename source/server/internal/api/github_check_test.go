@@ -184,3 +184,18 @@ func TestTheCheckChangesNothingWhenItCannotProceed(t *testing.T) {
 		})
 	}
 }
+
+type failingWriter struct{ err error }
+
+func (w failingWriter) Write([]byte) (int, error) { return 0, w.err }
+
+func TestTheCheckChangesNothingWhenTheOriginalCannotBePrinted(t *testing.T) {
+	closed := errors.New("closed")
+	app := checkedIssue(gateway.Issue{Title: "t", Body: "b", State: gateway.Open})
+	if err := CheckGitHub(t.Context(), app, failingWriter{closed}, "owner/a", 1); !errors.Is(err, closed) {
+		t.Fatalf("the error is %v, want %v", err, closed)
+	}
+	if len(app.changes) != 0 {
+		t.Errorf("the changes are %q", app.changes)
+	}
+}

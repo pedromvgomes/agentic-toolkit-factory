@@ -74,7 +74,11 @@ func CheckGitHub(
 		return err
 	}
 
-	say("original title:\n%s\noriginal body:\n%s\nend of original body\n", original.Title, original.Body)
+	// Without this copy there is nothing to restore by hand from, so an unwritten one stops the check.
+	if _, err := fmt.Fprintf(out, "original title:\n%s\noriginal body:\n%s\nend of original body\n",
+		original.Title, original.Body); err != nil {
+		return fmt.Errorf("print the original title and body: %w", err)
+	}
 	// A change that fails can still have been made, so the issue is put back from the first one on.
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), restoreGrace)
