@@ -32,10 +32,13 @@ interface NeedsListProps {
   onOrderChange: (order: InboxOrder) => void
   /** Whether GitHub is not answering, which leaves the rows readable and their actions waiting. */
   offline: boolean
+  /** The name of the station the items are filtered to. */
+  station?: string
+  onShowEvery: () => void
 }
 
 /** What needs the maintainer, in the order the server gives it. */
-export function NeedsList({ host, items, readAt, covered, order, onOrderChange, offline }: NeedsListProps) {
+export function NeedsList({ host, items, readAt, covered, order, onOrderChange, offline, station, onShowEvery }: NeedsListProps) {
   const [all, setAll] = useState(false)
   const list = useRef<HTMLUListElement>(null)
   const shown = all ? items : items.slice(0, first)
@@ -51,8 +54,13 @@ export function NeedsList({ host, items, readAt, covered, order, onOrderChange, 
     <section className="floor-needs" aria-labelledby="floor-needs-heading">
       <div className="floor-needs-header">
         <Typography variant="body-lg" as="h2" weight="bold" id="floor-needs-heading" className="floor-needs-heading">
-          Needs you <span className="count">{items.length}</span>
+          {station ? `Needs you in ${station}` : 'Needs you'} <span className="count">{items.length}</span>
         </Typography>
+        {station && (
+          <Button variant="secondary" className="floor-show-every" onClick={onShowEvery}>
+            Show every station
+          </Button>
+        )}
         <SegmentedControl
           aria-label="Order"
           options={orders}
@@ -60,6 +68,11 @@ export function NeedsList({ host, items, readAt, covered, order, onOrderChange, 
           onChange={(value) => onOrderChange(value as InboxOrder)}
         />
       </div>
+      {station && items.length === 0 && (
+        <Typography variant="body-sm" className="floor-none">
+          Nothing in {station} needs you.
+        </Typography>
+      )}
       <ul className="floor-rows" ref={list}>
         {shown.map((item, index) => (
           <Row
