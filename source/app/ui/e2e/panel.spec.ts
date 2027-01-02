@@ -66,7 +66,11 @@ test('one press answers a choice question, and a refusal shows beside it', async
   await open(page, onMockData, '/panel.html')
   const sent = page.waitForRequest((request) => request.method() === 'PUT' && request.url().endsWith(path))
 
-  await page.getByRole('button', { name: /^No, refuse the whole Feature \(recommended\):/ }).click()
+  const option = page.getByRole('button', { name: /^No, refuse the whole Feature \(recommended\):/ })
+  await expect(option).toBeVisible()
+  // A press on an option is ignored for 500 ms after the list moved.
+  await page.waitForTimeout(600)
+  await option.click()
 
   expect((await sent).postDataJSON()).toEqual({ option: 0 })
   await expect(page.getByRole('alert').filter({ hasText: 'Another question is open now.' })).toBeVisible()

@@ -1,6 +1,7 @@
 package mock
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
 	"net/http"
@@ -381,6 +382,22 @@ func TestAPauseHoldsTheQueuedUntilTheResume(t *testing.T) {
 		if !reflect.DeepEqual(row, all[id]) {
 			t.Errorf("a resume leaves %s as %v, want %v", id, row, all[id])
 		}
+	}
+}
+
+// The case a dispatch is answered from may be written with a pause, which is not one the maintainer set.
+func TestDispatchHasNoPauseWhileNoneIsKept(t *testing.T) {
+	m, _ := start(t, nil)
+	body := map[string]json.RawMessage{
+		"slots":     json.RawMessage(`{"total":1,"free":1}`),
+		"harnesses": json.RawMessage(`[]`),
+		"pause":     json.RawMessage(`{"by":"person"}`),
+	}
+	if err := m.updateDispatch(nil, body); err != nil {
+		t.Fatal(err)
+	}
+	if pause, ok := body["pause"]; ok {
+		t.Errorf("dispatch has the pause %s", pause)
 	}
 }
 

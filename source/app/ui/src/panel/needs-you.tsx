@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Button, Link, Typography } from '@vipengele/react-ui'
 import { Check, Circle, X } from 'lucide-react'
-import { useState } from 'react'
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import type { components } from '../api/contract.ts'
 import { useAnswerQuestion, useExecution, useSendForFixes } from '../api/queries.ts'
 import type { Host } from '../host/index.ts'
@@ -27,6 +27,9 @@ type Asked =
 
 const inWindow = 'Answer in the window…'
 
+// A press this soon after the list moved was aimed at what stood there before, and an option sends at once.
+const settlingMs = 500
+
 export function NeedsYou({
   host,
   items,
@@ -42,6 +45,8 @@ export function NeedsYou({
   const [failure, attempt] = useHostCall()
   // Held here and not in the row, which goes when a refresh takes its entry away.
   const [asked, setAsked] = useState<Asked>()
+  // When a row last appeared, went or changed its question.
+  const changed = useRef(0)
   const dialog = { onClose: () => setAsked(undefined), onSettings: () => onOpen('/settings') }
 
   if (!items) return <p className="panel-row panel-quiet">Reading…</p>
@@ -57,6 +62,7 @@ export function NeedsYou({
           <Row
             key={item.id}
             item={item}
+            changed={changed}
             onOpen={onOpen}
             onAsk={setAsked}
             onReference={(url) => void attempt(() => openGitHub(url, () => void queryClient.invalidateQueries()))}
@@ -71,11 +77,13 @@ export function NeedsYou({
 
 function Row({
   item,
+  changed,
   onOpen,
   onAsk,
   onReference,
 }: {
   item: InboxItem
+  changed: RefObject<number>
   onOpen: (route: string) => void
   onAsk: (asked: Asked) => void
   onReference: (url: string) => void
@@ -90,6 +98,13 @@ function Row({
   const title = question?.text ?? item.headline ?? item.title
   const answer = useAnswerQuestion()
   const sendAnswer = useSend(answer)
+  useLayoutEffect(() => {
+    const mark = () => {
+      changed.current = performance.now()
+    }
+    mark()
+    return mark
+  }, [changed, question?.id])
 
   const { pullRequest, headCommit, issue } = item
   const mergeable = (action?.kind === 'merge' || action?.kind === 'review_release') && action.confirm
@@ -166,7 +181,10 @@ function Row({
                 variant="secondary"
                 aria-label={`${label}: ${title}`}
                 aria-disabled={answer.isPending}
-                onClick={() => sendAnswer({ executionId, questionId: question.id, option: index })}
+                onClick={() => {
+                  if (performance.now() - changed.current < settlingMs) return
+                  sendAnswer({ executionId, questionId: question.id, option: index })
+                }}
               >
                 {label}
               </Button>

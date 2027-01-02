@@ -84,6 +84,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   localStorage.clear()
   delete window.factoryPanelShown
@@ -358,6 +359,8 @@ function asks(kind = 'question', more: object = {}) {
 }
 
 const button = (name: string) => screen.findByRole('button', { name })
+/** Waits out the time in which a press on an option is ignored after the list moved. */
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 500)))
 
 test('a choice question offers its options, the recommended one marked, and one press answers it', async () => {
   asks()
@@ -370,6 +373,7 @@ test('a choice question offers its options, the recommended one marked, and one 
   expect(sent).toEqual([])
 
   expect((await button('Yes (recommended): Which?')).textContent).toBe('Yes (recommended)')
+  await settle()
   await userEvent.click(no)
 
   expect(sent).toEqual([['PUT', 'executions/exec-3/questions/q-1/answer', { option: 0 }]])
@@ -399,6 +403,77 @@ test.each([
   expect(screen.queryByRole('button', { name: 'No: Item 3' })).toBeNull()
 })
 
+test('a press on an option as it appears sends nothing, and a later press answers', async () => {
+  asks()
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+  renderPanel()
+  const no = await button('No: Which?')
+
+  clock.mockReturnValue(1499)
+  await userEvent.click(no)
+  expect(sent).toEqual([])
+
+  clock.mockReturnValue(1500)
+  await userEvent.click(no)
+  expect(sent).toHaveLength(1)
+})
+
+test.each(['appear', 'go'])('a press on an option right after the options of another row %s sends nothing', async (change) => {
+  asks()
+  const inbox = answers.inbox as { items: object[] }
+  const first = inbox.items[0]
+  answers.inbox = { ...inbox, items: [first, item(6, 'decision_to_make', '2026-12-15T00:00:00Z', { executionId: 'exec-6' })] }
+  const other = Promise.withResolvers<Response>()
+  const answered = globalThis.fetch
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    const request = new Request(input, init)
+    return request.url.includes('exec-6') ? other.promise : answered(request)
+  })
+  const appeared = () =>
+    act(async () =>
+      other.resolve(
+        json({ id: 'exec-6', question: { id: 'q-6', kind: 'question', text: 'Other?', options: [{ label: 'Go' }] } }),
+      ),
+    )
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+  renderPanel()
+  const no = await button('No: Which?')
+  if (change === 'go') {
+    await appeared()
+    await button('Go: Other?')
+  }
+
+  clock.mockReturnValue(2000)
+  if (change === 'appear') {
+    await appeared()
+    await button('Go: Other?')
+  } else {
+    answers.inbox = { ...inbox, items: [first] }
+    await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+    await expect.poll(() => screen.queryByRole('button', { name: 'Go: Other?' })).toBeNull()
+  }
+  await userEvent.click(no)
+  expect(sent).toEqual([])
+
+  clock.mockReturnValue(2500)
+  await userEvent.click(no)
+  expect(sent).toHaveLength(1)
+})
+
+test('an action that was refused is sent again by the next press', async () => {
+  reply = () => refusal(502, 'factory_unreachable', 'The server did not answer.')
+  renderPanel()
+  await userEvent.click(await screen.findByRole('tab', { name: 'Production' }))
+  const resume = await button('Resume dispatch')
+
+  await userEvent.click(resume)
+  await screen.findByText('The server did not answer.')
+  await expect.poll(() => resume.getAttribute('aria-disabled')).not.toBe('true')
+  await userEvent.click(resume)
+
+  await expect.poll(() => sent).toHaveLength(2)
+})
+
 test('while an answer is sent, no option sends another', async () => {
   asks()
   const pending = Promise.withResolvers<Response>()
@@ -407,6 +482,7 @@ test('while an answer is sent, no option sends another', async () => {
   const no = await button('No: Which?')
   const yes = await button('Yes (recommended): Which?')
 
+  await settle()
   // Both presses come before anything is drawn again.
   await act(async () => {
     no.click()
@@ -425,7 +501,9 @@ test('an answered question offers no option until it is read again, and then the
   asks()
   const held = holdReadsAfterSending()
   renderPanel()
-  await userEvent.click(await button('No: Which?'))
+  const no = await button('No: Which?')
+  await settle()
+  await userEvent.click(no)
   await expect.poll(() => held.reads).toBeGreaterThan(0)
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
 
@@ -476,7 +554,9 @@ test.each([
   reply = () => refusal(409, code, detail)
   const { host } = renderPanel()
 
-  await userEvent.click(await button('No: Which?'))
+  const no = await button('No: Which?')
+  await settle()
+  await userEvent.click(no)
 
   const alert = (await screen.findByText(detail)).closest('[role="alert"]') as HTMLElement
   await userEvent.click(within(alert).getByRole('button', { name: 'Settings' }))
@@ -533,7 +613,9 @@ test.each([
   renderPanel()
   if (action === 'Pause dispatch') await userEvent.click(await screen.findByRole('tab', { name: 'Production' }))
 
-  await userEvent.click(await button(press))
+  const pressed = await button(press)
+  await settle()
+  await userEvent.click(pressed)
 
   expect(await screen.findByText('It has moved on.')).toBeDefined()
   await expect.poll(() => held.reads).toBeGreaterThan(0)
