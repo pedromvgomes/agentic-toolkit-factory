@@ -1,4 +1,13 @@
 {
+  "acceptances": [
+    {
+      "fingerprint": "e0c1d82f473b",
+      "head": "f52ca5dd28a4bb945c9bd48394bc4bec2d28dd04",
+      "pass": 1,
+      "step": "pass",
+      "time": "2027-01-02T11:15:38Z"
+    }
+  ],
   "branch": "claude/friendly-johnson-oboic1",
   "created": "2027-01-02T11:12:58Z",
   "entries": [],
