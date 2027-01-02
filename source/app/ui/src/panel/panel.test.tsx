@@ -979,7 +979,7 @@ test('Activity lists the events of every repository as the server orders them, w
       ['07:00 Stopped · Work 5', 'The session ended with an error · o/a#5'],
       ['07:00 Held overnight · 4 new entries during quiet hours'],
       ['13 Dec 07:55 Held overnight · 1 new entry during quiet hours'],
-      ['12 Dec 08:40 Stopped · Work 6', 'The session ended with an error'],
+      ['12 Dec 08:40 Stopped · Work 6', 'The session ended with an error · o/a'],
     ])
   // One read, with no repository, size or cursor: the next page is not asked for.
   expect(asked.filter((path) => path.startsWith('events'))).toEqual(['events'])

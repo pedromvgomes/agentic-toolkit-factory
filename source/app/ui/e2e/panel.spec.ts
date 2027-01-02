@@ -71,7 +71,7 @@ test('Activity lists what happened, dates an older event and scrolls in the pane
   )
   await expect(rows.nth(3)).toHaveText('08:00 Held overnight · 2 new entries during quiet hours')
   await expect(rows.last()).toHaveText(
-    '12 Dec 09:20 Stopped · Report what the reviews costThe session was lost before it reported',
+    '12 Dec 09:20 Stopped · Report what the reviews costThe session was lost before it reported · pedromvgomes/agentic-toolkit',
   )
   expect(await body.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true)
   expect(await body.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)

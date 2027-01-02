@@ -66,6 +66,15 @@ function Row({ event, now, onReference }: { event: Event; now: Date; onReference
   const { words, colour = '' } = kinds[event.kind]
   const ref = event.kind === 'stopped' ? event.issue : event.kind === 'held' ? undefined : event.pullRequest
   const reason = event.kind === 'stopped' ? event.reason : undefined
+  // A stopped event with no issue still says which repository it is in.
+  const where = ref ? (
+    // No href: the webview's context menu can follow one, past the host's check of the address.
+    <Link as="button" type="button" className="panel-link" onClick={() => onReference(ref.url)}>
+      {ref.repository}#{ref.number}
+    </Link>
+  ) : (
+    event.kind === 'stopped' && event.repository
+  )
 
   return (
     <li className="panel-row">
@@ -77,16 +86,11 @@ function Row({ event, now, onReference }: { event: Event; now: Date; onReference
           ? `${event.count} new ${event.count === 1 ? 'entry' : 'entries'} during quiet hours`
           : event.title}
       </p>
-      {(reason || ref) && (
+      {(reason || where) && (
         <p className="panel-quiet">
           {reason}
-          {reason && ref && ' · '}
-          {ref && (
-            // No href: the webview's context menu can follow one, past the host's check of the address.
-            <Link as="button" type="button" className="panel-link" onClick={() => onReference(ref.url)}>
-              {ref.repository}#{ref.number}
-            </Link>
-          )}
+          {reason && where && ' · '}
+          {where}
         </p>
       )}
     </li>
