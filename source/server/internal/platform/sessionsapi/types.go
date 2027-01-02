@@ -124,16 +124,19 @@ const (
 	Choice QuestionKind = "question"
 	Plan   QuestionKind = "plan"
 	Mock   QuestionKind = "mock"
+	// Message is what a session said outside the ask tool.
+	Message QuestionKind = "message"
 )
 
-// Question is what a session asked. Kind says which of the fields after AnsweredAt it has: a Choice
-// has Text, Background, Options and Recommended, a Plan has Title and Body, and a Mock has Title and
-// Note.
+// Question is what a session asked. AnsweredAt and Answer are both absent while it is open. Kind says
+// which of the fields after Answer it has: a Choice has Text, Background, Options and Recommended, a
+// Plan has Title and Body, a Mock has Title and Note, and a Message has Text.
 type Question struct {
 	ID          string       `json:"id"`
 	Kind        QuestionKind `json:"kind"`
 	Since       time.Time    `json:"since"`
 	AnsweredAt  *time.Time   `json:"answeredAt,omitempty"`
+	Answer      *Answer      `json:"answer,omitempty"`
 	Text        string       `json:"text,omitempty"`
 	Background  string       `json:"background,omitempty"`
 	Options     []Option     `json:"options,omitempty"`
@@ -147,6 +150,16 @@ type Question struct {
 type Option struct {
 	Label       string `json:"label"`
 	Description string `json:"description"`
+}
+
+// Answer is the maintainer's answer as it is kept, in one of four forms: Option with the Label of that
+// option, or Text, for a Choice; Approved or Notes for a Plan or a Mock; Text for a Message.
+type Answer struct {
+	Option   *int   `json:"option,omitempty"`
+	Label    string `json:"label,omitempty"`
+	Text     string `json:"text,omitempty"`
+	Approved bool   `json:"approved,omitempty"`
+	Notes    string `json:"notes,omitempty"`
 }
 
 // SettledDecision is one decision a session holds as settled.

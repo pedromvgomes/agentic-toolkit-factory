@@ -286,6 +286,9 @@
                           "kind": "mock",
                           "since": "2027-01-02T08:12:00Z",
                           "answeredAt": "2027-01-02T08:15:00Z",
+                          "answer": {
+                            "approved": true
+                          },
                           "title": "Start a session",
                           "note": "The button sits beside the item's title."
                         },
@@ -294,6 +297,9 @@
                           "kind": "plan",
                           "since": "2027-01-02T08:25:00Z",
                           "answeredAt": "2027-01-02T08:32:00Z",
+                          "answer": {
+                            "notes": "Start it from the Feature too."
+                          },
                           "title": "Plan for starting a session from the apps",
                           "body": "1. **Add the button.** The maintainer starts a session from an item."
                         }
@@ -304,6 +310,59 @@
                           "a4d27f90-6b1e-4c85-93fa-0e5b8c2d7a16"
                         ]
                       }
+                    }
+                  },
+                  "message": {
+                    "summary": "It said something outside ask and waits on the answer.",
+                    "value": {
+                      "id": "detailing-2b97e4c1a036",
+                      "type": "detailing",
+                      "name": "AFT: pedromvgomes/agentic-toolkit#358 (DETAILING)",
+                      "references": [
+                        "https://github.com/pedromvgomes/agentic-toolkit/issues/358"
+                      ],
+                      "feature": {
+                        "repository": "pedromvgomes/agentic-toolkit",
+                        "number": 358,
+                        "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/358"
+                      },
+                      "status": "waiting",
+                      "queuedAt": "2027-01-02T09:05:00Z",
+                      "startedAt": "2027-01-02T09:06:00Z",
+                      "waitingFor": {
+                        "kind": "message",
+                        "since": "2027-01-02T09:31:00Z"
+                      },
+                      "questions": [
+                        {
+                          "id": "q-358-1",
+                          "kind": "question",
+                          "since": "2027-01-02T09:14:00Z",
+                          "answeredAt": "2027-01-02T09:20:00Z",
+                          "answer": {
+                            "option": 0,
+                            "label": "No, refuse the whole Feature"
+                          },
+                          "text": "May a Feature be queued while an item is a stub?",
+                          "options": [
+                            {
+                              "label": "No, refuse the whole Feature",
+                              "description": "Nothing is queued and the refusal names the stubs."
+                            },
+                            {
+                              "label": "Yes, queue the others",
+                              "description": "The stubs are queued by hand once detailed."
+                            }
+                          ],
+                          "recommended": 0
+                        },
+                        {
+                          "id": "m-358-2",
+                          "kind": "message",
+                          "since": "2027-01-02T09:31:00Z",
+                          "text": "Should the refusal also list the items that are ready?"
+                        }
+                      ]
                     }
                   },
                   "paused": {
@@ -1039,7 +1098,8 @@
                 "enum": [
                   "question",
                   "plan",
-                  "mock"
+                  "mock",
+                  "message"
                 ]
               },
               "since": {
@@ -1208,7 +1268,7 @@
         }
       },
       "Question": {
-        "description": "What a session asked, shaped by its kind.",
+        "description": "What a session asked, shaped by its kind. Its answer and answeredAt are present together, once it is answered, and absent while it is open.",
         "oneOf": [
           {
             "$ref": "#/components/schemas/ChoiceQuestion"
@@ -1218,6 +1278,9 @@
           },
           {
             "$ref": "#/components/schemas/MockQuestion"
+          },
+          {
+            "$ref": "#/components/schemas/MessageQuestion"
           }
         ],
         "discriminator": {
@@ -1225,7 +1288,8 @@
           "mapping": {
             "question": "#/components/schemas/ChoiceQuestion",
             "plan": "#/components/schemas/PlanQuestion",
-            "mock": "#/components/schemas/MockQuestion"
+            "mock": "#/components/schemas/MockQuestion",
+            "message": "#/components/schemas/MessageQuestion"
           }
         }
       },
@@ -1240,6 +1304,14 @@
           "recommended"
         ],
         "additionalProperties": false,
+        "dependentRequired": {
+          "answer": [
+            "answeredAt"
+          ],
+          "answeredAt": [
+            "answer"
+          ]
+        },
         "properties": {
           "id": {
             "type": "string"
@@ -1256,6 +1328,17 @@
             "type": "string",
             "format": "date-time",
             "description": "Absent while it is open."
+          },
+          "answer": {
+            "description": "Absent while it is open.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OptionAnswer"
+              },
+              {
+                "$ref": "#/components/schemas/TextAnswer"
+              }
+            ]
           },
           "text": {
             "type": "string"
@@ -1303,6 +1386,14 @@
           "body"
         ],
         "additionalProperties": false,
+        "dependentRequired": {
+          "answer": [
+            "answeredAt"
+          ],
+          "answeredAt": [
+            "answer"
+          ]
+        },
         "properties": {
           "id": {
             "type": "string"
@@ -1319,6 +1410,17 @@
             "type": "string",
             "format": "date-time",
             "description": "Absent while it is open."
+          },
+          "answer": {
+            "description": "Absent while it is open.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ApprovedAnswer"
+              },
+              {
+                "$ref": "#/components/schemas/NotesAnswer"
+              }
+            ]
           },
           "title": {
             "type": "string"
@@ -1339,6 +1441,14 @@
           "title"
         ],
         "additionalProperties": false,
+        "dependentRequired": {
+          "answer": [
+            "answeredAt"
+          ],
+          "answeredAt": [
+            "answer"
+          ]
+        },
         "properties": {
           "id": {
             "type": "string"
@@ -1356,12 +1466,133 @@
             "format": "date-time",
             "description": "Absent while it is open."
           },
+          "answer": {
+            "description": "Absent while it is open.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ApprovedAnswer"
+              },
+              {
+                "$ref": "#/components/schemas/NotesAnswer"
+              }
+            ]
+          },
           "title": {
             "type": "string"
           },
           "note": {
             "type": "string",
             "description": "What the session says about it."
+          }
+        }
+      },
+      "MessageQuestion": {
+        "type": "object",
+        "description": "What a session said outside the ask tool, made into a question by the server from what the hooks report. The session waits on it, and an answer settles it. A session has at most one open.",
+        "required": [
+          "id",
+          "kind",
+          "since",
+          "text"
+        ],
+        "additionalProperties": false,
+        "dependentRequired": {
+          "answer": [
+            "answeredAt"
+          ],
+          "answeredAt": [
+            "answer"
+          ]
+        },
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "const": "message"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent while it is open."
+          },
+          "answer": {
+            "$ref": "#/components/schemas/TextAnswer",
+            "description": "Absent while it is open."
+          },
+          "text": {
+            "$ref": "#/components/schemas/Markdown",
+            "description": "What the session said."
+          }
+        }
+      },
+      "OptionAnswer": {
+        "type": "object",
+        "description": "The option the maintainer chose, readable without the question.",
+        "required": [
+          "option",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "option": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "The position of the option, from 0."
+          },
+          "label": {
+            "type": "string",
+            "description": "The label of that option."
+          }
+        }
+      },
+      "TextAnswer": {
+        "type": "object",
+        "description": "The maintainer's own words.",
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65536
+          }
+        }
+      },
+      "ApprovedAnswer": {
+        "type": "object",
+        "description": "The plain approval of a plan or a mock.",
+        "required": [
+          "approved"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "const": true
+          }
+        }
+      },
+      "NotesAnswer": {
+        "type": "object",
+        "description": "Sends a plan or a mock back.",
+        "required": [
+          "notes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65536
           }
         }
       }
