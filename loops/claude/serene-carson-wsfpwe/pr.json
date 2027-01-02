@@ -1,0 +1,17 @@
+{
+  "branch": "claude/serene-carson-wsfpwe",
+  "created": "2027-01-02T03:38:01Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "de001bafd8d47b41db8d855df9399410da8bda13",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T03:38:01Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
