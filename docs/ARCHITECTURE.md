@@ -139,7 +139,9 @@ The contract, held by `npm test` in `contracts/rest-api` where a rule can be che
   ([ADR 0027](adr/0027-the-server-states-why-a-queued-execution-waits.md)).
 - **Invariant:** a signal says only that something changed; a client takes nothing from it and reads again
   ([ADR 0025](adr/0025-the-server-signals-the-apps-over-a-websocket.md)).
-- **Invariant:** every path starts with `/api/v<N>/`. Once something implements the contract, removing
+- **Invariant:** every path of `contracts/rest-api` starts with `/api/v<N>/` (ADR 0010), and every path of
+  `contracts/sessions-api` and `contracts/notifications-api` with `/factory/v1`
+  ([ADR 0029](adr/0029-the-server-is-three-services.md)). Once something implements the contract, removing
   or changing a response field needs the next version (ADR 0010).
 - **Invariant:** every object schema refuses properties it does not define, and every answer and error
   code has an example (`rules.js`).
