@@ -1,0 +1,17 @@
+{
+  "branch": "claude/focused-dirac-hvcdci",
+  "created": "2027-01-02T03:02:32Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "2eaf12d6da045776d519bb4ccf7d56ba58296d59",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T03:02:32Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
