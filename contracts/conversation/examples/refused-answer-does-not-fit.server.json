@@ -1,0 +1,7 @@
+{
+  "type": "refused",
+  "code": "answer_does_not_fit",
+  "detail": "A plan takes approved or notes",
+  "sessionId": "planning-d5f0a9c37e18",
+  "questionId": "q-plan-2"
+}

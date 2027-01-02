@@ -42,13 +42,13 @@ help: ## List the targets
 # ---- aggregates ---------------------------------------------------------------------------------
 
 .PHONY: install ci ci-build ci-test
-install: install-brand install-app-ui install-rest-api install-sessions-api install-notifications-api install-session-tools ## Install every package's dependencies
+install: install-brand install-app-ui install-rest-api install-sessions-api install-notifications-api install-session-tools install-conversation ## Install every package's dependencies
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
 ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-server ## The build stage of CI
 
-ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-sessions-api test-notifications-api test-session-tools test-server ## The test stage of CI
+ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-sessions-api test-notifications-api test-session-tools test-conversation test-server ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -431,6 +431,7 @@ dev-server: ## Run the programs of source/server on localhost
 
 .PHONY: install-rest-api test-rest-api install-sessions-api test-sessions-api
 .PHONY: install-notifications-api test-notifications-api install-session-tools test-session-tools
+.PHONY: install-conversation test-conversation
 
 # A contract's check. $(1) is its folder and $(2) the package manager. Its `test` script writes the
 # bundle. `git diff` ignores an untracked file, so a bundle missing from the index is refused first. The
@@ -483,3 +484,11 @@ install-session-tools:
 test-session-tools: ## Check the session tools' schemas
 	cd contracts/session-tools
 	npm test
+
+install-conversation:
+	cd contracts/conversation
+	pnpm install --frozen-lockfile
+
+test-conversation: ## Check the conversation's schemas
+	cd contracts/conversation
+	pnpm test

@@ -1,0 +1,22 @@
+{
+  "type": "question",
+  "sessionId": "detailing-2b97e4c1a036",
+  "question": {
+    "id": "q-358-1",
+    "kind": "question",
+    "since": "2027-01-02T09:14:00Z",
+    "text": "May a Feature be queued while an item is a stub?",
+    "background": "A **Stub** is never queued.",
+    "options": [
+      {
+        "label": "No, refuse the whole Feature",
+        "description": "Nothing is queued and the refusal names the stubs."
+      },
+      {
+        "label": "Yes, queue the others",
+        "description": "The stubs are queued by hand once detailed."
+      }
+    ],
+    "recommended": 0
+  }
+}
