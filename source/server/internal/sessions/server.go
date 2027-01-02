@@ -1,5 +1,5 @@
-// Package sessions is the sessions service. No contract declares an operation of it, so it answers
-// its health probes and refuses every other request.
+// Package sessions is the sessions service. It serves no operation of contracts/sessions-api: it
+// answers its health probes and refuses every other request.
 package sessions
 
 import "github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/platform/closed"
