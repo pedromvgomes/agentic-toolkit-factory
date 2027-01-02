@@ -18,8 +18,10 @@ exemptions:
   - name: dependency-version-bump
     reason: 'A version bump of a dependency the base already declares, in a file lydite reads a version comparison from on both sides. A bump is exempt only when it stays within patch or minor and its licence and SCA rows are green, whoever wrote it. Rendered by gt from the dependabot: block of .gt-repo.yaml.'
     paths:
+      - contracts/notifications-api/package-lock.json
       - contracts/rest-api/package-lock.json
       - contracts/session-tools/package-lock.json
+      - contracts/sessions-api/package-lock.json
       - source/app/daemon/go.mod
       - source/app/daemon/go.sum
       - source/app/shell/Cargo.lock
