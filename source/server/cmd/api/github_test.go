@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -19,12 +20,28 @@ import (
 // asCheck makes the test binary run "github check" in place of the tests.
 const asCheck = "TEST_AS_GITHUB_CHECK"
 
+// checkedIssueNumber is the --issue of that run, 1 when unset.
+const checkedIssueNumber = "TEST_GITHUB_CHECK_ISSUE"
+
 func TestMain(m *testing.M) {
 	if os.Getenv(asCheck) != "" {
-		os.Args = []string{os.Args[0], "github", "check", "--repo", "someone/throwaway", "--issue", "1"}
+		os.Args = []string{os.Args[0], "github", "check", "--repo", "someone/throwaway", "--issue", cmp.Or(os.Getenv(checkedIssueNumber), "1")}
 		main()
 	}
 	os.Exit(m.Run())
+}
+
+// Issue numbers start at 1, so any other is refused before the App's settings are read.
+func TestGitHubCheckRefusesANumberThatIsNoIssue(t *testing.T) {
+	for _, number := range []string{"0", "-1"} {
+		var stderr strings.Builder
+		check := exec.Command(os.Args[0])
+		check.Env = append(os.Environ(), asCheck+"=1", checkedIssueNumber+"="+number)
+		check.Stderr = &stderr
+		if err := check.Run(); err == nil || !strings.Contains(stderr.String(), "--repo and --issue have to be given") {
+			t.Errorf("--issue %s ends with %v:\n%s", number, err, stderr.String())
+		}
+	}
 }
 
 // A check that a closed pipe or a closed terminal ends never reaches the code that puts its issue back.

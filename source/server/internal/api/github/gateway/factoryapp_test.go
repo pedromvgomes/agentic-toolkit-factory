@@ -462,6 +462,19 @@ func TestOnlyCarriedLabelsAreRemoved(t *testing.T) {
 	}
 }
 
+func TestEveryNamedLabelIsRemovedAndAFailureToRemoveOneIsReported(t *testing.T) {
+	g, a := newFakeGitHub(t)
+	g.issues["/repos/owner/a/issues/1"] = issueAnswer("Owner/a", 1, "open", "", "first", "second")
+	if err := a.RemoveLabels(t.Context(), "owner/a", 1, "first", "second"); err != nil {
+		t.Fatal(err)
+	}
+	g.wrote("DELETE /repos/owner/a/issues/1/labels/first", "DELETE /repos/owner/a/issues/1/labels/second")
+	g.override["DELETE /repos/owner/a/issues/1/labels/first"] = answered{status: 502, message: "Bad Gateway"}
+	if err := a.RemoveLabels(t.Context(), "owner/a", 1, "first"); err == nil {
+		t.Error("RemoveLabels succeeded though GitHub failed")
+	}
+}
+
 func TestATokenIsFreshAndOnlyOfWhatTheAppHas(t *testing.T) {
 	g, a := newFakeGitHub(t)
 	first, err := a.Token(t.Context(), "owner/a", Permissions{Workflows: WriteAccess})

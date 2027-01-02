@@ -155,6 +155,10 @@ func TestTheCheckStopsAtAFailureOrAnInterruptAndPutsTheIssueBack(t *testing.T) {
 				if err := CheckGitHub(ctx, app, &out, "owner/a", 1); !errors.Is(err, want) {
 					t.Fatalf("the error is %v, want %v", err, want)
 				}
+				if line := ": " + want.Error() + "\n"; !strings.Contains(out.String(), "failed: ") ||
+					!strings.Contains(out.String(), line) {
+					t.Errorf("the output lacks the failed step and %q:\n%s", want, out.String())
+				}
 				made := slices.Index(allChanges, at)
 				expected := append(slices.Clone(allChanges[:made]), "restore", "remove factory-check")
 				if !slices.Equal(app.changes, expected) {
@@ -211,6 +215,31 @@ func TestTheCheckChangesNothingWhenItCannotProceed(t *testing.T) {
 			var out strings.Builder
 			if err := CheckGitHub(t.Context(), app, &out, c.repository, 1); err == nil {
 				t.Fatal("no error")
+			}
+			if len(app.changes) != 0 {
+				t.Errorf("the changes are %q", app.changes)
+			}
+		})
+	}
+}
+
+// unlisted is an App whose list of repositories is empty, or fails with err.
+type unlisted struct {
+	*checked
+	err error
+}
+
+func (u unlisted) ListRepositories(context.Context) ([]gateway.Repository, error) { return nil, u.err }
+
+func TestTheCheckChangesNothingUnlessTheRepositoryIsListed(t *testing.T) {
+	broken := errors.New("broken")
+	for name, want := range map[string]error{"the list fails": broken, "the list lacks it": nil} {
+		t.Run(name, func(t *testing.T) {
+			app := checkedIssue(gateway.Issue{Title: "t", State: gateway.Open})
+			var out strings.Builder
+			err := CheckGitHub(t.Context(), unlisted{app, want}, &out, "owner/a", 1)
+			if err == nil || want != nil && !errors.Is(err, want) {
+				t.Fatalf("the error is %v, want %v", err, want)
 			}
 			if len(app.changes) != 0 {
 				t.Errorf("the changes are %q", app.changes)
