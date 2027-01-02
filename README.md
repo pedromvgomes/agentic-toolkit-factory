@@ -22,7 +22,7 @@ Most of the design below is not built. The repository holds:
 | [`contracts/sessions-api`](contracts/sessions-api/README.md), [`contracts/notifications-api`](contracts/notifications-api/README.md) | the calls between the server's services, as OpenAPI contracts |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data or [signs in with Google](docs/google-sign-in.md) to the server: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
-| [`source/server`](source/server) | the server's skeleton: one Go module with the programs `api`, `sessions` and `notifications`. `api` admits one Google account and serves only its version and health probes, and the other two serve only their health probes. The clients and stand-in servers of the contracts between the services, and the interfaces `notifications` delivers through with their in-memory stand-ins, are used by no program. Nothing stores data, and nothing releases or deploys the server |
+| [`source/server`](source/server) | the server's skeleton: one Go module with the programs `api`, `sessions` and `notifications`. `api` admits one Google account and serves only its version and health probes, and its `github check` command [proves the Factory App](docs/github-app.md) against a test issue; no route reaches GitHub. The other two serve only their health probes. The clients and stand-in servers of the contracts between the services, and the interfaces `notifications` delivers through with their in-memory stand-ins, are used by no program. Nothing stores data, and nothing releases or deploys the server |
 | [`source/brand`](source/brand/README.md) | the icon |
 
 The server does none of the Factory's work, and there is no MCP
@@ -119,9 +119,10 @@ an open pull request. Merging is the maintainer's, in the app or on GitHub.
   the app. A session writes to GitHub as the maintainer's own account, so the proof of a queuing is that
   GitHub names the Factory App as the one who queued. Each covered repository has an automatic pick-up
   switch, off unless switched on, and nothing picks work up on its own.
-- **The server acts on GitHub only as the Factory App**, with tokens that each name one repository and
-  hold only the permissions of their use, pull requests and merging included. The maintainer chooses the
-  covered repositories in the app, and the App's installations are only the candidates.
+- **The server acts on GitHub only as the Factory App**, with tokens that hold only the permissions of
+  their use, pull requests and merging included, and that each name one repository, but for the one that
+  lists an installation's repositories. The maintainer chooses the covered repositories in the app, and
+  the App's installations are only the candidates.
 - **The internal routes rely on the cluster's mesh** to know who is calling. The services check no
   credential of their own there.
 - **A skill's rules are followed by a model, not enforced.** A cloud session is less isolated than a
@@ -182,7 +183,8 @@ is held to but for the browser suite, the release build, which builds and smoke 
 `toleo check`. [The Mac app's README](source/app/README.md) says what building the app needs.
 `gmake dev-server` runs the server's three programs, `api`, `sessions` and `notifications`, on loopback, on ports 8787, 8789 and 8790, and
 `gmake build-server` checks and builds the module. [The sign-in runbook](docs/google-sign-in.md) says how
-to sign the Mac app in to `api` there.
+to sign the Mac app in to `api` there, and [the Factory App runbook](docs/github-app.md) how to set the
+App's secrets there and check them.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, which answers the
 [REST API contract](contracts/rest-api/README.md) on `127.0.0.1`: with mock data as `serve --mock`, and
 otherwise from the server, as the Google account that [signed in](docs/google-sign-in.md). The app starts it

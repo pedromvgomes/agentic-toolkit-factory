@@ -1,0 +1,72 @@
+# Setting up the Factory App
+
+From the GitHub App to a passing check. The server acts on GitHub only as the Factory App
+([ADR 0033](adr/0033-the-server-acts-on-github-only-as-the-factory-app.md)). No route of the server
+reaches GitHub: `agtk-factory-api github check` is what uses these settings. What the App's key can do is
+in the [threat model](THREAT_MODEL.md#the-factory-app).
+
+## 1. The App
+
+Edit `agtk-factory-app` under **Settings**, **Developer settings**, **GitHub Apps**, or create it there.
+Set these repository permissions:
+
+| Permission | Access |
+|---|---|
+| Issues | Read and write |
+| Contents | Read and write |
+| Pull requests | Read and write |
+| Workflows | Read and write |
+| Checks | Read-only |
+| Commit statuses | Read-only |
+| Actions | Read-only |
+| Metadata | Read-only |
+
+Workflows is there for merging a pull request that changes `.github/workflows`; GitHub's documentation
+does not say whether the merge needs it.
+
+Leave the webhook inactive. No client secret is needed. Put the App on no ruleset's bypass list.
+
+## 2. The installation
+
+Install the App on each account whose repositories it is to act on. After a change of the App's
+permissions, each installation's owner accepts the new ones.
+
+## 3. The key
+
+On the App's page, note the client ID (the app ID works too) and generate a private key, which downloads a
+PEM file. Keep the file outside the repository and `chmod 600` it.
+
+## 4. The settings
+
+Add to `source/server/.dev.vars`, which git ignores, and `chmod 600` it, since it holds the key:
+
+```sh
+APP_GITHUB_APP_ID=<client ID>
+APP_GITHUB_PRIVATE_KEY=<the PEM file as base64, on one line>
+APP_GITHUB_ALLOWED_OWNERS=<account>,<account>
+```
+
+This prints the key's value:
+
+```sh
+base64 < <key file>.pem | tr -d '\n'
+```
+
+The values take no quotes. `APP_GITHUB_ALLOWED_OWNERS` names the accounts the App acts for, separated by
+commas, in any case. It has to be set, and an empty value allows nobody.
+
+## 5. The check
+
+Open a throwaway issue, with no `agtk:` label, in a repository of an allowed account that the App is
+installed on. Then, from the repository root:
+
+```sh
+gmake check-server-github REPO=<owner/repo> ISSUE=<number>
+```
+
+It lists the App's repositories, adds the label `factory-check`, edits the title and body, closes and
+reopens the issue and asks for a token with `issues: read`, of which it prints only the expiry. Then it
+restores the title, body and state and removes the label. The repository keeps the `factory-check` label.
+
+It prints the original title and body and each step's outcome. One interrupt still restores the issue; a
+second ends the check at once, and the printed title and body are what to restore by hand.

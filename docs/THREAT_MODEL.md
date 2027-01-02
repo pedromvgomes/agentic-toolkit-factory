@@ -38,8 +38,10 @@ Without `--mock` it forwards each request of the contract to the server its sett
 account that signed in, and connects to Google and that server. While somebody signs in, it also listens
 for Google's redirect, on a second free port of `127.0.0.1`. See [The Mac app](#the-mac-app).
 
-Stored credentials are used in GitHub Actions and by the daemon, which keeps a Google refresh token in the
-macOS Keychain and reads a client secret from its settings file.
+Stored credentials are used in GitHub Actions, by the daemon, which keeps a Google refresh token in the
+macOS Keychain and reads a client secret from its settings file, and by `agtk-factory-api github check`,
+which reads the Factory App's private key from its environment and connects to GitHub. See
+[The Factory App](#the-factory-app).
 
 The Mac app is for the maintainer's own machines. It runs the web UI in two webviews, a window and the menu
 bar's panel, and the daemon in the
@@ -63,7 +65,8 @@ dropped: nothing of it is built or planned, so this document does not cover it.
    ([ADR 0019](adr/0019-the-factory-has-one-github-app.md),
    [ADR 0033](adr/0033-the-server-acts-on-github-only-as-the-factory-app.md)): it mints tokens that write
    code and merge pull requests in every repository the App is installed on, covered by the Factory or
-   not.
+   not. With Workflows write it changes `.github/workflows` too, so it chooses what runs in those
+   repositories' GitHub Actions.
 2. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
 3. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
@@ -131,9 +134,10 @@ The contract defines them, and code that serves them keeps these rules:
   [ADR 0025](adr/0025-the-server-signals-the-apps-over-a-websocket.md)).
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
-- The server acts on GitHub only as the Factory App, with installation tokens, each for one repository
-  and with only the permissions of its use. It alone holds the App's key, it takes no user token, and no
-  token of the App enters a session (ADR 0019, ADR 0033).
+- The server acts on GitHub only as the Factory App, with installation tokens, each with only the
+  permissions of its use and, but for [listing repositories](#the-factory-app), for one repository. It
+  alone holds the App's key, it takes no user token, and no token of the App enters a session
+  (ADR 0019, ADR 0033).
 
 The server in `source/server` serves no data but its version:
 
@@ -158,8 +162,30 @@ The server in `source/server` serves no data but its version:
 - A program listens on `127.0.0.1` and `[::1]` unless `APP_LISTEN` names other addresses. It exits when
   something else holds one of them, because whatever holds the port an app calls receives the ID token. An
   address of a family the machine lacks is skipped (`internal/platform/serve`).
-- `gmake dev-server` reads `source/server/.dev.vars`, which git ignores, as text, never as a script, and
-  gives its values to `api` only.
+- `gmake dev-server` and `gmake check-server-github` read `source/server/.dev.vars`, which git ignores, as
+  text, never as a script, and give its values to `api` only.
+
+### The Factory App
+
+`source/server/internal/api/github/gateway` reaches GitHub as the App. No route uses it: only
+`agtk-factory-api github check` does ([runbook](github-app.md)).
+
+- **Settings** (`internal/api/github.go`). `APP_GITHUB_APP_ID`, `APP_GITHUB_PRIVATE_KEY`, the PEM file of
+  the key encoded as base64 so that it is one line of `.dev.vars`, and `APP_GITHUB_ALLOWED_OWNERS`. A
+  missing or malformed one is an error that names the setting, never its value.
+- **Owners.** An installation whose account, as GitHub reports it, is not in `APP_GITHUB_ALLOWED_OWNERS`,
+  compared ignoring the case of ASCII letters only, lists no repository and gets no token. An empty list
+  allows nobody. Every operation on a repository checks the account and mints its own token, and refuses
+  a repository whose account is not the owner it was named with.
+- **Tokens.** Each is for one repository: `issues: read` or `issues: write` for an issue and its labels,
+  and for the token operation the permissions its caller names, which are at least one and none past the
+  App's. Listing repositories is the exception: its token is over the whole installation, with
+  `metadata: read` only, because GitHub lists an installation's repositories to no narrower one.
+- **Queue labels.** Adding labels refuses `agtk:queued` and `agtk:feature-queued`, in any case and with
+  any surrounding space. Only the queuing operations apply them, and they remove and add a label the
+  issue already carries, so that GitHub names the App as the one who queued. Whether an item may be queued
+  is the caller's check.
+- **Issues.** An update sets only the title, body, state and state reason, and no comment is read.
 
 ### The server as designed
 
@@ -175,8 +201,8 @@ None of this is built ([ADR 0029](adr/0029-the-server-is-three-services.md)). Th
   `GET`s that `api` reads, with no credential.
 - The `PUT` and `DELETE` of a notification and the `POST` that tells apps to read again are internal too:
   the mesh lets only `api` and `sessions` reach them, and they check no credential.
-- Only `api` holds the App's key. It narrows each token to one repository and the permissions of its
-  use, which is a rule of its code and not a property of the App's registration.
+- Only `api` holds the App's key. Narrowing [its tokens](#the-factory-app) is a rule of its code and not a
+  property of the App's registration.
 - `api` starts only what the maintainer queued or started in the app. A session writes to GitHub as the
   maintainer's account, so the proof of a queuing is that GitHub names the Factory App as the one who
   queued.
@@ -354,6 +380,9 @@ under [Accepted risks](#accepted-risks).
 - Opaque internal IDs may be logged. IP addresses may be, in server logs and audit records.
 - A request or user object may be logged only when redacted.
 - Never logged: credentials, session and reset tokens, and contact details, email addresses included.
+- No error or log of the Factory App's gateway carries a token, a key or a JWT, and its requests are
+  logged through `serve.NewLogger`. `agtk-factory-api github check` prints its issue's title and body and
+  a token's expiry, never the token.
 - No error of the daemon repeats the line it reads as its credential, and the shell's `Connection` has
   no `Debug`, so no log or panic shows it.
 - The HTTP server of the server's programs logs each request's method, path, query, status and duration
@@ -373,7 +402,8 @@ under [Accepted risks](#accepted-risks).
   job is not a stored secret.
 - The server's secrets, the Factory App's private key among them, are never in the
   repository, a log or a build, and each program is given only what it needs: `api` has the sign-in's
-  settings, the others nothing. Where a deployed server keeps them is #225's to settle.
+  and the App's settings, the others nothing. Locally they are in `source/server/.dev.vars`; where a
+  deployed server keeps them is #225's to settle.
 - Nothing deploys the server. Only the maintainer starts a deploy
   ([ADR 0028](adr/0028-the-server-is-go.md)).
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
@@ -395,6 +425,8 @@ under [Accepted risks](#accepted-risks).
   and checked by `go.vipengele.org/httpserver` and its `openapi` module (`source/server/internal/api/server.go`).
 - **A Google ID token** is checked by `googleSignIn` (`source/server/internal/api/auth.go`), over the
   verifier of `github.com/coreos/go-oidc/v3`.
+- **A call to GitHub** goes through the gateway that `api.GitHubApp` builds
+  (`source/server/internal/api/github.go`).
 - **A log that can hold a request's query** is made by `serve.NewLogger`
   (`source/server/internal/platform/serve`).
 - **An SVG** of the icon holds only the markup `source/brand/tools/svg-allowlist.ts` allows.
