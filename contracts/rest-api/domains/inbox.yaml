@@ -86,6 +86,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: look, label: Look, confirm: false}
+                          - {kind: allow_passes, label: Allow 2 more passes, confirm: true}
                       - id: inbox-150
                         type: decision_to_make
                         typeLabel: Decision to make
@@ -132,6 +133,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: read, label: Read, confirm: false}
+                          - {kind: queue, label: Queue, confirm: true}
                       - id: inbox-467
                         type: pr_to_settle
                         typeLabel: PR to settle
@@ -193,7 +195,7 @@ paths:
                         since: '2026-12-14T08:30:00Z'
                         holdsUpItems: 0
                         actions:
-                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: merge, label: Merge, confirm: true}
                       - id: inbox-48
                         type: pr_to_merge
                         typeLabel: PR to merge
@@ -209,7 +211,7 @@ paths:
                         since: '2026-12-13T09:45:00Z'
                         holdsUpItems: 0
                         actions:
-                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: merge, label: Merge, confirm: true}
                       - id: inbox-37
                         type: pr_to_merge
                         typeLabel: PR to merge
@@ -222,6 +224,7 @@ paths:
                         headCommit: '37d5c137d5c137d5c137d5c137d5c137d5c137d5'
                         title: 'Bump setup-go from 7.0.0 to 7.1.0'
                         reason: 'high risk'
+                        risk: {level: high, reason: Changes a CI workflow}
                         since: '2026-12-13T08:20:00Z'
                         holdsUpItems: 0
                         actions:
@@ -238,6 +241,7 @@ paths:
                         headCommit: '464f8a464f8a464f8a464f8a464f8a464f8a464f'
                         title: 'Release source/toolkit v0.34.0'
                         reason: 'publishes a release'
+                        risk: {level: high, reason: Publishes v0.34.0 to users}
                         since: '2026-12-14T07:50:00Z'
                         holdsUpItems: 0
                         actions:
@@ -302,6 +306,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: read, label: Read, confirm: false}
+                          - {kind: queue, label: Queue, confirm: true}
                       - id: inbox-393
                         type: item_to_queue
                         typeLabel: Item to queue
@@ -317,6 +322,7 @@ paths:
                         holdsUpItems: 0
                         actions:
                           - {kind: read, label: Read, confirm: false}
+                          - {kind: queue, label: Queue, confirm: true}
                 narrowed:
                   summary: repository=pedromvgomes/agentic-toolkit-factory
                   value:
@@ -367,7 +373,7 @@ paths:
                         since: '2026-12-14T08:30:00Z'
                         holdsUpItems: 0
                         actions:
-                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: merge, label: Merge, confirm: true}
                       - id: inbox-48
                         type: pr_to_merge
                         typeLabel: PR to merge
@@ -383,7 +389,7 @@ paths:
                         since: '2026-12-13T09:45:00Z'
                         holdsUpItems: 0
                         actions:
-                          - {kind: merge, label: Merge, confirm: false}
+                          - {kind: merge, label: Merge, confirm: true}
                       - id: inbox-37
                         type: pr_to_merge
                         typeLabel: PR to merge
@@ -396,6 +402,7 @@ paths:
                         headCommit: '37d5c137d5c137d5c137d5c137d5c137d5c137d5'
                         title: 'Bump setup-go from 7.0.0 to 7.1.0'
                         reason: 'high risk'
+                        risk: {level: high, reason: Changes a CI workflow}
                         since: '2026-12-13T08:20:00Z'
                         holdsUpItems: 0
                         actions:
@@ -536,6 +543,11 @@ schemas:
       reason:
         type: string
         description: Why it waits, without what it holds up or how long ago.
+      risk:
+        $ref: ./merge.yaml#/schemas/Risk
+        description: >-
+          Present on a pr_to_merge whose level is high, a release among them, and absent
+          from every other item.
       since:
         type: string
         format: date-time
@@ -555,7 +567,11 @@ schemas:
         type: array
         description: >-
           What can be done from the list. The first opens or moves on the thing; any
-          further one is done without opening it.
+          further one is done without opening it. An item_to_queue has queue when it is a
+          Backlog item and no further action when it is a Feature. A stopped_item has
+          allow_passes when it reached its review cap, queue when its Execution failed or was
+          cancelled, and no further action when it asks a question. A stopped pr_to_settle
+          has send_for_fixes.
         minItems: 1
         items:
           type: object
@@ -566,7 +582,10 @@ schemas:
               type: string
               description: >-
                 start_session starts a detailing session on the Feature, with
-                POST /api/v1/executions.
+                POST /api/v1/executions. send_for_fixes sends the pull request for fixes, with
+                POST /api/v1/pull-requests/{owner}/{name}/{number}/fixes. queue, labelled Queue
+                or Queue again, and allow_passes, labelled "Allow N more passes", queue the item
+                with PUT /api/v1/backlog/{owner}/{name}/{number}/queue, allow_passes with passes.
               enum:
                 - answer
                 - settle
@@ -578,8 +597,12 @@ schemas:
                 - review_release
                 - check
                 - start_session
+                - queue
+                - allow_passes
             label:
               type: string
             confirm:
               type: boolean
-              description: The action asks for confirmation before it takes effect.
+              description: >-
+                The action asks for confirmation before it takes effect: true on every merge,
+                review_release, queue and allow_passes, and false on send_for_fixes.

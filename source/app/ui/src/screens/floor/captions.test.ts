@@ -21,7 +21,8 @@ const item = (type: Item['type'], rest: Partial<Item> = {}): Item => ({
 })
 const issue = { repository: 'o/a', number: 1, url: 'https://github.com/o/a/issues/1' }
 const release = item('pr_to_merge', { actions: [{ kind: 'review_release', label: 'Review', confirm: true }] })
-const risky = item('pr_to_merge', { actions: [{ kind: 'merge', label: 'Merge', confirm: true }] })
+const merge = { kind: 'merge', label: 'Merge', confirm: true } as const
+const risky = item('pr_to_merge', { risk: { level: 'high', reason: 'Changes CI' }, actions: [merge] })
 
 interface Case {
   name: string
@@ -132,7 +133,7 @@ const cases: Case[] = [
   {
     name: 'an ordinary merge is ready',
     station: 'merge',
-    read: { items: [item('pr_to_merge')] },
+    read: { items: [item('pr_to_merge', { actions: [merge] })] },
     says: ['Ready to merge', undefined],
   },
   { name: 'nothing is ready', station: 'merge', read: { mergedToday: 5 }, says: ['Nothing to merge', '5 merged today'] },

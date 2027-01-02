@@ -127,17 +127,46 @@
 
 .panel-item {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--vpg-space-3);
+  column-gap: var(--vpg-space-3);
 }
 
 .panel-item-text {
+  flex: 1;
   min-width: 0;
 }
 
-.panel-item > button {
+.panel-item-actions {
+  display: flex;
   flex: none;
+  gap: var(--vpg-space-2);
+}
+
+/* One option to a line, as wide as the row, whatever the length of its words. */
+.panel-options {
+  display: flex;
+  flex-direction: column;
+  flex-basis: 100%;
+  gap: var(--vpg-space-2);
+  margin-top: 10px;
+}
+
+.panel-options > button {
+  justify-content: flex-start;
+  height: auto;
+  text-align: start;
+  white-space: normal;
+}
+
+.panel-item > .panel-failure {
+  flex-basis: 100%;
+}
+
+/* In a row, a refusal lines up with the words above it. */
+.panel .panel-item > .panel-failure:not(:empty) {
+  padding: 8px 0 0;
 }
 
 /* A button that reads as the link it stands for, without the browser's button dress. */
@@ -184,9 +213,69 @@
   text-transform: uppercase;
 }
 
+.panel-section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vpg-space-3);
+  padding-block: 2px;
+}
+
+.panel-section-bar h2 {
+  font-size: inherit;
+}
+
+.panel-section-bar button {
+  text-transform: none;
+}
+
 .panel-row .vpg-progress {
   margin-top: 8px;
   background-color: var(--vpg-border);
+}
+
+.panel-running {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--vpg-space-3);
+}
+
+.panel-running .panel-name {
+  min-width: 0;
+}
+
+.panel-running button {
+  flex: none;
+}
+
+/* The library keeps a scrollbar's room beside a page under a dialog. The panel's page never scrolls, and would
+   only get narrower. */
+html:has([data-vpg-overlay-root][open]):has(.panel) {
+  scrollbar-gutter: auto;
+}
+
+.panel-dialog,
+.panel-dialog-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vpg-space-3);
+  overflow-wrap: anywhere;
+}
+
+/* In a dialog, a refusal lines up with the words above it. */
+.panel .panel-dialog > .panel-failure:not(:empty) {
+  padding: 0;
+}
+
+.panel-dialog > .panel-failure:empty {
+  position: absolute;
+}
+
+.panel-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--vpg-space-2);
 }
 
 .panel-foot {

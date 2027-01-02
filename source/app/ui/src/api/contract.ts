@@ -161,7 +161,7 @@ export interface paths {
         get?: never;
         /**
          * Cancel an Execution that has not ended
-         * @description Ends an Execution that is queued, running, waiting or paused, a session among them. Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again.
+         * @description Ends an Execution that is queued, running, waiting or paused, a session among them. Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again. A client confirms it with the person before it sends it.
          */
         put: operations["cancelExecution"];
         post?: never;
@@ -1505,6 +1505,15 @@ export interface components {
             /** @description How many things need the maintainer, across every repository. */
             needsYou?: number;
         };
+        /** @description The merge gate's assessment. The Factory does not compute it. */
+        Risk: {
+            /**
+             * @description not_assessed when no assessment exists.
+             * @enum {string}
+             */
+            level: "low" | "high" | "not_assessed";
+            reason: string;
+        };
         /** @description One thing that needs the maintainer. An inbox item with an executionId names the work its Execution is for. */
         InboxItem: {
             /** @description Opaque, and the same for as long as the thing waits, so that it notifies once. */
@@ -1532,6 +1541,8 @@ export interface components {
             headline?: string;
             /** @description Why it waits, without what it holds up or how long ago. */
             reason: string;
+            /** @description Present on a pr_to_merge whose level is high, a release among them, and absent from every other item. */
+            risk?: components["schemas"]["Risk"];
             /**
              * Format: date-time
              * @description When it started to need the maintainer.
@@ -1541,15 +1552,15 @@ export interface components {
             holdsUpItems: number;
             /** @description The Execution that waits for the maintainer. Present when the inbox item is something a session put to them. */
             executionId?: string;
-            /** @description What can be done from the list. The first opens or moves on the thing; any further one is done without opening it. */
+            /** @description What can be done from the list. The first opens or moves on the thing; any further one is done without opening it. An item_to_queue has queue when it is a Backlog item and no further action when it is a Feature. A stopped_item has allow_passes when it reached its review cap, queue when its Execution failed or was cancelled, and no further action when it asks a question. A stopped pr_to_settle has send_for_fixes. */
             actions: {
                 /**
-                 * @description start_session starts a detailing session on the Feature, with POST /api/v1/executions.
+                 * @description start_session starts a detailing session on the Feature, with POST /api/v1/executions. send_for_fixes sends the pull request for fixes, with POST /api/v1/pull-requests/{owner}/{name}/{number}/fixes. queue, labelled Queue or Queue again, and allow_passes, labelled "Allow N more passes", queue the item with PUT /api/v1/backlog/{owner}/{name}/{number}/queue, allow_passes with passes.
                  * @enum {string}
                  */
-                kind: "answer" | "settle" | "send_for_fixes" | "look" | "read_plan" | "read" | "merge" | "review_release" | "check" | "start_session";
+                kind: "answer" | "settle" | "send_for_fixes" | "look" | "read_plan" | "read" | "merge" | "review_release" | "check" | "start_session" | "queue" | "allow_passes";
                 label: string;
-                /** @description The action asks for confirmation before it takes effect. */
+                /** @description The action asks for confirmation before it takes effect: true on every merge, review_release, queue and allow_passes, and false on send_for_fixes. */
                 confirm: boolean;
             }[];
         };
@@ -2134,15 +2145,6 @@ export interface components {
             /** @description What happens next, in words. */
             next: string;
         };
-        /** @description The merge gate's assessment. The Factory does not compute it. */
-        Risk: {
-            /**
-             * @description not_assessed when no assessment exists.
-             * @enum {string}
-             */
-            level: "low" | "high" | "not_assessed";
-            reason: string;
-        };
         /** @description What merging publishes. */
         Release: {
             module?: string;
@@ -2551,6 +2553,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "queue" | "queue_feature" | "send_back" | "answer" | "allow_passes" | "open_pull_request" | "close";
                 label: string;
+                /** @description The action asks for confirmation before it takes effect: true on every queue and allow_passes. */
                 confirm: boolean;
                 /** @description With allow_passes, how many it allows. */
                 passes?: number;

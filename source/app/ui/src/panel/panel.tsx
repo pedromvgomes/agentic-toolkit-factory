@@ -188,6 +188,7 @@ function Content({ host, mockData }: { host: Host; mockData: boolean }) {
             running={running.data}
             queued={queued.data}
             failed={productionFailed}
+            onSettings={() => open('/settings')}
           />
         </Tabs.Panel>
       </Tabs>
