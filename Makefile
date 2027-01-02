@@ -400,11 +400,17 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 .PHONY: dev-server check-server-github
 
 # Reads .dev.vars of the current folder into the environment: its KEY=VALUE lines are read as text,
-# never run.
+# never run. A refused line is named by its number alone: it can hold a secret, which bash's own error
+# would print.
 define read_dev_vars
 if [ -f .dev.vars ]; then
+    n=0
     while IFS= read -r line || [ -n "$$line" ]; do
-      case "$$line" in '' | '#'*) ;; *) export "$$line" ;; esac
+      n=$$((n + 1))
+      case "$$line" in
+        '' | '#'*) ;;
+        *) export "$$line" 2>/dev/null || { echo "::error::line $$n of source/server/.dev.vars is not KEY=VALUE" >&2; exit 1; } ;;
+      esac
     done <.dev.vars
   fi
 endef
