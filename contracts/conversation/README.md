@@ -55,7 +55,8 @@ option's `label`, so `settled` has it and `answer` does not.
 
 `settled` with the sender's own answer is the acknowledgement. The server sends it only once the
 answer is stored. The same answer sent again is answered with the same `settled`. A `settled` with
-neither `answer` nor `answeredAt` means that the session ended without one.
+neither `answer` nor `answeredAt` means that the question closed without an answer, because the session
+ended or a later question took its place. It does not by itself say that the session ended.
 
 ### Synced
 

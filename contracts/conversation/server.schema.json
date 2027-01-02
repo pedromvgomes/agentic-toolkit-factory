@@ -33,7 +33,7 @@
     },
     "settledMessage": {
       "type": "object",
-      "description": "A question is closed. answer and answeredAt are both absent when the session ended without an answer.",
+      "description": "A question is closed. answer and answeredAt are both absent when the question closed without an answer, because the session ended or a later question took its place, so their absence does not by itself say the session ended.",
       "required": ["type", "sessionId", "questionId"],
       "additionalProperties": false,
       "dependentRequired": {"answer": ["answeredAt"], "answeredAt": ["answer"]},
