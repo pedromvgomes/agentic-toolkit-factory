@@ -38,7 +38,15 @@ PEM file. Keep the file outside the repository and `chmod 600` it.
 
 ## 4. The settings
 
-Add to `source/server/.dev.vars`, which git ignores, and `chmod 600` it, since it holds the key:
+The key goes in `source/server/.dev.vars`, which git ignores. At the root of the repository, make it readable
+by you alone:
+
+```sh
+touch source/server/.dev.vars
+chmod 600 source/server/.dev.vars
+```
+
+Then add to it:
 
 ```sh
 APP_GITHUB_APP_ID=<client ID>
