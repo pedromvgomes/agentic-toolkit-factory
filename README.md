@@ -156,9 +156,10 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0030](docs/adr/0030-the-services-run-as-containers-on-k3s.md): the services run as containers on k3s.
 - [ADR 0031](docs/adr/0031-sessions-are-claude-code-cloud-sessions.md): sessions are Claude Code cloud sessions. It replaces ADRs 0002, 0006 and 0014.
 - [ADR 0032](docs/adr/0032-records-are-kept-45-days-in-postgresql.md): records are kept 45 days in PostgreSQL. It replaces ADR 0008.
-- [ADR 0033](docs/adr/0033-the-server-acts-on-github-only-as-the-factory-app.md): the server acts on GitHub only as the Factory App.
+- [ADR 0033](docs/adr/0033-the-server-acts-on-github-only-as-the-factory-app.md): the server acts on GitHub only as the Factory App. Amended by ADR 0036: the token that lists repositories is over the whole installation.
 - [ADR 0034](docs/adr/0034-covered-repositories-are-chosen-in-the-app.md): covered repositories are chosen in the app.
 - [ADR 0035](docs/adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md): the apps hold two WebSockets, and `notifications` delivers what they are told.
+- [ADR 0036](docs/adr/0036-listing-an-installations-repositories-takes-a-token-over-all-of-it.md): listing an installation's repositories takes a token over all of it.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
