@@ -21,6 +21,7 @@ Most of the design below is not built. The repository holds:
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
 | [`contracts/sessions-api`](contracts/sessions-api/README.md), [`contracts/notifications-api`](contracts/notifications-api/README.md) | the calls between the server's services, as OpenAPI contracts |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
+| [`contracts/conversation`](contracts/conversation/README.md) | the JSON Schemas of the messages between the apps and `sessions`. Nothing serves or reads them |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data or [signs in with Google](docs/google-sign-in.md) to the server: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
 | [`source/server`](source/server) | the server's skeleton: one Go module with the programs `api`, `sessions` and `notifications`. `api` admits one Google account and serves only its version and health probes, and the other two serve only their health probes. The clients and stand-in servers of the contracts between the services, and the interfaces `notifications` delivers through with their in-memory stand-ins, are used by no program. Nothing stores data, and nothing releases or deploys the server |
 | [`source/brand`](source/brand/README.md) | the icon |
@@ -157,7 +158,8 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0032](docs/adr/0032-records-are-kept-45-days-in-postgresql.md): records are kept 45 days in PostgreSQL. It replaces ADR 0008.
 - [ADR 0033](docs/adr/0033-the-server-acts-on-github-only-as-the-factory-app.md): the server acts on GitHub only as the Factory App.
 - [ADR 0034](docs/adr/0034-covered-repositories-are-chosen-in-the-app.md): covered repositories are chosen in the app.
-- [ADR 0035](docs/adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md): the apps hold two WebSockets, and `notifications` delivers what they are told.
+- [ADR 0035](docs/adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md): the apps hold two WebSockets, and `notifications` delivers what they are told. Amended by ADR 0036: the conversation sends what is open on connecting, and files on request.
+- [ADR 0036](docs/adr/0036-one-connection-per-app-carries-every-sessions-conversation.md): one connection per app carries every session's conversation.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
