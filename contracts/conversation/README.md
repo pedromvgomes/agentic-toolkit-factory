@@ -88,7 +88,9 @@ a settled question.
 
 ## What is untrusted
 
-A model writes the file and the Markdown. An app draws a picture as an image and never puts it into
+A model writes or chooses every string of a question and of its file, `name` and `mediaType`
+included. Any string that is not Markdown is plain text and is never rendered as markup. A file's
+`name` is a label to show, never a path. An app draws a picture as an image and never puts it into
 a page as markup, and it loads no remote content the picture refers to and runs no script in it.
 Markdown follows the rules of `Markdown` in `contracts/sessions-api`: a client that renders it loads
 no remote content from it, renders no raw HTML, and opens only its http and https links, each only
