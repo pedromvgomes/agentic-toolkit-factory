@@ -69,4 +69,5 @@ reopens the issue and asks for a token with `issues: read`, of which it prints o
 restores the title, body and state and removes the label. The repository keeps the `factory-check` label.
 
 It prints the original title and body and each step's outcome. One interrupt still restores the issue; a
-second ends the check at once, and the printed title and body are what to restore by hand.
+second ends the check at once: restore by hand from the printed title and body, reopen or close the issue
+as it was, and remove the label `factory-check`.
