@@ -81,6 +81,8 @@ excludes:
   - "contracts/rest-api/*.js"
   # The session tools' schema tests are the whole check, which `npm test` runs.
   - "contracts/session-tools/*.js"
+  # The conversation's schema tests are the whole check, which `pnpm test` runs.
+  - "contracts/conversation/*.js"
   # No runner takes shell scripts. install_test.sh is the install script's whole check, which
   # `make test-app-install` runs, and sign_release_test.sh is that of sign_release.sh, which
   # `make test-app-sign-release` runs.

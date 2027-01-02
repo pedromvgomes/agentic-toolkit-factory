@@ -95,6 +95,9 @@ Execution; the contracts between the services call it a Session.
   with the lint rules of `contracts/rest-api/rules.js`: `gmake install-<name> test-<name>`.
 - `contracts/session-tools/` — the JSON Schema of what a session sends through `ask` and `finish`,
   with examples, checked by `npm ci && npm test` there.
+- `contracts/conversation/` — the JSON Schema of the messages on the WebSocket between an app and
+  `sessions` (`docs/adr/0036-*`), with examples: `gmake install-conversation test-conversation`. Nothing
+  serves or reads it.
 - `spikes/<name>/` — throwaway experiments, not projects: outside `source/`, outside every lydite
   component, not built by CI.
 - `CONTEXT.md` — the glossary.

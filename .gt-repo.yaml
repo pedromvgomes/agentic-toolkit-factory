@@ -32,6 +32,8 @@ dependabot:
   - ecosystem: npm
     directory: /contracts/session-tools
   - ecosystem: npm
+    directory: /contracts/conversation
+  - ecosystem: npm
     directory: /source/brand
   - ecosystem: npm
     directory: /source/app/ui

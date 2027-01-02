@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "description": "A message of the conversation from an app to sessions.",
+  "oneOf": [
+    {"$ref": "#/$defs/answerMessage"},
+    {"$ref": "#/$defs/fileRequestMessage"}
+  ],
+  "$defs": {
+    "answerMessage": {
+      "type": "object",
+      "description": "The maintainer's answer to a question.",
+      "required": ["type", "sessionId", "questionId", "answer"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"type": "string", "const": "answer"},
+        "sessionId": {"$ref": "#/$defs/sessionId"},
+        "questionId": {"type": "string"},
+        "answer": {"$ref": "#/$defs/answer"}
+      }
+    },
+    "fileRequestMessage": {
+      "type": "object",
+      "description": "Asks for the content of a question's file.",
+      "required": ["type", "sessionId", "questionId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"type": "string", "const": "file_request"},
+        "sessionId": {"$ref": "#/$defs/sessionId"},
+        "questionId": {"type": "string"}
+      }
+    },
+    "sessionId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "answer": {
+      "type": "object",
+      "description": "The form the kind of the question takes.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["option"],
+          "additionalProperties": false,
+          "properties": {
+            "option": {"type": "integer", "minimum": 0, "description": "The position of the option, from 0."}
+          }
+        },
+        {
+          "type": "object",
+          "description": "The maintainer's own words.",
+          "required": ["text"],
+          "additionalProperties": false,
+          "properties": {"text": {"type": "string", "minLength": 1, "maxLength": 65536}}
+        },
+        {
+          "type": "object",
+          "description": "The plain approval of a plan or a mock.",
+          "required": ["approved"],
+          "additionalProperties": false,
+          "properties": {"approved": {"type": "boolean", "const": true}}
+        },
+        {
+          "type": "object",
+          "description": "Sends a plan or a mock back.",
+          "required": ["notes"],
+          "additionalProperties": false,
+          "properties": {"notes": {"type": "string", "minLength": 1, "maxLength": 65536}}
+        }
+      ]
+    }
+  }
+}

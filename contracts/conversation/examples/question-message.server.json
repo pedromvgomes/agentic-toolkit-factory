@@ -1,0 +1,10 @@
+{
+  "type": "question",
+  "sessionId": "detailing-2b97e4c1a036",
+  "question": {
+    "id": "m-358-2",
+    "kind": "message",
+    "since": "2027-01-02T09:31:00Z",
+    "text": "One thing before the plan: say how a Queued Feature treats an item added after the label."
+  }
+}

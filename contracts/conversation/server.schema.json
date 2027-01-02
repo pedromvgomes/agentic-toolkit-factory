@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "description": "A message of the conversation from sessions to an app.",
+  "oneOf": [
+    {"$ref": "#/$defs/questionMessage"},
+    {"$ref": "#/$defs/syncedMessage"},
+    {"$ref": "#/$defs/settledMessage"},
+    {"$ref": "#/$defs/fileMessage"},
+    {"$ref": "#/$defs/refusedMessage"}
+  ],
+  "$defs": {
+    "questionMessage": {
+      "type": "object",
+      "description": "An open question.",
+      "required": ["type", "sessionId", "question"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"type": "string", "const": "question"},
+        "sessionId": {"$ref": "#/$defs/sessionId"},
+        "question": {"$ref": "#/$defs/question"},
+        "file": {"$ref": "#/$defs/fileInfo", "description": "Absent when the question has none."}
+      }
+    },
+    "syncedMessage": {
+      "type": "object",
+      "description": "Every question that was open when the connection was made is sent.",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"type": "string", "const": "synced"}
+      }
+    },
+    "settledMessage": {
+      "type": "object",
+      "description": "A question is closed. answer and answeredAt are both absent when the question closed without an answer, because the session ended or a later question took its place, so their absence does not by itself say the session ended.",
+      "required": ["type", "sessionId", "questionId"],
+      "additionalProperties": false,
+      "dependentRequired": {"answer": ["answeredAt"], "answeredAt": ["answer"]},
+      "properties": {
+        "type": {"type": "string", "const": "settled"},
+        "sessionId": {"$ref": "#/$defs/sessionId"},
+        "questionId": {"type": "string"},
+        "answer": {"$ref": "#/$defs/keptAnswer"},
+        "answeredAt": {"type": "string", "format": "date-time"}
+      }
+    },
+    "fileMessage": {
+      "type": "object",
+      "description": "The content of a question's file.",
+      "required": ["type", "sessionId", "questionId", "name", "mediaType", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"type": "string", "const": "file"},
+        "sessionId": {"$ref": "#/$defs/sessionId"},
+        "questionId": {"type": "string"},
+        "name": {"type": "string"},
+        "mediaType": {"type": "string"},
+        "data": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 13981016,
+          "description": "The content, at most 10 MiB before encoding."
+        }
+      }
+    },
+    "refusedMessage": {
+      "type": "object",
+      "description": "A message of the app that cannot be carried out.",
+      "required": ["type", "code", "detail"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"type": "string", "const": "refused"},
+        "code": {
+          "type": "string",
+          "enum": [
+            "session_not_found",
+            "question_not_found",
+            "answer_does_not_fit",
+            "question_not_open",
+            "answer_not_stored",
+            "file_not_available",
+            "invalid_message"
+          ]
+        },
+        "detail": {"type": "string"},
+        "sessionId": {"$ref": "#/$defs/sessionId", "description": "Present when the message held one that fits app.schema.json, whether or not it exists."},
+        "questionId": {"type": "string", "description": "Present when the message held one that fits app.schema.json, whether or not it exists."}
+      }
+    },
+    "sessionId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "fileInfo": {
+      "type": "object",
+      "required": ["name", "mediaType", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "mediaType": {"type": "string"},
+        "size": {"type": "integer", "minimum": 0, "maximum": 10485760, "description": "In bytes."}
+      }
+    },
+    "question": {
+      "type": "object",
+      "description": "What a session asks, shaped by its kind.",
+      "oneOf": [
+        {"$ref": "#/$defs/choiceQuestion"},
+        {"$ref": "#/$defs/planQuestion"},
+        {"$ref": "#/$defs/mockQuestion"},
+        {"$ref": "#/$defs/messageQuestion"}
+      ]
+    },
+    "choiceQuestion": {
+      "type": "object",
+      "required": ["id", "kind", "since", "text", "options", "recommended"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"type": "string", "const": "question"},
+        "since": {"type": "string", "format": "date-time"},
+        "text": {"type": "string"},
+        "background": {"type": "string", "description": "Markdown. Absent when there is none."},
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["label", "description"],
+            "additionalProperties": false,
+            "properties": {
+              "label": {"type": "string"},
+              "description": {"type": "string"}
+            }
+          }
+        },
+        "recommended": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "The position in options of the recommended one, from 0."
+        }
+      }
+    },
+    "planQuestion": {
+      "type": "object",
+      "required": ["id", "kind", "since", "title", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"type": "string", "const": "plan"},
+        "since": {"type": "string", "format": "date-time"},
+        "title": {"type": "string"},
+        "body": {"type": "string", "description": "Markdown: everything the session will write to GitHub."}
+      }
+    },
+    "mockQuestion": {
+      "type": "object",
+      "description": "A mock to look at. Its picture is the message's file.",
+      "required": ["id", "kind", "since", "title"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"type": "string", "const": "mock"},
+        "since": {"type": "string", "format": "date-time"},
+        "title": {"type": "string"},
+        "note": {"type": "string", "description": "What the session says about it."}
+      }
+    },
+    "messageQuestion": {
+      "type": "object",
+      "description": "What the session said outside ask.",
+      "required": ["id", "kind", "since", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"type": "string", "const": "message"},
+        "since": {"type": "string", "format": "date-time"},
+        "text": {"type": "string", "description": "Markdown."}
+      }
+    },
+    "keptAnswer": {
+      "type": "object",
+      "description": "The maintainer's answer as it is kept.",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "The chosen option, readable without the question.",
+          "required": ["option", "label"],
+          "additionalProperties": false,
+          "properties": {
+            "option": {"type": "integer", "minimum": 0, "description": "The position of the option, from 0."},
+            "label": {"type": "string", "description": "The label of that option."}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["text"],
+          "additionalProperties": false,
+          "properties": {"text": {"type": "string", "minLength": 1, "maxLength": 65536}}
+        },
+        {
+          "type": "object",
+          "required": ["approved"],
+          "additionalProperties": false,
+          "properties": {"approved": {"type": "boolean", "const": true}}
+        },
+        {
+          "type": "object",
+          "required": ["notes"],
+          "additionalProperties": false,
+          "properties": {"notes": {"type": "string", "minLength": 1, "maxLength": 65536}}
+        }
+      ]
+    }
+  }
+}

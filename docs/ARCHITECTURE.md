@@ -8,7 +8,7 @@ are in [CONTEXT.md](../CONTEXT.md), the decisions in [`docs/adr/`](adr/), and wh
 
 The Factory is meant to run agentic-toolkit's work without a person starting it. The repository holds
 independent projects: the server, the Mac app's daemon, web UI, shell, install script and release
-signing script, the API contract, the schemas of a session's tools and the icon. They meet in files, not in
+signing script, the API contract, the schemas of a session's tools and of the conversation's messages, and the icon. They meet in files, not in
 imports, but for the daemon and the server, which import the Go packages that embed the contracts, and the web
 UI, which imports the palette and a drawing of the icon and holds types generated from the contract. The
 server in `source/server` is a skeleton of three Go programs, the three services of
@@ -37,6 +37,7 @@ dropped: nothing of it is built or planned.
 | `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules. `openapi.bundle.json` is the whole contract in one file, which the Go package beside it embeds | nothing in the repository |
 | `contracts/sessions-api`, `contracts/notifications-api` | The OpenAPI contracts of the calls between the services. Each is a Go module that embeds its bundle, `openapi.bundle.json` | the lint rules of `contracts/rest-api/rules.js` |
 | `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
+| `contracts/conversation` | The JSON Schemas of the messages on the WebSocket between an app and `sessions`, with examples that `schemas.test.js` holds to them. Its README has the rules of the connection. Nothing serves or reads them | nothing in the repository |
 | `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
 | `spikes/` | Throwaway experiments with their results. No component, not built by CI | nothing in the repository |
 
@@ -59,6 +60,9 @@ the Go module with a PostgreSQL database of its own, running as containers on k3
   GitHub or sessions.
 - A call from `api` to `sessions` is part of the request that causes it. A publish to `notifications`
   never fails that request ([ADR 0035](adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md)).
+- The apps hold the conversation over `GET /factory/v1/sessions/conversation`, one WebSocket per app
+  for every session, with the messages of `contracts/conversation/`
+  ([ADR 0036](adr/0036-one-connection-per-app-carries-every-sessions-conversation.md)).
 - The calls between services are two OpenAPI contracts, `contracts/sessions-api/` and
   `contracts/notifications-api/`. Each client takes its `http.Client` from its
   caller.
@@ -203,7 +207,7 @@ The web UI:
   up the tools and call its targets, but for the browser suite of `source/app/ui`, which `ci-test.yml`
   starts inside Playwright's image, and `toleo check`.
 - **Checks:** `.lydite/` declares what is scanned, tested and gated. The Go package of
-  each OpenAPI contract is a component, and `contracts/session-tools` is not. The `test` script of each
+  each OpenAPI contract is a component, and `contracts/session-tools` and `contracts/conversation` are not. The `test` script of each
   contract's package is what checks the contract or the schemas.
 - **The server's settings and logs:** settings are environment variables under `APP_`. Every program logs
   through `serve.NewLogger`, which redacts the query of a request.

@@ -1,0 +1,11 @@
+{
+  "type": "question",
+  "sessionId": "planning-d5f0a9c37e18",
+  "question": {
+    "id": "q-plan-2",
+    "kind": "plan",
+    "since": "2027-01-02T08:25:00Z",
+    "title": "Plan for starting a session from the apps",
+    "body": "1. **Add the button.** The maintainer starts a session from an item."
+  }
+}

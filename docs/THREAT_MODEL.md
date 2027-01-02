@@ -138,7 +138,7 @@ The contract defines them, and code that serves them keeps these rules:
   permissions of its use and, but for [listing repositories](#the-factory-app), for one repository. It
   alone holds the App's key, it takes no user token, and no token of the App enters a session
   (ADR 0019, ADR 0033,
-  [ADR 0036](adr/0036-listing-an-installations-repositories-takes-a-token-over-all-of-it.md)).
+  [ADR 0037](adr/0037-listing-an-installations-repositories-takes-a-token-over-all-of-it.md)).
 
 The server in `source/server` serves no data but its version:
 
@@ -182,7 +182,7 @@ The server in `source/server` serves no data but its version:
   and for the token operation the permissions its caller names, which are at least one and none past the
   App's. Listing repositories is the exception: its token is over the whole installation, with
   `metadata: read` only, because GitHub lists an installation's repositories to no narrower one
-  ([ADR 0036](adr/0036-listing-an-installations-repositories-takes-a-token-over-all-of-it.md)).
+  ([ADR 0037](adr/0037-listing-an-installations-repositories-takes-a-token-over-all-of-it.md)).
 - **Queue labels.** Adding labels refuses `agtk:queued` and `agtk:feature-queued`, in any case and with
   any surrounding space. Only the queuing operations apply them, and they remove and add a label the
   issue already carries, so that GitHub names the App as the one who queued. Whether an item may be queued
