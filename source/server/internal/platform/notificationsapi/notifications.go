@@ -37,6 +37,8 @@ type Notification struct {
 type Notifications interface {
 	// Send keeps n under id, which starts with its sender's name, "api-" or "sessions-". The same content
 	// again delivers nothing more, and other content under the id is ErrIDConflict.
+	// n.Title is the text the notification shows: the sender shortens a longer text to 512 characters before
+	// sending, and a longer title is a 400 that no retry changes.
 	Send(ctx context.Context, id string, n Notification) error
 	// Settle takes the notification away from the apps. An unknown id succeeds.
 	Settle(ctx context.Context, id string) error

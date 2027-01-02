@@ -248,7 +248,13 @@ components:
           minLength: 1
           maxLength: 200
           description: The words shown for the type of the inbox item.
-        title: {type: string, minLength: 1, maxLength: 512}
+        title:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: >-
+            The text the notification shows. The sender shortens a longer text to 512 characters
+            before sending. A longer title is a 400 that no retry changes.
         itemId:
           type: string
           minLength: 1

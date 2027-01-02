@@ -462,7 +462,8 @@
           "title": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 512
+            "maxLength": 512,
+            "description": "The text the notification shows. The sender shortens a longer text to 512 characters before sending. A longer title is a 400 that no retry changes."
           },
           "itemId": {
             "type": "string",
