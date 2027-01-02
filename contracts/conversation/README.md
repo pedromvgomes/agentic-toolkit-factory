@@ -67,7 +67,7 @@ REST to learn whether that answer is the one kept, and keeps the words until the
 ### Refusals
 
 `refused` holds a `code` and a `detail`. `sessionId` and `questionId` are each present when the message
-named a valid one, and absent otherwise.
+held one that fits `app.schema.json`, whether or not it exists, and absent otherwise.
 
 | `code` | The message |
 |---|---|
