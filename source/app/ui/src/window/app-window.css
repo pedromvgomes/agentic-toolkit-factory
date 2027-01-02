@@ -10,6 +10,12 @@
   overflow-y: auto;
 }
 
+/* The library keeps a scrollbar's room beside a page under a dialog. The window's page never scrolls, and would
+   only get narrower. */
+html:has([data-vpg-overlay-root][open]):has(.window) {
+  scrollbar-gutter: auto;
+}
+
 /* The library's variables, as the parts inside a grey sidebar need them. */
 .sidebar {
   --vpg-accent-wash: var(--vpg-factory-selected);
