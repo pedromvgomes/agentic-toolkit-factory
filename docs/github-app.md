@@ -34,7 +34,8 @@ permissions, each installation's owner accepts the new ones.
 ## 3. The key
 
 On the App's page, note the client ID (the app ID works too) and generate a private key, which downloads a
-PEM file. Keep the file outside the repository and `chmod 600` it.
+PEM file. Keep the file outside the repository and `chmod 600` it. The key is for the check only, and is
+[removed after it](#6-removing-the-key).
 
 ## 4. The settings
 
@@ -84,3 +85,14 @@ surrounding quotes, and turn each `\r\n` or `\n` into a line break, `\t` into a 
 into `\`. One interrupt still restores the issue; a
 second ends the check at once: restore by hand from the printed title and body, reopen or close the issue
 as it was, and remove the label `factory-check`.
+
+## 6. Removing the key
+
+Only the check uses the key. Once the check has passed, and any restore by hand is done:
+
+1. Remove the `APP_GITHUB_PRIVATE_KEY` line from `source/server/.dev.vars`.
+2. Delete the downloaded PEM file.
+3. On the App's settings page, delete that key. GitHub does not delete an App's only key: when it is the
+   only one, generate another first, and delete the PEM file that downloads without using it.
+
+A later check starts from a new key, as in [section 3](#3-the-key).

@@ -406,7 +406,9 @@ under [Accepted risks](#accepted-risks).
   repository, a log or a build, and each program is given only what it needs: `api` has the sign-in's
   and the App's settings, the others nothing. Locally they are in `source/server/.dev.vars`, which the
   runbooks ([sign-in](google-sign-in.md), [Factory App](github-app.md)) make with mode 0600 before a secret
-  goes in it; nothing checks the mode. Where a deployed server keeps them is #225's to settle.
+  goes in it; nothing checks the mode. The App's key is there only for `github check`, and the
+  [runbook](github-app.md#6-removing-the-key) removes it afterwards. Where a deployed server keeps them is
+  #225's to settle.
 - Nothing deploys the server. Only the maintainer starts a deploy
   ([ADR 0028](adr/0028-the-server-is-go.md)).
 - A release is the merge of the release pull request `toleo` opens. No tag triggers one.
