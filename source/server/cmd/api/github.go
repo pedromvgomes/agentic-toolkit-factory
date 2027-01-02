@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+	"os/signal"
+	"syscall"
 
 	"go.vipengele.org/cli/spec"
 
@@ -37,6 +39,8 @@ func githubCommand() *spec.Command {
 				if err != nil {
 					return err
 				}
+				// Without this a write to a closed pipe ends the process before the issue is put back.
+				signal.Ignore(syscall.SIGPIPE)
 				return api.CheckGitHub(ctx, app, inv.Env.Stdout, repo.Get(inv), issue.Get(inv))
 			},
 		}},
