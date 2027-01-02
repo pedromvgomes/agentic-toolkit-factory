@@ -127,6 +127,9 @@ func TestSessionsAreListedNewestFirstInPages(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if query.Cursor != "" && len(page.Sessions) == 0 {
+				t.Errorf("List of %v: a cursor led to an empty page", statuses)
+			}
 			for _, s := range page.Sessions {
 				ids = append(ids, s.ID)
 				if s.Queue != nil {

@@ -39,9 +39,9 @@ func TestANotificationIsPutOnceUnderItsID(t *testing.T) {
 		}
 	}
 
+	put("api-1", first, true, nil)
 	settle("api-2")
 	markDelivered("api-2")
-	put("api-1", first, true, nil)
 	put("api-2", other, true, nil)
 	put("api-1", first, true, nil)
 	put("api-1", other, false, notificationsapi.ErrIDConflict)

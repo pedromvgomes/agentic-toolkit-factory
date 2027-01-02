@@ -70,12 +70,9 @@ func (c Client) List(ctx context.Context, query ListQuery) (Page, error) {
 	if query.Cursor != "" {
 		values.Set("cursor", query.Cursor)
 	}
-	target := sessionsPath
-	if len(values) > 0 {
-		target += "?" + values.Encode()
-	}
+	target := url.URL{Path: sessionsPath, RawQuery: values.Encode()}
 	var page Page
-	err := c.service.Do(ctx, http.MethodGet, target, nil, http.StatusOK, &page)
+	err := c.service.Do(ctx, http.MethodGet, target.String(), nil, http.StatusOK, &page)
 	return page, err
 }
 

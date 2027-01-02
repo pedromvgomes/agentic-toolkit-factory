@@ -49,6 +49,9 @@ func TestASessionIsAddedOnceAndRemovedOnlyUnstarted(t *testing.T) {
 	add("a", same, nil)
 	add("a", sessionsapi.NewSession{Name: "other"}, sessionsapi.ErrIDConflict)
 	list([]string{"b", "a"})
+	add("queued", first, nil)
+	remove("queued", nil)
+	list([]string{"b", "a"})
 
 	move("unknown", sessionsapi.Queued, sessionsapi.Running, sessionsapi.ErrNotFound)
 	move("a", sessionsapi.Running, sessionsapi.Succeeded, ErrNotInStatus)

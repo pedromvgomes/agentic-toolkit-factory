@@ -45,6 +45,33 @@ func TestReadsAnswerWhatIsHeldAndWhenItWasRead(t *testing.T) {
 	}
 }
 
+func TestOpenIssuesAndPullRequestsAreListedByNumber(t *testing.T) {
+	s := NewStandIn("owner")
+	s.Install(Repository{Name: "owner/a"})
+	var want []int
+	for i := range 20 {
+		want = append(want, i+1)
+		s.SetIssue("owner/a", Issue{Number: 20 - i, State: Open})
+		s.SetPullRequest("owner/a", PullRequest{Number: 20 - i, State: Open})
+	}
+	issues, err := s.ListIssues(t.Context(), "owner/a")
+	var got []int
+	for _, issue := range issues.Value {
+		got = append(got, issue.Number)
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("ListIssues = %v, %v, want %v", got, err, want)
+	}
+	pulls, err := s.ListPullRequests(t.Context(), "owner/a")
+	got = nil
+	for _, pull := range pulls.Value {
+		got = append(got, pull.Number)
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("ListPullRequests = %v, %v, want %v", got, err, want)
+	}
+}
+
 func TestEveryRequestIsRefusedForARepositoryThatCannotBeReached(t *testing.T) {
 	s := installed()
 	requests := func(repository string, number int) map[string]error {
@@ -127,6 +154,10 @@ func TestATokenHoldsOnlyWhatTheAppHas(t *testing.T) {
 	token, err := s.Token(t.Context(), "owner/a", Permissions{Issues: WriteAccess, Checks: ReadAccess})
 	if err != nil || token.Value == "" || !token.ExpiresAt.After(time.Now()) {
 		t.Errorf("Token = %+v, %v", token, err)
+	}
+	another, err := s.Token(t.Context(), "owner/a", Permissions{Issues: WriteAccess, Checks: ReadAccess})
+	if err != nil || another.Value == token.Value {
+		t.Errorf("Token again = %+v, %v, want another value than %q", another, err, token.Value)
 	}
 	for _, permissions := range []Permissions{nil, {Checks: WriteAccess}, {"administration": ReadAccess}, {Issues: "admin"}} {
 		if _, err := s.Token(t.Context(), "owner/a", permissions); !errors.Is(err, ErrInvalid) {

@@ -11,8 +11,8 @@ import (
 func TestALaunchGivesAReferenceOrAnError(t *testing.T) {
 	launcher := NewStandIn()
 	run, err := launcher.Launch(t.Context(), sessionsapi.Planning, "name", "instructions")
-	if err != nil || run == "" {
-		t.Fatalf("Launch = %q, %v", run, err)
+	if err != nil || run != "run-1" {
+		t.Fatalf("Launch = %q, %v, want the first run", run, err)
 	}
 	down := errors.New("down")
 	launcher.Fail(down)
