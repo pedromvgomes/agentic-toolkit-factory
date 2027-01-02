@@ -229,9 +229,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github_check.go:47-67",
@@ -278,9 +279,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:missing-guard",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github_check.go:47-67",
@@ -328,9 +330,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:terminal-escape-injection",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/github-app.md:60",
@@ -379,9 +382,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:excessive-privilege",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:64-69",
@@ -430,9 +434,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:137-141",
@@ -480,9 +485,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:137-141",
@@ -530,9 +536,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:448",
@@ -636,9 +643,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github_check.go:47-67",
@@ -783,9 +791,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:64-69",
@@ -834,9 +843,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:137-141",
@@ -885,9 +895,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:137-141",
@@ -936,9 +947,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:least-privilege",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:448",
@@ -1095,9 +1107,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github_check.go:47-67",
@@ -1144,9 +1157,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/go.mod:14",
@@ -1226,9 +1240,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:137-141",
@@ -1276,9 +1291,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-rule-loosened",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:137-141",
@@ -1326,9 +1342,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:448",
@@ -1376,9 +1393,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk-widened",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:448",
@@ -1426,9 +1444,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github_check.go:47-67",
@@ -1475,9 +1494,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github/gateway/factoryapp.go:214-220",
@@ -1525,9 +1545,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:secret-exposure",
+      "check_reason": "the dismissal holds at HEAD: the cited code stops the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "Makefile:427-435",
@@ -1589,72 +1610,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "cb693bef509d8f10df8718c90678c26e54a74c87",
-    "locks": {
-      "1316aefee6a7": {
-        "verdict": "agree"
-      },
-      "1c14ecad316c": {
-        "verdict": "agree"
-      },
-      "2a29fc9ee9f7": {
-        "verdict": "agree"
-      },
-      "37f2b5e2c74f": {
-        "verdict": "agree"
-      },
-      "45b1b6d3ba2d": {
-        "verdict": "agree"
-      },
-      "4e2cf2e0059b": {
-        "verdict": "agree"
-      },
-      "5be6b23e9288": {
-        "verdict": "agree"
-      },
-      "6e50aa2353e5": {
-        "verdict": "agree"
-      },
-      "7ed929600836": {
-        "verdict": "agree"
-      },
-      "868032d7957d": {
-        "verdict": "agree"
-      },
-      "8a9a7e8595cf": {
-        "verdict": "agree"
-      },
-      "963011bbe64a": {
-        "verdict": "agree"
-      },
-      "9cf8116a1c76": {
-        "verdict": "agree"
-      },
-      "b2dd5e15a075": {
-        "verdict": "agree"
-      },
-      "c9455833364b": {
-        "verdict": "agree"
-      },
-      "ea647b34376c": {
-        "verdict": "agree"
-      }
-    },
-    "pass": 4,
-    "review_base": null,
-    "started": "2027-01-02T11:33:23Z",
-    "step": "check",
-    "violations": [
-      {
-        "at": "2027-01-02T11:35:11Z",
-        "errors": [
-          "'e1f3dcd825fe': a verdict on no dismissal awaiting the check"
-        ],
-        "head": "cb693bef509d8f10df8718c90678c26e54a74c87"
-      }
-    ]
-  },
+  "open": null,
   "origin_base": "5c0122dcf7f4d7ac3ce46542e23efa2dcb44318d",
   "phase": "pr",
   "steps": [
@@ -1739,6 +1695,34 @@
       "pass": 4,
       "recorded": "2027-01-02T11:33:21Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "1316aefee6a7",
+        "1c14ecad316c",
+        "2a29fc9ee9f7",
+        "37f2b5e2c74f",
+        "45b1b6d3ba2d",
+        "4e2cf2e0059b",
+        "5be6b23e9288",
+        "6e50aa2353e5",
+        "7ed929600836",
+        "868032d7957d",
+        "8a9a7e8595cf",
+        "963011bbe64a",
+        "9cf8116a1c76",
+        "b2dd5e15a075",
+        "c9455833364b",
+        "ea647b34376c"
+      ],
+      "head_after": "cb693bef509d8f10df8718c90678c26e54a74c87",
+      "head_before": "cb693bef509d8f10df8718c90678c26e54a74c87",
+      "pass": 4,
+      "recorded": "2027-01-02T11:35:19Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
