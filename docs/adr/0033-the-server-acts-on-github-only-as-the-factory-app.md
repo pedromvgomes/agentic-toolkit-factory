@@ -16,8 +16,8 @@ merging.
 
 The server starts only what the maintainer queued or started in the app. GitHub naming the Factory App
 as the one who queued an item is the proof. The Factory releases a blocked item only when GitHub names the
-Factory App as the one who queued it before, so a queue label that any person's account applied never leads
-to a release.
+Factory App as the one who queued it before and nobody has edited its body since that queuing, so a queue
+label that any person's account applied never leads to a release. An item edited since stays blocked.
 
 This amends [ADR 0019](0019-the-factory-has-one-github-app.md): there is one App and its tokens enter
 no session, but the server takes no user token, needs no client secret, and its tokens as the App are

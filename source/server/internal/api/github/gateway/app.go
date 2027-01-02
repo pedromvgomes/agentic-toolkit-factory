@@ -86,8 +86,8 @@ type App interface {
 	// Queue puts QueuedLabel on an issue, so that GitHub names the Factory App as the one who queued it,
 	// also when the issue carries the label already. It is for the maintainer's queuing in the app and
 	// for the release of a blocked item. A blocked item is released only when GitHub names the Factory App
-	// as the one who queued it before, so a queue label that any person's account applied never leads to a
-	// release.
+	// as the one who queued it before and nobody has edited its body since that queuing, so a queue label
+	// that any person's account applied never leads to a release. An item edited since stays blocked.
 	Queue(ctx context.Context, repository string, number int) error
 	// Token returns an installation token for the one repository with just permissions. None, or one that
 	// the App does not have, is ErrInvalid.
