@@ -1,0 +1,17 @@
+{
+  "branch": "feat/backlog-238-conversation-messages",
+  "created": "2027-01-02T10:28:19Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "4b7b412ee3910d1a424662134a8ae27a490408b7",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T10:28:19Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
