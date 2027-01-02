@@ -35,9 +35,19 @@
   margin: 0;
 }
 
+/* Beside the heading it undoes, with the order left at the end. */
+.floor .floor-show-every {
+  margin-inline-end: auto;
+}
+
 .floor-needs-heading .count {
   margin-inline-start: 6px;
   font-size: 0.9375rem;
+}
+
+.floor-none {
+  margin: 0;
+  padding: 10px 20px;
 }
 
 .floor-rows {
@@ -175,6 +185,46 @@
 
 .floor-station-name {
   font-weight: var(--vpg-font-weight-semibold);
+}
+
+.floor-station {
+  position: relative;
+}
+
+.floor-station-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--vpg-font-weight-semibold);
+  cursor: pointer;
+}
+
+.floor-station-pick::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.floor-station:hover .floor-station-pick {
+  text-decoration: underline;
+}
+
+/* The ring is drawn around what can be pressed, which is the station and not its name. */
+.floor-station-pick:focus-visible {
+  outline: none;
+}
+
+.floor-station-pick:focus-visible::after {
+  outline: 2px solid var(--vpg-accent);
+  outline-offset: -2px;
+}
+
+/* A bar along the top and a sunken ground, so the pressed station is told by shape too. */
+.floor-station:has([aria-pressed="true"]) {
+  background-color: var(--vpg-surface-sunken);
+  box-shadow: inset 0 3px var(--vpg-ink);
 }
 
 .floor-crates {

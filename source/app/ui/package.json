@@ -14,7 +14,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
-    "@fontsource/barlow": "5.3.1",
+    "@fontsource/barlow": "6.0.0",
     "@tanstack/react-query": "5.108.9",
     "@tauri-apps/api": "2.13.0",
     "@vipengele/react": "1.1.0",

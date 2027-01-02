@@ -4,19 +4,10 @@ import type { ReactNode } from 'react'
 import type { components } from '../../api/contract.ts'
 import type { useSummary } from '../../api/queries.ts'
 import { ReadRefusal } from '../../api/refusal.tsx'
-import { captionOf, type Read } from './captions.ts'
+import { captionOf, type Read, stationNames } from './captions.ts'
 
-type Station = components['schemas']['Station']
+export type Station = components['schemas']['Station']
 type Crate = components['schemas']['Crate']
-
-const names: Record<Station['station'], string> = {
-  new_work: 'New work',
-  detailing: 'Detailing',
-  backlog: 'Backlog',
-  build: 'Build',
-  review: 'Review',
-  merge: 'Merge',
-}
 
 // Each state has a shape of its own, so it is told without the colour: running is plain, idle hollow.
 const glyphs: Record<Crate['state'], ReactNode> = {
@@ -33,10 +24,13 @@ interface StationsProps {
   dispatch?: components['schemas']['Dispatch']
   mergedToday?: number
   narrowed: boolean
+  /** The station the list is filtered to. */
+  picked?: Station['station']
+  onPick: (station?: Station['station']) => void
 }
 
-/** The six stations of the line with their crates, as the summary places them. */
-export function Stations({ summary, items, dispatch, mergedToday, narrowed }: StationsProps) {
+/** The six stations of the line with their crates, as the summary places them. A press on one filters the list. */
+export function Stations({ summary, items, dispatch, mergedToday, narrowed, picked, onPick }: StationsProps) {
   const data = summary.data
   const failure = summary.error && (
     <div className="floor-stations-failure">
@@ -55,14 +49,24 @@ export function Stations({ summary, items, dispatch, mergedToday, narrowed }: St
       <div className="floor-stations">
         {data.stations.map((station) => {
           const [first, second] = captionOf(station, read)
-          const name = names[station.station]
+          const name = stationNames[station.station]
+          const pressed = station.station === picked
           return (
             <div className="floor-station" role="group" aria-label={name} key={station.station}>
               <div className="floor-station-head">
                 <span className={station.count === 0 ? 'floor-station-count count' : 'floor-station-count'}>
                   {station.count}
                 </span>
-                <span className="floor-station-name">{name}</span>
+                {/* Its box is stretched over the whole station, so a press anywhere on it counts. */}
+                <button
+                  type="button"
+                  className="floor-station-name floor-station-pick"
+                  aria-label={`Filter by ${name}`}
+                  aria-pressed={pressed}
+                  onClick={() => onPick(pressed ? undefined : station.station)}
+                >
+                  {name}
+                </button>
               </div>
               <Crates crates={station.crates} free={station.station === 'build' ? (freeSlots ?? 0) : 0} />
               <div className="floor-station-caption">

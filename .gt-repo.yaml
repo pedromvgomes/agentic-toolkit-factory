@@ -42,6 +42,21 @@ dependabot_auto_merge:
 gt_bot_app:
   client_id: Iv23liDpSHJ19WScANhT
   id: 4937364
+lydite:
+  exemptions:
+    - name: product-code
+      reason: Product code, contracts and their docs, covered by CI, lydite's gates and the posted panel review.
+      paths:
+        - source/server/**
+        - source/app/daemon/**
+        - source/app/ui/**
+        - source/app/shell/src/**
+        - source/brand/**
+        - contracts/**
+        - docs/adr/**
+        - .agentic-toolkit/**
+        - README.md
+        - CONTEXT.md
 pipeline:
   ci:
     stages:

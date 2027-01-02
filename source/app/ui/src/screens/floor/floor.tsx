@@ -15,17 +15,19 @@ import { ReadRefusal } from '../../api/refusal.tsx'
 import { useChosenRepositories } from '../../window/use-chosen-repositories.ts'
 import { Page } from '../page.tsx'
 import type { ScreenProps } from '../screen.ts'
+import { stationNames, waitingAt } from './captions.ts'
 import { Elsewhere } from './elsewhere.tsx'
 import { NeedsList } from './needs-list.tsx'
 import { NothingWaiting } from './nothing-waiting.tsx'
 import { OfflineBanner } from './offline-banner.tsx'
 import { Running } from './running.tsx'
-import { Stations } from './stations.tsx'
+import { type Station, Stations } from './stations.tsx'
 import { headingOf, subtitleOf } from './words.ts'
 
 /** What needs the maintainer in the chosen repositories. */
 export function Floor({ host, state, choose }: ScreenProps) {
   const [order, setOrder] = useState<InboxOrder>('most_blocking')
+  const [station, setStation] = useState<Station['station']>()
   const { covered, names, chosen, known } = useChosenRepositories(state.repositories)
   const inbox = useInbox(chosen ?? undefined, known, order)
   const summary = useSummary(chosen ?? undefined, known)
@@ -68,6 +70,12 @@ export function Floor({ host, state, choose }: ScreenProps) {
     if (document.activeElement !== target) focused.current = null
   }
 
+  // The button that asked goes with the filter, so the focus moves to the station that held it.
+  function clearStation() {
+    root.current?.querySelector<HTMLButtonElement>('.floor-station-pick[aria-pressed="true"]')?.focus()
+    setStation(undefined)
+  }
+
   const data = inbox.data
   const offline = data?.github.reachable === false
   // Without the covered repositories a kept choice reads no inbox, so their failure is the list's.
@@ -104,6 +112,8 @@ export function Floor({ host, state, choose }: ScreenProps) {
           dispatch={dispatch.data}
           mergedToday={merged.data?.total}
           narrowed={chosen !== null}
+          picked={station}
+          onPick={setStation}
         />
         <div className="floor-columns">
           <div className="floor-main">
@@ -116,12 +126,14 @@ export function Floor({ host, state, choose }: ScreenProps) {
                     </Typography>
                   </div>
                 )}
-                {data.items.length === 0 ? (
+                {data.items.length === 0 && !station ? (
                   <NothingWaiting summary={summary.data} />
                 ) : (
                   <NeedsList
                     host={host}
-                    items={data.items}
+                    items={station ? waitingAt(station, data.items) : data.items}
+                    station={station && stationNames[station]}
+                    onShowEvery={clearStation}
                     readAt={data.github.readAt}
                     covered={names ?? []}
                     order={order}
