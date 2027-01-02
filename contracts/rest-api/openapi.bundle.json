@@ -146,6 +146,11 @@
                               "kind": "look",
                               "label": "Look",
                               "confirm": false
+                            },
+                            {
+                              "kind": "allow_passes",
+                              "label": "Allow 2 more passes",
+                              "confirm": true
                             }
                           ]
                         },
@@ -216,6 +221,11 @@
                               "kind": "read",
                               "label": "Read",
                               "confirm": false
+                            },
+                            {
+                              "kind": "queue",
+                              "label": "Queue",
+                              "confirm": true
                             }
                           ]
                         },
@@ -312,7 +322,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -336,7 +346,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -354,6 +364,10 @@
                           "headCommit": "37d5c137d5c137d5c137d5c137d5c137d5c137d5",
                           "title": "Bump setup-go from 7.0.0 to 7.1.0",
                           "reason": "high risk",
+                          "risk": {
+                            "level": "high",
+                            "reason": "Changes a CI workflow"
+                          },
                           "since": "2026-12-13T08:20:00Z",
                           "holdsUpItems": 0,
                           "actions": [
@@ -378,6 +392,10 @@
                           "headCommit": "464f8a464f8a464f8a464f8a464f8a464f8a464f",
                           "title": "Release source/toolkit v0.34.0",
                           "reason": "publishes a release",
+                          "risk": {
+                            "level": "high",
+                            "reason": "Publishes v0.34.0 to users"
+                          },
                           "since": "2026-12-14T07:50:00Z",
                           "holdsUpItems": 0,
                           "actions": [
@@ -477,6 +495,11 @@
                               "kind": "read",
                               "label": "Read",
                               "confirm": false
+                            },
+                            {
+                              "kind": "queue",
+                              "label": "Queue",
+                              "confirm": true
                             }
                           ]
                         },
@@ -500,6 +523,11 @@
                               "kind": "read",
                               "label": "Read",
                               "confirm": false
+                            },
+                            {
+                              "kind": "queue",
+                              "label": "Queue",
+                              "confirm": true
                             }
                           ]
                         }
@@ -583,7 +611,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -607,7 +635,7 @@
                             {
                               "kind": "merge",
                               "label": "Merge",
-                              "confirm": false
+                              "confirm": true
                             }
                           ]
                         },
@@ -625,6 +653,10 @@
                           "headCommit": "37d5c137d5c137d5c137d5c137d5c137d5c137d5",
                           "title": "Bump setup-go from 7.0.0 to 7.1.0",
                           "reason": "high risk",
+                          "risk": {
+                            "level": "high",
+                            "reason": "Changes a CI workflow"
+                          },
                           "since": "2026-12-13T08:20:00Z",
                           "holdsUpItems": 0,
                           "actions": [
@@ -2925,7 +2957,7 @@
       "put": {
         "operationId": "cancelExecution",
         "summary": "Cancel an Execution that has not ended",
-        "description": "Ends an Execution that is queued, running, waiting or paused, a session among them. Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again.",
+        "description": "Ends an Execution that is queued, running, waiting or paused, a session among them. Succeeds for an Execution already cancelled. An item whose label started it waits for a person to queue it again. A client confirms it with the person before it sends it.",
         "x-features": [
           57
         ],
@@ -9884,7 +9916,7 @@
                         {
                           "kind": "queue",
                           "label": "Queue this item",
-                          "confirm": false
+                          "confirm": true
                         },
                         {
                           "kind": "queue_feature",
@@ -10112,7 +10144,7 @@
                         {
                           "kind": "allow_passes",
                           "label": "Allow 2 more passes and queue",
-                          "confirm": false,
+                          "confirm": true,
                           "passes": 2
                         },
                         {
@@ -12895,6 +12927,29 @@
           }
         ]
       },
+      "Risk": {
+        "type": "object",
+        "description": "The merge gate's assessment. The Factory does not compute it.",
+        "required": [
+          "level",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "type": "string",
+            "description": "not_assessed when no assessment exists.",
+            "enum": [
+              "low",
+              "high",
+              "not_assessed"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "InboxItem": {
         "type": "object",
         "description": "One thing that needs the maintainer. An inbox item with an executionId names the work its Execution is for.",
@@ -12968,6 +13023,10 @@
             "type": "string",
             "description": "Why it waits, without what it holds up or how long ago."
           },
+          "risk": {
+            "$ref": "#/components/schemas/Risk",
+            "description": "Present on a pr_to_merge whose level is high, a release among them, and absent from every other item."
+          },
           "since": {
             "type": "string",
             "format": "date-time",
@@ -12984,7 +13043,7 @@
           },
           "actions": {
             "type": "array",
-            "description": "What can be done from the list. The first opens or moves on the thing; any further one is done without opening it.",
+            "description": "What can be done from the list. The first opens or moves on the thing; any further one is done without opening it. An item_to_queue has queue when it is a Backlog item and no further action when it is a Feature. A stopped_item has allow_passes when it reached its review cap, queue when its Execution failed or was cancelled, and no further action when it asks a question. A stopped pr_to_settle has send_for_fixes.",
             "minItems": 1,
             "items": {
               "type": "object",
@@ -12997,7 +13056,7 @@
               "properties": {
                 "kind": {
                   "type": "string",
-                  "description": "start_session starts a detailing session on the Feature, with POST /api/v1/executions.",
+                  "description": "start_session starts a detailing session on the Feature, with POST /api/v1/executions. send_for_fixes sends the pull request for fixes, with POST /api/v1/pull-requests/{owner}/{name}/{number}/fixes. queue, labelled Queue or Queue again, and allow_passes, labelled \"Allow N more passes\", queue the item with PUT /api/v1/backlog/{owner}/{name}/{number}/queue, allow_passes with passes.",
                   "enum": [
                     "answer",
                     "settle",
@@ -13008,7 +13067,9 @@
                     "merge",
                     "review_release",
                     "check",
-                    "start_session"
+                    "start_session",
+                    "queue",
+                    "allow_passes"
                   ]
                 },
                 "label": {
@@ -13016,7 +13077,7 @@
                 },
                 "confirm": {
                   "type": "boolean",
-                  "description": "The action asks for confirmation before it takes effect."
+                  "description": "The action asks for confirmation before it takes effect: true on every merge, review_release, queue and allow_passes, and false on send_for_fixes."
                 }
               }
             }
@@ -14779,29 +14840,6 @@
           }
         }
       },
-      "Risk": {
-        "type": "object",
-        "description": "The merge gate's assessment. The Factory does not compute it.",
-        "required": [
-          "level",
-          "reason"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "level": {
-            "type": "string",
-            "description": "not_assessed when no assessment exists.",
-            "enum": [
-              "low",
-              "high",
-              "not_assessed"
-            ]
-          },
-          "reason": {
-            "type": "string"
-          }
-        }
-      },
       "Release": {
         "type": "object",
         "description": "What merging publishes.",
@@ -16242,7 +16280,8 @@
                   "type": "string"
                 },
                 "confirm": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "The action asks for confirmation before it takes effect: true on every queue and allow_passes."
                 },
                 "passes": {
                   "type": "integer",

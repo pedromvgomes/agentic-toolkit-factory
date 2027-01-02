@@ -6,6 +6,13 @@ import { useConnect } from './provider.tsx'
 
 const context = (name: string) => ExecutionContext.root().newUnitOfWork(name)
 
+// What a person is asked to confirm stays as it was read: no interval, focus or finished action reads it
+// again, and the next time it is asked for it is read afresh.
+const readOnce = { staleTime: 'static', refetchInterval: false, gcTime: 0 } as const
+
+// For an action of a dialog, which closes once it is done and shows nothing that is read again.
+const closesAtOnce = { closesAtOnce: true }
+
 export type InboxOrder = 'most_blocking' | 'oldest'
 
 /** The inbox of these repositories, or of every covered one. Nothing is read while it is not `enabled`. */
@@ -70,6 +77,49 @@ export function useExecutions(
         cursor = body.nextCursor
       } while (cursor)
       return executions
+    },
+  })
+}
+
+/** One Execution with what it asks. Nothing is read without an id. */
+export function useExecution(id?: string) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['execution', id],
+    enabled: id !== undefined,
+    // A question answered since is not offered again.
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const request = api.get('/api/v1/executions/{id}').path({ id: id as string }).signal(signal)
+      return (await request.send(context('execution'))).body
+    },
+  })
+}
+
+/** Answers a choice question with one of its options, by its position. */
+export function useAnswerQuestion() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({ executionId, questionId, option }: { executionId: string; questionId: string; option: number }) => {
+      const api = await connect()
+      const request = api
+        .put('/api/v1/executions/{id}/questions/{questionId}/answer')
+        .path({ id: executionId, questionId })
+        .body({ option })
+      await request.send(context('answer-question'))
+    },
+  })
+}
+
+/** Ends an Execution that has not ended. */
+export function useCancelExecution() {
+  const connect = useConnect()
+  return useMutation({
+    meta: closesAtOnce,
+    mutationFn: async (id: string) => {
+      const api = await connect()
+      await api.put('/api/v1/executions/{id}/cancellation').path({ id }).send(context('cancel-execution'))
     },
   })
 }
@@ -153,6 +203,103 @@ export function useUncoverRepository() {
       const api = await connect()
       const request = api.delete('/api/v1/repositories/{owner}/{name}').path(pathOf(repository))
       await request.send(context('uncover-repository'))
+    },
+  })
+}
+
+/** One Backlog issue as it is at the first read, which no later one changes. */
+export function useBacklogIssueOnce(repository: string, number: number) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['backlog-issue', 'once', repository, number],
+    ...readOnce,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const path = { ...pathOf(repository), number }
+      const request = api.get('/api/v1/backlog/{owner}/{name}/{number}').path(path).signal(signal)
+      return (await request.send(context('backlog-issue'))).body
+    },
+  })
+}
+
+/** Queues a Backlog item as long as its body is still `bodyHash`, or allows a stopped one more review passes. */
+export function useQueueItem() {
+  const connect = useConnect()
+  return useMutation({
+    meta: closesAtOnce,
+    mutationFn: async ({
+      repository,
+      number,
+      ...body
+    }: { repository: string; number: number; bodyHash: string; passes?: number }) => {
+      const api = await connect()
+      const request = api
+        .put('/api/v1/backlog/{owner}/{name}/{number}/queue')
+        .path({ ...pathOf(repository), number })
+        .body(body)
+      await request.send(context('queue-item'))
+    },
+  })
+}
+
+/** One pull request as it is at the first read, which no later one changes. */
+export function usePullRequestOnce(repository: string, number: number) {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['pull-request', 'once', repository, number],
+    ...readOnce,
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      const path = { ...pathOf(repository), number }
+      const request = api.get('/api/v1/pull-requests/{owner}/{name}/{number}').path(path).signal(signal)
+      return (await request.send(context('pull-request'))).body
+    },
+  })
+}
+
+/** Merges a pull request as long as its head is still `headCommit`. High risk and a release need `confirmed`. */
+export function useMergePullRequest() {
+  const connect = useConnect()
+  return useMutation({
+    meta: closesAtOnce,
+    mutationFn: async ({
+      repository,
+      number,
+      ...body
+    }: { repository: string; number: number; headCommit: string; confirmed?: true }) => {
+      const api = await connect()
+      const request = api
+        .put('/api/v1/pull-requests/{owner}/{name}/{number}/merge')
+        .path({ ...pathOf(repository), number })
+        .body(body)
+      await request.send(context('merge-pull-request'))
+    },
+  })
+}
+
+/** Sends a pull request for fixes of everything open on it, as long as its head is still `headCommit`. */
+export function useSendForFixes() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async ({ repository, number, headCommit }: { repository: string; number: number; headCommit: string }) => {
+      const api = await connect()
+      const request = api
+        .post('/api/v1/pull-requests/{owner}/{name}/{number}/fixes')
+        .path({ ...pathOf(repository), number })
+        .body({ headCommit })
+      await request.send(context('send-for-fixes'))
+    },
+  })
+}
+
+/** Pauses dispatch as a whole, or resumes it. The pauses of the harnesses stay as they are. */
+export function useSetDispatchPause() {
+  const connect = useConnect()
+  return useMutation({
+    mutationFn: async (paused: boolean) => {
+      const api = await connect()
+      if (paused) await api.put('/api/v1/dispatch/pause').send(context('pause-dispatch'))
+      else await api.delete('/api/v1/dispatch/pause').send(context('resume-dispatch'))
     },
   })
 }

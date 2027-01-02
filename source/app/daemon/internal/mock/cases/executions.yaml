@@ -1,5 +1,5 @@
 # The list is filtered by repository and status. Every other filter, and every order, is accepted and
-# ignored. Every id of getExecution opens exec-358.
+# ignored. Every id of getExecution but exec-402 opens exec-358.
 - operation: listExecutions
   response:
     body:
@@ -311,6 +311,54 @@
       settledDecisions:
         - question: Which items go with the Feature
           answer: Every open item under it, in the order their Predecessors give.
+
+# Execution 402 asks its question once it has arrived in the inbox.
+- operation: getExecution
+  request:
+    path:
+      id: exec-402
+  response:
+    body:
+      id: exec-402
+      action: detail
+      repository: pedromvgomes/agentic-toolkit
+      title: Render the manifest in a stable order
+      feature:
+        repository: pedromvgomes/agentic-toolkit
+        number: 402
+        url: https://github.com/pedromvgomes/agentic-toolkit/issues/402
+      startedBy: person
+      status: waiting
+      harnesses:
+        - claude
+      queuedAt: '2026-12-14T09:10:00Z'
+      startedAt: '2026-12-14T09:11:00Z'
+      waitingFor:
+        kind: question
+        since: '2026-12-14T09:26:00Z'
+      progress:
+        summary: Settling the order of what a render writes
+        decisions:
+          settled: 0
+          left: 2
+      inputs:
+        - name: repository
+          value: pedromvgomes/agentic-toolkit
+        - name: issue
+          value: '402'
+      sessionIds:
+        - b52d8e17-4c3a-4f96-a07e-91d6c3f8e240
+      question:
+        id: q-402-1
+        kind: question
+        since: '2026-12-14T09:26:00Z'
+        text: Should a render keep the order of the manifest?
+        options:
+          - label: Yes, keep the manifest's order
+            description: A render writes the entries as the manifest lists them.
+          - label: No, sort them by name
+            description: Moving an entry in the manifest changes no rendered file.
+        recommended: 0
 
 - operation: getExecutionTranscript
   response:

@@ -17,6 +17,15 @@ export interface Read {
 /** The two lines under a station. A line is absent when there is nothing to say, or its read is missing. */
 export type Caption = [first?: string, second?: string]
 
+export const stationNames: Record<Station['station'], string> = {
+  new_work: 'New work',
+  detailing: 'Detailing',
+  backlog: 'Backlog',
+  build: 'Build',
+  review: 'Review',
+  merge: 'Merge',
+}
+
 const addresses: Record<Station['station'], string> = {
   new_work: '/new-work',
   detailing: '/detailing',
@@ -51,14 +60,18 @@ function newWork(waiting: InboxItem[]) {
 function readyLine(ready: InboxItem[]) {
   const releases = ready.filter((item) => item.actions.some((action) => action.kind === 'review_release')).length
   if (releases > 0) return `${releases} ${releases === 1 ? 'publishes' : 'publish'} a release`
-  const risky = ready.filter((item) => item.actions.some((action) => action.confirm)).length
+  const risky = ready.filter((item) => item.risk?.level === 'high').length
   if (risky > 0) return `${risky} ${risky === 1 ? 'is' : 'are'} high risk`
   return undefined
 }
 
+/** The things in the inbox that wait for the maintainer at a station. */
+export const waitingAt = (station: Station['station'], items: InboxItem[]) =>
+  items.filter((item) => entryOf(item) === addresses[station])
+
 export function captionOf({ station, crates }: Station, read: Read): Caption {
   const { freeSlots, narrowed } = read
-  const waiting = read.items?.filter((item) => entryOf(item) === addresses[station])
+  const waiting = read.items && waitingAt(station, read.items)
   const inState = (state: Station['crates'][number]['state']) => crates.filter((crate) => crate.state === state).length
 
   switch (station) {

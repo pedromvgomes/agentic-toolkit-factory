@@ -492,7 +492,7 @@ paths:
                     bodyHash: 'sha256:391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b391b'
                     status: {kind: read_and_queue, label: Read and queue}
                     actions:
-                      - {kind: queue, label: Queue this item, confirm: false}
+                      - {kind: queue, label: Queue this item, confirm: true}
                       - {kind: queue_feature, label: Queue the whole Feature, confirm: false}
                       - {kind: send_back, label: Send back to detailing, confirm: false}
                 stub:
@@ -620,7 +620,7 @@ paths:
                           state: {kind: fixed_reviewed, label: Fixed and reviewed}
                       waitedOnBy: []
                     actions:
-                      - {kind: allow_passes, label: Allow 2 more passes and queue, confirm: false, passes: 2}
+                      - {kind: allow_passes, label: Allow 2 more passes and queue, confirm: true, passes: 2}
                       - {kind: open_pull_request, label: Open the pull request as it is, confirm: false}
                       - {kind: send_back, label: Send back to detailing, confirm: false}
                       - {kind: close, label: Close item, confirm: true}
@@ -1362,7 +1362,9 @@ schemas:
               type: string
               enum: [queue, queue_feature, send_back, answer, allow_passes, open_pull_request, close]
             label: {type: string}
-            confirm: {type: boolean}
+            confirm:
+              type: boolean
+              description: 'The action asks for confirmation before it takes effect: true on every queue and allow_passes.'
             passes: {type: integer, minimum: 1, description: 'With allow_passes, how many it allows.'}
   StopReason:
     type: object

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "notes": {
+    "cloud-session-cannot-test-github-token": {
+      "count": 2,
+      "first": "2027-01-01T15:21:00.047291176Z",
+      "last": "2027-01-02T02:29:46.392305797Z"
+    },
+    "narrowed-user-token-still-writes-public-issues": {
+      "count": 2,
+      "first": "2027-01-01T15:21:00.058212313Z",
+      "last": "2027-01-02T02:29:46.399004384Z"
+    },
+    "server-403-forbidden-revokes-sign-in": {
+      "count": 2,
+      "first": "2027-01-01T15:21:00.037421939Z",
+      "last": "2027-01-02T02:29:46.406134079Z"
+    }
+  }
+}

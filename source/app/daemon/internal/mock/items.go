@@ -15,10 +15,17 @@ type Item struct {
 	Title        string    `json:"title"`
 	Headline     string    `json:"headline,omitempty"`
 	Reason       string    `json:"reason"`
+	Risk         *Risk     `json:"risk,omitempty"`
 	Since        time.Time `json:"since"`
 	HoldsUpItems int       `json:"holdsUpItems"`
 	ExecutionID  string    `json:"executionId,omitempty"`
 	Actions      []Action  `json:"actions"`
+}
+
+// Risk is the merge gate's assessment of a pull request.
+type Risk struct {
+	Level  string `json:"level"`
+	Reason string `json:"reason"`
 }
 
 // Station is a station of the summary and the work that stands at it.
@@ -43,6 +50,11 @@ type Ref struct {
 	Repository string `json:"repository"`
 	Number     int    `json:"number"`
 	URL        string `json:"url"`
+}
+
+// names reports whether r and other are the same issue or pull request, whatever their URLs.
+func (r Ref) names(other Ref) bool {
+	return r.Repository == other.Repository && r.Number == other.Number
 }
 
 // Action is what can be done about an Item from the list.
@@ -95,13 +107,13 @@ var arrivals = []Item{
 		PullRequest: &Ref{Repository: factory, Number: 71, URL: "https://github.com/" + factory + "/pull/71"},
 		HeadCommit:  "71b2e471b2e471b2e471b2e471b2e471b2e471b2",
 		Title:       "Bump checkout from 5.0.0 to 5.1.0", Reason: "all green", Since: arrivedAt,
-		Actions: []Action{{Kind: "merge", Label: "Merge"}},
+		Actions: []Action{{Kind: "merge", Label: "Merge", Confirm: true}},
 	},
 	{
 		Type: "stopped_item", TypeLabel: "Stopped item", State: "stopped", Repository: toolkit,
 		Issue: &Ref{Repository: toolkit, Number: 394, URL: "https://github.com/" + toolkit + "/issues/394"},
 		Title: "The tests failed three times in a row", Reason: "retry cap reached", Since: arrivedAt,
-		Actions: []Action{{Kind: "look", Label: "Look"}},
+		Actions: []Action{{Kind: "look", Label: "Look"}, {Kind: "queue", Label: "Queue again", Confirm: true}},
 	},
 	{
 		Type: "pr_to_settle", TypeLabel: "PR to settle", State: "waiting", Repository: factory,
@@ -114,6 +126,6 @@ var arrivals = []Item{
 		Type: "item_to_queue", TypeLabel: "Item to queue", State: "waiting", Repository: toolkit,
 		Issue: &Ref{Repository: toolkit, Number: 395, URL: "https://github.com/" + toolkit + "/issues/395"},
 		Title: "List the critical files of a repository", Reason: "detailed and not queued", Since: arrivedAt,
-		Actions: []Action{{Kind: "read", Label: "Read"}},
+		Actions: []Action{{Kind: "read", Label: "Read"}, {Kind: "queue", Label: "Queue", Confirm: true}},
 	},
 }

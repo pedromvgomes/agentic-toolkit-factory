@@ -1,6 +1,7 @@
 // Package mock serves the REST API contract from written cases, to any caller or only to those that
 // hold a credential, and without reaching anything else. The inbox, the stations, the notification
-// settings and whether GitHub answers start as the cases have them and change in memory.
+// settings, the Executions' list, dispatch and whether GitHub answers start as the cases have them and
+// change in memory.
 package mock
 
 import (

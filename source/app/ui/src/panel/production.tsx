@@ -1,7 +1,11 @@
-import { Progress } from '@vipengele/react-ui'
+import { Button, Progress } from '@vipengele/react-ui'
 import { Pause } from 'lucide-react'
+import { useState } from 'react'
 import type { components } from '../api/contract.ts'
+import { useSetDispatchPause } from '../api/queries.ts'
 import { timeSince } from '../window/time-since.ts'
+import { Refusal, useSend } from './action.tsx'
+import { StopDialog } from './dialogs.tsx'
 
 type Execution = components['schemas']['Execution']
 type Dispatch = components['schemas']['Dispatch']
@@ -74,12 +78,18 @@ export function Production({
   running,
   queued,
   failed,
+  onSettings,
 }: {
   dispatch?: Dispatch
   running?: Execution[]
   queued?: Execution[]
   failed: boolean
+  onSettings: () => void
 }) {
+  const pause = useSetDispatchPause()
+  const setPause = useSend(pause)
+  // The Execution as its button was pressed. Held here and not in the row, which goes when the Execution ends.
+  const [stopping, setStopping] = useState<{ execution: Execution; opener: HTMLElement }>()
   if (!dispatch || !running || !queued) {
     return <p className="panel-row panel-quiet">{failed ? 'The Factory cannot be reached.' : 'Reading…'}</p>
   }
@@ -88,13 +98,34 @@ export function Production({
   const next = [...queued].sort((a, b) => (a.queue?.position ?? 0) - (b.queue?.position ?? 0))
   return (
     <>
-      <h2 className="panel-section">
-        Running · {running.length} of {total}
-      </h2>
+      <div className="panel-section panel-section-bar">
+        <h2>
+          Running · {running.length} of {total}
+        </h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-disabled={pause.isPending}
+          onClick={() => setPause(!dispatch.pause)}
+        >
+          {dispatch.pause ? 'Resume dispatch' : 'Pause dispatch'}
+        </Button>
+      </div>
+      <Refusal error={pause.error} onSettings={onSettings} />
       <ul className="panel-list">
         {running.map((execution) => (
           <li key={execution.id} className="panel-row">
-            <p className="panel-name">{execution.title}</p>
+            <div className="panel-running">
+              <p className="panel-name">{execution.title}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Stop: ${execution.title}`}
+                onClick={({ currentTarget: opener }) => setStopping({ execution, opener })}
+              >
+                Stop
+              </Button>
+            </div>
             <p className="panel-quiet">
               {[actions[execution.action], ...Object.values(progressOf(execution))].filter(Boolean).join(' · ')}
             </p>
@@ -133,6 +164,7 @@ export function Production({
           ))}
         </ol>
       )}
+      {stopping && <StopDialog {...stopping} onClose={() => setStopping(undefined)} onSettings={onSettings} />}
     </>
   )
 }

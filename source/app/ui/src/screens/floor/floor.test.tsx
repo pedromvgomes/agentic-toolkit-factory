@@ -665,3 +665,39 @@ test('with nothing waiting and no summary, no figure is given, and "New work" st
   await userEvent.click(within(nothing).getByRole('button', { name: 'New work' }))
   expect(address()).toBe('/new-work')
 })
+
+test('a station filters the list to what waits there, until it is pressed again', async () => {
+  const waiting = [item(1), item(2, { type: 'item_to_queue', title: 'To queue' })]
+  renderFloor({ answers: { inbox: () => json(inbox({ items: waiting })) } })
+  const station = (name: string) => main().findByRole('button', { name: `Filter by ${name}` })
+
+  await userEvent.click(await station('Backlog'))
+  expect(await station('Backlog')).toHaveProperty('ariaPressed', 'true')
+  expect(main().getByRole('region', { name: /^Needs you in Backlog/ })).toBeTruthy()
+  expect(titles()).toEqual(['To queue'])
+
+  await userEvent.click(await station('Backlog'))
+  expect(titles()).toHaveLength(2)
+
+  await userEvent.click(await station('Review'))
+  expect(main().getByText('Nothing in Review needs you.')).toBeTruthy()
+
+  await userEvent.click(main().getByRole('button', { name: 'Show every station' }))
+  expect(titles()).toHaveLength(2)
+  expect(document.activeElement).toBe(await station('Review'))
+})
+
+test('with nothing waiting, a picked station says so, and "Show every station" goes back', async () => {
+  renderFloor({ answers: { inbox: () => json(inbox({ items: [] })) } })
+  const review = () => main().findByRole('button', { name: 'Filter by Review' })
+  const nothing = { name: 'The line is running without you' }
+
+  await main().findByRole('region', nothing)
+  await userEvent.click(await review())
+  expect(main().getByText('Nothing in Review needs you.')).toBeTruthy()
+  expect(main().queryByRole('region', nothing)).toBeNull()
+
+  await userEvent.click(main().getByRole('button', { name: 'Show every station' }))
+  expect(main().getByRole('region', nothing)).toBeTruthy()
+  expect(document.activeElement).toBe(await review())
+})

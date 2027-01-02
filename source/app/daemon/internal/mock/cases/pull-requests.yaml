@@ -651,6 +651,237 @@
           label: Close
           confirm: true
 
+- operation: getPullRequest
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit-factory
+      number: 47
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit-factory
+        number: 47
+        url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47
+      title: Bump vipengele cli core from 0.1.0 to 0.4.0
+      openedBy: Dependabot
+      headCommit: 47c3d847c3d847c3d847c3d847c3d847c3d847c3
+      state: needs_you
+      holdsUpItems: 1
+      changes:
+        files: 2
+        linesAdded: 3
+        linesRemoved: 3
+      findings:
+        total: 0
+        open: 0
+        toAnswer: 0
+        toAgree: 0
+        toAgreeProven: 0
+      conditions:
+        - kind: check
+          state: stopped
+          label: Build failed
+          detail: An option was renamed
+          checkId: check-build
+          actions:
+            - kind: fix
+              label: Fix
+              confirm: false
+        - kind: approval
+          state: pending
+          label: Your approval
+          detail: Opens when the build passes
+          actions: []
+      checks:
+        - id: check-build
+          name: build
+          state: failed
+          summary: An option was renamed
+          url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/47/checks?check_run_id=9471
+      approval:
+        state: not_available
+        detail: Opens when the build passes
+      description: |
+        Bumps the command line core from 0.1.0 to 0.4.0.
+      actions:
+        - kind: close
+          label: Close
+          confirm: true
+
+- operation: getPullRequest
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit-factory
+      number: 48
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit-factory
+        number: 48
+        url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48
+      title: Bump vipengele cli spec from 0.1.0 to 0.3.1
+      openedBy: Dependabot
+      headCommit: 48a7b448a7b448a7b448a7b448a7b448a7b448a7
+      state: ready
+      holdsUpItems: 0
+      changes:
+        files: 2
+        linesAdded: 3
+        linesRemoved: 3
+      findings:
+        total: 0
+        open: 0
+        toAnswer: 0
+        toAgree: 0
+        toAgreeProven: 0
+      conditions: []
+      checks:
+        - id: check-build
+          name: build
+          state: passed
+          url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/48/checks?check_run_id=9481
+      approval:
+        state: approved
+        approvedBy: pedromvgomes
+        at: '2026-12-13T09:45:00Z'
+      description: |
+        Bumps the command line specification from 0.1.0 to 0.3.1.
+      risk:
+        level: low
+        reason: All checks green
+      actions:
+        - kind: merge
+          label: Merge
+          confirm: false
+        - kind: hold
+          label: Hold
+          confirm: false
+        - kind: close
+          label: Close
+          confirm: true
+
+- operation: getPullRequest
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit-factory
+      number: 37
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit-factory
+        number: 37
+        url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37
+      title: Bump setup-go from 7.0.0 to 7.1.0
+      openedBy: Dependabot
+      headCommit: 37d5c137d5c137d5c137d5c137d5c137d5c137d5
+      state: ready
+      holdsUpItems: 0
+      changes:
+        files: 1
+        linesAdded: 1
+        linesRemoved: 1
+      findings:
+        total: 0
+        open: 0
+        toAnswer: 0
+        toAgree: 0
+        toAgreeProven: 0
+      conditions: []
+      checks:
+        - id: check-build
+          name: build
+          state: passed
+          url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/37/checks?check_run_id=9371
+      approval:
+        state: approved
+        approvedBy: pedromvgomes
+        at: '2026-12-13T08:20:00Z'
+      description: |
+        Bumps the action that installs Go from 7.0.0 to 7.1.0.
+      risk:
+        level: high
+        reason: Changes a CI workflow
+      confirmation: Merging changes a CI workflow on main.
+      actions:
+        - kind: merge
+          label: Merge
+          confirm: true
+        - kind: hold
+          label: Hold
+          confirm: false
+        - kind: close
+          label: Close
+          confirm: true
+
+# Pull request 71 waits in the inbox once it has arrived.
+- operation: getPullRequest
+  request:
+    path:
+      owner: pedromvgomes
+      name: agentic-toolkit-factory
+      number: 71
+  response:
+    body:
+      github:
+        readAt: '2026-12-14T09:26:00Z'
+        reachable: true
+      pullRequest:
+        repository: pedromvgomes/agentic-toolkit-factory
+        number: 71
+        url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/71
+      title: Bump checkout from 5.0.0 to 5.1.0
+      openedBy: Dependabot
+      headCommit: 71b2e471b2e471b2e471b2e471b2e471b2e471b2
+      state: ready
+      holdsUpItems: 0
+      changes:
+        files: 1
+        linesAdded: 1
+        linesRemoved: 1
+      findings:
+        total: 0
+        open: 0
+        toAnswer: 0
+        toAgree: 0
+        toAgreeProven: 0
+      conditions: []
+      checks:
+        - id: check-build
+          name: build
+          state: passed
+          url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/71/checks?check_run_id=9711
+      approval:
+        state: approved
+        approvedBy: pedromvgomes
+        at: '2026-12-14T09:26:00Z'
+      description: |
+        Bumps the action that checks out the repository from 5.0.0 to 5.1.0.
+      risk:
+        level: low
+        reason: All checks green
+      actions:
+        - kind: merge
+          label: Merge
+          confirm: false
+        - kind: hold
+          label: Hold
+          confirm: false
+        - kind: close
+          label: Close
+          confirm: true
+
 - operation: listPullRequestFiles
   response:
     body:

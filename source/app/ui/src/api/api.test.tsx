@@ -1,4 +1,4 @@
-import { focusManager, useMutation } from '@tanstack/react-query'
+import { focusManager, useMutation, type UseMutationResult } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -6,13 +6,18 @@ import { browserHost, type Host } from '../host/index.ts'
 import { ApiProvider } from './provider.tsx'
 import {
   type InboxOrder,
+  useCoverRepository,
   useCoveredRepositories,
   useDispatch,
+  useEndGitHubConnection,
   useExecutions,
   useGitHubConnection,
   useInbox,
   useMergedToday,
+  useNotificationSettings,
+  useSetQuietHours,
   useSummary,
+  useUncoverRepository,
 } from './queries.ts'
 
 afterEach(() => {
@@ -181,6 +186,47 @@ test('an action, a failed one too, reads again', async () => {
   act(() => result.current.action.mutate())
 
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+})
+
+test.each([
+  { name: 'quiet hours', hook: () => ({ read: useNotificationSettings(), action: useSetQuietHours() }), variables: null },
+  {
+    name: 'a covered repository',
+    hook: () => ({ read: useCoveredRepositories(), action: useCoverRepository() }),
+    variables: { repository: 'o/a', runsQueuedWork: true },
+  },
+  {
+    name: 'an uncovered repository',
+    hook: () => ({ read: useCoveredRepositories(), action: useUncoverRepository() }),
+    variables: 'o/a',
+  },
+  {
+    name: 'the GitHub connection, ended,',
+    hook: () => ({ read: useGitHubConnection(), action: useEndGitHubConnection() }),
+    variables: undefined,
+  },
+])('a change of $name is done only once it is read again', async ({ hook, variables }) => {
+  const again = Promise.withResolvers<Response>()
+  const answer = () => new Response('{}', { headers: { 'content-type': 'application/json' } })
+  let reads = 0
+  const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    if (new Request(input, init).method !== 'GET') return answer()
+    reads += 1
+    return reads === 1 ? answer() : again.promise
+  })
+  const { result } = render(
+    hook as () => { read: { isSuccess: boolean }; action: UseMutationResult<void, Error, unknown> },
+    daemon(),
+    fetch,
+  )
+  await waitFor(() => expect(result.current.read.isSuccess).toBe(true))
+
+  act(() => result.current.action.mutate(variables))
+  await waitFor(() => expect(reads).toBeGreaterThan(1))
+  expect(result.current.action.isPending).toBe(true)
+
+  await act(async () => again.resolve(answer()))
+  await waitFor(() => expect(result.current.action.isSuccess).toBe(true))
 })
 
 test('the real Factory without an address fails and asks nothing', async () => {

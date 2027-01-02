@@ -76,3 +76,12 @@ test('a refused change says why and keeps its dialog', async ({ page }) => {
   ).toBeVisible()
   await expect(dialog.getByRole('radio', { name: 'Runs queued work' })).toBeChecked()
 })
+
+test('a dialog leaves the window behind it as wide as it was', async ({ page }) => {
+  await open(page, { 'factory.mockData': 'true' }, '/#/repositories')
+  await control(page, 'Add a repository…').click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+
+  // A headless browser draws no scrollbar, so the room kept for one shows only in the style.
+  await expect(page.locator('html')).toHaveCSS('scrollbar-gutter', 'auto')
+})

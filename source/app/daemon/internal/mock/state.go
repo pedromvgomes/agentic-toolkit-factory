@@ -13,9 +13,9 @@ import (
 	"go.vipengele.org/httpserver/openapi"
 )
 
-// Mock holds the inbox, the stations, the notification settings and whether GitHub answers, as the
-// mock server answers them: seeded from the cases and changed only in memory. It is safe for concurrent
-// use.
+// Mock holds the inbox, the stations, the notification settings, what the maintainer did to the
+// Executions and to dispatch, and whether GitHub answers, as the mock server answers them: seeded from
+// the cases and changed only in memory. It is safe for concurrent use.
 type Mock struct {
 	// cases answer every operation, those of the state from the state.
 	cases *openapi.Cases
@@ -30,20 +30,25 @@ type Mock struct {
 	stations []Station
 	// unreachable is whether GitHub is not answering.
 	unreachable bool
-	// items end with the added ones, newest last.
-	items []Item
-	added int // how many of items were added
+	// items are what is left of those of the cases, and added those that arrived, newest last. The inbox
+	// is the first and then the second.
+	items, added []Item
 	// arrived counts the items added since the last reset, and picks the next one and its id.
-	arrived     int
-	settings    Settings
+	arrived  int
+	settings Settings
+	// cancelled holds the ids of the Executions that were cancelled.
+	cancelled map[string]bool
+	// pause is the global pause of dispatch, as the contract has it, and nil while there is none.
+	pause       json.RawMessage
 	subscribers map[chan struct{}]struct{}
 }
 
 // seeded is the state as the cases have it.
 type seeded struct {
-	items    []Item
-	stations []Station
-	settings Settings
+	items      []Item
+	stations   []Station
+	settings   Settings
+	executions []executionRow
 }
 
 // restore puts the state back to the cases.
@@ -52,7 +57,8 @@ func (m *Mock) restore() {
 	m.stations = cloneStations(m.seeded.stations)
 	m.settings = m.seeded.settings
 	m.settings.Kinds = slices.Clone(m.settings.Kinds)
-	m.added, m.arrived, m.unreachable = 0, 0, false
+	m.added, m.arrived, m.unreachable = nil, 0, false
+	m.cancelled, m.pause = map[string]bool{}, nil
 }
 
 // Inbox returns what needs the maintainer in every repository, most blocking first. The caller must
@@ -60,7 +66,12 @@ func (m *Mock) restore() {
 func (m *Mock) Inbox() []Item {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return slices.Clone(m.items)
+	return m.waiting()
+}
+
+// waiting returns the inbox, never nil. The caller holds mu.
+func (m *Mock) waiting() []Item {
+	return append(slices.Clone(m.items), m.added...)
 }
 
 // Settings returns the notification settings.
@@ -104,32 +115,45 @@ func (m *Mock) arrive() {
 	item := arrivals[m.arrived%len(arrivals)]
 	m.arrived++
 	item.ID = fmt.Sprintf("inbox-arrival-%d", m.arrived)
-	m.items = append(m.items, item)
-	m.added++
+	m.added = append(m.added, item)
 	m.addCrate(item)
 	m.signal()
 }
 
-// settle removes the newest added item, or else the first, and takes its crate off the stations unless
-// another item in the inbox is the same work. An empty inbox stays as it is.
+// settle removes the newest added item, or else the first. An empty inbox stays as it is.
 func (m *Mock) settle() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	var settled Item
+	var settled string
 	switch {
-	case m.added > 0:
-		settled = m.items[len(m.items)-1]
-		m.items = m.items[:len(m.items)-1]
-		m.added--
+	case len(m.added) > 0:
+		settled = m.added[len(m.added)-1].ID
 	case len(m.items) > 0:
-		settled = m.items[0]
-		m.items = m.items[1:]
-	default:
+		settled = m.items[0].ID
+	}
+	m.remove(func(item Item) bool { return item.ID == settled })
+}
+
+// act removes every item that done reports, since the same work can wait in the inbox more than once.
+func (m *Mock) act(done func(Item) bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.remove(done)
+}
+
+// remove takes the items gone reports out of the inbox, and the crate of each off the stations unless
+// another item in the inbox is the same work. When there are none, nothing is signalled. The caller
+// holds mu.
+func (m *Mock) remove(gone func(Item) bool) {
+	removed := slices.DeleteFunc(m.waiting(), func(item Item) bool { return !gone(item) })
+	if len(removed) == 0 {
 		return
 	}
+	m.items, m.added = slices.DeleteFunc(m.items, gone), slices.DeleteFunc(m.added, gone)
+	left := m.waiting()
 	m.removeCrates(func(crate Crate) bool {
-		waits := func(item Item) bool { return sameWork(item, crate) }
-		return sameWork(settled, crate) && !slices.ContainsFunc(m.items, waits)
+		isWork := func(item Item) bool { return sameWork(item, crate) }
+		return slices.ContainsFunc(removed, isWork) && !slices.ContainsFunc(left, isWork)
 	})
 	m.signal()
 }
@@ -138,7 +162,7 @@ func (m *Mock) settle() {
 func (m *Mock) clearance() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.items, m.added = []Item{}, 0
+	m.items, m.added = []Item{}, nil
 	m.removeCrates(func(crate Crate) bool { return crate.State != "running" })
 	m.signal()
 }
@@ -282,13 +306,28 @@ func (m *Mock) seed(ctx context.Context, written *openapi.Cases) error {
 			return err
 		}
 		m.seeded.stations = summary.Stations
+		var listed struct {
+			Executions []executionRow `json:"executions"`
+		}
+		if _, err := general(ctx, written, "/api/v1/executions", &listed); err != nil {
+			return err
+		}
+		m.seeded.executions = listed.Executions
 		handlers["getInbox"] = m.answerInbox
 		handlers["getSummary"] = changed(written, m.reaching(m.narrowStations))
-		handlers["listExecutions"] = changed(written, filterExecutions)
+		handlers["listExecutions"] = changed(written, m.filterExecutions)
 		handlers["listRepositories"] = m.uncoveredWhileReachable(changed(written, m.reaching(m.countRepositories)))
 		for _, operation := range []string{"getBacklog", "listDeferredFindings", "listPullRequests"} {
 			handlers[operation] = changed(written, m.replaceElsewhere)
 		}
+		handlers["answerQuestion"] = remembered(written, m.rememberAnswer(written))
+		handlers["mergePullRequest"] = remembered(written, m.rememberPullRequest)
+		handlers["sendPullRequestForFixes"] = remembered(written, m.rememberPullRequest)
+		handlers["queueBacklogIssue"] = remembered(written, m.rememberQueue)
+		handlers["cancelExecution"] = remembered(written, m.rememberCancellation)
+		handlers["getDispatch"] = changed(written, m.updateDispatch)
+		handlers["pauseDispatch"] = changed(written, m.pauseDispatch)
+		handlers["resumeDispatch"] = changed(written, m.resumeDispatch)
 	}
 
 	m.restore()
@@ -490,26 +529,20 @@ func (m *Mock) narrowStations(req *openapi.Request[any], body map[string]json.Ra
 	return err
 }
 
-// filterExecutions keeps the executions of body that have one of the statuses and one of the
-// repositories asked for. A filter that is absent keeps every one.
-func filterExecutions(req *openapi.Request[any], body map[string]json.RawMessage) error {
-	var executions []json.RawMessage
+// filterExecutions brings the executions of body up to date and keeps those that have one of the
+// statuses and one of the repositories asked for. A filter that is absent keeps every one.
+func (m *Mock) filterExecutions(req *openapi.Request[any], body map[string]json.RawMessage) error {
+	var executions []map[string]any
 	if err := json.Unmarshal(body["executions"], &executions); err != nil {
 		return err
 	}
+	m.updateExecutions(executions)
 	statuses, _ := req.Query["status"].([]any)
 	chosen := chosenIn(req)
-	kept := []json.RawMessage{}
+	kept := []map[string]any{}
 	for _, execution := range executions {
-		var row struct {
-			Repository string `json:"repository"`
-			Status     string `json:"status"`
-		}
-		if err := json.Unmarshal(execution, &row); err != nil {
-			return err
-		}
-		if (len(statuses) == 0 || slices.Contains(statuses, any(row.Status))) &&
-			(len(chosen) == 0 || slices.Contains(chosen, any(row.Repository))) {
+		if (len(statuses) == 0 || slices.Contains(statuses, execution["status"])) &&
+			(len(chosen) == 0 || slices.Contains(chosen, execution["repository"])) {
 			kept = append(kept, execution)
 		}
 	}
