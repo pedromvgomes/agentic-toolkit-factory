@@ -84,8 +84,8 @@
           ]
         },
         "detail": {"type": "string"},
-        "sessionId": {"$ref": "#/$defs/sessionId", "description": "Present when the message named it."},
-        "questionId": {"type": "string", "description": "Present when the message named it."}
+        "sessionId": {"$ref": "#/$defs/sessionId", "description": "Present when the message named a valid one."},
+        "questionId": {"type": "string", "description": "Present when the message named a valid one."}
       }
     },
     "sessionId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
