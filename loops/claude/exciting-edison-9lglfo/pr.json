@@ -1,0 +1,17 @@
+{
+  "branch": "claude/exciting-edison-9lglfo",
+  "created": "2027-01-02T04:20:48Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "21050f4939fbfde45d01f7c65573b3f0b4ac9b5c",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T04:20:48Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
