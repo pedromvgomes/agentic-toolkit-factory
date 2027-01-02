@@ -1,0 +1,478 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Factory notifications API",
+    "version": "1.0.0",
+    "description": "What the api and sessions services ask of the notifications service: send a notification, settle it, and tell open apps to read again.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The internal routes of notifications, which only api and sessions reach (docs/adr/0029-*)."
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/factory/v1/notifications": {
+      "post": {
+        "operationId": "signalChange",
+        "summary": "Tell open apps to read again",
+        "description": "Says only that something changed, so it takes no body. It is sent once and not retried, since an app reads again when it connects.",
+        "responses": {
+          "204": {
+            "description": "Open apps are told."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
+    "/factory/v1/notifications/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Chosen by the sender, and starting with its name, api- or sessions-, so that the two never collide.",
+          "schema": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^(api|sessions)-[A-Za-z0-9_-]+$"
+          },
+          "example": "sessions-detailing-2b97e4c1a036-q-358-1"
+        }
+      ],
+      "put": {
+        "operationId": "sendNotification",
+        "summary": "Send a notification",
+        "description": "Safe to repeat: the same content under the same id succeeds and delivers nothing more, and other content under it is refused with id_conflict.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notification"
+              },
+              "examples": {
+                "question": {
+                  "summary": "A session asks something.",
+                  "value": {
+                    "kind": "session_questions",
+                    "typeLabel": "Decision to make",
+                    "title": "May a Feature be queued while an item is a stub?",
+                    "itemId": "decision-detailing-2b97e4c1a036"
+                  }
+                },
+                "merge": {
+                  "summary": "A pull request is ready to merge.",
+                  "value": {
+                    "kind": "ready_to_merge",
+                    "typeLabel": "PR to merge",
+                    "title": "Let any manifest node say inherit",
+                    "itemId": "merge-pedromvgomes/agentic-toolkit-465"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The notification is kept under the id."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "409": {
+            "description": "The id holds other content. Nothing changes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "id_conflict"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "unevaluatedProperties": false
+                },
+                "examples": {
+                  "id_conflict": {
+                    "value": {
+                      "title": "Conflict",
+                      "status": 409,
+                      "code": "id_conflict",
+                      "detail": "The id holds a notification with other content"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "settleNotification",
+        "summary": "Settle a notification",
+        "description": "What it told of is settled, so it is taken away from the apps. An unknown id succeeds.",
+        "responses": {
+          "204": {
+            "description": "No notification under the id is unsettled."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "The request holds something the contract does not define.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "bad_request"
+                      ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldError"
+                      }
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "bad_request": {
+                "value": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The query parameter \"sort\" is not defined for this route.",
+                  "instance": "/factory/v1/notifications",
+                  "code": "bad_request",
+                  "request_id": "6f1d3b0a9c8e4f2d8a7b5c4e3f2a1b0c",
+                  "errors": [
+                    {
+                      "in": "query",
+                      "path": "sort",
+                      "message": "is not a declared parameter"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "ForbiddenOrigin": {
+        "description": "The request carries an Origin, which no caller of this contract sends.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "forbidden_origin"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "forbidden_origin": {
+                "value": {
+                  "title": "Forbidden",
+                  "status": 403,
+                  "code": "forbidden_origin",
+                  "detail": "Origin not allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RequestTimeout": {
+        "description": "The request's body did not arrive in time.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "request_timeout"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "request_timeout": {
+                "value": {
+                  "title": "Request Timeout",
+                  "status": 408,
+                  "code": "request_timeout",
+                  "detail": "The request body did not arrive in time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BodyTooLarge": {
+        "description": "The request's body is larger than the server reads.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "body_too_large"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "body_too_large": {
+                "value": {
+                  "title": "Content Too Large",
+                  "status": 413,
+                  "code": "body_too_large",
+                  "detail": "The request body is too large"
+                }
+              }
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "The request carries a body of a type the route does not take.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "unsupported_media_type"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "unsupported_media_type": {
+                "value": {
+                  "title": "Unsupported Media Type",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "detail": "The media type is not supported"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details.",
+        "required": [
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable and machine-readable.",
+            "pattern": "^[a-z]+(_[a-z]+)*$"
+          },
+          "request_id": {
+            "type": "string",
+            "description": "Identifies the request in the server's logs."
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "description": "One part of a request that is wrong.",
+        "required": [
+          "in",
+          "path",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "in": {
+            "type": "string",
+            "enum": [
+              "path",
+              "query",
+              "header",
+              "cookie",
+              "body"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "The parameter's name, or the JSON pointer of the value in the body. Empty for the whole of it."
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "description": "What the apps show, and what opening it shows.",
+        "required": [
+          "typeLabel",
+          "title",
+          "itemId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "The kind the maintainer turns on or off, as contracts/rest-api names it. Absent for an inbox item of no kind, which always notifies.",
+            "enum": [
+              "session_questions",
+              "stopped_items",
+              "pull_requests",
+              "ready_to_merge"
+            ]
+          },
+          "typeLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The words shown for the type of the inbox item."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "description": "The text the notification shows. The sender shortens a longer text to 512 characters before sending. A longer title is a 400 that no retry changes."
+          },
+          "itemId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The id of the inbox item that opening the notification shows, kept as text."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Wait a week before installing newly published versions, transitive ones included, so a compromised
+# release has time to be caught and yanked. Minutes.
+minimumReleaseAge: 10080
+
+# Refuse a version published with weaker trust evidence (e.g. provenance) than an earlier version of
+# the same package, the signature of a hijacked release.
+trustPolicy: no-downgrade
+
+# Transitive dependencies come only from the registry, never from git URLs or tarballs a dependency
+# chose on its own.
+blockExoticSubdeps: true

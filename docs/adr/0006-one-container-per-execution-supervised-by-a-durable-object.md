@@ -1,5 +1,7 @@
 # One container per Execution, supervised by a Durable Object
 
+Replaced by [ADR 0031](0031-sessions-are-claude-code-cloud-sessions.md).
+
 ## Context
 
 A Workflow Execution is a sequence of steps, some deterministic and some model sessions, that can

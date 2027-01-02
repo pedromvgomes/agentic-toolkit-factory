@@ -42,13 +42,13 @@ help: ## List the targets
 # ---- aggregates ---------------------------------------------------------------------------------
 
 .PHONY: install ci ci-build ci-test
-install: install-brand install-app-ui install-rest-api install-session-tools ## Install every package's dependencies
+install: install-brand install-app-ui install-rest-api install-sessions-api install-notifications-api install-session-tools ## Install every package's dependencies
 
 ci: ci-build ci-test ## What a pull request is held to, but the browser suite and what needs a Mac
 
 ci-build: build-app-daemon build-brand build-app-ui build-app-shell build-server ## The build stage of CI
 
-ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-session-tools test-server ## The test stage of CI
+ci-test: test-app-daemon test-brand test-app-ui test-app-shell test-app-install test-app-sign-release test-rest-api test-sessions-api test-notifications-api test-session-tools test-server ## The test stage of CI
 
 # ---- Go modules ---------------------------------------------------------------------------------
 
@@ -402,7 +402,7 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 # The programs are built first, so that each process this shell holds is the program itself. They end
 # together: when one ends, or make is stopped, the trap ends the others. source/server/.dev.vars holds
 # api's settings, KEY=VALUE lines that are read as text, never run, and given to no other program.
-dev-server: ## Run the three programs of source/server on localhost
+dev-server: ## Run the programs of source/server on localhost
 	cd source/server
 	bin="$$(mktemp -d)"
 	pids=
@@ -417,7 +417,7 @@ dev-server: ## Run the three programs of source/server on localhost
 	  exec "$$bin/api" serve
 	) &
 	pids=$$!
-	for service in github-sync sessions; do
+	for service in github-sync sessions notifications; do
 	  "$$bin/$$service" serve &
 	  pids="$$pids $$!"
 	done
@@ -429,32 +429,52 @@ dev-server: ## Run the three programs of source/server on localhost
 
 # ---- contracts ----------------------------------------------------------------------------------
 
-.PHONY: install-rest-api test-rest-api install-session-tools test-session-tools
+.PHONY: install-rest-api test-rest-api install-sessions-api test-sessions-api
+.PHONY: install-notifications-api test-notifications-api install-session-tools test-session-tools
+
+# A contract's check. $(1) is its folder and $(2) the package manager. Its `test` script writes the
+# bundle. `git diff` ignores an untracked file, so a bundle missing from the index is refused first. The
+# Go commands name `.` or its files alone: node_modules lies beside the code.
+define contract_test
+cd $(1)
+$(2) test
+git ls-files --error-unmatch openapi.bundle.json
+git diff --exit-code -- openapi.bundle.json
+go mod tidy -diff
+unformatted="$$(gofmt -l *.go)"
+if [ -n "$$unformatted" ]; then
+  echo "::error::gofmt would change these files:"
+  echo "$$unformatted"
+  exit 1
+fi
+golangci-lint run .
+go vet .
+go test -race -shuffle=on .
+endef
+
+test-rest-api test-sessions-api test-notifications-api: export REDOCLY_TELEMETRY := off
+test-rest-api test-sessions-api test-notifications-api: export REDOCLY_SUPPRESS_UPDATE_NOTICE := true
 
 install-rest-api:
 	cd contracts/rest-api
 	npm ci
 
-# `npm test` writes the bundle. `git diff` ignores an untracked file, so a bundle missing from the
-# index is refused first. The Go commands name `.` or its files alone: node_modules lies beside the
-# code.
-test-rest-api: export REDOCLY_TELEMETRY := off
-test-rest-api: export REDOCLY_SUPPRESS_UPDATE_NOTICE := true
 test-rest-api: ## Check the REST API contract and its Go package
-	cd contracts/rest-api
-	npm test
-	git ls-files --error-unmatch openapi.bundle.json
-	git diff --exit-code -- openapi.bundle.json
-	go mod tidy -diff
-	unformatted="$$(gofmt -l *.go)"
-	if [ -n "$$unformatted" ]; then
-	  echo "::error::gofmt would change these files:"
-	  echo "$$unformatted"
-	  exit 1
-	fi
-	golangci-lint run .
-	go vet .
-	go test -race -shuffle=on .
+	$(call contract_test,contracts/rest-api,npm)
+
+install-sessions-api:
+	cd contracts/sessions-api
+	pnpm install --frozen-lockfile
+
+test-sessions-api: ## Check the sessions API contract and its Go package
+	$(call contract_test,contracts/sessions-api,pnpm)
+
+install-notifications-api:
+	cd contracts/notifications-api
+	pnpm install --frozen-lockfile
+
+test-notifications-api: ## Check the notifications API contract and its Go package
+	$(call contract_test,contracts/notifications-api,pnpm)
 
 install-session-tools:
 	cd contracts/session-tools

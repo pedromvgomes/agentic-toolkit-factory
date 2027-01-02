@@ -72,6 +72,15 @@ func TestDepguardRefusesAnImportThatCrosses(t *testing.T) {
 		"a repository from a gateway": {"internal/api/version/gateway", "internal/api/version/repository"},
 		"sessions from api":           {"internal/api", "internal/sessions"},
 		"api from github-sync":        {"internal/githubsync", "internal/api"},
+		"notifications from api":      {"internal/api", "internal/notifications"},
+		"notifications from sessions": {"internal/sessions", "internal/notifications"},
+		"notifications from a sync":   {"internal/githubsync", "internal/notifications"},
+		"api from notifications":      {"internal/notifications", "internal/api"},
+		"sessions from notifications": {"cmd/notifications", "internal/sessions"},
+		"a sync from notifications":   {"internal/notifications", "internal/githubsync"},
+		"a layer of notifications": {
+			"internal/notifications/delivery/repository", "internal/notifications/delivery/gateway",
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			output, err := lint(t, configuration(t), crossing.importer, crossing.imported)

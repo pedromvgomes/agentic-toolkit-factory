@@ -1,5 +1,7 @@
 # Subscription credentials are injected by the Outbound Worker and never enter the container
 
+Replaced by [ADR 0031](0031-sessions-are-claude-code-cloud-sessions.md).
+
 ## Context
 
 A Workflow Execution runs Claude Code or Codex unattended in a Cloudflare Sandbox container,
