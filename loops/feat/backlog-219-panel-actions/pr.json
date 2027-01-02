@@ -2640,9 +2640,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "conventions:comment-hygiene",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         ".agentic-toolkit/memory/notes/full-screen-close-hides-app.md:3-4",
@@ -2689,9 +2690,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/api/query-client.ts:33-40",
@@ -2740,9 +2742,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/api/queries.ts:101-113",
@@ -2790,9 +2793,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/api/queries.ts:85-98",
@@ -2840,9 +2844,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/api/queries.ts:352-361",
@@ -2906,9 +2911,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:379",
@@ -2958,9 +2964,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:379",
@@ -3129,9 +3136,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:379",
@@ -3180,9 +3188,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-change",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:379",
@@ -3231,9 +3240,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:toctou",
+      "check_reason": "The code supports the dismissal.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/ui/src/panel/dialogs.tsx:93",
@@ -3351,13 +3361,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "11b42f57ed75bc7b032355b8f4e6ca0e6e7f44fb",
-    "pass": 3,
-    "review_base": null,
-    "started": "2027-01-02T01:22:50Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "adf9a064eb56523b59377ce4eab601315044b788",
   "phase": "pr",
   "steps": [
@@ -3416,6 +3420,28 @@
       "pass": 3,
       "recorded": "2027-01-02T01:22:39Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "1581f849e88d",
+        "1f1df70ac380",
+        "296ca3a4cf62",
+        "2df7f0796b36",
+        "33879410c8f3",
+        "759d3688abb7",
+        "b1174941c97c",
+        "e0aff51438d1",
+        "e1ba34a3d816",
+        "e36eb552bbee"
+      ],
+      "head_after": "11b42f57ed75bc7b032355b8f4e6ca0e6e7f44fb",
+      "head_before": "11b42f57ed75bc7b032355b8f4e6ca0e6e7f44fb",
+      "pass": 3,
+      "recorded": "2027-01-02T01:24:29Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
