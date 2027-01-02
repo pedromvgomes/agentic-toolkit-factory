@@ -1,0 +1,1366 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Factory sessions API",
+    "version": "1.0.0",
+    "description": "What the api service asks of the sessions service: add a session, remove one that has not started, and read sessions.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "The internal address of sessions, which the ingress never routes and only api reaches (docs/adr/0029-*)."
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/factory/v1/sessions": {
+      "get": {
+        "operationId": "listSessions",
+        "summary": "Sessions, newest first",
+        "description": "Every session whose record is kept, the latest queuedAt first, in pages.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "The statuses to list, one per occurrence. Absent means every status.",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "$ref": "#/components/schemas/SessionStatus"
+              }
+            },
+            "example": [
+              "queued",
+              "waiting"
+            ]
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The nextCursor of the page before. Absent reads the first page.",
+            "schema": {
+              "$ref": "#/components/schemas/Cursor"
+            },
+            "example": "eyJwIjoyfQ"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of sessions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sessions"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Session"
+                      }
+                    },
+                    "nextCursor": {
+                      "$ref": "#/components/schemas/Cursor"
+                    }
+                  }
+                },
+                "examples": {
+                  "queued_and_waiting": {
+                    "summary": "status=queued&status=waiting",
+                    "value": {
+                      "sessions": [
+                        {
+                          "id": "implementing-8c41d07a5b2e",
+                          "type": "implementing",
+                          "name": "AFT: pedromvgomes/agentic-toolkit#408 (IMPLEMENTING)",
+                          "references": [
+                            "https://github.com/pedromvgomes/agentic-toolkit/issues/408"
+                          ],
+                          "item": {
+                            "repository": "pedromvgomes/agentic-toolkit",
+                            "number": 408,
+                            "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/408"
+                          },
+                          "feature": {
+                            "repository": "pedromvgomes/agentic-toolkit",
+                            "number": 402,
+                            "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/402"
+                          },
+                          "status": "queued",
+                          "queuedAt": "2027-01-02T09:20:00Z",
+                          "queue": {
+                            "position": 1,
+                            "heldBy": {
+                              "kind": "no_slot"
+                            }
+                          }
+                        },
+                        {
+                          "id": "detailing-2b97e4c1a036",
+                          "type": "detailing",
+                          "name": "AFT: pedromvgomes/agentic-toolkit#358 (DETAILING)",
+                          "references": [
+                            "https://github.com/pedromvgomes/agentic-toolkit/issues/358"
+                          ],
+                          "feature": {
+                            "repository": "pedromvgomes/agentic-toolkit",
+                            "number": 358,
+                            "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/358"
+                          },
+                          "status": "waiting",
+                          "queuedAt": "2027-01-02T09:05:00Z",
+                          "startedAt": "2027-01-02T09:06:00Z",
+                          "waitingFor": {
+                            "kind": "question",
+                            "since": "2027-01-02T09:14:00Z"
+                          },
+                          "progress": {
+                            "summary": "Settling what a Queued Feature takes with it",
+                            "decisions": {
+                              "settled": 1,
+                              "left": 3
+                            }
+                          }
+                        }
+                      ],
+                      "nextCursor": "eyJwIjoyfQ"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
+    "/factory/v1/sessions/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "The session's id, which api chooses.",
+          "schema": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "example": "implementing-8c41d07a5b2e"
+        }
+      ],
+      "get": {
+        "operationId": "getSession",
+        "summary": "One session, with its questions and result",
+        "responses": {
+          "200": {
+            "description": "The session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                },
+                "examples": {
+                  "queued": {
+                    "summary": "It waits for a slot.",
+                    "value": {
+                      "id": "implementing-8c41d07a5b2e",
+                      "type": "implementing",
+                      "name": "AFT: pedromvgomes/agentic-toolkit#408 (IMPLEMENTING)",
+                      "references": [
+                        "https://github.com/pedromvgomes/agentic-toolkit/issues/408"
+                      ],
+                      "item": {
+                        "repository": "pedromvgomes/agentic-toolkit",
+                        "number": 408,
+                        "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/408"
+                      },
+                      "feature": {
+                        "repository": "pedromvgomes/agentic-toolkit",
+                        "number": 402,
+                        "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/402"
+                      },
+                      "status": "queued",
+                      "queuedAt": "2027-01-02T09:20:00Z",
+                      "queue": {
+                        "position": 1,
+                        "heldBy": {
+                          "kind": "no_slot"
+                        }
+                      },
+                      "questions": []
+                    }
+                  },
+                  "question": {
+                    "summary": "A question is open.",
+                    "value": {
+                      "id": "detailing-2b97e4c1a036",
+                      "type": "detailing",
+                      "name": "AFT: pedromvgomes/agentic-toolkit#358 (DETAILING)",
+                      "references": [
+                        "https://github.com/pedromvgomes/agentic-toolkit/issues/358"
+                      ],
+                      "feature": {
+                        "repository": "pedromvgomes/agentic-toolkit",
+                        "number": 358,
+                        "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/358"
+                      },
+                      "status": "waiting",
+                      "queuedAt": "2027-01-02T09:05:00Z",
+                      "startedAt": "2027-01-02T09:06:00Z",
+                      "waitingFor": {
+                        "kind": "question",
+                        "since": "2027-01-02T09:14:00Z"
+                      },
+                      "progress": {
+                        "summary": "Settling what a Queued Feature takes with it",
+                        "decisions": {
+                          "settled": 1,
+                          "left": 3
+                        }
+                      },
+                      "settledDecisions": [
+                        {
+                          "question": "Which items go with the Feature",
+                          "answer": "Every open item under it, in the order their Predecessors give."
+                        }
+                      ],
+                      "questions": [
+                        {
+                          "id": "q-358-1",
+                          "kind": "question",
+                          "since": "2027-01-02T09:14:00Z",
+                          "text": "May a Feature be queued while an item is a stub?",
+                          "options": [
+                            {
+                              "label": "No, refuse the whole Feature",
+                              "description": "Nothing is queued and the refusal names the stubs."
+                            },
+                            {
+                              "label": "Yes, queue the others",
+                              "description": "The stubs are queued by hand once detailed."
+                            }
+                          ],
+                          "recommended": 0
+                        }
+                      ]
+                    }
+                  },
+                  "finished": {
+                    "summary": "A planning session with no issue ended with its report.",
+                    "value": {
+                      "id": "planning-d5f0a9c37e18",
+                      "type": "planning",
+                      "name": "AFT: pedromvgomes/agentic-toolkit-factory (PLANNING)",
+                      "references": [],
+                      "status": "succeeded",
+                      "queuedAt": "2027-01-02T08:00:00Z",
+                      "startedAt": "2027-01-02T08:01:00Z",
+                      "endedAt": "2027-01-02T08:40:00Z",
+                      "questions": [
+                        {
+                          "id": "q-plan-1",
+                          "kind": "mock",
+                          "since": "2027-01-02T08:12:00Z",
+                          "answeredAt": "2027-01-02T08:15:00Z",
+                          "title": "Start a session",
+                          "note": "The button sits beside the item's title."
+                        },
+                        {
+                          "id": "q-plan-2",
+                          "kind": "plan",
+                          "since": "2027-01-02T08:25:00Z",
+                          "answeredAt": "2027-01-02T08:32:00Z",
+                          "title": "Plan for starting a session from the apps",
+                          "body": "1. **Add the button.** The maintainer starts a session from an item."
+                        }
+                      ],
+                      "result": {
+                        "summary": "Wrote the Initiative and its Feature.",
+                        "claudeSessionIds": [
+                          "a4d27f90-6b1e-4c85-93fa-0e5b8c2d7a16"
+                        ]
+                      }
+                    }
+                  },
+                  "paused": {
+                    "summary": "The subscription's limit stopped it.",
+                    "value": {
+                      "id": "reviewing-61ae3d9f0c47-2",
+                      "type": "reviewing",
+                      "name": "AFT: pedromvgomes/agentic-toolkit#465 (REVIEWING)",
+                      "references": [
+                        "https://github.com/pedromvgomes/agentic-toolkit/pull/465"
+                      ],
+                      "status": "paused",
+                      "queuedAt": "2027-01-02T09:05:00Z",
+                      "startedAt": "2027-01-02T09:06:00Z",
+                      "pause": {
+                        "since": "2027-01-02T09:48:00Z",
+                        "resetsAt": "2027-01-02T11:00:00Z",
+                        "automatic": true
+                      },
+                      "progress": {
+                        "summary": "Reading the change"
+                      },
+                      "questions": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "404": {
+            "description": "No record of such a session is kept.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "session_not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "unevaluatedProperties": false
+                },
+                "examples": {
+                  "session_not_found": {
+                    "value": {
+                      "title": "Not Found",
+                      "status": 404,
+                      "code": "session_not_found",
+                      "detail": "No such session"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      },
+      "put": {
+        "operationId": "addSession",
+        "summary": "Queue a session",
+        "description": "Queues a session under the id. Safe to repeat: the same content under the same id answers with that session as it is and queues nothing more, and other content under it is refused with id_conflict. The id of a removed session can be added again.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSession"
+              },
+              "examples": {
+                "implementing": {
+                  "summary": "Work on a Backlog item of a Feature.",
+                  "value": {
+                    "type": "implementing",
+                    "name": "AFT: pedromvgomes/agentic-toolkit#408 (IMPLEMENTING)",
+                    "instructions": "Implement the Backlog item pedromvgomes/agentic-toolkit 408.",
+                    "references": [
+                      "https://github.com/pedromvgomes/agentic-toolkit/issues/408"
+                    ],
+                    "item": {
+                      "repository": "pedromvgomes/agentic-toolkit",
+                      "number": 408,
+                      "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/408"
+                    },
+                    "feature": {
+                      "repository": "pedromvgomes/agentic-toolkit",
+                      "number": 402,
+                      "url": "https://github.com/pedromvgomes/agentic-toolkit/issues/402"
+                    }
+                  }
+                },
+                "planning": {
+                  "summary": "Plan something new, with no issue.",
+                  "value": {
+                    "type": "planning",
+                    "name": "AFT: pedromvgomes/agentic-toolkit-factory (PLANNING)",
+                    "instructions": "Plan how the maintainer starts a session from the apps.",
+                    "references": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session is queued, or was added before with the same content.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                },
+                "examples": {
+                  "implementing": {
+                    "$ref": "#/paths/~1factory~1v1~1sessions~1{id}/get/responses/200/content/application~1json/examples/queued"
+                  },
+                  "planning": {
+                    "summary": "A planning session is behind another in the queue.",
+                    "value": {
+                      "id": "planning-d5f0a9c37e18",
+                      "type": "planning",
+                      "name": "AFT: pedromvgomes/agentic-toolkit-factory (PLANNING)",
+                      "references": [],
+                      "status": "queued",
+                      "queuedAt": "2027-01-02T09:25:00Z",
+                      "queue": {
+                        "position": 2,
+                        "heldBy": {
+                          "kind": "no_slot"
+                        }
+                      },
+                      "questions": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "409": {
+            "description": "The id holds other content. Nothing changes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "id_conflict"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "unevaluatedProperties": false
+                },
+                "examples": {
+                  "id_conflict": {
+                    "value": {
+                      "title": "Conflict",
+                      "status": 409,
+                      "code": "id_conflict",
+                      "detail": "The id holds a session with other content"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/BodyTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeSession",
+        "summary": "Remove a session that has not started",
+        "description": "Takes the session out. One that has started is refused and left as it is, since only the maintainer ends it. An id that holds no session succeeds.",
+        "responses": {
+          "204": {
+            "description": "No session is kept under the id."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenOrigin"
+          },
+          "408": {
+            "$ref": "#/components/responses/RequestTimeout"
+          },
+          "409": {
+            "description": "The session has started. Nothing changes.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "session_started"
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "unevaluatedProperties": false
+                },
+                "examples": {
+                  "session_started": {
+                    "value": {
+                      "title": "Conflict",
+                      "status": 409,
+                      "code": "session_started",
+                      "detail": "The session has started"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "The request holds something the contract does not define.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "bad_request"
+                      ]
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldError"
+                      }
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "bad_request": {
+                "value": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The query parameter \"sort\" is not defined for this route.",
+                  "instance": "/factory/v1/sessions",
+                  "code": "bad_request",
+                  "request_id": "6f1d3b0a9c8e4f2d8a7b5c4e3f2a1b0c",
+                  "errors": [
+                    {
+                      "in": "query",
+                      "path": "sort",
+                      "message": "is not a declared parameter"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "ForbiddenOrigin": {
+        "description": "The request carries an Origin, which no caller of this contract sends.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "forbidden_origin"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "forbidden_origin": {
+                "value": {
+                  "title": "Forbidden",
+                  "status": 403,
+                  "code": "forbidden_origin",
+                  "detail": "Origin not allowed"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RequestTimeout": {
+        "description": "The request's body did not arrive in time.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "request_timeout"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "request_timeout": {
+                "value": {
+                  "title": "Request Timeout",
+                  "status": 408,
+                  "code": "request_timeout",
+                  "detail": "The request body did not arrive in time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "BodyTooLarge": {
+        "description": "The request's body is larger than the server reads.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "body_too_large"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "body_too_large": {
+                "value": {
+                  "title": "Content Too Large",
+                  "status": 413,
+                  "code": "body_too_large",
+                  "detail": "The request body is too large"
+                }
+              }
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "The request carries a body of a type the route does not take.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "unsupported_media_type"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "unevaluatedProperties": false
+            },
+            "examples": {
+              "unsupported_media_type": {
+                "value": {
+                  "title": "Unsupported Media Type",
+                  "status": 415,
+                  "code": "unsupported_media_type",
+                  "detail": "The media type is not supported"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details.",
+        "required": [
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "code": {
+            "type": "string",
+            "description": "Stable and machine-readable.",
+            "pattern": "^[a-z]+(_[a-z]+)*$"
+          },
+          "request_id": {
+            "type": "string",
+            "description": "Identifies the request in the server's logs."
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "description": "One part of a request that is wrong.",
+        "required": [
+          "in",
+          "path",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "in": {
+            "type": "string",
+            "enum": [
+              "path",
+              "query",
+              "header",
+              "cookie",
+              "body"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "The parameter's name, or the JSON pointer of the value in the body. Empty for the whole of it."
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Cursor": {
+        "type": "string",
+        "maxLength": 512,
+        "description": "Opaque. Sent back as cursor, it reads the next page."
+      },
+      "SessionType": {
+        "type": "string",
+        "description": "The kind of work.",
+        "enum": [
+          "planning",
+          "detailing",
+          "implementing",
+          "fixing",
+          "reviewing"
+        ]
+      },
+      "SessionStatus": {
+        "type": "string",
+        "description": "waiting means that something the session put to the maintainer is open. paused means that the subscription's limit stopped it. Neither holds a slot or a lease. Only a queued session waits for a slot.",
+        "enum": [
+          "queued",
+          "running",
+          "waiting",
+          "paused",
+          "succeeded",
+          "failed",
+          "blocked",
+          "lost",
+          "cancelled"
+        ]
+      },
+      "IssueRef": {
+        "type": "object",
+        "description": "A Feature or a Backlog item.",
+        "required": [
+          "repository",
+          "number",
+          "url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "repository": {
+            "type": "string",
+            "maxLength": 140,
+            "description": "A repository, as owner/name.",
+            "pattern": "^[A-Za-z0-9-]+/(\\.{3,}|\\.*[A-Za-z0-9_-][A-Za-z0-9._-]*)$"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048
+          }
+        }
+      },
+      "Name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "What the session is called, as \"AFT: <owner/repo>#<issue> (<PHASE>)\", without the number for planning with no issue. Plain text."
+      },
+      "References": {
+        "type": "array",
+        "maxItems": 100,
+        "description": "What the session is about, each as plain text to show.",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "NewSession": {
+        "type": "object",
+        "description": "What a session is queued with.",
+        "required": [
+          "type",
+          "name",
+          "instructions",
+          "references"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/SessionType"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Name"
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 131072,
+            "description": "What the session is told to do. It holds the maintainer's request, where there is one."
+          },
+          "references": {
+            "$ref": "#/components/schemas/References"
+          },
+          "item": {
+            "$ref": "#/components/schemas/IssueRef",
+            "description": "The Backlog item it works on, where there is one."
+          },
+          "feature": {
+            "$ref": "#/components/schemas/IssueRef",
+            "description": "The Feature it works on, or the Feature of its item, where there is one."
+          }
+        }
+      },
+      "SessionFields": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "name",
+          "references",
+          "status",
+          "queuedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SessionType"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Name"
+          },
+          "references": {
+            "$ref": "#/components/schemas/References"
+          },
+          "item": {
+            "$ref": "#/components/schemas/IssueRef"
+          },
+          "feature": {
+            "$ref": "#/components/schemas/IssueRef"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SessionStatus"
+          },
+          "queuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent until it starts."
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent until it ends."
+          },
+          "queue": {
+            "type": "object",
+            "description": "Present while status is queued, and in no other status.",
+            "required": [
+              "position"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "position": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Its place among all queued sessions, 1 being next. A filter does not change it."
+              },
+              "heldBy": {
+                "type": "object",
+                "description": "What keeps it from starting, absent when nothing does. Where several things do, it is the one that has to be cleared first: a pause before a lease, a lease before a slot.",
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "no_slot",
+                      "no_lease",
+                      "dispatch_paused"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "waitingFor": {
+            "type": "object",
+            "description": "Present while it waits.",
+            "required": [
+              "kind",
+              "since"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "question",
+                  "plan",
+                  "mock"
+                ]
+              },
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "pause": {
+            "type": "object",
+            "description": "Present while it is paused.",
+            "required": [
+              "since",
+              "automatic"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "resetsAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the limit resets. Absent when it is not known."
+              },
+              "automatic": {
+                "type": "boolean",
+                "description": "Whether it goes on by itself at the reset."
+              }
+            }
+          },
+          "progress": {
+            "type": "object",
+            "description": "Present from the first report until the session ends.",
+            "required": [
+              "summary"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "summary": {
+                "type": "string",
+                "description": "The step it is at, in the words of its session."
+              },
+              "tasks": {
+                "type": "object",
+                "description": "For an implementing session.",
+                "required": [
+                  "done",
+                  "total"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "done": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "decisions": {
+                "type": "object",
+                "required": [
+                  "settled",
+                  "left"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "settled": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "left": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "About how many are left, an estimate."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Session": {
+        "description": "A session as a list shows it.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SessionFields"
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "SessionDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SessionFields"
+          },
+          {
+            "type": "object",
+            "required": [
+              "questions"
+            ],
+            "properties": {
+              "questions": {
+                "type": "array",
+                "description": "Everything the session has asked, oldest first.",
+                "items": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              },
+              "settledDecisions": {
+                "type": "array",
+                "description": "The session's own list of what is settled, as of its latest ask.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "question",
+                    "answer"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "question": {
+                      "type": "string"
+                    },
+                    "answer": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "result": {
+                "$ref": "#/components/schemas/Result"
+              }
+            }
+          }
+        ],
+        "unevaluatedProperties": false
+      },
+      "Result": {
+        "type": "object",
+        "description": "Present once it has ended.",
+        "required": [
+          "summary",
+          "claudeSessionIds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "The report of the session's finish, or how it ended without one. Markdown that a model wrote: a client renders no raw HTML from it and loads no remote content."
+          },
+          "claudeSessionIds": {
+            "type": "array",
+            "description": "Every Claude session it started, resumed and replaced ones included.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Question": {
+        "description": "What a session asked, shaped by its kind.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ChoiceQuestion"
+          },
+          {
+            "$ref": "#/components/schemas/PlanQuestion"
+          },
+          {
+            "$ref": "#/components/schemas/MockQuestion"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "question": "#/components/schemas/ChoiceQuestion",
+            "plan": "#/components/schemas/PlanQuestion",
+            "mock": "#/components/schemas/MockQuestion"
+          }
+        }
+      },
+      "ChoiceQuestion": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "since",
+          "text",
+          "options",
+          "recommended"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "const": "question"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent while it is open."
+          },
+          "text": {
+            "type": "string"
+          },
+          "background": {
+            "type": "string",
+            "description": "Markdown. Absent when there is none."
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "description"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "recommended": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "description": "The position in options of the recommended one, from 0."
+          }
+        }
+      },
+      "PlanQuestion": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "since",
+          "title",
+          "body"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "const": "plan"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent while it is open."
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Everything the session will write to GitHub, in Markdown."
+          }
+        }
+      },
+      "MockQuestion": {
+        "type": "object",
+        "description": "A mock to look at. Its picture is not part of it.",
+        "required": [
+          "id",
+          "kind",
+          "since",
+          "title"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "const": "mock"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absent while it is open."
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "What the session says about it."
+          }
+        }
+      }
+    }
+  }
+}

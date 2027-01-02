@@ -1,0 +1,22 @@
+extends:
+  - recommended-strict
+
+# The rules of the REST API contract, which its own tests hold to what they refuse.
+plugins:
+  - ../rest-api/rules.js
+
+rules:
+  no-invalid-media-type-examples:
+    severity: error
+    allowAdditionalProperties: true
+  no-invalid-parameter-examples:
+    severity: error
+    allowAdditionalProperties: true
+  no-invalid-schema-examples:
+    severity: error
+    allowAdditionalProperties: true
+  contract/answer-has-example: error
+  contract/error-code-has-example: error
+  contract/objects-are-closed: error
+  contract/patterns-are-portable: error
+  contract/requests-are-bounded: error

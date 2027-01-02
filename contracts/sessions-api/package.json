@@ -1,0 +1,16 @@
+{
+  "name": "sessions-api-contract",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "redocly bundle openapi.yaml --output openapi.bundle.json && redocly lint openapi.bundle.json"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.98.0"
+  }
+}

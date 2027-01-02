@@ -1,7 +1,7 @@
 # What lydite builds, tests, scans and gates in agentic-toolkit-factory.
 #
-# The programs live under source/, one directory per project, and the contract's
-# Go package in contracts/rest-api. A component is the unit its build tool treats
+# The programs live under source/, one directory per project, and the contracts'
+# Go packages under contracts/. A component is the unit its build tool treats
 # as a whole, rooted at the project's directory: a Go module is a `go-test`
 # component, run with the race detector, an npm package is a `vitest` component,
 # and a Cargo package is a `cargo-nextest` component. app-shell compiles only
@@ -61,6 +61,14 @@ components:
     runner: vitest
   - name: rest-api-contract
     dir: contracts/rest-api
+    runner: go-test
+    args: ["-race", "."]
+  - name: sessions-api-contract
+    dir: contracts/sessions-api
+    runner: go-test
+    args: ["-race", "."]
+  - name: notifications-api-contract
+    dir: contracts/notifications-api
     runner: go-test
     args: ["-race", "."]
 

@@ -18,5 +18,7 @@ modules:
 # The server has no release.
 exclude:
   - contracts/rest-api
+  - contracts/sessions-api
+  - contracts/notifications-api
   - source/app/daemon
   - source/server

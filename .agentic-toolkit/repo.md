@@ -81,6 +81,10 @@ agentic-toolkit's defines them. The contracts and the apps call a session an Exe
   `npm ci && npm test` there (`docs/adr/0010-the-rest-api-is-an-openapi-contract.md`). `npm test`
   generates the bundle `openapi.bundle.json`, which is committed. The folder is also a small Go
   module that embeds the bundle; its Go commands run on `.`.
+- `contracts/sessions-api/` and `contracts/notifications-api/` — the OpenAPI contracts of the calls between
+  the services (`docs/adr/0029-*`): what `api` asks of `sessions`, and what `api` and `sessions` ask of
+  `notifications`. Each is a Go module that embeds its committed bundle, and a pnpm package that checks it
+  with the lint rules of `contracts/rest-api/rules.js`: `gmake install-<name> test-<name>`.
 - `contracts/session-tools/` — the JSON Schema of what a session sends through `ask` and `finish`,
   with examples, checked by `npm ci && npm test` there.
 - `spikes/<name>/` — throwaway experiments, not projects: outside `source/`, outside every lydite

@@ -26,6 +26,10 @@ dependabot:
   - ecosystem: npm
     directory: /contracts/rest-api
   - ecosystem: npm
+    directory: /contracts/sessions-api
+  - ecosystem: npm
+    directory: /contracts/notifications-api
+  - ecosystem: npm
     directory: /contracts/session-tools
   - ecosystem: npm
     directory: /source/brand
