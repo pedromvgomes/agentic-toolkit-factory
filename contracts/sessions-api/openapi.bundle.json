@@ -1181,6 +1181,10 @@
         ],
         "unevaluatedProperties": false
       },
+      "Markdown": {
+        "type": "string",
+        "description": "Markdown, or GitHub comment text. A model or somebody outside may have written it, so a client that renders it loads no remote content from it, an image among them, renders no raw HTML, and opens only its http and https links, and each only when the person follows it. Where a client leaves an image out, it shows a link to it with the image's alternative text."
+      },
       "Result": {
         "type": "object",
         "description": "Present once it has ended.",
@@ -1191,8 +1195,8 @@
         "additionalProperties": false,
         "properties": {
           "summary": {
-            "type": "string",
-            "description": "The report of the session's finish, or how it ended without one. Markdown that a model wrote: a client renders no raw HTML from it and loads no remote content."
+            "$ref": "#/components/schemas/Markdown",
+            "description": "The report of the session's finish, or how it ended without one."
           },
           "claudeSessionIds": {
             "type": "array",
@@ -1257,8 +1261,8 @@
             "type": "string"
           },
           "background": {
-            "type": "string",
-            "description": "Markdown. Absent when there is none."
+            "$ref": "#/components/schemas/Markdown",
+            "description": "Absent when there is none."
           },
           "options": {
             "type": "array",
@@ -1320,8 +1324,8 @@
             "type": "string"
           },
           "body": {
-            "type": "string",
-            "description": "Everything the session will write to GitHub, in Markdown."
+            "$ref": "#/components/schemas/Markdown",
+            "description": "Everything the session will write to GitHub."
           }
         }
       },
