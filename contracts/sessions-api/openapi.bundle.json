@@ -1327,10 +1327,10 @@
           "answeredAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Absent while it is open."
+            "description": "Absent until it is answered."
           },
           "answer": {
-            "description": "Absent while it is open.",
+            "description": "Absent until it is answered.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/OptionAnswer"
@@ -1409,10 +1409,10 @@
           "answeredAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Absent while it is open."
+            "description": "Absent until it is answered."
           },
           "answer": {
-            "description": "Absent while it is open.",
+            "description": "Absent until it is answered.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/ApprovedAnswer"
@@ -1464,10 +1464,10 @@
           "answeredAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Absent while it is open."
+            "description": "Absent until it is answered."
           },
           "answer": {
-            "description": "Absent while it is open.",
+            "description": "Absent until it is answered.",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/ApprovedAnswer"
@@ -1519,11 +1519,11 @@
           "answeredAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Absent while it is open."
+            "description": "Absent until it is answered."
           },
           "answer": {
             "$ref": "#/components/schemas/TextAnswer",
-            "description": "Absent while it is open."
+            "description": "Absent until it is answered."
           },
           "text": {
             "$ref": "#/components/schemas/Markdown",
