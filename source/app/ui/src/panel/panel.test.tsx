@@ -460,6 +460,25 @@ test.each(['appear', 'go'])('a press on an option right after the options of ano
   expect(sent).toHaveLength(1)
 })
 
+test('a press on an option right after a row without a question appears above it sends nothing', async () => {
+  asks()
+  const inbox = answers.inbox as { items: object[] }
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+  renderPanel()
+  const no = await button('No: Which?')
+
+  clock.mockReturnValue(2000)
+  answers.inbox = { ...inbox, items: [...inbox.items, item(6, 'decision_to_make', '2026-12-15T00:00:00Z')] }
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+  await button('Answer: Item 6')
+  await userEvent.click(no)
+  expect(sent).toEqual([])
+
+  clock.mockReturnValue(2500)
+  await userEvent.click(no)
+  expect(sent).toHaveLength(1)
+})
+
 test('an action that was refused is sent again by the next press', async () => {
   reply = () => refusal(502, 'factory_unreachable', 'The server did not answer.')
   renderPanel()
