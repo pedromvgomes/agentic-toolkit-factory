@@ -28,7 +28,15 @@ gets a Desktop client of its own.
 
 ## 3. The server
 
-Write `source/server/.dev.vars`, which git ignores:
+The settings go in `source/server/.dev.vars`, which git ignores. At the root of the repository, make it readable
+by you alone, because it can hold secrets:
+
+```sh
+touch source/server/.dev.vars
+chmod 600 source/server/.dev.vars
+```
+
+Then write in it:
 
 ```sh
 APP_GOOGLE_CLIENT_IDS=<client ID>

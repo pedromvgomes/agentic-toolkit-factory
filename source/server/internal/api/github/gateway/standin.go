@@ -11,12 +11,6 @@ import (
 	"time"
 )
 
-// appPermissions holds the furthest access the Factory App has of each of its permissions.
-var appPermissions = Permissions{
-	Issues: WriteAccess, Contents: WriteAccess, PullRequests: WriteAccess,
-	Checks: ReadAccess, Statuses: ReadAccess, Actions: ReadAccess, Metadata: ReadAccess,
-}
-
 // StandIn is a Reader and an App of memory. What is written to it is what it reads.
 type StandIn struct {
 	mu           sync.Mutex
@@ -158,23 +152,19 @@ func (s *StandIn) UpdateIssue(_ context.Context, repository string, number int, 
 	if err != nil {
 		return err
 	}
+	if err := update.check(); err != nil {
+		return err
+	}
 	if update.Title != nil {
-		if strings.TrimSpace(*update.Title) == "" {
-			return fmt.Errorf("blank title: %w", ErrInvalid)
-		}
 		issue.Title = *update.Title
 	}
 	if update.Body != nil {
 		issue.Body = *update.Body
 	}
 	if update.State != nil {
-		switch *update.State {
-		case Open:
-			issue.State, issue.StateReason = Open, ""
-		case Closed:
-			issue.State, issue.StateReason = Closed, cmp.Or(update.StateReason, Completed)
-		default:
-			return fmt.Errorf("state %q: %w", *update.State, ErrInvalid)
+		issue.State, issue.StateReason = *update.State, ""
+		if issue.State == Closed {
+			issue.StateReason = cmp.Or(update.StateReason, Completed)
 		}
 	}
 	h.issues[number] = issue
@@ -183,12 +173,8 @@ func (s *StandIn) UpdateIssue(_ context.Context, repository string, number int, 
 
 // AddLabels implements App.
 func (s *StandIn) AddLabels(_ context.Context, repository string, number int, labels ...string) error {
-	for _, label := range labels {
-		// GitHub takes a label's name in any case, and without the space around it.
-		name := strings.TrimSpace(label)
-		if strings.EqualFold(name, QueuedLabel) || strings.EqualFold(name, FeatureQueuedLabel) {
-			return ErrQueuingLabel
-		}
+	if err := checkLabels(labels); err != nil {
+		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -217,6 +203,13 @@ func (s *StandIn) Queue(_ context.Context, repository string, number int) error 
 	return s.label(repository, number, QueuedLabel)
 }
 
+// QueueFeature implements App.
+func (s *StandIn) QueueFeature(_ context.Context, repository string, number int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.label(repository, number, FeatureQueuedLabel)
+}
+
 // Token implements App.
 func (s *StandIn) Token(_ context.Context, repository string, permissions Permissions) (Token, error) {
 	s.mu.Lock()
@@ -224,15 +217,8 @@ func (s *StandIn) Token(_ context.Context, repository string, permissions Permis
 	if _, err := s.repository(repository); err != nil {
 		return Token{}, err
 	}
-	// GitHub gives a token that names no permission all of the App's.
-	if len(permissions) == 0 {
-		return Token{}, fmt.Errorf("no permission: %w", ErrInvalid)
-	}
-	for permission, access := range permissions {
-		furthest, has := appPermissions[permission]
-		if !has || access != ReadAccess && access != furthest {
-			return Token{}, fmt.Errorf("permission %s: %s: %w", permission, access, ErrInvalid)
-		}
+	if err := permissions.check(); err != nil {
+		return Token{}, err
 	}
 	s.tokens++
 	return Token{Value: fmt.Sprintf("token-%d", s.tokens), ExpiresAt: time.Now().UTC().Add(time.Hour)}, nil

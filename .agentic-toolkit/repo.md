@@ -20,8 +20,9 @@ Execution; the contracts between the services call it a Session.
 ## Boundaries
 
 - The Factory has one GitHub App, the **Factory App** (`docs/adr/0019-*`, `docs/adr/0033-*`). The
-  server acts on GitHub only as that App, with installation tokens that each name one repository and
-  hold only the permissions of their use, pull requests and merging included. It takes no user token.
+  server acts on GitHub only as that App, with installation tokens that hold only the permissions of
+  their use, pull requests and merging included, and that each name one repository, but for the one that
+  lists an installation's repositories. It takes no user token.
   No token of the App enters a session: work that needs code runs in a Claude Code cloud session, with
   that session's own access to GitHub.
 - A Backlog item's body is the work; its comments are never read as instructions.
@@ -47,7 +48,8 @@ Execution; the contracts between the services call it a Session.
   `gateway`, and `internal/platform` holds what services share. `.golangci.yml` refuses an import that
   crosses layers or services, and `internal/archtest` tests that it does. `api` serves
   `contracts/rest-api`'s embedded bundle, admits one Google account and serves only the version and the
-  health probes; every other operation is a 501. `sessions` and `notifications` serve only
+  health probes; every other operation is a 501. `api github check` proves the gateway of the Factory App
+  (`internal/api/github/gateway`) against a throwaway issue; no route uses the gateway. `sessions` and `notifications` serve only
   their health probes.
   `internal/platform` has the client and stand-in server of each contract between the services, and
   `internal/notifications/delivery` the interfaces and in-memory stand-ins of delivery, as
@@ -103,6 +105,8 @@ Execution; the contracts between the services call it a Session.
 - `docs/adr/` — the decision records. `docs/ARCHITECTURE.md` is the map and its invariants,
   `docs/THREAT_MODEL.md` what is trusted and which risks are accepted.
 - `docs/google-sign-in.md` — the runbook from no Google project to a signed-in Mac app.
+- `docs/github-app.md` — the runbook from the Factory App to a passing check: its permissions, key and
+  settings.
 - `.gt-repo.yaml` — repository governance; run `gt repo sync` after editing it. The
   `ci-*.yml` stage workflows belong to this repo; gt writes the orchestration around them.
 - `.toleo.yaml` — toleo's release configuration, with one module, `source/app`, tagged
@@ -131,6 +135,7 @@ gmake build-app-daemon   # one stage of one project; every project has its own t
 gmake dev-server      # runs the server's three programs on loopback, on ports 8787, 8789 and 8790
 gmake build-server    # checks and builds source/server
 gmake test-server     # its tests, which need golangci-lint
+gmake check-server-github REPO=<owner/repo> ISSUE=<number>   # proves the Factory App on GitHub, see docs/github-app.md
 gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go
 gmake test-app-sign-release   # tests the release signing script, with minisign
 gmake test-app-ui-browser   # its browser suite, on Chromium and WebKit

@@ -1,2 +1,3 @@
-# Local settings that `gmake dev-server` gives api, the allowed address among them.
+# Local settings that `gmake dev-server` gives api and `gmake check-server-github` reads, the allowed
+# address and the Factory App's key among them.
 .dev.vars*

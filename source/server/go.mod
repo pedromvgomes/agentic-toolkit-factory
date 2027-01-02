@@ -11,6 +11,7 @@ require (
 	go.vipengele.org/cli/spec v0.4.5
 	go.vipengele.org/commons v0.8.0
 	go.vipengele.org/config v0.2.4
+	go.vipengele.org/github v0.2.0
 	go.vipengele.org/httpserver v0.4.1
 	go.vipengele.org/httpserver/openapi v0.2.0
 )
@@ -27,6 +28,8 @@ require (
 	github.com/spf13/pflag v1.1.0 // indirect
 	go.vipengele.org/cli/state v0.1.4 // indirect
 	go.vipengele.org/host v0.2.0 // indirect
+	go.vipengele.org/httpclient v0.5.0 // indirect
+	go.vipengele.org/resilience v0.3.4 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	golang.org/x/mod v0.44.0 // indirect

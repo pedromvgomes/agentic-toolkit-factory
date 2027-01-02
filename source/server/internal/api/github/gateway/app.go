@@ -2,12 +2,15 @@ package gateway
 
 import (
 	"context"
+	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/platform/contractclient"
 )
 
-// The labels that queue work. Adding them is not adding labels: see Queue.
+// The labels that queue work. Adding them is not adding labels: see Queue and QueueFeature.
 const (
 	QueuedLabel        = "agtk:queued"
 	FeatureQueuedLabel = "agtk:feature-queued"
@@ -36,6 +39,29 @@ type IssueUpdate struct {
 	StateReason StateReason
 }
 
+// check refuses an update that GitHub would not make.
+func (u IssueUpdate) check() error {
+	if u.Title != nil && strings.TrimSpace(*u.Title) == "" {
+		return fmt.Errorf("blank title: %w", ErrInvalid)
+	}
+	if u.State != nil && *u.State != Open && *u.State != Closed {
+		return fmt.Errorf("state %q: %w", *u.State, ErrInvalid)
+	}
+	return nil
+}
+
+// checkLabels refuses labels when one of them queues work. GitHub takes a label's name in any case, and
+// without the space around it.
+func checkLabels(labels []string) error {
+	if slices.ContainsFunc(labels, func(label string) bool {
+		name := strings.TrimSpace(label)
+		return strings.EqualFold(name, QueuedLabel) || strings.EqualFold(name, FeatureQueuedLabel)
+	}) {
+		return ErrQueuingLabel
+	}
+	return nil
+}
+
 // Permission is a permission of the Factory App, as GitHub names it.
 type Permission string
 
@@ -47,6 +73,7 @@ const (
 	Checks       Permission = "checks"
 	Statuses     Permission = "statuses"
 	Actions      Permission = "actions"
+	Workflows    Permission = "workflows"
 	Metadata     Permission = "metadata"
 )
 
@@ -62,6 +89,27 @@ const (
 // Permissions are the permissions of a token.
 type Permissions map[Permission]Access
 
+// appPermissions holds the furthest access the Factory App has of each of its permissions.
+var appPermissions = Permissions{
+	Issues: WriteAccess, Contents: WriteAccess, PullRequests: WriteAccess, Workflows: WriteAccess,
+	Checks: ReadAccess, Statuses: ReadAccess, Actions: ReadAccess, Metadata: ReadAccess,
+}
+
+// check refuses permissions that a token of the Factory App cannot be limited to.
+func (p Permissions) check() error {
+	// GitHub gives a token that names no permission all of the App's.
+	if len(p) == 0 {
+		return fmt.Errorf("no permission: %w", ErrInvalid)
+	}
+	for permission, access := range p {
+		furthest, has := appPermissions[permission]
+		if !has || access != ReadAccess && access != furthest {
+			return fmt.Errorf("permission %s: %s: %w", permission, access, ErrInvalid)
+		}
+	}
+	return nil
+}
+
 // Token is an installation token.
 type Token struct {
 	Value     string
@@ -72,7 +120,7 @@ type Token struct {
 // of this package.
 type App interface {
 	// ListRepositories returns the repositories that the installations of allowed owners reach, ordered
-	// by their names in lower case.
+	// by their names in lower case. A suspended installation contributes none.
 	ListRepositories(ctx context.Context) ([]Repository, error)
 	// ReadIssue returns one issue, or ErrNotFound.
 	ReadIssue(ctx context.Context, repository string, number int) (Read[Issue], error)
@@ -89,6 +137,8 @@ type App interface {
 	// as the one who queued it before and nobody has edited its body since that queuing, so a queue label
 	// that any person's account applied never leads to a release. An item edited since stays blocked.
 	Queue(ctx context.Context, repository string, number int) error
+	// QueueFeature puts FeatureQueuedLabel on a Feature, as Queue puts QueuedLabel on an item.
+	QueueFeature(ctx context.Context, repository string, number int) error
 	// Token returns an installation token for the one repository with just permissions. None, or one that
 	// the App does not have, is ErrInvalid.
 	Token(ctx context.Context, repository string, permissions Permissions) (Token, error)

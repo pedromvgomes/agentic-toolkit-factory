@@ -397,7 +397,23 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 
 # ---- source/server ------------------------------------------------------------------------------
 
-.PHONY: dev-server
+.PHONY: dev-server check-server-github
+
+# Reads .dev.vars of the current folder into the environment: its KEY=VALUE lines are read as text,
+# never run. A refused line is named by its number alone: it can hold a secret, which bash's own error
+# would print.
+define read_dev_vars
+if [ -f .dev.vars ]; then
+    n=0
+    while IFS= read -r line || [ -n "$$line" ]; do
+      n=$$((n + 1))
+      case "$$line" in
+        '' | '#'*) ;;
+        *) export "$$line" 2>/dev/null || { echo "::error::line $$n of source/server/.dev.vars is not KEY=VALUE" >&2; exit 1; } ;;
+      esac
+    done <.dev.vars
+  fi
+endef
 
 # The programs are built first, so that each process this shell holds is the program itself. They end
 # together: when one ends, or make is stopped, the trap ends the others. source/server/.dev.vars holds
@@ -409,11 +425,7 @@ dev-server: ## Run the programs of source/server on localhost
 	trap 'kill $$pids 2>/dev/null || true; rm -rf "$$bin"' EXIT
 	go build -o "$$bin/" ./cmd/...
 	(
-	  if [ -f .dev.vars ]; then
-	    while IFS= read -r line || [ -n "$$line" ]; do
-	      case "$$line" in '' | '#'*) ;; *) export "$$line" ;; esac
-	    done <.dev.vars
-	  fi
+	  $(read_dev_vars)
 	  exec "$$bin/api" serve
 	) &
 	pids=$$!
@@ -427,7 +439,20 @@ dev-server: ## Run the programs of source/server on localhost
 	  sleep 1
 	done
 
-# ---- contracts ----------------------------------------------------------------------------------
+# REPO and ISSUE name a throwaway issue. The program is built first, so that the settings of
+# source/server/.dev.vars reach only it, and into the Go cache, where each run replaces it.
+check-server-github: ## Prove the Factory App on GitHub: REPO=<owner/repo> ISSUE=<number>
+	repo="$${REPO:?set REPO=<owner/repo>}"
+	issue="$${ISSUE:?set ISSUE=<number>}"
+	cd source/server
+	bin="$$(go env GOCACHE)/agtk-factory-check"
+	go build -o "$$bin/" ./cmd/api
+	(
+	  $(read_dev_vars)
+	  exec "$$bin/api" github check --repo "$$repo" --issue "$$issue"
+	)
+
+# ---- contracts ---------------------------------------------------------------------------------
 
 .PHONY: install-rest-api test-rest-api install-sessions-api test-sessions-api
 .PHONY: install-notifications-api test-notifications-api install-session-tools test-session-tools

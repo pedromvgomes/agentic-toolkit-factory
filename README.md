@@ -23,7 +23,7 @@ Most of the design below is not built. The repository holds:
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`contracts/conversation`](contracts/conversation/README.md) | the JSON Schemas of the messages between the apps and `sessions`. Nothing serves or reads them |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data or [signs in with Google](docs/google-sign-in.md) to the server: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
-| [`source/server`](source/server) | the server's skeleton: one Go module with the programs `api`, `sessions` and `notifications`. `api` admits one Google account and serves only its version and health probes, and the other two serve only their health probes. The clients and stand-in servers of the contracts between the services, and the interfaces `notifications` delivers through with their in-memory stand-ins, are used by no program. Nothing stores data, and nothing releases or deploys the server |
+| [`source/server`](source/server) | the server's skeleton: one Go module with the programs `api`, `sessions` and `notifications`. `api` admits one Google account and serves only its version and health probes, and its `github check` command [proves the Factory App](docs/github-app.md) against a test issue; no route reaches GitHub. The other two serve only their health probes. The clients and stand-in servers of the contracts between the services, and the interfaces `notifications` delivers through with their in-memory stand-ins, are used by no program. Nothing stores data, and nothing releases or deploys the server |
 | [`source/brand`](source/brand/README.md) | the icon |
 
 The server does none of the Factory's work, and there is no MCP
@@ -120,9 +120,10 @@ an open pull request. Merging is the maintainer's, in the app or on GitHub.
   the app. A session writes to GitHub as the maintainer's own account, so the proof of a queuing is that
   GitHub names the Factory App as the one who queued. Each covered repository has an automatic pick-up
   switch, off unless switched on, and nothing picks work up on its own.
-- **The server acts on GitHub only as the Factory App**, with tokens that each name one repository and
-  hold only the permissions of their use, pull requests and merging included. The maintainer chooses the
-  covered repositories in the app, and the App's installations are only the candidates.
+- **The server acts on GitHub only as the Factory App**, with tokens that hold only the permissions of
+  their use, pull requests and merging included, and that each name one repository, but for the one that
+  lists an installation's repositories. The maintainer chooses the covered repositories in the app, and
+  the App's installations are only the candidates.
 - **The internal routes rely on the cluster's mesh** to know who is calling. The services check no
   credential of their own there.
 - **A skill's rules are followed by a model, not enforced.** A cloud session is less isolated than a
@@ -156,10 +157,11 @@ The records are in [`docs/adr/`](docs/adr/). These hold for the design above:
 - [ADR 0030](docs/adr/0030-the-services-run-as-containers-on-k3s.md): the services run as containers on k3s.
 - [ADR 0031](docs/adr/0031-sessions-are-claude-code-cloud-sessions.md): sessions are Claude Code cloud sessions. It replaces ADRs 0002, 0006 and 0014.
 - [ADR 0032](docs/adr/0032-records-are-kept-45-days-in-postgresql.md): records are kept 45 days in PostgreSQL. It replaces ADR 0008.
-- [ADR 0033](docs/adr/0033-the-server-acts-on-github-only-as-the-factory-app.md): the server acts on GitHub only as the Factory App.
+- [ADR 0033](docs/adr/0033-the-server-acts-on-github-only-as-the-factory-app.md): the server acts on GitHub only as the Factory App. Amended by ADR 0037: the token that lists repositories is over the whole installation.
 - [ADR 0034](docs/adr/0034-covered-repositories-are-chosen-in-the-app.md): covered repositories are chosen in the app.
 - [ADR 0035](docs/adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md): the apps hold two WebSockets, and `notifications` delivers what they are told. Amended by ADR 0036: the conversation sends what is open on connecting, and files on request.
 - [ADR 0036](docs/adr/0036-one-connection-per-app-carries-every-sessions-conversation.md): one connection per app carries every session's conversation.
+- [ADR 0037](docs/adr/0037-listing-an-installations-repositories-takes-a-token-over-all-of-it.md): listing an installation's repositories takes a token over all of it.
 
 [ADR 0001](docs/adr/0001-model-sessions-are-launched-through-agentic-driver.md), on agentic-driver, is about
 sessions started on a machine of one's own and has no part in cloud sessions.
@@ -184,7 +186,8 @@ is held to but for the browser suite, the release build, which builds and smoke 
 `toleo check`. [The Mac app's README](source/app/README.md) says what building the app needs.
 `gmake dev-server` runs the server's three programs, `api`, `sessions` and `notifications`, on loopback, on ports 8787, 8789 and 8790, and
 `gmake build-server` checks and builds the module. [The sign-in runbook](docs/google-sign-in.md) says how
-to sign the Mac app in to `api` there.
+to sign the Mac app in to `api` there, and [the Factory App runbook](docs/github-app.md) how to set the
+App's secrets there and check them.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, which answers the
 [REST API contract](contracts/rest-api/README.md) on `127.0.0.1`: with mock data as `serve --mock`, and
 otherwise from the server, as the Google account that [signed in](docs/google-sign-in.md). The app starts it
