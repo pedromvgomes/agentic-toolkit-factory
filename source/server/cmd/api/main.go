@@ -9,5 +9,7 @@ import (
 )
 
 func main() {
-	os.Exit(serve.App("agtk-factory-api", 8787, api.Server).Execute())
+	app := serve.App("agtk-factory-api", 8787, api.Server)
+	app.Add(githubCommand())
+	os.Exit(app.Execute())
 }
