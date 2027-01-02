@@ -35,7 +35,15 @@ export function Activity({
   }
   // A server newer than the app lists kinds that the app has no words for.
   const known = events.filter((event) => Object.hasOwn(kinds, event.kind))
-  if (known.length === 0) return <p className="panel-row panel-quiet">Nothing recent.</p>
+  const unreachable = failed && <p className="panel-row panel-quiet">The Factory cannot be reached.</p>
+  if (known.length === 0) {
+    return (
+      <>
+        {unreachable}
+        <p className="panel-row panel-quiet">Nothing recent.</p>
+      </>
+    )
+  }
   const now = new Date()
   const open = (url: string) => void attempt(() => openGitHub(url, () => void queryClient.invalidateQueries()))
 
@@ -44,6 +52,7 @@ export function Activity({
       <Typography variant="body-sm" role="alert" className="panel-failure">
         {failure}
       </Typography>
+      {unreachable}
       <ul className="panel-list">
         {known.map((event) => (
           <Row key={event.id} event={event} now={now} onReference={open} />

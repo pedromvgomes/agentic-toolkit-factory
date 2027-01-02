@@ -1021,6 +1021,23 @@ test('a failed read of the events shows in Activity and leaves the line at the f
   expect(screen.getByText(/^Up to date, /)).toBeDefined()
 })
 
+test.each([
+  { list: 'the rows', events: [stopped(5)], kept: 'Work 5' },
+  { list: 'an empty list', events: [], kept: 'Nothing recent.' },
+])('a failed later read of the events says so above $list, which stays', async ({ events, kept }) => {
+  answers.events = { events }
+  const { body } = await showActivity()
+  expect(await within(body).findByText(kept, { exact: false })).toBeDefined()
+  answers.events = json({}, 500)
+
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+
+  const failure = await within(body).findByText('The Factory cannot be reached.')
+  const read = within(body).getByText(kept, { exact: false })
+  expect(failure.compareDocumentPosition(read) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getByText(/^Up to date, /)).toBeDefined()
+})
+
 test('a showing of the panel reads the events again', async () => {
   const { body } = await showActivity()
   expect(await within(body).findByText('Nothing recent.')).toBeDefined()
