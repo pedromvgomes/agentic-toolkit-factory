@@ -88,11 +88,12 @@ a settled question.
 
 ## What is untrusted
 
-A model writes the file and the Markdown. An app draws a picture as an image and never puts it into a
-page as markup. Markdown follows the rules of `Markdown` in `contracts/sessions-api`: a client that
-renders it loads no remote content from it, renders no raw HTML, and opens only its http and https
-links, each only when the person follows it. Where it leaves an image out, it shows a link to it with
-the image's alternative text.
+A model writes the file and the Markdown. An app draws a picture as an image and never puts it into
+a page as markup, and it loads no remote content the picture refers to and runs no script in it.
+Markdown follows the rules of `Markdown` in `contracts/sessions-api`: a client that renders it loads
+no remote content from it, renders no raw HTML, and opens only its http and https links, each only
+when the person follows it. Where it leaves an image out, it shows a link to it with the image's
+alternative text.
 
 ## What the schemas cannot check
 
