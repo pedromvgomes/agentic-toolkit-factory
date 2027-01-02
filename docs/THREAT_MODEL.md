@@ -6,8 +6,8 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 ## What this is and where it runs
 
-The repository holds the server's skeleton (`source/server`), four Go programs, `api`,
-`github-sync`, `sessions` and `notifications`, that nothing releases or deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+The repository holds the server's skeleton (`source/server`), three Go programs, `api`,
+`sessions` and `notifications`, that nothing releases or deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
 (`source/app/shell`) and the script
 that installs it (`source/app/install.sh`) and the one that signs its releases
 (`source/app/sign_release.sh`); the REST API
@@ -16,7 +16,7 @@ between the server's services (`contracts/sessions-api`, `contracts/notification
 session's `ask` and `finish` (`contracts/session-tools`); and the Factory's icon (`source/brand`).
 
 Outside `spikes/`, which holds throwaway experiments, five things listen on a network: the daemon; while a
-developer runs `gmake dev-server`, the server's programs on `127.0.0.1` and `[::1]`, on ports 8787 to 8790; while a
+developer runs `gmake dev-server`, the server's programs on `127.0.0.1` and `[::1]`, on ports 8787, 8789 and 8790; while a
 developer runs `gmake dev-app-ui`, Vite's development server on `localhost`, which serves the files of that
 project and of `source/brand`; while the browser suite (`gmake test-app-ui-browser`) runs there, on a
 developer's machine or in CI, Vite's preview server on `127.0.0.1:4173`, which serves the built page from
@@ -27,8 +27,7 @@ of `127.0.0.1` and without a credential (`source/app/ui/e2e/daemon.ts`).
 
 The server is designed as three services, `api`, `sessions` and `notifications`, in containers on k3s on
 the maintainer's own servers ([ADR 0029](adr/0029-the-server-is-three-services.md),
-[ADR 0030](adr/0030-the-services-run-as-containers-on-k3s.md)). That is not built, and
-`github-sync`, which the design drops, is still in the tree. Which routes the
+[ADR 0030](adr/0030-the-services-run-as-containers-on-k3s.md)). That is not built. Which routes the
 cluster's ingress and mesh let through is configuration of `vipengele/infra`, and deploying is
 [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s to settle.
 
@@ -152,7 +151,7 @@ The server in `source/server` serves no data but its version:
 - `GET /api/v1/version` answers the version and commit the program was built as, `dev` for both when it is
   not a release build, and every other operation that needs a sign-in answers 501. The callback is open and
   answers 501. `/livez` and `/readyz` are open as the exception above says.
-- `github-sync`, `sessions` and `notifications` answer their probes and every other request with 404
+- `sessions` and `notifications` answer their probes and every other request with 404
   (`internal/platform/closed`).
 - Every program refuses a request that carries an `Origin`, and one whose `Host` is neither `localhost` nor
   an IP address, by `go.vipengele.org/httpserver`. `api` also serves the host name of `APP_ALLOWED_HOST`.

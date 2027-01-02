@@ -11,8 +11,9 @@ independent projects: the server, the Mac app's daemon, web UI, shell, install s
 signing script, the API contract, the schemas of a session's tools and the icon. They meet in files, not in
 imports, but for the daemon and the server, which import the Go packages that embed the contracts, and the web
 UI, which imports the palette and a drawing of the icon and holds types generated from the contract. The
-server in `source/server` is a skeleton of four Go programs that does none of the Factory's work, and
-[the server as designed](#the-server-as-designed) is three services that differ from them. The web UI
+server in `source/server` is a skeleton of three Go programs, the three services of
+[the server as designed](#the-server-as-designed), that does none of the Factory's work: what they are
+designed to do is not built. The web UI
 reads its data and sends its actions through the daemon, which answers from mock data, or signs the
 maintainer in with Google and forwards to the server.
 
@@ -23,9 +24,8 @@ dropped: nothing of it is built or planned.
 
 | Path | Purpose | Depends on |
 |---|---|---|
-| `source/server` | The server, one Go module. `cmd/api`, `cmd/github-sync`, `cmd/sessions` and `cmd/notifications` are its programs, each with a `serve` command. `.golangci.yml` holds its import rules, and `internal/archtest` tests them | the packages below |
+| `source/server` | The server, one Go module. `cmd/api`, `cmd/sessions` and `cmd/notifications` are its programs, each with a `serve` command. `.golangci.yml` holds its import rules, and `internal/archtest` tests them | the packages below |
 | `source/server/internal/api` | The `api` service. `server.go` builds the server of the whole contract, where an operation no controller serves is a 501, `auth.go` admits one Google account, and `version/controller` serves the version. `github/gateway`, `queuing/gateway` and `repositories/repository` hold the interfaces of what reaches GitHub, what checks a queued item and what keeps the covered repositories, each with an in-memory stand-in, which no program uses | `internal/platform/contractclient`; `contracts/rest-api`, through a `replace` in `go.mod`; `github.com/coreos/go-oidc/v3`; `go.vipengele.org/cli/core`, `commons`, `config`, `httpserver` and `httpserver/openapi` |
-| `source/server/internal/githubsync` | `github-sync`, which is dropped from [the design](#the-server-as-designed) and is still in the tree. It answers its health probes only | `internal/platform/closed` |
 | `source/server/internal/sessions` | The `sessions` service, which [the design](#the-server-as-designed) has queue and run sessions. It answers its health probes only. `queue/repository`, `queue/gateway` and `queue/service` hold the interfaces of what keeps sessions, what launches their runs and what starts and cancels them, each with an in-memory stand-in, which no program uses | `internal/platform/closed`, `internal/platform/sessionsapi`, `internal/platform/notificationsapi`, `internal/platform/contractclient` |
 | `source/server/internal/notifications` | The `notifications` service. It answers its health probes only. `delivery/repository` and `delivery/gateway` hold the interfaces of what keeps notifications and what pushes them to phones, each with an in-memory stand-in, which no program uses | `internal/platform/closed`, `internal/platform/notificationsapi` |
 | `source/server/internal/platform` | What services share: `serve`, the `serve` command, its listening and its logger, `closed`, the server of a service with no operation, and `sessionsapi` and `notificationsapi`, the client and the in-memory stand-in server of each contract between the services, over `contractclient` | no service; `contracts/sessions-api` and `contracts/notifications-api`, through a `replace` in `go.mod`; `go.vipengele.org/cli`, `commons`, `config` and `httpserver` |
@@ -52,9 +52,6 @@ the Go module with a PostgreSQL database of its own, running as containers on k3
 | `api` | Reads and writes GitHub, takes its webhooks, decides what may run | The covered repositories and their settings | The apps, GitHub's webhooks |
 | `sessions` | The queue, how many run at once, starting and stopping cloud sessions, the conversation, results | Everything about a session | The apps, the sessions' hooks, the MCP connector |
 | `notifications` | Delivers the change signal and the push | Phones, notification kinds, quiet hours, what was sent | The apps |
-
-`github-sync` is not one of them: it exists only for a limit of Cloudflare Workers, and its program,
-package, import rules and place in `dev-server` are still in the tree.
 
 - **Calls go one way.** `api` calls `sessions`. `api` and `sessions` call `notifications`, which calls
   neither. There is no event broker, and the services share no database.
@@ -155,8 +152,8 @@ The web UI:
 
 ## Boundaries
 
-- **The server** is reached over HTTP. `gmake dev-server` builds its four programs and runs them on
-  `127.0.0.1` and `[::1]`, `api` on port 8787, `github-sync` on 8788, `sessions` on 8789 and `notifications` on 8790, with
+- **The server** is reached over HTTP. `gmake dev-server` builds its three programs and runs them on
+  `127.0.0.1` and `[::1]`, `api` on port 8787, `sessions` on 8789 and `notifications` on 8790, with
   `source/server/.dev.vars` given to `api`. `APP_LISTEN` names other addresses. The only other service the
   server calls is Google, whose signing keys `api` fetches. Nothing deploys it: it is to run on k3s
   ([ADR 0030](adr/0030-the-services-run-as-containers-on-k3s.md)), how it is deployed is
