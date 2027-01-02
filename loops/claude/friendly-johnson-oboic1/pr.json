@@ -1999,7 +1999,13 @@
     }
   ],
   "max": 5,
-  "open": null,
+  "open": {
+    "head": "bd1e561b2b0cb7d6c2064eb02d70de921c857cb4",
+    "pass": 5,
+    "review_base": null,
+    "started": "2027-01-02T11:45:59Z",
+    "step": "check"
+  },
   "origin_base": "5c0122dcf7f4d7ac3ce46542e23efa2dcb44318d",
   "phase": "pr",
   "steps": [
