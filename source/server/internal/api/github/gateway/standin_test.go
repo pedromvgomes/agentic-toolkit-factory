@@ -84,6 +84,7 @@ func TestEveryRequestIsRefusedForARepositoryThatCannotBeReached(t *testing.T) {
 			"AddLabels":    s.AddLabels(ctx, repository, number, "x"),
 			"RemoveLabels": s.RemoveLabels(ctx, repository, number, "x"),
 			"Queue":        s.Queue(ctx, repository, number),
+			"QueueFeature": s.QueueFeature(ctx, repository, number),
 		}
 	}
 	refused := func(repository string, number int, want error) {
@@ -97,8 +98,8 @@ func TestEveryRequestIsRefusedForARepositoryThatCannotBeReached(t *testing.T) {
 	refused("stranger/a", 1, ErrOwnerNotAllowed)
 	refused("owner/c", 1, ErrNotInstalled)
 	refused("owner/a", 9, ErrNotFound)
-	s.Fail(ErrInstallationRevoked)
-	refused("owner/a", 1, ErrInstallationRevoked)
+	s.Fail(ErrInstallationSuspended)
+	refused("owner/a", 1, ErrInstallationSuspended)
 	reset := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
 	s.Fail(&RateLimitError{Reset: reset})
 	var limited *RateLimitError
@@ -128,10 +129,14 @@ func TestOnlyQueueQueues(t *testing.T) {
 		}
 	}
 	labels("kept", QueuedLabel)
+	if err := s.QueueFeature(t.Context(), "owner/a", 1); err != nil {
+		t.Fatal(err)
+	}
+	labels("kept", QueuedLabel, FeatureQueuedLabel)
 	if err := s.RemoveLabels(t.Context(), "owner/a", 1, "KEPT", "absent"); err != nil {
 		t.Fatal(err)
 	}
-	labels(QueuedLabel)
+	labels(QueuedLabel, FeatureQueuedLabel)
 }
 
 func TestAnIssueIsUpdatedAsGitHubWould(t *testing.T) {

@@ -13,10 +13,11 @@ import (
 const (
 	// ErrOwnerNotAllowed refuses a repository of an owner that the server does not act for.
 	ErrOwnerNotAllowed = contractclient.Code("owner_not_allowed")
-	// ErrNotInstalled refuses a repository that the Factory App is not installed on.
+	// ErrNotInstalled refuses a repository that the Factory App is not installed on. GitHub answers the
+	// same for one whose installation is revoked.
 	ErrNotInstalled = contractclient.Code("repository_not_installed")
-	// ErrInstallationRevoked refuses a repository whose installation is revoked or suspended.
-	ErrInstallationRevoked = contractclient.Code("installation_revoked")
+	// ErrInstallationSuspended refuses a repository whose installation is suspended.
+	ErrInstallationSuspended = contractclient.Code("installation_suspended")
 	// ErrNotFound refuses an issue or pull request that the repository does not have.
 	ErrNotFound = contractclient.Code("not_found")
 )
