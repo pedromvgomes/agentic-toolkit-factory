@@ -50,14 +50,13 @@ Then add to it:
 
 ```sh
 APP_GITHUB_APP_ID=<client ID>
-APP_GITHUB_PRIVATE_KEY=<the PEM file as base64, on one line>
 APP_GITHUB_ALLOWED_OWNERS=<account>,<account>
 ```
 
-This prints the key's value:
+Then, from the repository root, append the key, as base64 on one line. The command prints nothing:
 
 ```sh
-base64 < <key file>.pem | tr -d '\n'
+printf '\nAPP_GITHUB_PRIVATE_KEY=%s\n' "$(base64 < <key file>.pem | tr -d '\n')" >> source/server/.dev.vars
 ```
 
 The values take no quotes. `APP_GITHUB_ALLOWED_OWNERS` names the accounts the App acts for, separated by
