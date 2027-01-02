@@ -68,6 +68,18 @@ func TestANotificationIsDeliveredOnceUnderItsID(t *testing.T) {
 	}
 }
 
+func TestANotificationOfNoKindIsAccepted(t *testing.T) {
+	standIn, client := serve(t)
+	unkinded := question
+	unkinded.Kind = ""
+	if err := client.Send(t.Context(), id, unkinded); err != nil {
+		t.Fatal(err)
+	}
+	if got := standIn.Unsettled(); got[id] != unkinded {
+		t.Errorf("Unsettled = %v", got)
+	}
+}
+
 func TestASignalIsCounted(t *testing.T) {
 	standIn, client := serve(t)
 	if err := client.Signal(t.Context()); err != nil {

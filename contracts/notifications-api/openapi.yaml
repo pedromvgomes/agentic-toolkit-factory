@@ -234,12 +234,14 @@ components:
     Notification:
       type: object
       description: What the apps show, and what opening it shows.
-      required: [kind, typeLabel, title, itemId]
+      required: [typeLabel, title, itemId]
       additionalProperties: false
       properties:
         kind:
           type: string
-          description: The kind the maintainer turns on or off, as contracts/rest-api names it.
+          description: >-
+            The kind the maintainer turns on or off, as contracts/rest-api names it. Absent for an
+            inbox item of no kind, which always notifies.
           enum: [session_questions, stopped_items, pull_requests, ready_to_merge]
         typeLabel:
           type: string

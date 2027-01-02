@@ -13,7 +13,8 @@ import (
 // ErrIDConflict refuses a notification sent under an id that holds other content.
 const ErrIDConflict = contractclient.Code("id_conflict")
 
-// Kind is the kind of notification that the maintainer turns on or off.
+// Kind is the kind of notification that the maintainer turns on or off. The empty Kind is that of an
+// inbox item of no kind, which always notifies.
 type Kind string
 
 // The kinds of notification.
@@ -26,7 +27,7 @@ const (
 
 // Notification is what the apps show, and what opening it shows.
 type Notification struct {
-	Kind      Kind   `json:"kind"`
+	Kind      Kind   `json:"kind,omitempty"`
 	TypeLabel string `json:"typeLabel"`
 	Title     string `json:"title"`
 	ItemID    string `json:"itemId"`
