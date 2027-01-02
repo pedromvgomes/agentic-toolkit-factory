@@ -126,7 +126,7 @@ export function Floor({ host, state, choose }: ScreenProps) {
                     </Typography>
                   </div>
                 )}
-                {data.items.length === 0 ? (
+                {data.items.length === 0 && !station ? (
                   <NothingWaiting summary={summary.data} />
                 ) : (
                   <NeedsList

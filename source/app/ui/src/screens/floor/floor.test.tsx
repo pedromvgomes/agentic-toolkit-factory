@@ -686,3 +686,18 @@ test('a station filters the list to what waits there, until it is pressed again'
   expect(titles()).toHaveLength(2)
   expect(document.activeElement).toBe(await station('Review'))
 })
+
+test('with nothing waiting, a picked station says so, and "Show every station" goes back', async () => {
+  renderFloor({ answers: { inbox: () => json(inbox({ items: [] })) } })
+  const review = () => main().findByRole('button', { name: 'Filter by Review' })
+  const nothing = { name: 'The line is running without you' }
+
+  await main().findByRole('region', nothing)
+  await userEvent.click(await review())
+  expect(main().getByText('Nothing in Review needs you.')).toBeTruthy()
+  expect(main().queryByRole('region', nothing)).toBeNull()
+
+  await userEvent.click(main().getByRole('button', { name: 'Show every station' }))
+  expect(main().getByRole('region', nothing)).toBeTruthy()
+  expect(document.activeElement).toBe(await review())
+})
