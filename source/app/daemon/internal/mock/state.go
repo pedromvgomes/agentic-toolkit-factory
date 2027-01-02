@@ -316,6 +316,7 @@ func (m *Mock) seed(ctx context.Context, written *openapi.Cases) error {
 		handlers["getInbox"] = m.answerInbox
 		handlers["getSummary"] = changed(written, m.reaching(m.narrowStations))
 		handlers["listExecutions"] = changed(written, m.filterExecutions)
+		handlers["listEvents"] = changed(written, m.filterEvents)
 		handlers["listRepositories"] = m.uncoveredWhileReachable(changed(written, m.reaching(m.countRepositories)))
 		for _, operation := range []string{"getBacklog", "listDeferredFindings", "listPullRequests"} {
 			handlers[operation] = changed(written, m.replaceElsewhere)
@@ -548,6 +549,50 @@ func (m *Mock) filterExecutions(req *openapi.Request[any], body map[string]json.
 	}
 	var err error
 	body["executions"], err = json.Marshal(kept)
+	return err
+}
+
+// heldEntries are the ids of the cases' inbox items that the held event counts: those that arrived in
+// the quiet period, of a kind that notifies, and that still wait in the cases.
+var heldEntries = []string{"inbox-389", "inbox-467"}
+
+// filterEvents keeps the events of body that are of the repositories asked for, and has a held event
+// count the entries of those alone, dropping one that counts none. No repository asked for keeps
+// every event as the case has it. The events do not follow what changes in memory.
+func (m *Mock) filterEvents(req *openapi.Request[any], body map[string]json.RawMessage) error {
+	chosen := chosenIn(req)
+	if len(chosen) == 0 {
+		return nil
+	}
+	var events []map[string]any
+	if err := json.Unmarshal(body["events"], &events); err != nil {
+		return err
+	}
+	held := 0
+	for _, item := range m.seeded.items {
+		if slices.Contains(heldEntries, item.ID) && slices.Contains(chosen, any(item.Repository)) {
+			held++
+		}
+	}
+	kept := []map[string]any{}
+	for _, event := range events {
+		if event["kind"] == "held" {
+			if held > 0 {
+				event["count"] = held
+				kept = append(kept, event)
+			}
+			continue
+		}
+		repository := event["repository"]
+		if pullRequest, ok := event["pullRequest"].(map[string]any); ok {
+			repository = pullRequest["repository"]
+		}
+		if slices.Contains(chosen, repository) {
+			kept = append(kept, event)
+		}
+	}
+	var err error
+	body["events"], err = json.Marshal(kept)
 	return err
 }
 

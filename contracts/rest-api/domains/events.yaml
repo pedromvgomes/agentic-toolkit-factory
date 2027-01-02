@@ -1,0 +1,142 @@
+# The events: a record of what happened, which stays as it was however things stand now.
+
+paths:
+  list:
+    get:
+      operationId: listEvents
+      summary: What happened, newest first
+      description: >-
+        The events, the latest at first, in pages. A repository named that is not covered matches
+        nothing. The list is the server's own record, so it answers while GitHub does not.
+      x-features: [66]
+      parameters:
+        - {$ref: '../common.yaml#/parameters/Repository'}
+        - {$ref: '../common.yaml#/parameters/Cursor'}
+        - {$ref: '../common.yaml#/parameters/IfNoneMatch'}
+      responses:
+        '200':
+          description: The events.
+          headers: {ETag: {$ref: '../common.yaml#/headers/ETag'}}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events]
+                additionalProperties: false
+                properties:
+                  events:
+                    type: array
+                    items: {$ref: '#/schemas/Event'}
+                  nextCursor: {$ref: '../common.yaml#/schemas/Cursor'}
+              examples:
+                all_repositories:
+                  summary: Every covered repository.
+                  value:
+                    events:
+                      - id: event-opened-466
+                        kind: pull_request_opened
+                        at: '2026-12-14T09:23:00Z'
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 466, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/466'}
+                        title: Bump reusable lydite clearance from 2 to 4
+                      - id: event-merged-468
+                        kind: merged
+                        at: '2026-12-14T08:41:00Z'
+                        pullRequest: {repository: pedromvgomes/agentic-toolkit, number: 468, url: 'https://github.com/pedromvgomes/agentic-toolkit/pull/468'}
+                        title: Review on Claude Opus 5.6 through the opus alias
+                      - id: event-held-1214
+                        kind: held
+                        at: '2026-12-14T08:00:00Z'
+                        count: 2
+                      - id: event-stopped-plan-review-cost-2
+                        kind: stopped
+                        at: '2026-12-13T11:20:00Z'
+                        executionId: exec-plan-review-cost-2
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Report what the reviews cost
+                        reason: The session could not go on without access it does not have
+                      - id: event-stopped-plan-weekly-cost
+                        kind: stopped
+                        at: '2026-12-12T09:20:00Z'
+                        executionId: exec-plan-weekly-cost
+                        repository: pedromvgomes/agentic-toolkit
+                        title: Report what the reviews cost
+                        reason: The session was lost before it reported
+                    nextCursor: eyJwIjoyfQ
+        '304': {$ref: '../common.yaml#/responses/NotModified'}
+        '400': {$ref: '../common.yaml#/responses/BadRequest'}
+        '401': {$ref: '../common.yaml#/responses/Unauthorized'}
+        '403': {$ref: '../common.yaml#/responses/Forbidden'}
+        '408': {$ref: '../common.yaml#/responses/RequestTimeout'}
+        '415': {$ref: '../common.yaml#/responses/UnsupportedMediaType'}
+
+schemas:
+  Event:
+    description: Something that happened, shaped by its kind.
+    oneOf:
+      - $ref: '#/schemas/MergedEvent'
+      - $ref: '#/schemas/PullRequestOpenedEvent'
+      - $ref: '#/schemas/StoppedEvent'
+      - $ref: '#/schemas/HeldEvent'
+    discriminator:
+      propertyName: kind
+      mapping:
+        merged: '#/schemas/MergedEvent'
+        pull_request_opened: '#/schemas/PullRequestOpenedEvent'
+        stopped: '#/schemas/StoppedEvent'
+        held: '#/schemas/HeldEvent'
+  MergedEvent:
+    type: object
+    description: A pull request was merged.
+    required: [id, kind, at, pullRequest, title]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: merged}
+      at: {type: string, format: date-time}
+      pullRequest: {$ref: '../common.yaml#/schemas/PullRequestRef'}
+      title: {type: string, description: The pull request's title.}
+  PullRequestOpenedEvent:
+    type: object
+    description: A pull request was opened.
+    required: [id, kind, at, pullRequest, title]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: pull_request_opened}
+      at: {type: string, format: date-time}
+      pullRequest: {$ref: '../common.yaml#/schemas/PullRequestRef'}
+      title: {type: string, description: The pull request's title.}
+  StoppedEvent:
+    type: object
+    description: >-
+      An Execution ended failed, blocked or lost. One the maintainer cancelled has no event.
+    required: [id, kind, at, executionId, repository, title, reason]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: stopped}
+      at: {type: string, format: date-time}
+      executionId: {type: string}
+      repository: {$ref: '../common.yaml#/schemas/RepositoryName'}
+      issue:
+        $ref: '../common.yaml#/schemas/IssueRef'
+        description: >-
+          What the Execution worked on. Absent when it worked on no issue, as one that plans from
+          a request does.
+      title: {type: string, description: The Execution's title.}
+      reason: {type: string, description: 'Why it stopped, in words.'}
+  HeldEvent:
+    type: object
+    description: >-
+      A quiet period ended with something held. There is one for each such period, and none for a
+      period that held nothing. Its count is of the entries, in the repositories asked for, that
+      meet all of these: the entry arrived during the period, its kind notified when it arrived,
+      its kind still notifies at the end of the period, and it still waits at that end. The event
+      names none of them.
+    required: [id, kind, at, count]
+    additionalProperties: false
+    properties:
+      id: {type: string}
+      kind: {type: string, const: held}
+      at: {type: string, format: date-time, description: The end of the quiet period.}
+      count: {type: integer, minimum: 1}

@@ -22,6 +22,8 @@ paths:
     $ref: ./domains/inbox.yaml#/paths/signals
   /api/v1/summary:
     $ref: ./domains/summary.yaml#/paths/summary
+  /api/v1/events:
+    $ref: ./domains/events.yaml#/paths/list
   /api/v1/executions:
     $ref: ./domains/executions.yaml#/paths/list
   /api/v1/executions/{id}:
