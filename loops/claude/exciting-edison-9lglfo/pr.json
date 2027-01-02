@@ -104,9 +104,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "Nothing in the shipped code produces a daytime held event.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/app/daemon/internal/mock/cases/events.yaml:32-35",
@@ -154,9 +155,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "conventions:architecture",
+      "check_reason": "The events list answers one resource, so the invariant stays true.",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/ARCHITECTURE.md:93-95",
@@ -234,13 +236,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "acd02220e4ab1bda9b50006e9df363dda6a2d894",
-    "pass": 2,
-    "review_base": null,
-    "started": "2027-01-02T04:30:59Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "11c144dc181351a6fd4eca6a835697762f075c7b",
   "phase": "pr",
   "steps": [
@@ -272,6 +268,20 @@
       "pass": 2,
       "recorded": "2027-01-02T04:30:56Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "81bf6a86352f",
+        "db397d26baa9"
+      ],
+      "head_after": "acd02220e4ab1bda9b50006e9df363dda6a2d894",
+      "head_before": "acd02220e4ab1bda9b50006e9df363dda6a2d894",
+      "pass": 2,
+      "recorded": "2027-01-02T04:31:44Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
