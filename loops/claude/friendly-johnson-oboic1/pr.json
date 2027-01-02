@@ -1,0 +1,17 @@
+{
+  "branch": "claude/friendly-johnson-oboic1",
+  "created": "2027-01-02T11:12:58Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "79f0c36cd7639568e08c13c33edfe5ce9eaac5dd",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T11:12:58Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
