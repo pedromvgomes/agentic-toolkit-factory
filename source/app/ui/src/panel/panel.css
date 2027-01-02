@@ -191,7 +191,7 @@
   font-weight: var(--vpg-font-weight-semibold);
 }
 
-/* Orange needs the maintainer, red is stopped, green is ready. */
+/* Orange needs the maintainer, red is stopped, green is ready or done. */
 .panel-type-waiting {
   color: var(--vpg-warning);
 }
@@ -202,6 +202,11 @@
 
 .panel-type-ready {
   color: var(--vpg-success);
+}
+
+/* The kind of an event, told by its words as well as by its colour. */
+.panel-kind {
+  font-weight: var(--vpg-font-weight-semibold);
 }
 
 .panel-section {
