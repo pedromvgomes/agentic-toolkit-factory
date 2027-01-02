@@ -417,7 +417,7 @@ dev-server: ## Run the programs of source/server on localhost
 	  exec "$$bin/api" serve
 	) &
 	pids=$$!
-	for service in github-sync sessions notifications; do
+	for service in sessions notifications; do
 	  "$$bin/$$service" serve &
 	  pids="$$pids $$!"
 	done
