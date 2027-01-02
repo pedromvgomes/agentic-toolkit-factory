@@ -13,11 +13,9 @@ linters:
         # A controller calls services, named here, and nothing else of a service.
         controller:
           list-mode: lax
-          files: ["**/internal/{api,githubsync,sessions,notifications}/*/controller/**", "!$test"]
+          files: ["**/internal/{api,sessions,notifications}/*/controller/**", "!$test"]
           deny: &services
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
-              desc: no layer imports this of a service
-            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/githubsync
               desc: no layer imports this of a service
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/sessions
               desc: no layer imports this of a service
@@ -26,35 +24,24 @@ linters:
         # A service may use its domain's repositories and gateways, and other services.
         service:
           list-mode: lax
-          files: ["**/internal/{api,githubsync,sessions,notifications}/*/service/**", "!$test"]
+          files: ["**/internal/{api,sessions,notifications}/*/service/**", "!$test"]
           deny: *services
         repository:
           list-mode: lax
-          files: ["**/internal/{api,githubsync,sessions,notifications}/*/repository/**", "!$test"]
+          files: ["**/internal/{api,sessions,notifications}/*/repository/**", "!$test"]
           deny: *services
         gateway:
           list-mode: lax
-          files: ["**/internal/{api,githubsync,sessions,notifications}/*/gateway/**", "!$test"]
+          files: ["**/internal/{api,sessions,notifications}/*/gateway/**", "!$test"]
           deny: *services
         # A file of a domain that is in no layer would carry an import past the layer rules.
         domain-helpers:
           list-mode: lax
-          files: ["**/internal/{api,githubsync,sessions,notifications}/*/*.go", "!$test"]
+          files: ["**/internal/{api,sessions,notifications}/*/*.go", "!$test"]
           deny: *services
         api:
           files: ["**/internal/api/**", "**/cmd/api/**"]
           deny:
-            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/githubsync
-              desc: no service imports another
-            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/sessions
-              desc: no service imports another
-            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/notifications
-              desc: no service imports another
-        github-sync:
-          files: ["**/internal/githubsync/**", "**/cmd/github-sync/**"]
-          deny:
-            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
-              desc: no service imports another
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/sessions
               desc: no service imports another
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/notifications
@@ -64,16 +51,12 @@ linters:
           deny:
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
               desc: no service imports another
-            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/githubsync
-              desc: no service imports another
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/notifications
               desc: no service imports another
         notifications:
           files: ["**/internal/notifications/**", "**/cmd/notifications/**"]
           deny:
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/api
-              desc: no service imports another
-            - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/githubsync
               desc: no service imports another
             - pkg: github.com/pedromvgomes/agentic-toolkit-factory/source/server/internal/sessions
               desc: no service imports another
