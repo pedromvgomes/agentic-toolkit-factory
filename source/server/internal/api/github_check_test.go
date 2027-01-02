@@ -146,7 +146,7 @@ func TestTheCheckStopsAtAFailureOrAnInterruptAndPutsTheIssueBack(t *testing.T) {
 	}
 }
 
-func TestAFailedRestoreFailsTheCheckAndStillRemovesTheLabel(t *testing.T) {
+func TestAFailedRestoreFailsTheCheckAndKeepsTheLabelSoARerunIsRefused(t *testing.T) {
 	broken := errors.New("broken")
 	app := checkedIssue(gateway.Issue{Title: "t", State: gateway.Open})
 	app.before = func(change string) error {
@@ -157,10 +157,23 @@ func TestAFailedRestoreFailsTheCheckAndStillRemovesTheLabel(t *testing.T) {
 	}
 	var out strings.Builder
 	if err := CheckGitHub(t.Context(), app, &out, "owner/a", 1); !errors.Is(err, broken) {
-		t.Fatalf("the error is %v", err)
+		t.Fatalf("the error is %v, want %v", err, broken)
 	}
-	if last := app.changes[len(app.changes)-1]; last != "remove factory-check" {
-		t.Errorf("the last change is %q", last)
+	read, err := app.ReadIssue(t.Context(), "owner/a", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(read.Value.Labels, checkLabel) {
+		t.Errorf("the labels are %q, want %s among them", read.Value.Labels, checkLabel)
+	}
+
+	app.before = nil
+	made := slices.Clone(app.changes)
+	if err := CheckGitHub(t.Context(), app, &out, "owner/a", 1); err == nil {
+		t.Fatal("the rerun is not refused")
+	}
+	if !slices.Equal(app.changes, made) {
+		t.Errorf("the rerun changed the issue: %q", app.changes[len(made):])
 	}
 }
 

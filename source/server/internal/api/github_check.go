@@ -85,20 +85,23 @@ func CheckGitHub(
 		original.Title, original.Body); err != nil {
 		return fmt.Errorf("print the original title and body: %w", err)
 	}
-	// A change that fails can still have been made, so the issue is put back from the first one on.
+	// A change that fails can still have been made, so the issue is put back from the first one on. The label
+	// stays on an issue that could not be restored, so that a later check refuses it.
 	defer func() {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), restoreGrace)
 		defer cancel()
-		err = errors.Join(err,
-			step(ctx, "restore the title, body and state", func(ctx context.Context) error {
-				return app.UpdateIssue(ctx, repository, number, gateway.IssueUpdate{
-					Title: &original.Title, Body: &original.Body,
-					State: &original.State, StateReason: original.StateReason,
-				})
-			}),
-			step(ctx, "remove the label "+checkLabel, func(ctx context.Context) error {
-				return app.RemoveLabels(ctx, repository, number, checkLabel)
-			}))
+		if failed := step(ctx, "restore the title, body and state", func(ctx context.Context) error {
+			return app.UpdateIssue(ctx, repository, number, gateway.IssueUpdate{
+				Title: &original.Title, Body: &original.Body,
+				State: &original.State, StateReason: original.StateReason,
+			})
+		}); failed != nil {
+			err = errors.Join(err, failed)
+			return
+		}
+		err = errors.Join(err, step(ctx, "remove the label "+checkLabel, func(ctx context.Context) error {
+			return app.RemoveLabels(ctx, repository, number, checkLabel)
+		}))
 	}()
 
 	update := func(change gateway.IssueUpdate) func(context.Context) error {

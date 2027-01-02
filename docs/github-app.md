@@ -68,6 +68,8 @@ gmake check-server-github REPO=<owner/repo> ISSUE=<number>
 It lists the App's repositories, adds the label `factory-check`, edits the title and body, closes and
 reopens the issue and asks for a token with `issues: read`, of which it prints only the expiry. Then it
 restores the title, body and state and removes the label. The repository keeps the `factory-check` label.
+When the restore fails, the label stays on the issue: restore the issue by hand from the printed title and
+body, reopen or close it as it was, and then remove the label `factory-check`.
 
 It prints the original title and body and each step's outcome. One interrupt still restores the issue; a
 second ends the check at once: restore by hand from the printed title and body, reopen or close the issue
