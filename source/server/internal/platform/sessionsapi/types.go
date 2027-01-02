@@ -128,9 +128,12 @@ const (
 	Message QuestionKind = "message"
 )
 
-// Question is what a session asked. AnsweredAt and Answer are both absent while it is open. Kind says
-// which of the fields after Answer it has: a Choice has Text, Background, Options and Recommended, a
-// Plan has Title and Body, a Mock has Title and Note, and a Message has Text.
+// Question is what a session asked. AnsweredAt and Answer are present together once it is answered,
+// and absent while it is open and when it closed without an answer. Their absence does not say it is
+// open: the questions the conversation sends before `synced` are the open ones, and a session that has
+// ended has none. Kind says which of the fields after Answer it has: a Choice has Text, Background,
+// Options and Recommended, a Plan has Title and Body, a Mock has Title and Note, and a Message has
+// Text.
 type Question struct {
 	ID          string       `json:"id"`
 	Kind        QuestionKind `json:"kind"`

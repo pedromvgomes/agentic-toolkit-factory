@@ -650,8 +650,10 @@ components:
     # them. A session has at most one open message.
     Question:
       description: >-
-        What a session asked, shaped by its kind. Its answer and answeredAt are present together,
-        once it is answered, and absent while it is open.
+        What a session asked, shaped by its kind. Its answer and answeredAt are present together
+        once it is answered, and absent while it is open and when it closed without an answer. Their
+        absence does not say it is open: the questions the conversation sends before `synced` are the
+        open ones, and a session that has ended has none.
       oneOf:
         - $ref: '#/components/schemas/ChoiceQuestion'
         - $ref: '#/components/schemas/PlanQuestion'
