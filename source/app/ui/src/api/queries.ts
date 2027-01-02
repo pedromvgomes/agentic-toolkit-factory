@@ -153,6 +153,18 @@ export function useMergedToday(repositories?: string[], enabled = true) {
   })
 }
 
+/** What happened in every covered repository, newest first: the first page, at the server's own size. */
+export function useEvents() {
+  const connect = useConnect()
+  return useQuery({
+    queryKey: ['events'],
+    queryFn: async ({ signal }) => {
+      const api = await connect()
+      return (await api.get('/api/v1/events').signal(signal).send(context('events'))).body
+    },
+  })
+}
+
 export function useCoveredRepositories() {
   const connect = useConnect()
   return useQuery({

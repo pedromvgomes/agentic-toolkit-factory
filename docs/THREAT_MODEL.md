@@ -217,7 +217,9 @@ settings for the app say. A title of a private repository is so readable by whoe
 Signing out and changing the mock data switch remove the app's notifications. The panel shows the inbox's
 titles and repository names, and those of the running and queued Executions, as text, when the maintainer
 opens it from the menu bar. It shows as text too the words and option labels of a session's choice question
-and, in a dialog, the title of the item or pull request and what the merge gate says of it.
+and, in a dialog, the title of the item or pull request and what the merge gate says of it. Its Activity tab
+shows as text the events' titles, repository names, numbers of issues and pull requests, and the reason an
+Execution stopped.
 
 **What the panel does** (`source/app/ui/src/panel/`). It acts on the Factory through the daemon. With one
 press it answers a session's choice question, sends a pull request for fixes, and pauses or resumes

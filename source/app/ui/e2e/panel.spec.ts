@@ -23,7 +23,7 @@ test('the panel on mock data holds the slots, what needs the maintainer and prod
     'Free2 queued',
   ])
   await expect(page.getByText('Up to date, 09:26')).toBeVisible()
-  await expect(page.getByRole('tab')).toHaveText(['Needs you 18', 'Production'])
+  await expect(page.getByRole('tab')).toHaveText(['Needs you 18', 'Production', 'Activity'])
 
   await page.getByRole('tab', { name: 'Needs you 18' }).focus()
   await page.keyboard.press('ArrowRight')
@@ -56,6 +56,30 @@ test('a link to GitHub says that it is not opened on mock data', async ({ page }
   await expect(reference).not.toHaveAttribute('href')
   await reference.click()
 
+  await expect(page.getByRole('region', { name: /^Notifications/ }).getByText('On mock data, GitHub is not opened.')).toBeVisible()
+})
+
+test('Activity lists what happened, dates an older event and scrolls in the panel', async ({ page }) => {
+  await open(page, onMockData, '/panel.html')
+  await page.getByRole('tab', { name: 'Activity' }).click()
+  const body = page.getByRole('tabpanel')
+  const rows = body.getByRole('listitem')
+
+  await expect(rows).toHaveCount(9)
+  await expect(rows.first()).toHaveText(
+    '09:23 PR opened · Bump reusable lydite clearance from 2 to 4pedromvgomes/agentic-toolkit#466',
+  )
+  await expect(rows.nth(3)).toHaveText('08:00 Held overnight · 2 new entries during quiet hours')
+  await expect(rows.last()).toHaveText(
+    '12 Dec 09:20 Stopped · Report what the reviews costThe session was lost before it reported · pedromvgomes/agentic-toolkit',
+  )
+  expect(await body.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true)
+  expect(await body.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeInViewport()
+
+  const reference = page.getByRole('button', { name: 'pedromvgomes/agentic-toolkit#466' })
+  await expect(reference).not.toHaveAttribute('href')
+  await reference.click()
   await expect(page.getByRole('region', { name: /^Notifications/ }).getByText('On mock data, GitHub is not opened.')).toBeVisible()
 })
 
@@ -206,14 +230,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
 
     // Pictures for a person to compare with the mockups, as `pictures.spec.ts` takes them of the window.
-    for (const tab of ['Needs you 18', 'Production']) {
-      const name = `panel-${tab === 'Production' ? 'production' : 'needs-you'}`
+    for (const [tab, name] of [
+      ['Needs you 18', 'panel-needs-you'],
+      ['Production', 'panel-production'],
+      ['Activity', 'panel-activity'],
+    ] as const) {
       test(`picture of ${name}`, async ({ page }, testInfo) => {
         await open(page, onMockData, '/panel.html')
         await expect(title(page)).toBeVisible()
         await expect(slots(page)).toHaveCount(3)
         await expect(page.getByRole('button', { name: /^Answer in the window/ })).toBeVisible()
         await page.getByRole('tab', { name: tab }).click()
+        if (tab === 'Activity') await expect(page.getByRole('tabpanel').getByRole('listitem').first()).toBeVisible()
         await page.mouse.move(0, 0)
         await page.evaluate(() => document.fonts.ready)
 

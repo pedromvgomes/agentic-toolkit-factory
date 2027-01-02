@@ -36,9 +36,13 @@ localStorage.setItem('factory.signedIn', 'true')
 ## The menu bar panel
 
 `panel.html` is the page of the Mac app's menu bar panel, the notification center, in `src/panel/`. It is a
-second entry of the Vite build, and shows what needs the maintainer, the slots and the queue across every
-repository. In a browser it is at <http://localhost:5173/panel.html>, 440 by 640 points in the app; the
-browser host opens no window and hides no panel.
+second entry of the Vite build, and shows what needs the maintainer, the slots, the queue and what happened
+across every repository. In a browser it is at <http://localhost:5173/panel.html>, 440 by 640 points in the
+app; the browser host opens no window and hides no panel.
+
+The Activity tab lists the events of `GET /api/v1/events`, newest first, the first page only: a pull request
+merged or opened, an Execution that stopped and what was held during quiet hours. A pull request's event, and
+a stopped one that names an issue, link to it on GitHub.
 
 The panel also acts. What it offers on an entry of the inbox follows from the entry's `actions`, and a further
 action is done without opening the entry:
@@ -178,9 +182,9 @@ nothing else: it has no network or credentials, and writes nothing of the checko
 
 Each run writes pictures to `pictures/`, one per screen, appearance and engine, such as
 `settings-dark-chromium.png`, with twice the pixels of its points: 1360 by 900 for the window and 440 by 640
-for the panel, whose pictures are `panel-needs-you` and `panel-production`. CI
-keeps them as the artifact `app-ui-pictures`. Nothing compares them by itself, because fonts draw
-differently between machines: open each beside its mockup from the `mockups` branch.
+for the panel, whose pictures are `panel-needs-you`, `panel-production` and
+`panel-activity`. CI keeps them as the artifact `app-ui-pictures`. Nothing compares them by itself, because
+fonts draw differently between machines: open each beside its mockup from the `mockups` branch.
 
 | Pictures | Mockup | What to compare |
 |---|---|---|
@@ -196,6 +200,7 @@ differently between machines: open each beside its mockup from the `mockups` bra
 | `floor-offline-light` | [`floor-offline.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/813a08b700cf42489c445072e36f48d7e6dc72c1/62-floor/floor-offline.png?raw=true) | the screen and the sidebar's foot |
 | `panel-needs-you-light` | [`center-needs-you.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/217d3959a771edfa86cb32f196db5ef2ff98093f/66-notifications/center-needs-you.png?raw=true) | the panel on "Needs you" |
 | `panel-production-light` | [`center-production.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/217d3959a771edfa86cb32f196db5ef2ff98093f/66-notifications/center-production.png?raw=true) | the panel on "Production" |
+| `panel-activity-light` | [`center-activity.png`](https://github.com/pedromvgomes/agentic-toolkit-factory/blob/217d3959a771edfa86cb32f196db5ef2ff98093f/66-notifications/center-activity.png?raw=true) | the panel on "Activity" |
 
 No mockup shows the dialogs of Repositories (`add-repository`, `change-repository`), an expired or missing connection (`settings-expired`,
 `settings-not-connected`) or the window on the real Factory, which cannot be reached (`floor-signed-in`).

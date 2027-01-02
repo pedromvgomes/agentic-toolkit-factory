@@ -64,6 +64,7 @@ beforeEach(() => {
       pause: { by: 'person', reason: 'Paused by you', since: '2026-12-14T00:00:00Z' },
       harnesses: [{ harness: 'codex', label: 'Codex', leases: { held: 1, total: 1 } }],
     },
+    events: { events: [] },
     repositories: { repositories: [{ repository: 'o/a', covered: true, needsYou: 2 }] },
     'github/connection': { status: 'connected', unavailable: [] },
   }
@@ -929,4 +930,120 @@ test('a merge that asks for no confirmation opens the window', async () => {
 
   expect(host.openScreen).toHaveBeenCalledWith('/merge')
   expect(screen.queryByRole('alertdialog')).toBeNull()
+})
+
+const pull = (number: number) => ({ repository: 'o/a', number, url: `https://github.com/o/a/pull/${number}` })
+const stopped = (id: number, more: object = {}) => ({
+  id: `stopped-${id}`,
+  kind: 'stopped',
+  at: '2026-12-14T07:00:00',
+  executionId: String(id),
+  repository: 'o/a',
+  title: `Work ${id}`,
+  reason: 'The session ended with an error',
+  ...more,
+})
+
+/** Shows the Activity tab at 09:26 of 14 December, by this computer's clock. */
+async function showActivity(more: Partial<Host> = {}) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-14T09:26:00'))
+  const panel = renderPanel({}, more)
+  await heading('2 things need you')
+  await userEvent.click(screen.getByRole('tab', { name: 'Activity' }))
+  return { ...panel, body: screen.getByRole('tabpanel') }
+}
+
+const eventRows = (body: HTMLElement) => within(body).getAllByRole('listitem')
+
+test('Activity lists the events of every repository as the server orders them, with a date on an older one', async () => {
+  answers.events = {
+    events: [
+      { id: 'a', kind: 'merged', at: '2026-12-14T09:21:00', pullRequest: pull(3), title: 'Bump a version' },
+      { id: 'b', kind: 'pull_request_opened', at: '2026-12-14T09:02:00', pullRequest: pull(4), title: 'Name routes' },
+      stopped(5, { issue: issue(5) }),
+      { id: 'c', kind: 'held', at: '2026-12-14T07:00:00', count: 4 },
+      { id: 'd', kind: 'held', at: '2026-12-13T07:55:00', count: 1 },
+      stopped(6, { at: '2026-12-12T08:40:00' }),
+    ],
+    nextCursor: 'more',
+  }
+
+  const { body } = await showActivity()
+
+  await expect
+    .poll(() => eventRows(body).map((row) => [...row.querySelectorAll('p')].map((line) => line.textContent)))
+    .toEqual([
+      ['09:21 Merged · Bump a version', 'o/a#3'],
+      ['09:02 PR opened · Name routes', 'o/a#4'],
+      ['07:00 Stopped · Work 5', 'The session ended with an error · o/a#5'],
+      ['07:00 Held overnight · 4 new entries during quiet hours'],
+      ['13 Dec 07:55 Held overnight · 1 new entry during quiet hours'],
+      ['12 Dec 08:40 Stopped · Work 6', 'The session ended with an error · o/a'],
+    ])
+  // One read, with no repository, size or cursor: the next page is not asked for.
+  expect(asked.filter((path) => path.startsWith('events'))).toEqual(['events'])
+})
+
+test('the references of Activity open the pull request, and the issue of a stopped row', async () => {
+  answers.events = {
+    events: [
+      { id: 'a', kind: 'merged', at: '2026-12-14T09:21:00', pullRequest: pull(3), title: 'Bump a version' },
+      stopped(5, { issue: issue(5) }),
+    ],
+  }
+  const { host, body } = await showActivity()
+
+  await userEvent.click(await within(body).findByRole('button', { name: 'o/a#3' }))
+  await userEvent.click(within(body).getByRole('button', { name: 'o/a#5' }))
+
+  expect(vi.mocked(host.openGitHub).mock.calls).toEqual([
+    ['https://github.com/o/a/pull/3'],
+    ['https://github.com/o/a/issues/5'],
+  ])
+})
+
+test('an event of a kind the app does not know shows no row, and with no row nothing is recent', async () => {
+  answers.events = { events: [{ id: 'a', kind: 'new_kind', at: '2026-12-14T09:21:00' }] }
+
+  const { body } = await showActivity()
+
+  expect(await within(body).findByText('Nothing recent.')).toBeDefined()
+  expect(within(body).queryByRole('listitem')).toBeNull()
+})
+
+test('a failed read of the events shows in Activity and leaves the line at the foot', async () => {
+  answers.events = json({}, 500)
+
+  const { body } = await showActivity()
+
+  expect(await within(body).findByText('The Factory cannot be reached.')).toBeDefined()
+  expect(screen.getByText(/^Up to date, /)).toBeDefined()
+})
+
+test.each([
+  { list: 'the rows', events: [stopped(5)], kept: 'Work 5' },
+  { list: 'an empty list', events: [], kept: 'Nothing recent.' },
+])('a failed later read of the events says so above $list, which stays', async ({ events, kept }) => {
+  answers.events = { events }
+  const { body } = await showActivity()
+  expect(await within(body).findByText(kept, { exact: false })).toBeDefined()
+  answers.events = json({}, 500)
+
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+
+  const failure = await within(body).findByText('The Factory cannot be reached.')
+  const read = within(body).getByText(kept, { exact: false })
+  expect(failure.compareDocumentPosition(read) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.getByText(/^Up to date, /)).toBeDefined()
+})
+
+test('a showing of the panel reads the events again', async () => {
+  const { body } = await showActivity()
+  expect(await within(body).findByText('Nothing recent.')).toBeDefined()
+  answers.events = { events: [{ id: 'a', kind: 'held', at: '2026-12-14T07:00:00', count: 2 }] }
+
+  await act(async () => void window.dispatchEvent(new Event(shownEvent)))
+
+  await expect.poll(() => within(body).queryAllByRole('listitem')).toHaveLength(1)
 })

@@ -113,8 +113,8 @@ something implements the contract.
   carries a `replyId` in its path, and is posted once. A detailing session needs no id, since a
   Feature has at most one detailing Execution that has not ended.
 - A list or a count takes `../common.yaml#/parameters/Repository`. Narrowed, an answer about what
-  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The summary and the
-  Executions carry none, since the inbox answers it.
+  needs the maintainer carries `../common.yaml#/schemas/Elsewhere`. The summary, the
+  Executions and the events carry none, since the inbox answers it.
 - A list that grows without bound takes `../common.yaml#/parameters/Cursor` and answers
   `nextCursor` while there is more. `GET /api/v1/repositories?covered=false` is the
   exception: it has no cursor, since an app searches the whole list. `crates`, in the summary's

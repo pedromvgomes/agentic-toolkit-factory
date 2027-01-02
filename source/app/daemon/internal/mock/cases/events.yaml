@@ -1,0 +1,72 @@
+# The events, newest first. Narrowed by repository, the held event counts the entries of those
+# repositories alone. Acting on the mock and changing its quiet hours change no event. The held event
+# ends the quiet hours of the night before the inbox is read.
+- operation: listEvents
+  response:
+    body:
+      events:
+        - id: event-opened-466
+          kind: pull_request_opened
+          at: '2026-12-14T09:23:00Z'
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 466
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/466
+          title: Bump reusable lydite clearance from 2 to 4
+        - id: event-merged-468
+          kind: merged
+          at: '2026-12-14T08:41:00Z'
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 468
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/468
+          title: Review on Claude Opus 5.6 through the opus alias
+        - id: event-opened-59
+          kind: pull_request_opened
+          at: '2026-12-14T08:12:00Z'
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit-factory
+            number: 59
+            url: https://github.com/pedromvgomes/agentic-toolkit-factory/pull/59
+          title: Copy the Initiative, Feature and Stub terms
+        - id: event-held-1214
+          kind: held
+          at: '2026-12-14T08:00:00Z'
+          count: 2
+        - id: event-opened-465
+          kind: pull_request_opened
+          at: '2026-12-14T07:58:00Z'
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 465
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/465
+          title: Add agtk monitor to start and stop the collector
+        - id: event-merged-463
+          kind: merged
+          at: '2026-12-14T07:15:00Z'
+          pullRequest:
+            repository: pedromvgomes/agentic-toolkit
+            number: 463
+            url: https://github.com/pedromvgomes/agentic-toolkit/pull/463
+          title: Merge and trim the default instructions
+        - id: event-stopped-plan-review-cost-2
+          kind: stopped
+          at: '2026-12-13T11:20:00Z'
+          executionId: exec-plan-review-cost-2
+          repository: pedromvgomes/agentic-toolkit
+          title: Report what the reviews cost
+          reason: The session could not go on without access it does not have
+        - id: event-stopped-plan-review-cost-1
+          kind: stopped
+          at: '2026-12-13T10:20:00Z'
+          executionId: exec-plan-review-cost-1
+          repository: pedromvgomes/agentic-toolkit
+          title: Show what a review costs
+          reason: The session ended with an error
+        - id: event-stopped-plan-weekly-cost
+          kind: stopped
+          at: '2026-12-12T09:20:00Z'
+          executionId: exec-plan-weekly-cost
+          repository: pedromvgomes/agentic-toolkit
+          title: Report what the reviews cost
+          reason: The session was lost before it reported

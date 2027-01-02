@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What happened, newest first
+         * @description The events, the latest at first, in pages. A repository named that is not covered matches nothing. The list is the server's own record, so it answers while GitHub does not.
+         */
+        get: operations["listEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/executions": {
         parameters: {
             query?: never;
@@ -1665,6 +1685,70 @@ export interface components {
              */
             stations: components["schemas"]["Station"][];
         };
+        /** @description A pull request was merged. */
+        MergedEvent: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "merged";
+            /** Format: date-time */
+            at: string;
+            pullRequest: components["schemas"]["PullRequestRef"];
+            /** @description The pull request's title. */
+            title: string;
+        };
+        /** @description A pull request was opened. */
+        PullRequestOpenedEvent: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "pull_request_opened";
+            /** Format: date-time */
+            at: string;
+            pullRequest: components["schemas"]["PullRequestRef"];
+            /** @description The pull request's title. */
+            title: string;
+        };
+        /** @description An Execution ended failed, blocked or lost. One the maintainer cancelled has no event. */
+        StoppedEvent: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "stopped";
+            /** Format: date-time */
+            at: string;
+            executionId: string;
+            repository: components["schemas"]["RepositoryName"];
+            /** @description What the Execution worked on. Absent when it worked on no issue, as one that plans from a request does. */
+            issue?: components["schemas"]["IssueRef"];
+            /** @description The Execution's title. */
+            title: string;
+            /** @description Why it stopped, in words. */
+            reason: string;
+        };
+        /** @description A quiet period ended with something held. There is one for each such period, and none for a period that held nothing. Its count is of the entries, in the repositories asked for, that meet all of these: the entry arrived during the period, its kind notified when it arrived, its kind still notifies at the end of the period, and it still waits at that end. The event names none of them. */
+        HeldEvent: {
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "held";
+            /**
+             * Format: date-time
+             * @description The end of the quiet period.
+             */
+            at: string;
+            count: number;
+        };
+        /** @description Something that happened, shaped by its kind. */
+        Event: components["schemas"]["MergedEvent"] | components["schemas"]["PullRequestOpenedEvent"] | components["schemas"]["StoppedEvent"] | components["schemas"]["HeldEvent"];
         /**
          * @description waiting means that something the session put to the maintainer is open. paused means that the subscription's limit stopped it. Neither holds a slot or a lease. Only a queued Execution waits for a slot. A session that goes on, after an answer or a pause, waits for neither a slot nor a lease.
          * @enum {string}
@@ -2921,6 +3005,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Summary"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            408: components["responses"]["RequestTimeout"];
+            415: components["responses"]["UnsupportedMediaType"];
+        };
+    };
+    listEvents: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Narrows the answer to these repositories, one per occurrence. Absent means every covered repository. The Worker stores no choice.
+                 * @example [
+                 *       "pedromvgomes/agentic-toolkit"
+                 *     ]
+                 */
+                repository?: components["parameters"]["Repository"];
+                /**
+                 * @description The nextCursor of the page before. Absent reads the first page.
+                 * @example eyJwIjoyfQ
+                 */
+                cursor?: components["parameters"]["Cursor"];
+            };
+            header?: {
+                /**
+                 * @description The ETag of the answer the caller holds.
+                 * @example "5d1f0c"
+                 */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The events. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events: components["schemas"]["Event"][];
+                        nextCursor?: components["schemas"]["Cursor"];
+                    };
                 };
             };
             304: components["responses"]["NotModified"];

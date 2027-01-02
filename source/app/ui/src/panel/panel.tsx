@@ -3,11 +3,19 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Tabs, ToastRegion, Typography } from '@vipengele/react-ui'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiProvider } from '../api/provider.tsx'
-import { useCoveredRepositories, useDispatch, useExecutions, useGitHubConnection, useInbox } from '../api/queries.ts'
+import {
+  useCoveredRepositories,
+  useDispatch,
+  useEvents,
+  useExecutions,
+  useGitHubConnection,
+  useInbox,
+} from '../api/queries.ts'
 import type { Host, HostState } from '../host/index.ts'
 import { Theme } from '../theme/index.ts'
 import { lastRead } from '../window/last-read.ts'
 import { useHostCall } from '../window/use-host-call.ts'
+import { Activity } from './activity.tsx'
 import { NeedsYou } from './needs-you.tsx'
 import { Production, Slots } from './production.tsx'
 
@@ -138,6 +146,7 @@ function Content({ host, mockData }: { host: Host; mockData: boolean }) {
   const running = useExecutions('running')
   const queued = useExecutions('queued')
   const dispatch = useDispatch()
+  const events = useEvents()
   const covered = useCoveredRepositories()
   const connection = useGitHubConnection()
 
@@ -178,6 +187,7 @@ function Content({ host, mockData }: { host: Host; mockData: boolean }) {
         <Tabs.List aria-label="Show">
           <Tabs.Tab value="needs-you">Needs you{count ? ` ${count}` : ''}</Tabs.Tab>
           <Tabs.Tab value="production">Production</Tabs.Tab>
+          <Tabs.Tab value="activity">Activity</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="needs-you" className="panel-body">
           <NeedsYou host={host} items={items} onOpen={open} />
@@ -190,6 +200,9 @@ function Content({ host, mockData }: { host: Host; mockData: boolean }) {
             failed={productionFailed}
             onSettings={() => open('/settings')}
           />
+        </Tabs.Panel>
+        <Tabs.Panel value="activity" className="panel-body">
+          <Activity host={host} events={events.data?.events} failed={events.isError} />
         </Tabs.Panel>
       </Tabs>
       <footer className="panel-foot">

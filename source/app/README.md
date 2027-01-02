@@ -38,9 +38,9 @@ input and gives the page the daemon's address and that credential. The page read
 actions through that daemon. Without mock data the daemon signs you in through your browser, keeps the
 sign-in in the Keychain and forwards to the server that its `config.yaml` names. In a browser it calls a mock daemon that asks for no credential, which
 `gmake dev-app-ui` starts beside it. Closing the window hides it, and the app
-stays in the menu bar. A left click on the icon opens the notification center, a panel with what needs you
-and what runs, without bringing Factory forward, and a right click opens the menu. "Quit Factory" there, or
-Command-Q, ends the app and the daemon.
+stays in the menu bar. A left click on the icon opens the notification center, a panel with what needs you,
+what runs and, on its Activity tab, what happened, without bringing Factory forward, and a right click opens
+the menu. "Quit Factory" there, or Command-Q, ends the app and the daemon.
 [ADR 0026](../../docs/adr/0026-the-menu-bars-center-is-a-non-activating-panel.md) says why the panel is an
 `NSPanel`.
 [ADR 0018](../../docs/adr/0018-the-tray-app-starts-the-daemon-and-hands-it-a-credential.md) says why.
@@ -339,6 +339,10 @@ CI does not prove how the panel behaves. These use CI's build, on mock data.
     says "On mock data, GitHub is not opened." and the dialog stays. Opening the link needs a server that
     serves the inbox and the Backlog, which `gmake dev-server` does not. Signed in to one, the link opens the
     browser and the panel closes; opened again, "Queue" reads the item afresh.
+14. **Activity.** The "Activity" tab lists the events newest first and scrolls with the foot of the panel in
+    place. On mock data, a reference such as `pedromvgomes/agentic-toolkit#466` opens nothing and the panel
+    says "On mock data, GitHub is not opened." Opening it needs a server that serves the events, which
+    `gmake dev-server` does not. Signed in to one, a reference opens the browser and the panel closes.
 
 ## "The app could not start"
 
