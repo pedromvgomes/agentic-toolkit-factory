@@ -15,10 +15,12 @@ type Kept struct {
 
 // Notifications is the store of notifications.
 type Notifications interface {
-	// Put keeps n under id and reports whether the id was new, which is when n is to be delivered. The
-	// same content again changes nothing, even once settled, and other content under the id is
-	// notificationsapi.ErrIDConflict.
-	Put(ctx context.Context, id string, n notificationsapi.Notification) (added bool, err error)
+	// Put keeps n under id and reports whether the notification under id is still to be delivered,
+	// which it is until it is marked delivered or settled. The same content again changes nothing, and
+	// other content under the id is notificationsapi.ErrIDConflict.
+	Put(ctx context.Context, id string, n notificationsapi.Notification) (pending bool, err error)
+	// MarkDelivered notes that the notification under id is sent. An unknown or delivered id succeeds.
+	MarkDelivered(ctx context.Context, id string) error
 	// Settle marks the notification under id as settled. An unknown or settled id succeeds.
 	Settle(ctx context.Context, id string) error
 	// Unsettled returns the notifications that are not settled, in the order they were put.
