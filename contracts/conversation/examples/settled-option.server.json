@@ -1,0 +1,10 @@
+{
+  "type": "settled",
+  "sessionId": "detailing-2b97e4c1a036",
+  "questionId": "q-358-1",
+  "answer": {
+    "option": 0,
+    "label": "No, refuse the whole Feature"
+  },
+  "answeredAt": "2027-01-02T09:20:00Z"
+}

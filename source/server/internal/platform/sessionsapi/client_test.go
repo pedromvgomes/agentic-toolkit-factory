@@ -2,6 +2,7 @@ package sessionsapi
 
 import (
 	"errors"
+	"fmt"
 	"net/http/httptest"
 	"reflect"
 	"slices"
@@ -163,7 +164,7 @@ func TestASessionIsReadWithItsQuestionsAndResult(t *testing.T) {
 	questions := []Question{
 		{ID: "q1", Kind: Choice, Since: at, Text: "Which?", Recommended: &first,
 			Options: []Option{{Label: "a", Description: "A"}, {Label: "b", Description: "B"}}},
-		{ID: "q2", Kind: Plan, Since: at, AnsweredAt: &at, Title: "Plan", Body: "1. Do it."},
+		{ID: "q2", Kind: Plan, Since: at, AnsweredAt: &at, Answer: &Answer{Approved: true}, Title: "Plan", Body: "1. Do it."},
 		{ID: "q3", Kind: Mock, Since: at, Title: "Mock"},
 	}
 	standIn.Change(id, func(s *SessionDetail) {
@@ -173,6 +174,103 @@ func TestASessionIsReadWithItsQuestionsAndResult(t *testing.T) {
 	})
 	got, err := client.Get(t.Context(), id)
 	if err != nil || !reflect.DeepEqual(got.Questions, questions) || got.Result == nil || got.Result.Summary != "Done." {
+		t.Errorf("Get = %+v, %v", got, err)
+	}
+}
+
+func TestAQuestionIsReadWithItsAnswer(t *testing.T) {
+	standIn, client := serve(t)
+	add(t, client, id, work())
+	at := time.Date(2027, 1, 2, 9, 0, 0, 0, time.UTC)
+	first := 0
+	longest := strings.Repeat("é", 65536)
+	asked := map[QuestionKind]Question{
+		Choice: {Text: "Which?", Recommended: &first,
+			Options: []Option{{Label: "a", Description: "A"}, {Label: "b", Description: "B"}}},
+		Plan:    {Title: "Plan", Body: "1. Do it."},
+		Mock:    {Title: "Mock"},
+		Message: {Text: "Shall I?"},
+	}
+	option := &Answer{Option: &first, Label: "a"}
+	text, notes, approval := &Answer{Text: longest}, &Answer{Notes: longest}, &Answer{Approved: true}
+	takes := map[QuestionKind][]*Answer{
+		Choice: {option, text}, Plan: {approval, notes}, Mock: {approval, notes}, Message: {text},
+	}
+	read := func(q Question) ([]Question, error) {
+		standIn.Change(id, func(s *SessionDetail) { s.Questions = []Question{q} })
+		got, err := client.Get(t.Context(), id)
+		return got.Questions, err
+	}
+	for kind, q := range asked {
+		q.ID, q.Kind, q.Since = "q1", kind, at
+		answered := func(answer *Answer) Question {
+			q := q
+			q.AnsweredAt, q.Answer = &at, answer
+			return q
+		}
+		for _, want := range append([]Question{q}, func() (all []Question) {
+			for _, answer := range takes[kind] {
+				all = append(all, answered(answer))
+			}
+			return all
+		}()...) {
+			if got, err := read(want); err != nil || !reflect.DeepEqual(got, []Question{want}) {
+				t.Errorf("%s: Get = %v, want the question with answer %v", kind, err, want.Answer != nil)
+			}
+		}
+
+		refused := map[string]Question{
+			"a time without an answer": answered(nil),
+			"an answer without a time": {ID: q.ID, Kind: kind, Since: at, Answer: takes[kind][0], Text: q.Text,
+				Options: q.Options, Recommended: q.Recommended, Title: q.Title, Body: q.Body},
+			"an empty answer":     answered(&Answer{}),
+			"two answers":         answered(&Answer{Text: "a", Approved: true}),
+			"an option unlabeled": answered(&Answer{Option: &first}),
+		}
+		for _, answer := range []*Answer{option, {Text: "a"}, approval, {Notes: "a"}} {
+			form := *answer
+			if form.Text != "" {
+				form.Text = "a"
+			}
+			fits := slices.ContainsFunc(takes[kind], func(a *Answer) bool {
+				return (a.Option != nil) == (form.Option != nil) && (a.Text != "") == (form.Text != "") &&
+					(a.Notes != "") == (form.Notes != "") && a.Approved == form.Approved
+			})
+			if !fits {
+				refused[fmt.Sprintf("an answer of another kind %+v", form)] = answered(&form)
+			}
+		}
+		for _, answer := range takes[kind] {
+			if long := *answer; long.Text+long.Notes != "" {
+				if long.Text != "" {
+					long.Text += "é"
+				} else {
+					long.Notes += "é"
+				}
+				refused["words past the limit"] = answered(&long)
+			}
+		}
+		for name, spoilt := range refused {
+			_, err := read(spoilt)
+			var refusal *contractclient.Refusal
+			if !errors.As(err, &refusal) || refusal.Status != 500 {
+				t.Errorf("%s, %s: Get = %.200v, want a 500", kind, name, err)
+			}
+		}
+	}
+}
+
+func TestASessionWaitsOnAMessage(t *testing.T) {
+	standIn, client := serve(t)
+	add(t, client, id, work())
+	at := time.Date(2027, 1, 2, 9, 0, 0, 0, time.UTC)
+	standIn.Change(id, func(s *SessionDetail) {
+		s.Status, s.StartedAt = Waiting, &at
+		s.WaitingFor = &WaitingFor{Kind: Message, Since: at}
+		s.Questions = []Question{{ID: "m1", Kind: Message, Since: at, Text: "Shall I?"}}
+	})
+	got, err := client.Get(t.Context(), id)
+	if err != nil || got.WaitingFor == nil || got.WaitingFor.Kind != Message {
 		t.Errorf("Get = %+v, %v", got, err)
 	}
 }

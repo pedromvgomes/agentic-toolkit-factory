@@ -1,0 +1,16 @@
+{
+  "type": "question",
+  "sessionId": "planning-d5f0a9c37e18",
+  "question": {
+    "id": "q-plan-1",
+    "kind": "mock",
+    "since": "2027-01-02T08:12:00Z",
+    "title": "Start a session",
+    "note": "The button sits beside the item's title."
+  },
+  "file": {
+    "name": "start-session.svg",
+    "mediaType": "image/svg+xml",
+    "size": 114
+  }
+}

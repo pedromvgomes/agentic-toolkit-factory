@@ -1,0 +1,7 @@
+{
+  "type": "refused",
+  "code": "answer_not_stored",
+  "detail": "The answer could not be stored",
+  "sessionId": "detailing-2b97e4c1a036",
+  "questionId": "m-358-2"
+}

@@ -1,0 +1,7 @@
+{
+  "type": "refused",
+  "code": "question_not_found",
+  "detail": "The session has no such question",
+  "sessionId": "detailing-2b97e4c1a036",
+  "questionId": "q-358-9"
+}

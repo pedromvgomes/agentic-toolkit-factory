@@ -159,17 +159,46 @@ paths:
                         kind: mock
                         since: '2027-01-02T08:12:00Z'
                         answeredAt: '2027-01-02T08:15:00Z'
+                        answer: {approved: true}
                         title: Start a session
                         note: The button sits beside the item's title.
                       - id: q-plan-2
                         kind: plan
                         since: '2027-01-02T08:25:00Z'
                         answeredAt: '2027-01-02T08:32:00Z'
+                        answer: {notes: Start it from the Feature too.}
                         title: Plan for starting a session from the apps
                         body: '1. **Add the button.** The maintainer starts a session from an item.'
                     result:
                       summary: Wrote the Initiative and its Feature.
                       claudeSessionIds: [a4d27f90-6b1e-4c85-93fa-0e5b8c2d7a16]
+                message:
+                  summary: It said something outside ask and waits on the answer.
+                  value:
+                    id: detailing-2b97e4c1a036
+                    type: detailing
+                    name: 'AFT: pedromvgomes/agentic-toolkit#358 (DETAILING)'
+                    references: ['https://github.com/pedromvgomes/agentic-toolkit/issues/358']
+                    feature: {repository: pedromvgomes/agentic-toolkit, number: 358, url: 'https://github.com/pedromvgomes/agentic-toolkit/issues/358'}
+                    status: waiting
+                    queuedAt: '2027-01-02T09:05:00Z'
+                    startedAt: '2027-01-02T09:06:00Z'
+                    waitingFor: {kind: message, since: '2027-01-02T09:31:00Z'}
+                    questions:
+                      - id: q-358-1
+                        kind: question
+                        since: '2027-01-02T09:14:00Z'
+                        answeredAt: '2027-01-02T09:20:00Z'
+                        answer: {option: 0, label: 'No, refuse the whole Feature'}
+                        text: May a Feature be queued while an item is a stub?
+                        options:
+                          - {label: 'No, refuse the whole Feature', description: Nothing is queued and the refusal names the stubs.}
+                          - {label: 'Yes, queue the others', description: The stubs are queued by hand once detailed.}
+                        recommended: 0
+                      - id: m-358-2
+                        kind: message
+                        since: '2027-01-02T09:31:00Z'
+                        text: Should the refusal also list the items that are ready?
                 paused:
                   summary: The subscription's limit stopped it.
                   value:
@@ -533,7 +562,7 @@ components:
           required: [kind, since]
           additionalProperties: false
           properties:
-            kind: {type: string, enum: [question, plan, mock]}
+            kind: {type: string, enum: [question, plan, mock, message]}
             since: {type: string, format: date-time}
         pause:
           type: object
@@ -617,29 +646,44 @@ components:
           description: 'Every Claude session it started, resumed and replaced ones included.'
           items: {type: string}
 
-    # What was asked, in the fields contracts/session-tools/ask.schema.json gives it.
+    # The kinds question, plan and mock have the fields contracts/session-tools/ask.schema.json gives
+    # them. A session has at most one open message.
     Question:
-      description: What a session asked, shaped by its kind.
+      description: >-
+        What a session asked, shaped by its kind. Its answer and answeredAt are present together
+        once it is answered, and absent while it is open and when it closed without an answer. Their
+        absence does not say it is open. On the conversation, a question is open once it is sent on the
+        current connection and until `settled` is sent for it. In this contract, a session has an open
+        question while its status is `waiting`, and `waitingFor` says of which kind and since when. A
+        session that has ended has none.
       oneOf:
         - $ref: '#/components/schemas/ChoiceQuestion'
         - $ref: '#/components/schemas/PlanQuestion'
         - $ref: '#/components/schemas/MockQuestion'
+        - $ref: '#/components/schemas/MessageQuestion'
       discriminator:
         propertyName: kind
         mapping:
           question: '#/components/schemas/ChoiceQuestion'
           plan: '#/components/schemas/PlanQuestion'
           mock: '#/components/schemas/MockQuestion'
+          message: '#/components/schemas/MessageQuestion'
 
     ChoiceQuestion:
       type: object
       required: [id, kind, since, text, options, recommended]
       additionalProperties: false
+      dependentRequired: {answer: [answeredAt], answeredAt: [answer]}
       properties:
         id: {type: string}
         kind: {type: string, const: question}
         since: {type: string, format: date-time}
-        answeredAt: {type: string, format: date-time, description: Absent while it is open.}
+        answeredAt: {type: string, format: date-time, description: Absent until it is answered.}
+        answer:
+          description: Absent until it is answered.
+          oneOf:
+            - $ref: '#/components/schemas/OptionAnswer'
+            - $ref: '#/components/schemas/TextAnswer'
         text: {type: string}
         background: {$ref: '#/components/schemas/Markdown', description: Absent when there is none.}
         options:
@@ -663,11 +707,17 @@ components:
       type: object
       required: [id, kind, since, title, body]
       additionalProperties: false
+      dependentRequired: {answer: [answeredAt], answeredAt: [answer]}
       properties:
         id: {type: string}
         kind: {type: string, const: plan}
         since: {type: string, format: date-time}
-        answeredAt: {type: string, format: date-time, description: Absent while it is open.}
+        answeredAt: {type: string, format: date-time, description: Absent until it is answered.}
+        answer:
+          description: Absent until it is answered.
+          oneOf:
+            - $ref: '#/components/schemas/ApprovedAnswer'
+            - $ref: '#/components/schemas/NotesAnswer'
         title: {type: string}
         body: {$ref: '#/components/schemas/Markdown', description: Everything the session will write to GitHub.}
 
@@ -676,10 +726,68 @@ components:
       description: A mock to look at. Its picture is not part of it.
       required: [id, kind, since, title]
       additionalProperties: false
+      dependentRequired: {answer: [answeredAt], answeredAt: [answer]}
       properties:
         id: {type: string}
         kind: {type: string, const: mock}
         since: {type: string, format: date-time}
-        answeredAt: {type: string, format: date-time, description: Absent while it is open.}
+        answeredAt: {type: string, format: date-time, description: Absent until it is answered.}
+        answer:
+          description: Absent until it is answered.
+          oneOf:
+            - $ref: '#/components/schemas/ApprovedAnswer'
+            - $ref: '#/components/schemas/NotesAnswer'
         title: {type: string}
         note: {type: string, description: What the session says about it.}
+
+    MessageQuestion:
+      type: object
+      description: >-
+        What a session said outside the ask tool, made into a question by the server from what the
+        hooks report. The session waits on it, and an answer settles it. A session has at most one
+        open.
+      required: [id, kind, since, text]
+      additionalProperties: false
+      dependentRequired: {answer: [answeredAt], answeredAt: [answer]}
+      properties:
+        id: {type: string}
+        kind: {type: string, const: message}
+        since: {type: string, format: date-time}
+        answeredAt: {type: string, format: date-time, description: Absent until it is answered.}
+        answer:
+          $ref: '#/components/schemas/TextAnswer'
+          description: Absent until it is answered.
+        text: {$ref: '#/components/schemas/Markdown', description: What the session said.}
+
+    OptionAnswer:
+      type: object
+      description: The option the maintainer chose, readable without the question.
+      required: [option, label]
+      additionalProperties: false
+      properties:
+        option: {type: integer, minimum: 0, maximum: 3, description: 'The position of the option, from 0.'}
+        label: {type: string, description: The label of that option.}
+
+    TextAnswer:
+      type: object
+      description: The maintainer's own words.
+      required: [text]
+      additionalProperties: false
+      properties:
+        text: {type: string, minLength: 1, maxLength: 65536}
+
+    ApprovedAnswer:
+      type: object
+      description: The plain approval of a plan or a mock.
+      required: [approved]
+      additionalProperties: false
+      properties:
+        approved: {type: boolean, const: true}
+
+    NotesAnswer:
+      type: object
+      description: Sends a plan or a mock back.
+      required: [notes]
+      additionalProperties: false
+      properties:
+        notes: {type: string, minLength: 1, maxLength: 65536}
