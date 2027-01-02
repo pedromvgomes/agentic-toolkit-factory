@@ -1,0 +1,17 @@
+{
+  "branch": "feat/backlog-235-remove-github-sync",
+  "created": "2027-01-02T06:12:48Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "6e9a5bf339e052030434aa1ee0fd7ec7d5c5b39c",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T06:12:48Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
