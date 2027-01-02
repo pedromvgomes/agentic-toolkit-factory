@@ -1,5 +1,7 @@
 # Only the container opens connections
 
+Replaced by [ADR 0031](0031-sessions-are-claude-code-cloud-sessions.md).
+
 ## Context
 
 The Worker drives a container that may wait on a person, be told to stop, and be replaced by

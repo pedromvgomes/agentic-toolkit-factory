@@ -1,5 +1,7 @@
 # Execution records live in Durable Object SQLite and R2
 
+Replaced by [ADR 0032](0032-records-are-kept-45-days-in-postgresql.md).
+
 ## Context
 
 An Execution produces two kinds of record. The structured part is small and queried: the
