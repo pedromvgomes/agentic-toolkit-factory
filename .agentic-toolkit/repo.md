@@ -39,15 +39,16 @@ agentic-toolkit's defines them. The contracts and the apps call a session an Exe
   `go.mod`, its own npm package with its own lockfile, or its own Cargo package with its own
   `Cargo.lock`, and may be nested, as `source/app/daemon` is. The repo root holds no module or package,
   only the `Makefile` that runs their commands.
-- `source/server/` — the Factory's server, one Go module with three programs, `cmd/api`,
-  `cmd/github-sync` and `cmd/sessions`, each a `go.vipengele.org/cli` program with `serve`. A service's
+- `source/server/` — the Factory's server, one Go module with four programs, `cmd/api`,
+  `cmd/github-sync`, `cmd/sessions` and `cmd/notifications`, each a `go.vipengele.org/cli` program with `serve`. A service's
   code is in `internal/<service>`, a domain of it in the layers `controller`, `service`, `repository` and
   `gateway`, and `internal/platform` holds what services share. `.golangci.yml` refuses an import that
   crosses layers or services, and `internal/archtest` tests that it does. `api` serves
   `contracts/rest-api`'s embedded bundle, admits one Google account and serves only the version and the
-  health probes; every other operation is a 501. `github-sync` and `sessions` serve only their health
-  probes. The design (`docs/adr/0029-*`) drops `github-sync`, which is still in the tree, and has a
-  `notifications` service, which has no program. Nothing releases or deploys the server.
+  health probes; every other operation is a 501. `github-sync`, `sessions` and `notifications` serve only
+  their health probes. The design (`docs/adr/0029-*`) drops `github-sync`, which is still in the tree.
+  `internal/platform` has the client and stand-in server of each contract between the services, and
+  `internal/notifications/delivery` the interfaces and in-memory stand-ins of delivery. Nothing releases or deploys the server.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
   A release of the app also updates itself, through Tauri's updater (`shell/src/update.rs`).
@@ -119,7 +120,7 @@ gmake help            # lists the targets
 gmake install         # installs the packages' dependencies; run it first
 gmake ci              # CI's build-* then test-* targets: not the browser suite, build-app or the smoke tests
 gmake build-app-daemon   # one stage of one project; every project has its own targets
-gmake dev-server      # runs the server's three programs on loopback, on ports 8787 to 8789
+gmake dev-server      # runs the server's four programs on loopback, on ports 8787 to 8790
 gmake build-server    # checks and builds source/server
 gmake test-server     # its tests, which need golangci-lint
 gmake dev-app-ui      # serves the Mac app's page, beside a mock daemon it builds with Go

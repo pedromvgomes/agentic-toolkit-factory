@@ -19,12 +19,13 @@ Most of the design below is not built. The repository holds:
 | Part | State |
 |---|---|
 | [`contracts/rest-api`](contracts/rest-api/README.md) | the API between the server and its clients, as an OpenAPI contract |
+| [`contracts/sessions-api`](contracts/sessions-api/README.md), [`contracts/notifications-api`](contracts/notifications-api/README.md) | the calls between the server's services, as OpenAPI contracts |
 | [`contracts/session-tools`](contracts/session-tools) | the JSON Schemas of what a session sends through `ask` and `finish` |
 | [`source/app`](source/app/README.md) | the Mac app, which runs on mock data or [signs in with Google](docs/google-sign-in.md) to the server: a web UI, a Tauri shell and a Go daemon, with [a script](source/app/README.md) that installs it; a release of it updates itself |
-| [`source/server`](source/server) | the server's skeleton: one Go module with the programs `api` and `sessions`, and `github-sync`, which the design drops and is still in the tree. `api` admits one Google account and serves only its version and health probes, and the other two serve only their health probes. There is no `notifications` program. Nothing stores data, and nothing releases or deploys the server |
+| [`source/server`](source/server) | the server's skeleton: one Go module with the programs `api`, `sessions` and `notifications`, and `github-sync`, which the design drops and is still in the tree. `api` admits one Google account and serves only its version and health probes, and the other three serve only their health probes. The clients and stand-in servers of the contracts between the services, and the interfaces `notifications` delivers through with their in-memory stand-ins, are used by no program. Nothing stores data, and nothing releases or deploys the server |
 | [`source/brand`](source/brand/README.md) | the icon |
 
-The server does none of the Factory's work, and there is no contract between its services, no MCP
+The server does none of the Factory's work, and there is no MCP
 connector and no session hook. The planned
 work is on the
 [backlog](https://github.com/pedromvgomes/agentic-toolkit-factory/issues?q=is%3Aissue+is%3Aopen+label%3Aagtk%3Ainitiative).
@@ -179,7 +180,7 @@ and `source/app/daemon`; the npm packages [`source/brand`](source/brand/README.m
 command, and CI calls the same targets: `gmake help` lists them, and `gmake ci` runs what a pull request
 is held to but for the browser suite, the release build, which builds and smoke tests the Mac app, and
 `toleo check`. [The Mac app's README](source/app/README.md) says what building the app needs.
-`gmake dev-server` runs the server's three programs, `api`, `github-sync` and `sessions`, on loopback, on ports 8787 to 8789, and
+`gmake dev-server` runs the server's four programs, `api`, `github-sync`, `sessions` and `notifications`, on loopback, on ports 8787 to 8790, and
 `gmake build-server` checks and builds the module. [The sign-in runbook](docs/google-sign-in.md) says how
 to sign the Mac app in to `api` there.
 [`source/app/daemon`](source/app/daemon) is the Mac app's daemon, which answers the

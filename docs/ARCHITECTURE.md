@@ -9,9 +9,9 @@ are in [CONTEXT.md](../CONTEXT.md), the decisions in [`docs/adr/`](adr/), and wh
 The Factory is meant to run agentic-toolkit's work without a person starting it. The repository holds
 independent projects: the server, the Mac app's daemon, web UI, shell, install script and release
 signing script, the API contract, the schemas of a session's tools and the icon. They meet in files, not in
-imports, but for the daemon and the server, which import the Go package that embeds the contract, and the web
+imports, but for the daemon and the server, which import the Go packages that embed the contracts, and the web
 UI, which imports the palette and a drawing of the icon and holds types generated from the contract. The
-server in `source/server` is a skeleton of three Go programs that does none of the Factory's work, and
+server in `source/server` is a skeleton of four Go programs that does none of the Factory's work, and
 [the server as designed](#the-server-as-designed) is three services that differ from them. The web UI
 reads its data and sends its actions through the daemon, which answers from mock data, or signs the
 maintainer in with Google and forwards to the server.
@@ -23,16 +23,18 @@ dropped: nothing of it is built or planned.
 
 | Path | Purpose | Depends on |
 |---|---|---|
-| `source/server` | The server, one Go module. `cmd/api`, `cmd/github-sync` and `cmd/sessions` are its programs, each with a `serve` command. `.golangci.yml` holds its import rules, and `internal/archtest` tests them | the packages below |
+| `source/server` | The server, one Go module. `cmd/api`, `cmd/github-sync`, `cmd/sessions` and `cmd/notifications` are its programs, each with a `serve` command. `.golangci.yml` holds its import rules, and `internal/archtest` tests them | the packages below |
 | `source/server/internal/api` | The `api` service. `server.go` builds the server of the whole contract, where an operation no controller serves is a 501, `auth.go` admits one Google account, and `version/controller` serves the version | `contracts/rest-api`, through a `replace` in `go.mod`; `github.com/coreos/go-oidc/v3`; `go.vipengele.org/cli/core`, `commons`, `config`, `httpserver` and `httpserver/openapi` |
 | `source/server/internal/githubsync`, `source/server/internal/sessions` | `sessions` is the service of [the design](#the-server-as-designed) that queues and runs sessions. `github-sync` is dropped from that design and is still in the tree. Each answers its health probes only | `internal/platform/closed` |
-| `source/server/internal/platform` | What services share: `serve`, the `serve` command, its listening and its logger, and `closed`, the server of a service with no operation | no service; `go.vipengele.org/cli`, `commons`, `config` and `httpserver` |
+| `source/server/internal/notifications` | The `notifications` service. It answers its health probes only. `delivery/repository` and `delivery/gateway` hold the interfaces of what keeps notifications and what pushes them to phones, each with an in-memory stand-in, which no program uses | `internal/platform/closed`, `internal/platform/notificationsapi` |
+| `source/server/internal/platform` | What services share: `serve`, the `serve` command, its listening and its logger, `closed`, the server of a service with no operation, and `sessionsapi` and `notificationsapi`, the client and the in-memory stand-in server of each contract between the services, over `contractclient` | no service; `contracts/sessions-api` and `contracts/notifications-api`, through a `replace` in `go.mod`; `go.vipengele.org/cli`, `commons`, `config` and `httpserver` |
 | `source/app/daemon` | `agtk-factory-app-daemon`, a CLI. `internal/command/serve` is the `serve` command and reads `config.yaml`, `internal/admission` the checks a request passes in both modes, `internal/mock` the server that answers the contract from the cases in `internal/mock/cases/`, one file for each domain of the contract, keeps the inbox, the stations, the notification settings, what the maintainer did to the Executions and to dispatch, and whether GitHub answers in memory and signals their changes, `internal/factory` the server that forwards the contract to the Factory's server, signs in with Google, serves `/daemon/v1/session` and holds the signal connection, and `internal/notify` what decides which inbox items notify and writes the events | `contracts/rest-api`, through a `replace` in its `go.mod`; `go.vipengele.org/cli`, `config`, `oauth`, `httpclient`, `keychain` and `httpserver`, whose `openapi` module chooses the mock case and refuses what the contract does not define; `github.com/coder/websocket`; Google, the Factory's server, and `/usr/bin/osascript` and `/usr/bin/security` of macOS |
 | `source/app/ui` | The Mac app's web UI, a private npm package: a page that `vite` serves in development and builds into `dist/`. `src/api/` has the client, the types and the queries that every screen reads through, `src/host/` what the page reaches outside itself, `src/window/` the sidebar and `src/screens/` the screens. `panel.html` is a second page, the menu bar panel's notification center, in `src/panel/` | `source/brand`, whose `palette.json` and `svg/app-icon.svg` it imports; the bundle of `contracts/rest-api`, from which `src/api/contract.ts` is generated; the daemon's `/daemon/v1/session`, which the Tauri host calls; the daemon's binary, beside the page in development and in the browser suite; TanStack Query; vipengele's TypeScript client; React and vipengele's React packages |
 | `source/app/shell` | The Mac app, a Tauri program in Rust. `main.rs` has the window, the menu bar icon and the pages' commands, `panel.rs` opens, places and closes the menu bar's panel, which `panel/macos.rs` makes an `NSPanel` ([ADR 0026](adr/0026-the-menu-bars-center-is-a-non-activating-panel.md)), `update.rs` looks for a newer release and installs it with Tauri's updater, `daemon.rs` runs the daemon's process, `notifications.rs` shows the count beside the menu bar icon and, on macOS, the notifications, `settings.rs` keeps what the app remembers, `github.rs` opens GitHub in the browser, `only_copy.rs` keeps the app to one copy per user, `capabilities/` and `tauri.conf.json` say what each page may do | The daemon's binary and the page's `dist/`, which the `Makefile` builds into the bundle; PNGs in `icons/` drawn from `source/brand`; Tauri and `tauri-plugin-updater`; on macOS, the `objc2` crates for its notification center and the panel; GitHub's releases, with what `toleo-ship.yml` adds to them |
 | `source/app/install.sh` | Installs and updates the Mac app in `~/Applications`, or in the folder `FACTORY_APP_FOLDER` names, from a release or from a folder that holds a build. `install_test.sh` beside it is its test | the two files `build-app` writes, the archive and `checksums.txt`; for a release, also the signature `toleo-ship.yml` makes and minisign, which it downloads; GitHub's releases; what macOS ships |
 | `source/app/sign_release.sh` | Signs one release's `checksums.txt` and archive and writes its `latest.json`. `sign_release_test.sh` beside it is its test | minisign and `jq`; the public keys in `install.sh` and `shell/tauri.conf.json` |
 | `contracts/rest-api` | The OpenAPI contract between the Factory's server and its clients. `openapi.yaml` lists every path, `domains/` has one file for each domain, `common.yaml` holds the shared parts, `rules.js` the repository's own lint rules. `openapi.bundle.json` is the whole contract in one file, which the Go package beside it embeds | nothing in the repository |
+| `contracts/sessions-api`, `contracts/notifications-api` | The OpenAPI contracts of the calls between the services. Each is a Go module that embeds its bundle, `openapi.bundle.json` | the lint rules of `contracts/rest-api/rules.js` |
 | `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
 | `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
 | `spikes/` | Throwaway experiments with their results. No component, not built by CI | nothing in the repository |
@@ -51,7 +53,7 @@ the Go module with a PostgreSQL database of its own, running as containers on k3
 | `notifications` | Delivers the change signal and the push | Phones, notification kinds, quiet hours, what was sent | The apps |
 
 `github-sync` is not one of them: it exists only for a limit of Cloudflare Workers, and its program,
-package, import rules and place in `dev-server` are still in the tree. `notifications` has no program.
+package, import rules and place in `dev-server` are still in the tree.
 
 - **Calls go one way.** `api` calls `sessions`. `api` and `sessions` call `notifications`, which calls
   neither. There is no event broker, and the services share no database.
@@ -60,7 +62,7 @@ package, import rules and place in `dev-server` are still in the tree. `notifica
 - A call from `api` to `sessions` is part of the request that causes it. A publish to `notifications`
   never fails that request ([ADR 0035](adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md)).
 - The calls between services are two OpenAPI contracts, `contracts/sessions-api/` and
-  `contracts/notifications-api/`, which are not written. Each client takes its `http.Client` from its
+  `contracts/notifications-api/`. Each client takes its `http.Client` from its
   caller.
 - The apps use one host, and every path starts `/factory/v1`. The cluster's ingress, configured in
   `vipengele/infra`, sends each request to its service. `contracts/rest-api` has its paths under
@@ -150,8 +152,8 @@ The web UI:
 
 ## Boundaries
 
-- **The server** is reached over HTTP. `gmake dev-server` builds its three programs and runs them on
-  `127.0.0.1` and `[::1]`, `api` on port 8787, `github-sync` on 8788 and `sessions` on 8789, with
+- **The server** is reached over HTTP. `gmake dev-server` builds its four programs and runs them on
+  `127.0.0.1` and `[::1]`, `api` on port 8787, `github-sync` on 8788, `sessions` on 8789 and `notifications` on 8790, with
   `source/server/.dev.vars` given to `api`. `APP_LISTEN` names other addresses. The only other service the
   server calls is Google, whose signing keys `api` fetches. Nothing deploys it: it is to run on k3s
   ([ADR 0030](adr/0030-the-services-run-as-containers-on-k3s.md)), how it is deployed is
@@ -200,8 +202,8 @@ The web UI:
   up the tools and call its targets, but for the browser suite of `source/app/ui`, which `ci-test.yml`
   starts inside Playwright's image, and `toleo check`.
 - **Checks:** `.lydite/` declares what is scanned, tested and gated. The Go package of
-  `contracts/rest-api` is a component, and `contracts/session-tools` is not. The `npm test` of each is
-  what checks the contract and the schemas.
+  each OpenAPI contract is a component, and `contracts/session-tools` is not. The `test` script of each
+  contract's package is what checks the contract or the schemas.
 - **The server's settings and logs:** settings are environment variables under `APP_`. Every program logs
   through `serve.NewLogger`, which redacts the query of a request.
 - **Reading data:** TanStack Query decides when the web UI reads and keeps the answers, over the one client in
