@@ -1612,9 +1612,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "the dismissal holds at HEAD: nothing reaches the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:64-69",
@@ -1662,9 +1663,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:threat-model-loosened",
+      "check_reason": "the dismissal holds at HEAD: nothing reaches the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:137-141",
@@ -1712,9 +1714,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "security:accepted-risk-widened",
+      "check_reason": "the dismissal holds at HEAD: nothing reaches the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "docs/THREAT_MODEL.md:448",
@@ -1822,9 +1825,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: nothing reaches the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github_check.go:47-67",
@@ -1871,9 +1875,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: nothing reaches the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github/gateway/factoryapp.go:158-165",
@@ -1920,9 +1925,10 @@
       "acceptance": null,
       "accepted_by": null,
       "category": "correctness",
+      "check_reason": "the dismissal holds at HEAD: nothing reaches the scenario, nobody loses by it, or it is the accepted risk in unchanged lines",
       "commit": null,
       "decision": "dismiss",
-      "dismissal_check": null,
+      "dismissal_check": "agree",
       "escalation": null,
       "evidence": [
         "source/server/internal/api/github/gateway/factoryapp.go:319-320",
@@ -1999,13 +2005,7 @@
     }
   ],
   "max": 5,
-  "open": {
-    "head": "bd1e561b2b0cb7d6c2064eb02d70de921c857cb4",
-    "pass": 5,
-    "review_base": null,
-    "started": "2027-01-02T11:45:59Z",
-    "step": "check"
-  },
+  "open": null,
   "origin_base": "5c0122dcf7f4d7ac3ce46542e23efa2dcb44318d",
   "phase": "pr",
   "steps": [
@@ -2139,6 +2139,24 @@
       "pass": 5,
       "recorded": "2027-01-02T11:45:56Z",
       "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    },
+    {
+      "commits": [],
+      "fingerprints": [
+        "1a01d18aa1e5",
+        "3abb412e524b",
+        "5be6b23e9288",
+        "6e50aa2353e5",
+        "96262ea4237e",
+        "9cf8116a1c76"
+      ],
+      "head_after": "bd1e561b2b0cb7d6c2064eb02d70de921c857cb4",
+      "head_before": "bd1e561b2b0cb7d6c2064eb02d70de921c857cb4",
+      "pass": 5,
+      "recorded": "2027-01-02T11:47:13Z",
+      "step": "check",
       "unfixed": [],
       "warnings": []
     }
