@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@fontsource/barlow": "6.0.0",
-    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-query": "5.108.10",
     "@tauri-apps/api": "2.13.0",
     "@vipengele/react": "1.1.0",
     "@vipengele/react-telemetry": "1.1.0",
