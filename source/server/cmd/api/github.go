@@ -39,8 +39,8 @@ func githubCommand() *spec.Command {
 				if err != nil {
 					return err
 				}
-				// Without this a write to a closed pipe ends the process before the issue is put back.
-				signal.Ignore(syscall.SIGPIPE)
+				// Neither a closed pipe nor a closed terminal may end the process before the issue is put back.
+				signal.Ignore(syscall.SIGPIPE, syscall.SIGHUP)
 				return api.CheckGitHub(ctx, app, inv.Env.Stdout, repo.Get(inv), issue.Get(inv))
 			},
 		}},
