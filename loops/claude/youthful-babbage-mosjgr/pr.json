@@ -1,0 +1,17 @@
+{
+  "branch": "claude/youthful-babbage-mosjgr",
+  "created": "2027-01-02T03:30:57Z",
+  "entries": [],
+  "max": 5,
+  "open": {
+    "head": "3f6196039d45c88816cb0672d979a96eda4d6277",
+    "pass": 1,
+    "review_base": null,
+    "started": "2027-01-02T03:30:57Z",
+    "step": "pass"
+  },
+  "phase": "pr",
+  "steps": [],
+  "unreliable": null,
+  "version": 1
+}
