@@ -49,7 +49,10 @@ agentic-toolkit's defines them. The contracts and the apps call a session an Exe
   health probes; every other operation is a 501. `github-sync`, `sessions` and `notifications` serve only
   their health probes. The design (`docs/adr/0029-*`) drops `github-sync`, which is still in the tree.
   `internal/platform` has the client and stand-in server of each contract between the services, and
-  `internal/notifications/delivery` the interfaces and in-memory stand-ins of delivery. Nothing releases or deploys the server.
+  `internal/notifications/delivery` the interfaces and in-memory stand-ins of delivery, as
+  `internal/sessions/queue` has those of the queue and `internal/api` those of GitHub (`github`), the check
+  of a queued item (`queuing`) and the covered repositories (`repositories`). Nothing releases or deploys
+  the server.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
   A release of the app also updates itself, through Tauri's updater (`shell/src/update.rs`).
