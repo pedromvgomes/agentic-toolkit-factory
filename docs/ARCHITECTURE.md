@@ -11,7 +11,8 @@ independent projects: the server, the Mac app's daemon, web UI, shell, install s
 signing script, the API contract, the schemas of a session's tools and the icon. They meet in files, not in
 imports, but for the daemon and the server, which import the Go package that embeds the contract, and the web
 UI, which imports the palette and a drawing of the icon and holds types generated from the contract. The
-server in `source/server` is a skeleton of three Go programs that does none of the Factory's work. The web UI
+server in `source/server` is a skeleton of three Go programs that does none of the Factory's work, and
+[the server as designed](#the-server-as-designed) is three services that differ from them. The web UI
 reads its data and sends its actions through the daemon, which answers from mock data, or signs the
 maintainer in with Google and forwards to the server.
 
@@ -24,7 +25,7 @@ dropped: nothing of it is built or planned.
 |---|---|---|
 | `source/server` | The server, one Go module. `cmd/api`, `cmd/github-sync` and `cmd/sessions` are its programs, each with a `serve` command. `.golangci.yml` holds its import rules, and `internal/archtest` tests them | the packages below |
 | `source/server/internal/api` | The `api` service. `server.go` builds the server of the whole contract, where an operation no controller serves is a 501, `auth.go` admits one Google account, and `version/controller` serves the version | `contracts/rest-api`, through a `replace` in `go.mod`; `github.com/coreos/go-oidc/v3`; `go.vipengele.org/cli/core`, `commons`, `config`, `httpserver` and `httpserver/openapi` |
-| `source/server/internal/githubsync`, `source/server/internal/sessions` | The services that are to keep the copy of GitHub's data and answer the sessions that run the Actions. Each answers its health probes only | `internal/platform/closed` |
+| `source/server/internal/githubsync`, `source/server/internal/sessions` | `sessions` is the service of [the design](#the-server-as-designed) that queues and runs sessions. `github-sync` is dropped from that design and is still in the tree. Each answers its health probes only | `internal/platform/closed` |
 | `source/server/internal/platform` | What services share: `serve`, the `serve` command, its listening and its logger, and `closed`, the server of a service with no operation | no service; `go.vipengele.org/cli`, `commons`, `config` and `httpserver` |
 | `source/app/daemon` | `agtk-factory-app-daemon`, a CLI. `internal/command/serve` is the `serve` command and reads `config.yaml`, `internal/admission` the checks a request passes in both modes, `internal/mock` the server that answers the contract from the cases in `internal/mock/cases/`, one file for each domain of the contract, keeps the inbox, the stations, the notification settings, what the maintainer did to the Executions and to dispatch, and whether GitHub answers in memory and signals their changes, `internal/factory` the server that forwards the contract to the Factory's server, signs in with Google, serves `/daemon/v1/session` and holds the signal connection, and `internal/notify` what decides which inbox items notify and writes the events | `contracts/rest-api`, through a `replace` in its `go.mod`; `go.vipengele.org/cli`, `config`, `oauth`, `httpclient`, `keychain` and `httpserver`, whose `openapi` module chooses the mock case and refuses what the contract does not define; `github.com/coder/websocket`; Google, the Factory's server, and `/usr/bin/osascript` and `/usr/bin/security` of macOS |
 | `source/app/ui` | The Mac app's web UI, a private npm package: a page that `vite` serves in development and builds into `dist/`. `src/api/` has the client, the types and the queries that every screen reads through, `src/host/` what the page reaches outside itself, `src/window/` the sidebar and `src/screens/` the screens. `panel.html` is a second page, the menu bar panel's notification center, in `src/panel/` | `source/brand`, whose `palette.json` and `svg/app-icon.svg` it imports; the bundle of `contracts/rest-api`, from which `src/api/contract.ts` is generated; the daemon's `/daemon/v1/session`, which the Tauri host calls; the daemon's binary, beside the page in development and in the browser suite; TanStack Query; vipengele's TypeScript client; React and vipengele's React packages |
@@ -35,6 +36,44 @@ dropped: nothing of it is built or planned.
 | `contracts/session-tools` | The JSON Schemas of what a session hands to the Factory through its `ask` and `finish` tools, with examples that `schemas.test.js` holds to them | nothing in the repository |
 | `source/brand` | The icon's SVGs, `palette.json` and the command that draws PNGs from them | nothing in the repository |
 | `spikes/` | Throwaway experiments with their results. No component, not built by CI | nothing in the repository |
+
+## The server as designed
+
+None of this is built, but for what the code map lists
+([ADR 0029](adr/0029-the-server-is-three-services.md)). The server is three services, each a program of
+the Go module with a PostgreSQL database of its own, running as containers on k3s
+([ADR 0030](adr/0030-the-services-run-as-containers-on-k3s.md)).
+
+| Service | Does | Stores | Reached from outside by |
+|---|---|---|---|
+| `api` | Reads and writes GitHub, takes its webhooks, decides what may run | The covered repositories and their settings | The apps, GitHub's webhooks |
+| `sessions` | The queue, how many run at once, starting and stopping cloud sessions, the conversation, results | Everything about a session | The apps, the sessions' hooks, the MCP connector |
+| `notifications` | Delivers the change signal and the push | Phones, notification kinds, quiet hours, what was sent | The apps |
+
+`github-sync` is not one of them: it exists only for a limit of Cloudflare Workers, and its program,
+package, import rules and place in `dev-server` are still in the tree. `notifications` has no program.
+
+- **Calls go one way.** `api` calls `sessions`. `api` and `sessions` call `notifications`, which calls
+  neither. There is no event broker, and the services share no database.
+- `sessions` knows nothing about GitHub and holds no key for it. `notifications` knows nothing about
+  GitHub or sessions.
+- A call from `api` to `sessions` is part of the request that causes it. A publish to `notifications`
+  never fails that request ([ADR 0035](adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md)).
+- The calls between services are two OpenAPI contracts, `contracts/sessions-api/` and
+  `contracts/notifications-api/`, which are not written. Each client takes its `http.Client` from its
+  caller.
+- The apps use one host, and every path starts `/factory/v1`. The cluster's ingress, configured in
+  `vipengele/infra`, sends each request to its service. `contracts/rest-api` has its paths under
+  `/api/v1/`, and the Mac app's daemon calls them there.
+- **`sessions` listens on two addresses.** The public one, which the ingress routes to, needs the Google
+  sign-in on each REST route and serves no `PUT` or `DELETE` of a session. The internal one is never
+  routed by the ingress, the mesh lets only `api` reach it, and it serves `contracts/sessions-api/`
+  with no credential.
+- The internal routes, those of `notifications` included, rely on the mesh to refuse other callers
+  ([threat model](THREAT_MODEL.md#accepted-risks)).
+- A run is a session and a request for one is a work order, which `api` checks and does not store.
+  `Session` and `Work order` are proposed terms, which agentic-toolkit's `CONTEXT.md` defines before
+  this repository copies them; the contract and the apps say Execution.
 
 ## Invariants
 
@@ -114,10 +153,11 @@ The web UI:
 - **The server** is reached over HTTP. `gmake dev-server` builds its three programs and runs them on
   `127.0.0.1` and `[::1]`, `api` on port 8787, `github-sync` on 8788 and `sessions` on 8789, with
   `source/server/.dev.vars` given to `api`. `APP_LISTEN` names other addresses. The only other service the
-  server calls is Google, whose signing keys `api` fetches. Nothing deploys it: where it is hosted and how it
-  is deployed are [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s to settle,
-  and how Executions are supervised is
-  [#90](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/90)'s. See the
+  server calls is Google, whose signing keys `api` fetches. Nothing deploys it: it is to run on k3s
+  ([ADR 0030](adr/0030-the-services-run-as-containers-on-k3s.md)), how it is deployed is
+  [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s to settle. Executions are
+  to be supervised as Claude Code cloud sessions
+  ([ADR 0031](adr/0031-sessions-are-claude-code-cloud-sessions.md)). See the
   [threat model](THREAT_MODEL.md#entry-points-of-the-api).
 - **The Mac app** is a page, a shell and a daemon, with a second page in the menu bar's panel. A page reaches the shell through the Tauri host in
   `source/app/ui/src/host/`, whose commands read and set the app's state, give the daemon's address

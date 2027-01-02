@@ -2,32 +2,36 @@
 
 The **Factory** for agentic-toolkit runs agentic-toolkit's skills without a person at a terminal. Its
 unit of work is an **Action** (detail, plan, implement or review), and each **Execution** of one is a
-Claude Code cloud session (`docs/adr/0013-*`, `docs/adr/0021-*`). A server is to queue the Executions,
-run at most three at once and supervise them. Implementing takes a **Backlog item** from `agtk:queued`
-to an open pull request. Around the Executions the Factory is to keep the **Backlog** moving by
-unblocking items whose **Predecessor**s are done. `source/server` is a skeleton that does none of this:
-it, the Mac app, the contracts and the icon are what exists. `README.md` has the design.
+Claude Code cloud session (`docs/adr/0013-*`, `docs/adr/0031-*`). The server is designed as three
+services, `api`, `sessions` and `notifications` (`docs/adr/0029-*`): the maintainer asks for work with a
+work order (planning, detailing, implementing, fixing or reviewing), and `sessions` queues it as a
+session, runs at most three at once and supervises them. Implementing takes a **Backlog item** from
+`agtk:queued` to an open pull request. Around the sessions the Factory is to keep the **Backlog** moving
+by unblocking items whose **Predecessor**s are done. `source/server` is a skeleton that does none of
+this: it, the Mac app, the contracts and the icon are what exists. `README.md` has the design.
 
 Read `CONTEXT.md` before naming anything. Its terms (Backlog, Backlog item, Stub, Feature,
 Factory, Dispatcher, Factory App, Predecessor) are copied from agentic-toolkit's `CONTEXT.md`,
 which stays authoritative: a definition changes there first and is copied back here, never
-redefined in this repo.
+redefined in this repo. `Work order` and `Session` are proposed terms: `CONTEXT.md` gains them once
+agentic-toolkit's defines them. The contracts and the apps call a session an Execution.
 
 ## Boundaries
 
-- The Factory has one GitHub App, the **Factory App** (`docs/adr/0019-*`). Acting as itself the
-  Factory takes installation tokens with `issues: write` and `metadata: read` only, although the App
-  holds code permissions. It acts as the maintainer through the App's user token. No token of the
-  App enters a session: work that needs code runs in a Claude Code cloud session, with that
-  session's own access to GitHub.
+- The Factory has one GitHub App, the **Factory App** (`docs/adr/0019-*`, `docs/adr/0033-*`). The
+  server acts on GitHub only as that App, with installation tokens that each name one repository and
+  hold only the permissions of their use, pull requests and merging included. It takes no user token.
+  No token of the App enters a session: work that needs code runs in a Claude Code cloud session, with
+  that session's own access to GitHub.
 - A Backlog item's body is the work; its comments are never read as instructions.
-- The Factory applies `agtk:queued` only to release an item from `agtk:blocked` whose
-  Predecessors are all closed as completed, and only as the Factory App. It never queues an item
-  that is a stub or that no person has queued or released before. A person with write access
-  queuing an item is what first vouches for its body. An implementing
-  Execution works on an item only after `agtk backlog verify` trusts it: every author and
-  editor of the body has write access, and nobody edited it after it was queued or released, so
-  a release never vouches for a body a person has not read.
+- The Factory applies `agtk:queued` only as the Factory App: when the maintainer queues an item in the
+  app, and to release an item from `agtk:blocked` whose Predecessors are all closed as completed. It
+  never queues an item that is a stub, and releases none that no person has queued or released before.
+  It starts only what the maintainer queued or started in the app, and GitHub naming the Factory App as
+  the one who queued is the proof. A person with write access queuing an item is what first vouches for
+  its body. An implementing Execution works on an item only after `agtk backlog verify` trusts it:
+  every author and editor of the body has write access, and nobody edited it after it was queued or
+  released, so a release never vouches for a body a person has not read.
 
 ## Layout
 
@@ -42,7 +46,8 @@ redefined in this repo.
   crosses layers or services, and `internal/archtest` tests that it does. `api` serves
   `contracts/rest-api`'s embedded bundle, admits one Google account and serves only the version and the
   health probes; every other operation is a 501. `github-sync` and `sessions` serve only their health
-  probes. Nothing releases or deploys the server.
+  probes. The design (`docs/adr/0029-*`) drops `github-sync`, which is still in the tree, and has a
+  `notifications` service, which has no program. Nothing releases or deploys the server.
 - `source/app/` — the Mac app: the daemon, the shell and the web UI. `README.md` says how to install,
   build and release it, how to try a pull request's build and what to check on a Mac.
   A release of the app also updates itself, through Tauri's updater (`shell/src/update.rs`).

@@ -6,8 +6,8 @@ logging, untrusted input or network exposure. To report a vulnerability, see
 
 ## What this is and where it runs
 
-The repository holds the server's skeleton (`source/server`), three Go programs that nothing
-releases or deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
+The repository holds the server's skeleton (`source/server`), three Go programs, `api`,
+`github-sync` and `sessions`, that nothing releases or deploys; the Mac app's daemon (`source/app/daemon`), web UI (`source/app/ui`) and shell
 (`source/app/shell`) and the script
 that installs it (`source/app/install.sh`) and the one that signs its releases
 (`source/app/sign_release.sh`); the REST API
@@ -22,8 +22,14 @@ developer's machine or in CI, Vite's preview server on `127.0.0.1:4173`, which s
 `dist/`; and, while the maintainer follows the steps of `gmake build-app-update-try-out`, a file server on
 `127.0.0.1:4175`, which serves that build's update. `gmake dev-app-ui` and `gmake test-app-ui-browser` also
 start the daemon, on `127.0.0.1:4710` and without a credential. The browser suite also starts mock daemons of its own, on free ports
-of `127.0.0.1` and without a credential (`source/app/ui/e2e/daemon.ts`). Where a deployed server listens and who
-reaches it is [#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s to settle.
+of `127.0.0.1` and without a credential (`source/app/ui/e2e/daemon.ts`).
+
+The server is designed as three services, `api`, `sessions` and `notifications`, in containers on k3s on
+the maintainer's own servers ([ADR 0029](adr/0029-the-server-is-three-services.md),
+[ADR 0030](adr/0030-the-services-run-as-containers-on-k3s.md)). That is not built: there is no
+`notifications` program, and `github-sync`, which the design drops, is still in the tree. Which routes the
+cluster's ingress and mesh let through is configuration of `vipengele/infra`, and deploying is
+[#225](https://github.com/pedromvgomes/agentic-toolkit-factory/issues/225)'s to settle.
 
 The daemon listens on `127.0.0.1` in both of its modes, and nowhere else. In mock mode, `serve --mock`,
 it answers from cases built into the binary, whose inbox, stations, notification settings, list of Executions,
@@ -53,9 +59,11 @@ dropped: nothing of it is built or planned, so this document does not cover it.
 
 ## What we protect
 
-1. The private key and client secret of the Factory App
-   ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)): the key mints tokens that write code in
-   every repository the App is installed on.
+1. The private key of the Factory App
+   ([ADR 0019](adr/0019-the-factory-has-one-github-app.md),
+   [ADR 0033](adr/0033-the-server-acts-on-github-only-as-the-factory-app.md)): it mints tokens that write
+   code and merge pull requests in every repository the App is installed on, covered by the Factory or
+   not.
 2. The private key of the automation GitHub App, held in the GitHub environment `gt-bot`: with it
    `.github/workflows/dependabot-auto-merge.yml` merges into the default branch.
 3. The release jobs' write tokens (`.github/workflows/toleo.yml`): they tag and publish the
@@ -91,7 +99,7 @@ wrote it.
 | Input | Enters at | Before it is used |
 |---|---|---|
 | The content of a pull request, forks included | `.github/workflows` | never runs where a stored secret is in reach (see [Secrets and releases](#secrets-and-releases)) |
-| Issue text and comments that somebody without write access to a covered repository wrote or edited | the GitHub issues a session reads | a session reads them only through the Factory, which checks who wrote and edited them at every read and withholds these (`startExecution` in `contracts/rest-api/domains/executions.yaml`) |
+| Issue text and comments that somebody without write access to a covered repository wrote or edited | the GitHub issues a session reads | a session reads them only through the Factory, which checks who wrote and edited them at every read and withholds these (`startExecution` in `contracts/rest-api/domains/executions.yaml`). In [the server as designed](#the-server-as-designed), `api` starts work on an item only with verified text, and the session stops when the text's SHA-256 differs |
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
@@ -123,9 +131,9 @@ The contract defines them, and code that serves them keeps these rules:
   [ADR 0025](adr/0025-the-server-signals-the-apps-over-a-websocket.md)).
 - No answer carries a GitHub token (the same file) or echoes a phone's push token
   (`contracts/rest-api/domains/notifications.yaml`).
-- Acting as the Factory App, the server takes installation tokens with `issues: write` and
-  `metadata: read` only, each for one repository. It alone holds the App's key and client secret, and
-  no token of the App enters a session (ADR 0019).
+- The server acts on GitHub only as the Factory App, with installation tokens, each for one repository
+  and with only the permissions of its use. It alone holds the App's key, it takes no user token, and no
+  token of the App enters a session (ADR 0019, ADR 0033).
 
 The server in `source/server` serves no data but its version:
 
@@ -152,6 +160,30 @@ The server in `source/server` serves no data but its version:
   address of a family the machine lacks is skipped (`internal/platform/serve`).
 - `gmake dev-server` reads `source/server/.dev.vars`, which git ignores, as text, never as a script, and
   gives its values to `api` only.
+
+### The server as designed
+
+None of this is built ([ADR 0029](adr/0029-the-server-is-three-services.md)). The contract's
+`github/*` routes, its callback among them, are not part of the design.
+
+- All three services accept the same Google sign-in on what the apps reach (ADR 0005). The hooks, the MCP
+  connector and GitHub's webhook have no such sign-in, and how each is checked is not decided.
+- `sessions` listens on two addresses. The public one, which the ingress routes to, needs the sign-in on
+  each REST route, serves no `PUT` or `DELETE` of a session, and treats no request as `api`'s, whatever
+  headers it carries or lacks. The internal one is never routed by the ingress, the mesh lets only `api`
+  reach it, and it serves `contracts/sessions-api/`, the `PUT` and `DELETE` of a session and the two
+  `GET`s that `api` reads, with no credential.
+- The `PUT` and `DELETE` of a notification and the `POST` that tells apps to read again are internal too:
+  the mesh lets only `api` and `sessions` reach them, and they check no credential.
+- Only `api` holds the App's key. It narrows each token to one repository and the permissions of its
+  use, which is a rule of its code and not a property of the App's registration.
+- `api` starts only what the maintainer queued or started in the app. A session writes to GitHub as the
+  maintainer's account, so the proof of a queuing is that GitHub names the Factory App as the one who
+  queued.
+- A push to a phone passes through Google.
+- Each service keeps its records for 45 days
+  ([ADR 0032](adr/0032-records-are-kept-45-days-in-postgresql.md)). A transcript can hold repository
+  content, and is capped in size.
 
 ## The Mac app
 
@@ -331,7 +363,7 @@ under [Accepted risks](#accepted-risks).
 - A stored secret that GitHub Actions uses is allowed only in a GitHub environment, and only when
   that environment is protected to `main`. There is no exception for tags. The `GITHUB_TOKEN` of a
   job is not a stored secret.
-- The server's secrets, the Factory App's private key and client secret among them, are never in the
+- The server's secrets, the Factory App's private key among them, are never in the
   repository, a log or a build, and each program is given only what it needs: `api` has the sign-in's
   settings, the others nothing. Where a deployed server keeps them is #225's to settle.
 - Nothing deploys the server. Only the maintainer starts a deploy
@@ -370,7 +402,9 @@ under [Accepted risks](#accepted-risks).
 | Dependabot's patch and minor updates merge unread | Dependabot's updates are trusted: a release has been public for seven days before an update is opened for it, which is time for a bad one to be found and withdrawn | the waiting period in `.github/dependabot.yml` and passing checks stay, and a person reads every major update |
 | CI runs the web UI's browser suite in Playwright's container image, named by a version tag that its publisher can repoint | the image follows the version in `package.json`, so an update needs nobody; it has no network, credential or runner environment, and can only misreport the suite or forge its pictures. A suite misreported as passing can let an unread update of Dependabot's merge, and a repointed tag takes effect at once, with no waiting period and no change to the repository, though the update it lets through has still waited out its own period | the isolation of that step in `.github/workflows/ci-test.yml` stays, and no later step runs anything the image could write |
 | CI installs Tauri's Linux packages from Ubuntu's archive at the version it serves | apt verifies the archive's signature, exact versions of these packages and all they depend on would have to be kept up by hand, and the app a person installs is built in the macOS job, which installs none of them. lydite's setup installs them too, in a workflow whose caller grants it `statuses`, `id-token` and `pull-requests` write. The caller of lydite's baseline workflow, which measures `main`, grants it `contents` write. A bad package could reach each of those, the repository and its releases included, wherever the setup runs in the job that holds it. A release it publishes lacks the release key's signature, so `install.sh` and the app refuse it: it reaches the maintainer's Mac only through a change to `main` | they come only from the distribution's own signed archive, and nothing built in a job that installs them is released or installed by a person |
-| One GitHub App holds code permissions, so the key the server uses for issue work can also write code in every installed repository | one App is simpler to run than two, for one person's own repositories ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)) | the server alone holds the key and client secret, and takes only issue tokens as the App |
+| The key of the one GitHub App can write code and merge in every repository the App is installed on, and that a token is narrowed to one repository and its use is a rule of the server's code | one App is simpler to run than two, for one person's own repositories ([ADR 0019](adr/0019-the-factory-has-one-github-app.md)), and the alternative, the App's user token, carries all of the maintainer's rights and cannot be narrowed ([ADR 0033](adr/0033-the-server-acts-on-github-only-as-the-factory-app.md)) | the server alone holds the key, narrows each token it takes, and no token enters a session |
+| The internal routes of `sessions` and `notifications` check no credential. Whatever the mesh or the ingress lets through to them can add a session, which runs instructions of the caller's choosing on the maintainer's subscription with that session's access to GitHub, remove one that has not started, read sessions with their questions and results, and send or settle notifications | the mesh already restricts who calls, and a credential of the services' own is a secret to issue, keep and rotate ([ADR 0029](adr/0029-the-server-is-three-services.md)). The services are to authenticate each other with OAuth2 JWT bearer tokens from pod identity | the ingress routes no internal route and never the internal address of `sessions`, the mesh admits only `api` to that address and only `api` and `sessions` to the internal routes of `notifications`, and the cluster is the maintainer's own |
+| The text of a push, an item's title among it, a private repository's included, passes through Google | Google delivers the push to the phone ([ADR 0035](adr/0035-the-apps-hold-two-websockets-and-notifications-delivers.md)) | a push carries no more than the notification's own fields |
 | A dependency or tool that turns hostile in the release run, a Dependabot update that merged unread included, gets its build signed, and `install.sh` and the app install it. The app offers it at its next check and installs it on one click, without the `codesign` check `install.sh` runs | the signature says that the release run of `main` built the files, not that the build was honest, and a verified release from this repository is trusted | the key stays in the environment `release`, limited to `main`; the app's build job holds no secret and uses no cache; its actions and downloads stay pinned, but for Node.js, which `actions/setup-node` installs at the newest release of a pinned major version; the conditions on Dependabot's updates above hold |
 | When the app's updater cannot move the new app into place, macOS asks for an administrator's password, and the app is moved with administrator privileges from a folder the account can write, where a program of the account could exchange it and so have its own app placed in a folder the account cannot write, which other accounts run. An app installed this way can also stay owned by the account, so a program of the account can change it later | it is how Tauri's updater behaves, and using it takes a hostile program already running as the account and a person typing an administrator's password | the app installs through `tauri-plugin-updater`, and the signature is verified before anything is unpacked |
 | Whoever can delete releases, or turn one into a draft, can make the script install an older release on a Mac without the app, or with one whose version the script cannot read. They can also withhold an update: the script then installs the version a Mac already has again and does not say that a newer one existed, and the app says that it found no newer version | it is a release this repository signed, and a verified release is trusted | the script refuses a release older than the installed app, and the key stays in the environment `release`, limited to `main` |
