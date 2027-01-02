@@ -1,17 +1,180 @@
 {
   "branch": "claude/exciting-edison-9lglfo",
   "created": "2027-01-02T04:20:48Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness:test-coverage",
+      "commit": "0d459e811196ec2023a945c61629fee80c049656",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness:test-coverage",
+        "failure_scenario": "Someone adds an inbox case of type `pr_to_settle` with `since: '2026-12-14T07:00:00Z'` to cases/inbox.yaml. By the contract's rule the held event should then count 3. `heldEntries` still has two ids and the case still says `count: 2`, so the comparison holds, the loop skips the new item at the `slices.Contains(heldEntries, item.ID)` check, and the test passes with the mock answering a wrong count. Likewise, replacing an id with `inbox-464` (07:50, ready to merge, a kind the cases turn off) passes.",
+        "fingerprint": "9d7731d505c1",
+        "issue": "The test named for the held event counting what the quiet period held only compares the case's count with the length of the hand-written `heldEntries` list, then checks that the listed ids fall in the period. It never looks for inbox items that meet the rule and are missing from the list, and never checks that a listed item's kind notifies. A wrong count passes.",
+        "origin": "introduced",
+        "path": "source/app/daemon/internal/mock/events_test.go",
+        "reviewed_head": "21050f4939fbfde45d01f7c65573b3f0b4ac9b5c",
+        "roots": [
+          5120606685
+        ],
+        "severity": "AMBER",
+        "start_line": 66
+      },
+      "fingerprint": "9d7731d505c1",
+      "fix_files": [
+        "source/app/daemon/internal/mock/events_test.go"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 66,
+      "loses": "A wrong held count passes the test that names it.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/daemon/internal/mock/events_test.go",
+      "reachable_by": "source/app/daemon/internal/mock/events_test.go:63",
+      "reason": "The test compared the count with a hand-written list only.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "source/app/daemon/internal/mock/events_test.go",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "acd02220e4ab1bda9b50006e9df363dda6a2d894",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The maintainer covers several repositories and plans from a request in one of them. The Execution ends blocked, so the event has no `issue`, as the contract says for one that plans from a request. Activity shows `Stopped \u00b7 Report what the reviews cost` and `The session was lost before it reported`, with no repository. Two repositories with plans of the same title give rows that cannot be told apart. The mock reaches this today: all three stopped events in source/app/daemon/internal/mock/cases/events.yaml have a `repository` and no `issue`.",
+        "fingerprint": "1dbad00a0986",
+        "issue": "A stopped event that names no issue never shows its repository. The second line is built only from `reason` and `ref`, and `event.repository`, which the contract requires on every stopped event, is never read. The panel covers every repository, so the maintainer cannot tell where the work stopped, and the row has no link to find out. The Needs you tab falls back to `item.repository` when an entry has no reference (needs-you.tsx:131).",
+        "origin": "introduced",
+        "path": "source/app/ui/src/panel/activity.tsx",
+        "reviewed_head": "21050f4939fbfde45d01f7c65573b3f0b4ac9b5c",
+        "roots": [
+          5120606690
+        ],
+        "severity": "AMBER",
+        "start_line": 80
+      },
+      "fingerprint": "1dbad00a0986",
+      "fix_files": [
+        "source/app/ui/src/panel/activity.tsx",
+        "source/app/ui/src/panel/panel.test.tsx",
+        "source/app/ui/e2e/panel.spec.ts"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 80,
+      "loses": "The maintainer cannot tell where a planning Execution stopped.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/ui/src/panel/activity.tsx",
+      "reachable_by": "source/app/daemon/internal/mock/cases/events.yaml:66-72",
+      "reason": "A stopped row with no issue showed no repository.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "source/app/ui/src/panel/panel.test.tsx",
+      "tracked": null
+    },
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": null,
+      "decision": "dismiss",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/daemon/internal/mock/cases/events.yaml:32-35",
+        "source/app/daemon/internal/mock/state.go:562-597",
+        "source/server/internal/api/server.go:54-63"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "In Settings the maintainer sets the quiet hours to 12:00 to 14:00 (notifications.tsx `save` only checks the time pattern). Two entries arrive at 13:00 and still wait at 14:00. The server lists a held event with `at` 14:00, and Activity shows `14:00 Held overnight \u00b7 2 new entries during quiet hours`, though nothing was held overnight.",
+        "fingerprint": "db397d26baa9",
+        "issue": "The held event is always labelled 'Held overnight', but the contract defines it as the end of any quiet period, and Settings accepts any well-formed from and to times. For quiet hours in the daytime the row states something false about when the entries were held.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/panel/activity.tsx",
+        "reviewed_head": "21050f4939fbfde45d01f7c65573b3f0b4ac9b5c",
+        "roots": [
+          5120606688
+        ],
+        "severity": "AMBER",
+        "start_line": 15
+      },
+      "fingerprint": "db397d26baa9",
+      "fix_files": [],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 15,
+      "loses": null,
+      "needs": null,
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": "No producer of a daytime held event: the mock case ends 22:00-08:00 and quiet hours changes no event; the server answers 501.",
+      "not_worth_fixing": true,
+      "origin": "introduced",
+      "outcome": "dismissed",
+      "pass": 1,
+      "path": "source/app/ui/src/panel/activity.tsx",
+      "reachable_by": null,
+      "reason": "The only held event produced is the mock overnight one, and the item gives this exact wording.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": null,
+      "tracked": null
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "21050f4939fbfde45d01f7c65573b3f0b4ac9b5c",
-    "pass": 1,
-    "review_base": null,
-    "started": "2027-01-02T04:20:48Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "11c144dc181351a6fd4eca6a835697762f075c7b",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "0d459e811196ec2023a945c61629fee80c049656",
+        "acd02220e4ab1bda9b50006e9df363dda6a2d894"
+      ],
+      "fingerprints": [
+        "1dbad00a0986",
+        "9d7731d505c1",
+        "db397d26baa9"
+      ],
+      "head_after": "acd02220e4ab1bda9b50006e9df363dda6a2d894",
+      "head_before": "21050f4939fbfde45d01f7c65573b3f0b4ac9b5c",
+      "pass": 1,
+      "recorded": "2027-01-02T04:27:41Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
