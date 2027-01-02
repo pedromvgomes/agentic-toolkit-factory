@@ -402,7 +402,7 @@ test-app-sign-release: ## Test source/app/sign_release.sh, with minisign
 # The programs are built first, so that each process this shell holds is the program itself. They end
 # together: when one ends, or make is stopped, the trap ends the others. source/server/.dev.vars holds
 # api's settings, KEY=VALUE lines that are read as text, never run, and given to no other program.
-dev-server: ## Run the three programs of source/server on localhost
+dev-server: ## Run the programs of source/server on localhost
 	cd source/server
 	bin="$$(mktemp -d)"
 	pids=
@@ -417,7 +417,7 @@ dev-server: ## Run the three programs of source/server on localhost
 	  exec "$$bin/api" serve
 	) &
 	pids=$$!
-	for service in github-sync sessions; do
+	for service in github-sync sessions notifications; do
 	  "$$bin/$$service" serve &
 	  pids="$$pids $$!"
 	done
