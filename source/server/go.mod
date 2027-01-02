@@ -4,7 +4,9 @@ go 1.27.5
 
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0
+	github.com/pedromvgomes/agentic-toolkit-factory/contracts/notifications-api v0.0.0
 	github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api v0.0.0
+	github.com/pedromvgomes/agentic-toolkit-factory/contracts/sessions-api v0.0.0
 	go.vipengele.org/cli/core v0.10.0
 	go.vipengele.org/cli/spec v0.4.5
 	go.vipengele.org/commons v0.8.0
@@ -35,3 +37,7 @@ require (
 )
 
 replace github.com/pedromvgomes/agentic-toolkit-factory/contracts/rest-api => ../../contracts/rest-api
+
+replace github.com/pedromvgomes/agentic-toolkit-factory/contracts/notifications-api => ../../contracts/notifications-api
+
+replace github.com/pedromvgomes/agentic-toolkit-factory/contracts/sessions-api => ../../contracts/sessions-api
