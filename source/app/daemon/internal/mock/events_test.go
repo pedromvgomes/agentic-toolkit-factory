@@ -59,26 +59,51 @@ func TestCasesNarrowTheEventsToEveryChoiceOfRepositories(t *testing.T) {
 	}
 }
 
+// notificationKind returns the kind of notification the item is of, or nothing for one of no kind, as
+// the daemon's notify package decides it.
+func notificationKind(item Item) string {
+	switch {
+	case item.ExecutionID != "":
+		return "session_questions"
+	case item.Type == "stopped_item":
+		return "stopped_items"
+	case item.Type == "pr_to_settle":
+		return "pull_requests"
+	case item.Type == "pr_to_merge":
+		return "ready_to_merge"
+	}
+	return ""
+}
+
 // The quiet hours of the cases, 22:00 to 08:00 in Lisbon, are the same in UTC in December.
 func TestTheHeldEventCountsWhatTheQuietPeriodHeld(t *testing.T) {
 	m, server := start(t, nil)
-	for _, e := range listEvents(t, server) {
-		if e.Kind == "held" && e.Count != len(heldEntries) {
-			t.Errorf("%s counts %d, want %d", e.ID, e.Count, len(heldEntries))
-		}
+	enabled := map[string]bool{}
+	for _, kind := range m.Settings().Kinds {
+		enabled[kind.Kind] = kind.Enabled
 	}
 	from, to := time.Date(2026, 12, 13, 22, 0, 0, 0, time.UTC), time.Date(2026, 12, 14, 8, 0, 0, 0, time.UTC)
-	found := 0
+	held := []string{}
 	for _, item := range m.Inbox() {
-		if !slices.Contains(heldEntries, item.ID) {
-			continue
-		}
-		found++
-		if item.Since.Before(from) || !item.Since.Before(to) {
-			t.Errorf("%s did not arrive in the quiet period", item.ID)
+		if !item.Since.Before(from) && item.Since.Before(to) && enabled[notificationKind(item)] {
+			held = append(held, item.ID)
 		}
 	}
-	if found != len(heldEntries) {
-		t.Errorf("%d of the held entries wait in the inbox, want %d", found, len(heldEntries))
+	slices.Sort(held)
+	if want := slices.Sorted(slices.Values(heldEntries)); !slices.Equal(held, want) {
+		t.Errorf("the quiet period held %v, want %v", held, want)
+	}
+	listed := false
+	for _, e := range listEvents(t, server) {
+		if e.Kind != "held" {
+			continue
+		}
+		listed = true
+		if e.Count != len(held) {
+			t.Errorf("%s counts %d, want %d", e.ID, e.Count, len(held))
+		}
+	}
+	if !listed {
+		t.Error("no held event is listed")
 	}
 }
