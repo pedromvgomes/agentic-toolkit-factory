@@ -14,7 +14,8 @@ Read `CONTEXT.md` before naming anything. Its terms (Backlog, Backlog item, Stub
 Factory, Dispatcher, Factory App, Predecessor) are copied from agentic-toolkit's `CONTEXT.md`,
 which stays authoritative: a definition changes there first and is copied back here, never
 redefined in this repo. `Work order` and `Session` are proposed terms: `CONTEXT.md` gains them once
-agentic-toolkit's defines them. The contracts and the apps call a session an Execution.
+agentic-toolkit's defines them. `contracts/rest-api` and the apps call a session an
+Execution; the contracts between the services call it a Session.
 
 ## Boundaries
 
