@@ -1,17 +1,80 @@
 {
   "branch": "claude/focused-dirac-hvcdci",
   "created": "2027-01-02T03:02:32Z",
-  "entries": [],
+  "entries": [
+    {
+      "acceptance": null,
+      "accepted_by": null,
+      "category": "correctness",
+      "commit": "8c8a6e4d6abeffe20a47c82ff8b0b144401d41ee",
+      "decision": "fix",
+      "dismissal_check": null,
+      "escalation": null,
+      "evidence": [
+        "source/app/ui/src/screens/floor/floor.tsx:129-136"
+      ],
+      "finding": {
+        "category": "correctness",
+        "failure_scenario": "The inbox answers `items: []`, and Stations still renders six enabled buttons (stations.tsx:61-69). The maintainer clicks 'Review': `station` becomes 'review', the button gets aria-pressed=true, and the main area still shows NothingWaiting, so the press appears to do nothing. The same state arises when the last item goes while a filter is on. A later inbox read returns one `pr_to_merge`. NeedsList mounts filtered to Review and says 'Nothing in Review needs you.' under the page heading '1 thing needs you', and the new merge row is not shown.",
+        "fingerprint": "03b1fd41cee3",
+        "issue": "The station filter stays pressable and stays set while the inbox is empty, but that branch ignores it. A press lights the station as filtering while the page shows the unfiltered NothingWaiting text and no 'Show every station' button. The unseen filter then applies to the next items that arrive, so the maintainer's new work is missing from the list until they notice the pressed station.",
+        "origin": "introduced",
+        "path": "source/app/ui/src/screens/floor/floor.tsx",
+        "reviewed_head": "2eaf12d6da045776d519bb4ccf7d56ba58296d59",
+        "roots": [
+          5120324891
+        ],
+        "severity": "AMBER",
+        "start_line": 129
+      },
+      "fingerprint": "03b1fd41cee3",
+      "fix_files": [
+        "source/app/ui/src/screens/floor/floor.tsx",
+        "source/app/ui/src/screens/floor/floor.test.tsx"
+      ],
+      "gap_because": null,
+      "harm": "none",
+      "issue": null,
+      "line": 129,
+      "loses": "The maintainer: a pressed station does nothing on an empty floor and later hides the item that needs them.",
+      "needs": [],
+      "no_gain": false,
+      "no_gain_because": null,
+      "not_worth_because": null,
+      "not_worth_fixing": false,
+      "origin": "introduced",
+      "outcome": "fixed",
+      "pass": 1,
+      "path": "source/app/ui/src/screens/floor/floor.tsx",
+      "reachable_by": "source/app/ui/src/screens/floor/stations.tsx:66",
+      "reason": "The empty-inbox branch never read the picked station, so the filter was set with nothing showing it.",
+      "risk": null,
+      "severity": "AMBER",
+      "test": "floor.test.tsx: a station picked on an empty inbox",
+      "tracked": null
+    }
+  ],
   "max": 5,
-  "open": {
-    "head": "2eaf12d6da045776d519bb4ccf7d56ba58296d59",
-    "pass": 1,
-    "review_base": null,
-    "started": "2027-01-02T03:02:32Z",
-    "step": "pass"
-  },
+  "open": null,
+  "origin_base": "5b85ac22c8ba5789e54cd7090c68d90e58ea8caf",
   "phase": "pr",
-  "steps": [],
+  "steps": [
+    {
+      "commits": [
+        "8c8a6e4d6abeffe20a47c82ff8b0b144401d41ee"
+      ],
+      "fingerprints": [
+        "03b1fd41cee3"
+      ],
+      "head_after": "8c8a6e4d6abeffe20a47c82ff8b0b144401d41ee",
+      "head_before": "2eaf12d6da045776d519bb4ccf7d56ba58296d59",
+      "pass": 1,
+      "recorded": "2027-01-02T03:04:15Z",
+      "step": "pass",
+      "unfixed": [],
+      "warnings": []
+    }
+  ],
   "unreliable": null,
   "version": 1
 }
