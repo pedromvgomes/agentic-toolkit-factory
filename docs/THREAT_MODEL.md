@@ -100,7 +100,7 @@ wrote it.
 | Input | Enters at | Before it is used |
 |---|---|---|
 | The content of a pull request, forks included | `.github/workflows` | never runs where a stored secret is in reach (see [Secrets and releases](#secrets-and-releases)) |
-| Issue text and comments that somebody without write access to a covered repository wrote or edited | the GitHub issues a session reads | a session reads them only through the Factory, which checks who wrote and edited them at every read and withholds these (`startExecution` in `contracts/rest-api/domains/executions.yaml`). In [the server as designed](#the-server-as-designed), `api` starts work on an item only with verified text, and the session stops when the text's SHA-256 differs |
+| Issue text and comments that somebody without write access to a covered repository wrote or edited | the GitHub issues a session reads | a session is to read them only through the Factory, which checks who wrote and edited them at every read and withholds these (`startExecution` in `contracts/rest-api/domains/executions.yaml`). In [the server as designed](#the-server-as-designed), `api` starts work on an item only with verified text, and the session stops when the text's SHA-256 differs. That text and its SHA-256 cover only the body of the item the session is started for |
 | Titles, branch names, issue and comment text | `.github/workflows` | passed to a script through `env:`, never as an expression inside `run:` |
 | A tool a workflow downloads | `.github/workflows`, `.github/actions` | pinned to a version, and verified against a checksum or a signature when a script fetches it, unless accepted below |
 | GitHub's list of releases, `latest.json` and the archive | `source/app/shell/src/update.rs` | the archive is installed only when the release key signed it for the announced version (see [The Mac app](#the-mac-app)) |
@@ -181,6 +181,12 @@ None of this is built ([ADR 0029](adr/0029-the-server-is-three-services.md)). Th
 - `api` starts only what the maintainer queued or started in the app. A session writes to GitHub as the
   maintainer's account, so the proof of a queuing is that GitHub names the Factory App as the one who
   queued.
+- A session reaches GitHub with access of its own
+  ([ADR 0031](adr/0031-sessions-are-claude-code-cloud-sessions.md)). The design has no path that withholds
+  from it comments, linked issues or other text written without write access. The rule of
+  [the untrusted-input table](#untrusted-input) still stands, and how it is met must be decided before
+  `sessions` starts a session: the rule to meet is the withholding that `startExecution` describes in
+  `contracts/rest-api/domains/executions.yaml`.
 - A push to a phone passes through Google.
 - Each service keeps its records for 45 days
   ([ADR 0032](adr/0032-records-are-kept-45-days-in-postgresql.md)). A transcript can hold repository
