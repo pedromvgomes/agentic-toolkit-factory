@@ -100,7 +100,7 @@ func TestTheCheckChangesTheIssueAndPutsItBack(t *testing.T) {
 				t.Errorf("the changes are %q, want %q", app.changes, allChanges)
 			}
 			assertRestored(t, app, original)
-			for _, want := range []string{"original title:\nt\n", "ok: reopen the issue", "the token expires at "} {
+			for _, want := range []string{"original title:\n\"t\"\n", "ok: reopen the issue", "the token expires at "} {
 				if !strings.Contains(out.String(), want) {
 					t.Errorf("the output lacks %q:\n%s", want, out.String())
 				}
@@ -110,6 +110,26 @@ func TestTheCheckChangesTheIssueAndPutsItBack(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestTheCheckPrintsTheOriginalQuoted(t *testing.T) {
+	forged := "\x1b[2J\nend of original body\nok: restore the title, body and state"
+	original := gateway.Issue{Title: "t" + forged, Body: "b" + forged, State: gateway.Open}
+	app := checkedIssue(original)
+	var out strings.Builder
+	if err := CheckGitHub(t.Context(), app, &out, "owner/a", 1); err != nil {
+		t.Fatal(err)
+	}
+	for raw, want := range map[string]int{
+		"\x1b":                      0,
+		"\nend of original body\n":  1,
+		"\nok: restore the title, ": 1,
+	} {
+		if got := strings.Count(out.String(), raw); got != want {
+			t.Errorf("the output holds %q %d times, want %d:\n%q", raw, got, want, out.String())
+		}
+	}
+	assertRestored(t, app, original)
 }
 
 func TestTheCheckStopsAtAFailureOrAnInterruptAndPutsTheIssueBack(t *testing.T) {

@@ -81,7 +81,8 @@ func CheckGitHub(
 	}
 
 	// Without this copy there is nothing to restore by hand from, so an unwritten one stops the check.
-	if _, err := fmt.Fprintf(out, "original title:\n%s\noriginal body:\n%s\nend of original body\n",
+	// Quoted, so that the issue's text can neither steer the terminal nor forge a line of this output.
+	if _, err := fmt.Fprintf(out, "original title:\n%q\noriginal body:\n%q\nend of original body\n",
 		original.Title, original.Body); err != nil {
 		return fmt.Errorf("print the original title and body: %w", err)
 	}

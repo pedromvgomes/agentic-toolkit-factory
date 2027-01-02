@@ -78,6 +78,9 @@ restores the title, body and state and removes the label. The repository keeps t
 When the restore fails, the label stays on the issue: restore the issue by hand from the printed title and
 body, reopen or close it as it was, and then remove the label `factory-check`.
 
-It prints the original title and body and each step's outcome. One interrupt still restores the issue; a
+It prints the original title and body and each step's outcome. The title and body are printed quoted, as Go
+string literals, with `\n` for a line break, so a restore by hand undoes the escapes: leave out the
+surrounding quotes, and turn each `\r\n` or `\n` into a line break, `\t` into a tab, `\"` into `"` and `\\`
+into `\`. One interrupt still restores the issue; a
 second ends the check at once: restore by hand from the printed title and body, reopen or close the issue
 as it was, and remove the label `factory-check`.
