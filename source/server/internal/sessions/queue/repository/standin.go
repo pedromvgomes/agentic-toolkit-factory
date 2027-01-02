@@ -100,7 +100,7 @@ func (s *StandIn) List(_ context.Context, statuses ...sessionsapi.Status) ([]Rec
 }
 
 // Move implements Sessions.
-func (s *StandIn) Move(_ context.Context, id string, from, to sessionsapi.Status) error {
+func (s *StandIn) Move(_ context.Context, id string, from, to sessionsapi.Status, messages ...Message) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	h, known := s.held[id]
@@ -120,17 +120,25 @@ func (s *StandIn) Move(_ context.Context, id string, from, to sessionsapi.Status
 	case sessionsapi.Succeeded, sessionsapi.Failed, sessionsapi.Blocked, sessionsapi.Lost, sessionsapi.Cancelled:
 		h.record.EndedAt = &now
 	}
+	s.add(messages...)
 	return nil
 }
 
 // AddMessage implements Outbox.
 func (s *StandIn) AddMessage(_ context.Context, m Message) error {
-	m.Notification = clone(m.Notification)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.number++
-	s.pending = append(s.pending, Entry{Number: s.number, Message: m})
+	s.add(m)
 	return nil
+}
+
+// add puts messages in the outbox. The caller holds mu.
+func (s *StandIn) add(messages ...Message) {
+	for _, m := range messages {
+		m.Notification = clone(m.Notification)
+		s.number++
+		s.pending = append(s.pending, Entry{Number: s.number, Message: m})
+	}
 }
 
 // Pending implements Outbox.

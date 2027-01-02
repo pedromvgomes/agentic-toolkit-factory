@@ -96,3 +96,25 @@ func TestAMessageStaysPendingUntilItIsDelivered(t *testing.T) {
 		t.Errorf("Pending = %v, %v", left, err)
 	}
 }
+
+func TestAMoveAddsItsMessagesOnlyWhenItIsNotRefused(t *testing.T) {
+	store := NewStandIn()
+	if _, err := store.Add(t.Context(), "a", sessionsapi.NewSession{Name: "first"}); err != nil {
+		t.Fatal(err)
+	}
+	send, settle := Message{ID: "sessions-1"}, Message{ID: "sessions-2"}
+	if err := store.Move(t.Context(), "a", sessionsapi.Queued, sessionsapi.Running, send, settle); err != nil {
+		t.Fatal(err)
+	}
+	refused := Message{ID: "sessions-3"}
+	if err := store.Move(t.Context(), "a", sessionsapi.Queued, sessionsapi.Running, refused); !errors.Is(err, ErrNotInStatus) {
+		t.Errorf("Move = %v, want %v", err, ErrNotInStatus)
+	}
+	if err := store.Move(t.Context(), "unknown", sessionsapi.Queued, sessionsapi.Running, refused); !errors.Is(err, sessionsapi.ErrNotFound) {
+		t.Errorf("Move = %v, want %v", err, sessionsapi.ErrNotFound)
+	}
+	entries, err := store.Pending(t.Context())
+	if err != nil || len(entries) != 2 || entries[0].Message != send || entries[1].Message != settle {
+		t.Errorf("Pending = %v, %v", entries, err)
+	}
+}

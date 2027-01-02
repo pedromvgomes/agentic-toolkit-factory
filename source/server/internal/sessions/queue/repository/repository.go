@@ -35,8 +35,9 @@ type Sessions interface {
 	List(ctx context.Context, statuses ...sessionsapi.Status) ([]Record, error)
 	// Move takes the session from one status to another in one step, noting when it first runs and
 	// when it ends. One that is not in from is ErrNotInStatus and stays as it is, and an unknown id is
-	// sessionsapi.ErrNotFound.
-	Move(ctx context.Context, id string, from, to sessionsapi.Status) error
+	// sessionsapi.ErrNotFound. The messages are put in the outbox in the same step as the move, and
+	// none of them when the move is refused.
+	Move(ctx context.Context, id string, from, to sessionsapi.Status, messages ...Message) error
 }
 
 // Message is what the notifications service is still to be told: to send Notification under ID, or,
