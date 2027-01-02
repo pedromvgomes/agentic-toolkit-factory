@@ -171,6 +171,7 @@ func TestTheCheckChangesNothingWhenItCannotProceed(t *testing.T) {
 	}{
 		"a Backlog item":              {labels: []string{"bug", "AGTK:blocked"}, repository: "owner/a"},
 		"a repository the App is not": {repository: "owner/b"},
+		"an issue a check left":       {labels: []string{"Factory-Check"}, repository: "owner/a"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			app := checkedIssue(gateway.Issue{Title: "t", State: gateway.Open, Labels: c.labels})

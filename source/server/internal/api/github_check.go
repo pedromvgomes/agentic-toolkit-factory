@@ -22,8 +22,8 @@ const restoreGrace = time.Minute
 // reopens it, and puts it back, also when a step fails or ctx ends. It writes each step's outcome to out
 // and stops at the first that fails. An issue with an agtk: label is refused, so that no Backlog item is
 // disturbed. It never tries to add a queue label, since a refusal that does not hold would queue the
-// issue. The label factory-check is removed at the end even when the issue carried it before, so that a
-// rerun clears what a killed check left.
+// issue. An issue that already carries the label factory-check is refused: an earlier check left it changed,
+// and what this one reads is not the original to restore.
 func CheckGitHub(
 	ctx context.Context, app gateway.App, out io.Writer, repository string, number int,
 ) (err error) {
@@ -54,6 +54,12 @@ func CheckGitHub(
 			return strings.HasPrefix(strings.ToLower(label), "agtk:")
 		}) {
 			return errors.New("the issue carries an agtk: label, so it is a Backlog item; use a throwaway issue")
+		}
+		if slices.ContainsFunc(original.Labels, func(label string) bool {
+			return strings.EqualFold(label, checkLabel)
+		}) {
+			return errors.New("the issue carries the label " + checkLabel + ", so an earlier check left it changed; " +
+				"restore its title, body and state by hand and remove " + checkLabel + " first")
 		}
 		return nil
 	}); err != nil {

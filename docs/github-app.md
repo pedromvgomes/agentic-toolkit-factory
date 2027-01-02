@@ -58,7 +58,8 @@ commas, in any case. It has to be set, and an empty value allows nobody.
 ## 5. The check
 
 Open a throwaway issue, with no `agtk:` label, in a repository of an allowed account that the App is
-installed on. Then, from the repository root:
+installed on. The check refuses an issue that still carries the label `factory-check`: an earlier check
+left it changed, so restore its title, body and state by hand and remove the label first. Then, from the repository root:
 
 ```sh
 gmake check-server-github REPO=<owner/repo> ISSUE=<number>
